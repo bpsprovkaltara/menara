@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum AdminRole {
+  SUPER_ADMIN
+  HR_ADMIN
+  HR_VIEWER
+}
+
+enum OrganizationRole {
+  PPK
+  ADMIN_HR
+  ATASAN
+  PEGAWAI
+  AUDITOR
+}
+
+enum JenisJabatan {
+  JPT
+  ADMINISTRATOR
+  PENGAWAS
+  PELAKSANA
+  FUNGSIONAL
+}
+
+enum StatusPegawai {
+  AKTIF
+  CUTI
+  PENSIUN
+  PINDAH
+  NON_AKTIF
+}
+
+enum JenisDokumen {
+  SK_PENGANGKATAN
+  SK_MUTASI
+  SK_PENSIUN
+  IJAZAH
+  SERTIFIKAT
+  KONTRAK
+  LAINNYA
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  name      String
+  role      AdminRole @default(HR_VIEWER)
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  unitKerjaCreated UnitKerja[]          @relation("UnitKerjaCreatedBy")
+  dokumen          DokumenKepegawaian[] @relation("DokumenUploadedBy")
+
+  @@map("users")
+}
+
+model UnitKerja {
+  id          String    @id @default(uuid())
+  code        String
+  name        String
+  level       Int       @default(1)
+  parentId    String?   @map("parent_id")
+  kepalaId    String?   @map("kepala_id")
+  sortOrder   Float     @default(65535) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdById String?   @map("created_by_id")
+
+  parent    UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
+  children  UnitKerja[]      @relation("UnitKerjaHierarchy")
+  kepala    Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  createdBy User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
+  pegawai   Pegawai[]        @relation("PegawaiUnitKerja")
+  riwayat   RiwayatJabatan[]
+
+  @@unique([code, deletedAt])
+  @@map("unit_kerja")
+}
+
+model Pegawai {
+  id           String           @id @default(uuid())
+  kinaraUserId String           @unique @map("kinara_user_id")
+  unitKerjaId  String           @map("unit_kerja_id")
+  atasanId     String?          @map("atasan_id")
+  nip          String           @unique
+  nipBps       String?          @unique @map("nip_bps")
+  namaLengkap  String           @map("nama_lengkap")
+  email        String           @unique
+  nomorHp      String?          @map("nomor_hp")
+  jabatan      String
+  jenisJabatan JenisJabatan     @map("jenis_jabatan")
+  golongan     String
+  eselon       String?
+  role         OrganizationRole @default(PEGAWAI)
+  status       StatusPegawai    @default(AKTIF)
+  tanggalMasuk DateTime         @map("tanggal_masuk") @db.Date
+  foto         String?
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  deletedAt    DateTime?        @map("deleted_at")
+
+  unitKerja        UnitKerja            @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
+  atasan           Pegawai?             @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
+  bawahan          Pegawai[]            @relation("PegawaiHierarchy")
+  kepalaUnitKerja  UnitKerja[]          @relation("UnitKerjaKepala")
+  riwayatJabatan   RiwayatJabatan[]
+  dokumen          DokumenKepegawaian[]
+
+  @@map("pegawai")
+}
+
+model RiwayatJabatan {
+  id          String    @id @default(uuid())
+  pegawaiId   String    @map("pegawai_id")
+  unitKerjaId String    @map("unit_kerja_id")
+  jabatan     String
+  golongan    String?
+  tglMulai    DateTime  @map("tgl_mulai") @db.Date
+  tglSelesai  DateTime? @map("tgl_selesai") @db.Date
+  keterangan  String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  pegawai   Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  unitKerja UnitKerja @relation(fields: [unitKerjaId], references: [id])
+
+  @@map("riwayat_jabatan")
+}
+
+model DokumenKepegawaian {
+  id           String       @id @default(uuid())
+  pegawaiId    String       @map("pegawai_id")
+  uploadedById String?      @map("uploaded_by_id")
+  jenis        JenisDokumen
+  nama         String
+  fileUrl      String       @map("file_url")
+  fileSize     Int?         @map("file_size")
+  mimeType     String?      @map("mime_type")
+  keterangan   String?
+  uploadedAt   DateTime     @default(now()) @map("uploaded_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  deletedAt    DateTime?    @map("deleted_at")
+
+  pegawai    Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  uploadedBy User?   @relation("DokumenUploadedBy", fields: [uploadedById], references: [id])
+
+  @@map("dokumen_kepegawaian")
+}

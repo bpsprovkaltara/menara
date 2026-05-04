@@ -1,0 +1,129 @@
+import { prisma } from "@/infrastructure/database/prisma/client";
+import {
+  IUnitKerjaRepository,
+  UnitKerjaFilter,
+  CreateUnitKerjaDTO,
+  UpdateUnitKerjaDTO,
+} from "@/core/repositories/IUnitKerjaRepository";
+import { UnitKerja } from "@/core/entities/UnitKerja";
+import { Prisma } from "@/generated/prisma/client";
+
+function mapToEntity(raw: {
+  id: string;
+  code: string;
+  name: string;
+  level: number;
+  parentId: string | null;
+  kepalaId: string | null;
+  sortOrder: number;
+  createdById: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+}): UnitKerja {
+  return UnitKerja.reconstitute({
+    id: raw.id,
+    code: raw.code,
+    name: raw.name,
+    level: raw.level,
+    parentId: raw.parentId,
+    kepalaId: raw.kepalaId,
+    sortOrder: raw.sortOrder,
+    createdById: raw.createdById,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    deletedAt: raw.deletedAt,
+  });
+}
+
+export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
+  async findById(id: string): Promise<UnitKerja | null> {
+    const raw = await prisma.unitKerja.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!raw) return null;
+    return mapToEntity(raw);
+  }
+
+  async findByCode(code: string): Promise<UnitKerja | null> {
+    const raw = await prisma.unitKerja.findFirst({
+      where: { code, deletedAt: null },
+    });
+    if (!raw) return null;
+    return mapToEntity(raw);
+  }
+
+  async findAll(filter: UnitKerjaFilter): Promise<{ data: UnitKerja[]; total: number }> {
+    const { search, parentId, level, page = 1, limit = 20 } = filter;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.UnitKerjaWhereInput = {
+      deletedAt: null,
+    };
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { code: { contains: search, mode: "insensitive" } },
+      ];
+    }
+
+    if (parentId !== undefined) {
+      where.parentId = parentId;
+    }
+
+    if (level !== undefined) {
+      where.level = level;
+    }
+
+    const [data, total] = await prisma.$transaction([
+      prisma.unitKerja.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
+      }),
+      prisma.unitKerja.count({ where }),
+    ]);
+
+    return { data: data.map(mapToEntity), total };
+  }
+
+  async create(dto: CreateUnitKerjaDTO): Promise<UnitKerja> {
+    const raw = await prisma.unitKerja.create({
+      data: {
+        id: dto.id,
+        code: dto.code,
+        name: dto.name,
+        level: dto.level,
+        parentId: dto.parentId ?? null,
+        kepalaId: dto.kepalaId ?? null,
+        sortOrder: dto.sortOrder ?? 65535,
+        createdById: dto.createdById ?? null,
+      },
+    });
+    return mapToEntity(raw);
+  }
+
+  async update(id: string, dto: UpdateUnitKerjaDTO): Promise<UnitKerja> {
+    const raw = await prisma.unitKerja.update({
+      where: { id },
+      data: {
+        ...(dto.code !== undefined && { code: dto.code }),
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.level !== undefined && { level: dto.level }),
+        ...(dto.parentId !== undefined && { parentId: dto.parentId }),
+        ...(dto.kepalaId !== undefined && { kepalaId: dto.kepalaId }),
+        ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+      },
+    });
+    return mapToEntity(raw);
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.unitKerja.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+}
