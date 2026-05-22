@@ -40,3 +40,27 @@ export const ADMIN_ROLE_LABELS = {
   HR_ADMIN: "HR Admin",
   HR_VIEWER: "HR Viewer",
 } as const;
+
+export const JENIS_KELAMIN_LABELS = {
+  LK: "Laki-laki",
+  PR: "Perempuan",
+} as const;
+
+export const STATUS_KEPEGAWAIAN_LABELS = {
+  PNS: "PNS",
+  CPNS: "CPNS",
+  PPPK: "PPPK",
+  PNS_TB: "PNS — Tugas Belajar",
+} as const;
+
+export const STATUS_PENGISIAN_LABELS = {
+  DEFINITIF: "Definitif",
+  PENUGASAN: "Penugasan",
+  PLT: "Pelaksana Tugas (Plt)",
+} as const;
+
+export const JENIS_SATKER_LABELS = {
+  PROVINSI: "Provinsi",
+  KABUPATEN: "Kabupaten",
+  KOTA: "Kota",
+} as const;

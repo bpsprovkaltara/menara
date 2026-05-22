@@ -1,0 +1,93 @@
+import { prisma } from "@/infrastructure/database/prisma/client";
+import {
+  IPenugasanJabatanRepository,
+  PenugasanJabatanFilter,
+  CreatePenugasanJabatanDTO,
+  UpdatePenugasanJabatanDTO,
+} from "@/core/repositories/IPenugasanJabatanRepository";
+import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
+import { Prisma } from "@/generated/prisma/client";
+
+/** Bentuk baris `penugasan_jabatan` yang dikembalikan Prisma. */
+type PenugasanJabatanRow = Awaited<
+  ReturnType<typeof prisma.penugasanJabatan.findFirstOrThrow>
+>;
+
+function mapToEntity(raw: PenugasanJabatanRow): PenugasanJabatan {
+  return PenugasanJabatan.reconstitute({
+    id: raw.id,
+    formasiJabatanId: raw.formasiJabatanId,
+    pegawaiId: raw.pegawaiId,
+    statusPengisian: raw.statusPengisian,
+    tglMulai: raw.tglMulai,
+    tglSelesai: raw.tglSelesai,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  });
+}
+
+export class PrismaPenugasanJabatanRepository
+  implements IPenugasanJabatanRepository
+{
+  async findById(id: string): Promise<PenugasanJabatan | null> {
+    const raw = await prisma.penugasanJabatan.findUnique({ where: { id } });
+    return raw ? mapToEntity(raw) : null;
+  }
+
+  async findAll(
+    filter: PenugasanJabatanFilter
+  ): Promise<{ data: PenugasanJabatan[]; total: number }> {
+    const { formasiJabatanId, pegawaiId, aktif, page = 1, limit = 20 } = filter;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.PenugasanJabatanWhereInput = {};
+    if (formasiJabatanId) where.formasiJabatanId = formasiJabatanId;
+    if (pegawaiId) where.pegawaiId = pegawaiId;
+    if (aktif === true) where.tglSelesai = null;
+    if (aktif === false) where.tglSelesai = { not: null };
+
+    const [data, total] = await prisma.$transaction([
+      prisma.penugasanJabatan.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.penugasanJabatan.count({ where }),
+    ]);
+
+    return { data: data.map(mapToEntity), total };
+  }
+
+  async countAktifByFormasi(formasiJabatanId: string): Promise<number> {
+    return prisma.penugasanJabatan.count({
+      where: { formasiJabatanId, tglSelesai: null },
+    });
+  }
+
+  async create(dto: CreatePenugasanJabatanDTO): Promise<PenugasanJabatan> {
+    const raw = await prisma.penugasanJabatan.create({ data: { ...dto } });
+    return mapToEntity(raw);
+  }
+
+  async update(
+    id: string,
+    dto: UpdatePenugasanJabatanDTO
+  ): Promise<PenugasanJabatan> {
+    const raw = await prisma.penugasanJabatan.update({
+      where: { id },
+      data: {
+        ...(dto.statusPengisian !== undefined && {
+          statusPengisian: dto.statusPengisian,
+        }),
+        ...(dto.tglMulai !== undefined && { tglMulai: dto.tglMulai }),
+        ...(dto.tglSelesai !== undefined && { tglSelesai: dto.tglSelesai }),
+      },
+    });
+    return mapToEntity(raw);
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.penugasanJabatan.delete({ where: { id } });
+  }
+}

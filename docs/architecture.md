@@ -1,0 +1,167 @@
+# Architecture
+
+## System context
+
+Menara is the HR administration backend for BPS Kalimantan Utara. It sits alongside **Kinara** (the employee self-service app) and a shared **PostgreSQL** database.
+
+```mermaid
+C4Context
+    title System context — Menara HR
+
+    Person(admin, "HR Admin", "Manages employee data, org structure, and documents")
+    Person(pegawai, "Pegawai", "Views own profile and submits requests via Kinara")
+
+    System(menara, "Menara HR", "Next.js backend — admin dashboard and REST API for HR data management")
+    System(kinara, "Kinara", "Employee-facing app — self-service portal")
+    SystemDb(postgres, "PostgreSQL", "Shared database for HR data")
+
+    Rel(admin, menara, "Uses", "Browser / HTTPS")
+    Rel(pegawai, kinara, "Uses", "Browser / Mobile")
+    Rel(kinara, menara, "Calls internal API", "HTTPS + X-Internal-Api-Key")
+    Rel(menara, postgres, "Reads/writes", "TCP/5432")
+```
+
+## Container diagram
+
+```mermaid
+C4Container
+    title Container diagram — Menara HR
+
+    Person(admin, "HR Admin")
+
+    Container_Boundary(menara, "Menara HR (Next.js 16)") {
+        Component(dashboard, "Dashboard UI", "React Server Components", "Admin interface with stats and navigation")
+        Component(authPages, "Auth pages", "React Client Components", "Login form with credentials")
+        Component(v1Api, "V1 REST API", "Next.js Route Handlers", "CRUD endpoints for pegawai, unit-kerja, riwayat-jabatan, dokumen")
+        Component(internalApi, "Internal API", "Next.js Route Handlers", "Service-to-service endpoints for Kinara")
+        Component(middleware, "Auth Middleware", "Next.js Middleware", "Session + API key validation")
+        Component(core, "Core Domain", "TypeScript", "Entities, repositories, use cases")
+        Component(infra, "Infrastructure", "Prisma + NextAuth", "Database access and auth adapters")
+    }
+
+    SystemDb(postgres, "PostgreSQL")
+    System_Ext(kinara, "Kinara App")
+
+    Rel(admin, dashboard, "Views", "HTTPS")
+    Rel(admin, authPages, "Authenticates", "HTTPS")
+    Rel(admin, v1Api, "Calls", "HTTPS + JWT session")
+    Rel(kinara, internalApi, "Calls", "HTTPS + API key")
+    Rel(middleware, v1Api, "Guards")
+    Rel(middleware, internalApi, "Guards")
+    Rel(v1Api, core, "Uses")
+    Rel(internalApi, core, "Uses")
+    Rel(core, infra, "Depends on (via interfaces)")
+    Rel(infra, postgres, "Queries", "Prisma + pg adapter")
+```
+
+## Layered architecture
+
+The codebase follows Clean Architecture with strict dependency rules:
+
+```mermaid
+graph TB
+    subgraph "App Layer (src/app)"
+        routes["API Route Handlers"]
+        pages["Pages & Layouts"]
+        mw["Middleware"]
+    end
+
+    subgraph "Infrastructure Layer (src/infrastructure)"
+        prismaRepos["Prisma Repositories"]
+        authConfig["NextAuth Config"]
+        prismaClient["Prisma Client"]
+    end
+
+    subgraph "Core Layer (src/core)"
+        useCases["Use Cases"]
+        entities["Domain Entities"]
+        repoInterfaces["Repository Interfaces"]
+    end
+
+    subgraph "Shared (src/shared)"
+        validations["Zod Validations"]
+        utils["Utilities"]
+        constants["Constants"]
+    end
+
+    routes --> useCases
+    routes --> validations
+    routes --> authConfig
+    pages --> authConfig
+    pages --> prismaClient
+    mw --> authConfig
+
+    prismaRepos --> repoInterfaces
+    prismaRepos --> entities
+    prismaRepos --> prismaClient
+
+    useCases --> repoInterfaces
+    useCases --> entities
+
+    style entities fill:#e1f5fe
+    style repoInterfaces fill:#e1f5fe
+    style useCases fill:#e1f5fe
+```
+
+**Dependency rule**: arrows point inward. `core` never imports from `infrastructure` or `app`. Repository interfaces (ports) live in `core`; implementations (adapters) live in `infrastructure`.
+
+## Request flow
+
+A typical authenticated API request follows this sequence:
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Middleware as middleware.ts
+    participant Route as Route Handler
+    participant Validation as Zod Schema
+    participant UseCase as Use Case
+    participant Repo as Prisma Repository
+    participant DB as PostgreSQL
+
+    Client->>Middleware: HTTP request
+    Middleware->>Middleware: Check auth (session or API key)
+    alt Unauthorized
+        Middleware-->>Client: 401 Unauthorized
+    end
+    Middleware->>Route: Forward request
+
+    Route->>Route: Verify session (belt-and-suspenders)
+    Route->>Validation: Parse & validate input
+    alt Invalid input
+        Route-->>Client: 400 Validation failed
+    end
+    Route->>UseCase: Execute(validated input)
+    UseCase->>Repo: Repository method
+    Repo->>DB: Prisma query
+    DB-->>Repo: Result
+    Repo-->>UseCase: Domain entity
+    UseCase-->>Route: Domain entity
+    Route-->>Client: JSON response
+```
+
+## Design decisions
+
+### Why Clean Architecture?
+
+The HR domain has complex business rules (role hierarchies, organizational units, position history tracking) that benefit from isolation from framework concerns. Separating entities and use cases from Prisma makes them testable without database setup.
+
+### Why NextAuth v5 with credentials?
+
+BPS operates in a government environment where SSO/OAuth integration may not be available. Credentials auth with bcrypt provides a self-contained solution. The JWT strategy avoids additional database session tables.
+
+### Why `@prisma/adapter-pg` instead of default Prisma driver?
+
+The `pg` adapter gives direct PostgreSQL connection control, useful for environments where Prisma's binary engine is problematic (e.g., some container runtimes).
+
+### Why service-to-service API key auth?
+
+Kinara and Menara are sibling services. A shared API key is simpler than full OAuth2 client credentials for internal calls. The key is validated in middleware, keeping route handlers clean.
+
+### Why immutable domain entities?
+
+Entities use private constructors and return new instances on `update()` / `softDelete()`. This makes state changes explicit and prevents accidental mutation — critical for auditability in an HR system.
+
+### Why Indonesian domain terms?
+
+The BPS domain vocabulary is inherently Indonesian (pegawai, unit kerja, jabatan, golongan). Translating these into English would lose semantic precision and create mapping confusion between code and official documents.

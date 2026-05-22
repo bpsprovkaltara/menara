@@ -1,0 +1,172 @@
+[
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Pemula",
+    "golongan": "II/a",
+    "gabungan": "Pemula II/a",
+    "batasBawah": 25.0,
+    "batasAtas": 40.0,
+    "nilaiDasar": 25.0,
+    "nilaiBatasBaru": 15.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Terampil",
+    "golongan": "II/b",
+    "gabungan": "Terampil II/b",
+    "batasBawah": 40.0,
+    "batasAtas": 60.0,
+    "nilaiDasar": 40.0,
+    "nilaiBatasBaru": 20.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Terampil",
+    "golongan": "II/c",
+    "gabungan": "Terampil II/c",
+    "batasBawah": 60.0,
+    "batasAtas": 80.0,
+    "nilaiDasar": 40.0,
+    "nilaiBatasBaru": 40.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Terampil",
+    "golongan": "II/d",
+    "gabungan": "Terampil II/d",
+    "batasBawah": 80.0,
+    "batasAtas": 100.0,
+    "nilaiDasar": 40.0,
+    "nilaiBatasBaru": 60.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Mahir",
+    "golongan": "III/a",
+    "gabungan": "Mahir III/a",
+    "batasBawah": 100.0,
+    "batasAtas": 150.0,
+    "nilaiDasar": 100.0,
+    "nilaiBatasBaru": 50.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Mahir",
+    "golongan": "III/b",
+    "gabungan": "Mahir III/b",
+    "batasBawah": 150.0,
+    "batasAtas": 200.0,
+    "nilaiDasar": 100.0,
+    "nilaiBatasBaru": 100.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Penyelia",
+    "golongan": "III/c",
+    "gabungan": "Penyelia III/c",
+    "batasBawah": 200.0,
+    "batasAtas": 300.0,
+    "nilaiDasar": 200.0,
+    "nilaiBatasBaru": 100.0
+  },
+  {
+    "kategori": "Keterampilan",
+    "jenjang": "Penyelia",
+    "golongan": "III/d",
+    "gabungan": "Penyelia III/d",
+    "batasBawah": 300.0,
+    "batasAtas": 999.0,
+    "nilaiDasar": 200.0,
+    "nilaiBatasBaru": 799.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Pertama",
+    "golongan": "III/a",
+    "gabungan": "Ahli Pertama III/a",
+    "batasBawah": 100.0,
+    "batasAtas": 150.0,
+    "nilaiDasar": 100.0,
+    "nilaiBatasBaru": 50.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Pertama",
+    "golongan": "III/b",
+    "gabungan": "Ahli Pertama III/b",
+    "batasBawah": 150.0,
+    "batasAtas": 200.0,
+    "nilaiDasar": 100.0,
+    "nilaiBatasBaru": 100.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Muda",
+    "golongan": "III/c",
+    "gabungan": "Ahli Muda III/c",
+    "batasBawah": 200.0,
+    "batasAtas": 300.0,
+    "nilaiDasar": 200.0,
+    "nilaiBatasBaru": 100.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Muda",
+    "golongan": "III/d",
+    "gabungan": "Ahli Muda III/d",
+    "batasBawah": 300.0,
+    "batasAtas": 400.0,
+    "nilaiDasar": 200.0,
+    "nilaiBatasBaru": 200.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Madya",
+    "golongan": "IV/a",
+    "gabungan": "Ahli Madya IV/a",
+    "batasBawah": 400.0,
+    "batasAtas": 550.0,
+    "nilaiDasar": 400.0,
+    "nilaiBatasBaru": 150.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Madya",
+    "golongan": "IV/b",
+    "gabungan": "Ahli Madya IV/b",
+    "batasBawah": 550.0,
+    "batasAtas": 700.0,
+    "nilaiDasar": 400.0,
+    "nilaiBatasBaru": 300.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Madya",
+    "golongan": "IV/c",
+    "gabungan": "Ahli Madya IV/c",
+    "batasBawah": 700.0,
+    "batasAtas": 850.0,
+    "nilaiDasar": 400.0,
+    "nilaiBatasBaru": 450.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Utama",
+    "golongan": "IV/d",
+    "gabungan": "Ahli Utama IV/d",
+    "batasBawah": 850.0,
+    "batasAtas": 1050.0,
+    "nilaiDasar": 850.0,
+    "nilaiBatasBaru": 200.0
+  },
+  {
+    "kategori": "Keahlian",
+    "jenjang": "Ahli Utama",
+    "golongan": "IV/e",
+    "gabungan": "Ahli Utama IV/e",
+    "batasBawah": 1050.0,
+    "batasAtas": 1250.0,
+    "nilaiDasar": 850.0,
+    "nilaiBatasBaru": 400.0
+  }
+]

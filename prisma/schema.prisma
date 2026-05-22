@@ -49,7 +49,41 @@ enum JenisDokumen {
   LAINNYA
 }
 
-// ─── Models ──────────────────────────────────────────────────────────────────
+enum JenisKelamin {
+  LK
+  PR
+}
+
+enum StatusKepegawaian {
+  PNS
+  CPNS
+  PPPK
+  PNS_TB
+}
+
+enum KategoriJenjang {
+  KETERAMPILAN
+  KEAHLIAN
+}
+
+enum StatusPengisian {
+  DEFINITIF
+  PENUGASAN
+  PLT
+}
+
+enum JenisSatker {
+  PROVINSI
+  KABUPATEN
+  KOTA
+}
+
+enum ModulPoin {
+  MUTASI
+  TBIB
+}
+
+// ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
   id        String    @id @default(uuid())
@@ -69,32 +103,116 @@ model User {
 }
 
 model UnitKerja {
-  id          String    @id @default(uuid())
+  id          String       @id @default(uuid())
   code        String
   name        String
-  level       Int       @default(1)
-  parentId    String?   @map("parent_id")
-  kepalaId    String?   @map("kepala_id")
-  sortOrder   Float     @default(65535) @map("sort_order")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  deletedAt   DateTime? @map("deleted_at")
-  createdById String?   @map("created_by_id")
+  level       Int          @default(1)
+  parentId    String?      @map("parent_id")
+  kepalaId    String?      @map("kepala_id")
+  sortOrder   Float        @default(65535) @map("sort_order")
+  // Atribut satker (diisi pada baris level-1 yang mewakili satu satuan kerja BPS)
+  kodeBps     String?      @unique @map("kode_bps")
+  kodeOrg     String?      @map("kode_org")
+  jenisSatker JenisSatker? @map("jenis_satker")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  deletedAt   DateTime?    @map("deleted_at")
+  createdById String?      @map("created_by_id")
 
-  parent    UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
-  children  UnitKerja[]      @relation("UnitKerjaHierarchy")
-  kepala    Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
-  createdBy User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
-  pegawai   Pegawai[]        @relation("PegawaiUnitKerja")
-  riwayat   RiwayatJabatan[]
+  parent         UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
+  children       UnitKerja[]      @relation("UnitKerjaHierarchy")
+  kepala         Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  createdBy      User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
+  pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
+  riwayat        RiwayatJabatan[]
+  formasiJabatan FormasiJabatan[]
 
   @@unique([code, deletedAt])
   @@map("unit_kerja")
 }
 
+// ─── Data Referensi (regulasi — dapat diubah admin) ──────────────────────────
+
+model Golongan {
+  id            String   @id @default(uuid())
+  kode          String   @unique // "III/a" … "IV/e"
+  jabatanNormal String?  @map("jabatan_normal")
+  batasBawah    Float    @map("batas_bawah")
+  batasAtas     Float    @map("batas_atas")
+  nilaiDasar    Float    @map("nilai_dasar")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  pegawai      Pegawai[]
+  penetapanPak PenetapanPak[]
+
+  @@map("golongan")
+}
+
+model JenjangJabatan {
+  id               String          @id @default(uuid())
+  kategori         KategoriJenjang
+  nama             String          @unique // "Ahli Madya", "Terampil"
+  koefisienTahunan Float           @map("koefisien_tahunan")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  pegawai         Pegawai[]
+  formasiJabatan  FormasiJabatan[]
+  kebutuhanDetail KebutuhanPegawaiDetail[]
+
+  @@map("jenjang_jabatan")
+}
+
+model PredikatSkp {
+  id        String   @id @default(uuid())
+  nama      String   @unique // "Sangat Baik" … "Sangat Kurang"
+  nilaiSkp  Float    @map("nilai_skp")
+  pengali   Float
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  skpTahunan SkpTahunan[]
+
+  @@map("predikat_skp")
+}
+
+model AkFungsional {
+  id             String   @id @default(uuid())
+  kategori       String // "Keterampilan" / "Keahlian"
+  jenjang        String // "Pemula", "Ahli Madya"
+  golongan       String // "II/a", "IV/b"
+  gabungan       String   @unique // "Pemula II/a"
+  batasBawah     Float    @map("batas_bawah")
+  batasAtas      Float    @map("batas_atas")
+  nilaiDasar     Float    @map("nilai_dasar")
+  nilaiBatasBaru Float    @map("nilai_batas_baru")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("ak_fungsional")
+}
+
+model ParameterPoin {
+  id        String    @id @default(uuid())
+  modul     ModulPoin
+  kriteria  String // "Masa Kerja", "Pasangan", "Pengalaman Ketua Tim"
+  label     String? // "Single", "Pisah", "Sudah" — null bila berbasis rentang
+  nilaiMin  Float?    @map("nilai_min")
+  nilaiMax  Float?    @map("nilai_max")
+  poin      Float
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("parameter_poin")
+}
+
+// ─── Master Pegawai ──────────────────────────────────────────────────────────
+
 model Pegawai {
   id           String           @id @default(uuid())
-  kinaraUserId String           @unique @map("kinara_user_id")
+  // Tautan ke akun Kinara — opsional; pegawai bersumber dari SIMPEG/spreadsheet
+  kinaraUserId String?          @unique @map("kinara_user_id")
   unitKerjaId  String           @map("unit_kerja_id")
   atasanId     String?          @map("atasan_id")
   nip          String           @unique
@@ -102,26 +220,72 @@ model Pegawai {
   namaLengkap  String           @map("nama_lengkap")
   email        String           @unique
   nomorHp      String?          @map("nomor_hp")
+  username     String?          @unique
   jabatan      String
+  jabatanPenugasan String?      @map("jabatan_penugasan")
   jenisJabatan JenisJabatan     @map("jenis_jabatan")
-  golongan     String
+  jenjangJabatanId String?      @map("jenjang_jabatan_id")
+  golongan     String // string mentah (toleransi impor)
+  golonganId   String?          @map("golongan_id")
   eselon       String?
   role         OrganizationRole @default(PEGAWAI)
   status       StatusPegawai    @default(AKTIF)
+  statusKepegawaian StatusKepegawaian? @map("status_kepegawaian")
+  // Data pribadi
+  tempatLahir  String?          @map("tempat_lahir")
+  tanggalLahir DateTime?        @map("tanggal_lahir") @db.Date
+  jenisKelamin JenisKelamin?    @map("jenis_kelamin")
+  agama        String?
+  alamatAsal   String?          @map("alamat_asal")
+  // Pendidikan & masa kerja
+  pendidikanTerakhir String?    @map("pendidikan_terakhir")
+  tglIjazah    DateTime?        @map("tgl_ijazah") @db.Date
+  tmtCpns      DateTime?        @map("tmt_cpns") @db.Date
+  tmtGolongan  DateTime?        @map("tmt_golongan") @db.Date
+  tmtJabatan   DateTime?        @map("tmt_jabatan") @db.Date
   tanggalMasuk DateTime         @map("tanggal_masuk") @db.Date
   foto         String?
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
   deletedAt    DateTime?        @map("deleted_at")
 
-  unitKerja        UnitKerja            @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
-  atasan           Pegawai?             @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
-  bawahan          Pegawai[]            @relation("PegawaiHierarchy")
-  kepalaUnitKerja  UnitKerja[]          @relation("UnitKerjaKepala")
-  riwayatJabatan   RiwayatJabatan[]
-  dokumen          DokumenKepegawaian[]
+  unitKerja             UnitKerja               @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
+  atasan                Pegawai?                @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
+  bawahan               Pegawai[]               @relation("PegawaiHierarchy")
+  golonganRef           Golongan?               @relation(fields: [golonganId], references: [id])
+  jenjangJabatan        JenjangJabatan?         @relation(fields: [jenjangJabatanId], references: [id])
+  kepalaUnitKerja       UnitKerja[]             @relation("UnitKerjaKepala")
+  riwayatJabatan        RiwayatJabatan[]
+  dokumen               DokumenKepegawaian[]
+  profilPengembangan    ProfilPengembangan?
+  penugasanJabatan      PenugasanJabatan[]
+  penetapanPak          PenetapanPak[]
+  skpTahunan            SkpTahunan[]
+  penilaianMutasi       PenilaianMutasi[]
+  penilaianTugasBelajar PenilaianTugasBelajar[]
 
+  @@index([unitKerjaId])
+  @@index([status])
+  @@index([jenisJabatan])
   @@map("pegawai")
+}
+
+model ProfilPengembangan {
+  id                 String   @id @default(uuid())
+  pegawaiId          String   @unique @map("pegawai_id")
+  statusPasangan     String?  @map("status_pasangan")
+  statusOrangTua     String?  @map("status_orang_tua")
+  pengalamanKetuaTim Boolean  @default(false) @map("pengalaman_ketua_tim")
+  pengelolaAnggaran  Boolean  @default(false) @map("pengelola_anggaran")
+  agenPerubahan      String?  @map("agen_perubahan") // "CC", "CA", null
+  statusIst          String?  @map("status_ist") // "IST", "Nominasi", null
+  statusTbIb         String?  @map("status_tb_ib") // "TB", "IB", "Belum", "Mengajukan"
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@map("profil_pengembangan")
 }
 
 model RiwayatJabatan {
@@ -161,4 +325,142 @@ model DokumenKepegawaian {
   uploadedBy User?   @relation("DokumenUploadedBy", fields: [uploadedById], references: [id])
 
   @@map("dokumen_kepegawaian")
+}
+
+// ─── Modul Perencanaan Kebutuhan (ABK) ───────────────────────────────────────
+
+model FormasiJabatan {
+  id               String       @id @default(uuid())
+  satkerId         String       @map("satker_id")
+  namaJabatan      String       @map("nama_jabatan")
+  jenisJabatan     JenisJabatan @map("jenis_jabatan")
+  jenjangJabatanId String?      @map("jenjang_jabatan_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  deletedAt        DateTime?    @map("deleted_at")
+
+  satker         UnitKerja          @relation(fields: [satkerId], references: [id])
+  jenjangJabatan JenjangJabatan?    @relation(fields: [jenjangJabatanId], references: [id])
+  kebutuhan      KebutuhanPegawai[]
+  penugasan      PenugasanJabatan[]
+
+  @@index([satkerId])
+  @@map("formasi_jabatan")
+}
+
+model KebutuhanPegawai {
+  id               String   @id @default(uuid())
+  formasiJabatanId String   @map("formasi_jabatan_id")
+  tahun            Int
+  kebutuhan        Int
+  existing         Int // selisih = kebutuhan - existing (dihitung di use-case)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  formasiJabatan FormasiJabatan           @relation(fields: [formasiJabatanId], references: [id], onDelete: Cascade)
+  detail         KebutuhanPegawaiDetail[]
+
+  @@unique([formasiJabatanId, tahun])
+  @@map("kebutuhan_pegawai")
+}
+
+model KebutuhanPegawaiDetail {
+  id                 String   @id @default(uuid())
+  kebutuhanPegawaiId String   @map("kebutuhan_pegawai_id")
+  jenjangJabatanId   String   @map("jenjang_jabatan_id")
+  jumlah             Int
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  kebutuhanPegawai KebutuhanPegawai @relation(fields: [kebutuhanPegawaiId], references: [id], onDelete: Cascade)
+  jenjangJabatan   JenjangJabatan   @relation(fields: [jenjangJabatanId], references: [id])
+
+  @@unique([kebutuhanPegawaiId, jenjangJabatanId])
+  @@map("kebutuhan_pegawai_detail")
+}
+
+model PenugasanJabatan {
+  id               String          @id @default(uuid())
+  formasiJabatanId String          @map("formasi_jabatan_id")
+  pegawaiId        String          @map("pegawai_id")
+  statusPengisian  StatusPengisian @map("status_pengisian")
+  tglMulai         DateTime?       @map("tgl_mulai") @db.Date
+  tglSelesai       DateTime?       @map("tgl_selesai") @db.Date
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  formasiJabatan FormasiJabatan @relation(fields: [formasiJabatanId], references: [id], onDelete: Cascade)
+  pegawai        Pegawai        @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@index([pegawaiId])
+  @@index([formasiJabatanId])
+  @@map("penugasan_jabatan")
+}
+
+// ─── Modul Proyeksi Angka Kredit (PAK) ───────────────────────────────────────
+
+model PenetapanPak {
+  id               String   @id @default(uuid())
+  pegawaiId        String   @map("pegawai_id")
+  golonganId       String?  @map("golongan_id")
+  tanggalPak       DateTime @map("tanggal_pak") @db.Date
+  nilaiPakLama     Float    @map("nilai_pak_lama")
+  nilaiAkIntegrasi Float    @default(0) @map("nilai_ak_integrasi")
+  bahanDinilai     String?  @map("bahan_dinilai")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  pegawai  Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  golongan Golongan? @relation(fields: [golonganId], references: [id])
+
+  @@index([pegawaiId])
+  @@map("penetapan_pak")
+}
+
+model SkpTahunan {
+  id            String   @id @default(uuid())
+  pegawaiId     String   @map("pegawai_id")
+  tahun         Int
+  predikatSkpId String   @map("predikat_skp_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  pegawai     Pegawai     @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  predikatSkp PredikatSkp @relation(fields: [predikatSkpId], references: [id])
+
+  @@unique([pegawaiId, tahun])
+  @@map("skp_tahunan")
+}
+
+// ─── Modul Mutasi & Tugas Belajar ────────────────────────────────────────────
+
+model PenilaianMutasi {
+  id              String   @id @default(uuid())
+  pegawaiId       String   @map("pegawai_id")
+  periode         String // mis. "2026-S1"
+  totalPoin       Float    @default(0) @map("total_poin")
+  jenisMutasi     String?  @map("jenis_mutasi")
+  pengajuanMutasi String?  @map("pengajuan_mutasi")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@unique([pegawaiId, periode])
+  @@map("penilaian_mutasi")
+}
+
+model PenilaianTugasBelajar {
+  id            String   @id @default(uuid())
+  pegawaiId     String   @map("pegawai_id")
+  periode       String
+  totalPoin     Float    @default(0) @map("total_poin")
+  jenjangTujuan String?  @map("jenjang_tujuan")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@unique([pegawaiId, periode])
+  @@map("penilaian_tugas_belajar")
 }

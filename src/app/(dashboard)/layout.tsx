@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
 
@@ -17,15 +18,36 @@ export default async function DashboardLayout({
       <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-6">
           <span className="font-semibold text-gray-900 text-lg">Menara HR</span>
-          <a href="/dashboard" className="text-sm text-gray-600 hover:text-gray-900">
+          <Link
+            href="/dashboard"
+            className="text-sm text-gray-600 hover:text-gray-900"
+          >
             Dashboard
-          </a>
-          <a href="/api/v1/pegawai" className="text-sm text-gray-600 hover:text-gray-900">
+          </Link>
+          <Link
+            href="/pegawai"
+            className="text-sm text-gray-600 hover:text-gray-900"
+          >
             Pegawai
-          </a>
-          <a href="/api/v1/unit-kerja" className="text-sm text-gray-600 hover:text-gray-900">
-            Unit Kerja
-          </a>
+          </Link>
+          <Link
+            href="/perencanaan"
+            className="text-sm text-gray-600 hover:text-gray-900"
+          >
+            Perencanaan
+          </Link>
+          <Link
+            href="/pak"
+            className="text-sm text-gray-600 hover:text-gray-900"
+          >
+            PAK
+          </Link>
+          <Link
+            href="/mutasi"
+            className="text-sm text-gray-600 hover:text-gray-900"
+          >
+            Mutasi
+          </Link>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm text-gray-600">{session.user.name}</span>

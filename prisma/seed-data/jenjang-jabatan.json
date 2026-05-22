@@ -1,0 +1,42 @@
+[
+  {
+    "nama": "Ahli Pertama",
+    "kategori": "KEAHLIAN",
+    "koefisienTahunan": 12.5
+  },
+  {
+    "nama": "Ahli Muda",
+    "kategori": "KEAHLIAN",
+    "koefisienTahunan": 25.0
+  },
+  {
+    "nama": "Ahli Madya",
+    "kategori": "KEAHLIAN",
+    "koefisienTahunan": 37.5
+  },
+  {
+    "nama": "Ahli Utama",
+    "kategori": "KEAHLIAN",
+    "koefisienTahunan": 50.0
+  },
+  {
+    "nama": "Pemula",
+    "kategori": "KETERAMPILAN",
+    "koefisienTahunan": 3.75
+  },
+  {
+    "nama": "Terampil",
+    "kategori": "KETERAMPILAN",
+    "koefisienTahunan": 5.0
+  },
+  {
+    "nama": "Mahir",
+    "kategori": "KETERAMPILAN",
+    "koefisienTahunan": 12.5
+  },
+  {
+    "nama": "Penyelia",
+    "kategori": "KETERAMPILAN",
+    "koefisienTahunan": 25.0
+  }
+]

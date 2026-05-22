@@ -1,0 +1,65 @@
+[
+  {
+    "kode": "III/a",
+    "jabatanNormal": "Ahli Pertama",
+    "batasBawah": 100.0,
+    "batasAtas": 150.0,
+    "nilaiDasar": 100.0
+  },
+  {
+    "kode": "III/b",
+    "jabatanNormal": "Ahli Pertama",
+    "batasBawah": 150.0,
+    "batasAtas": 200.0,
+    "nilaiDasar": 100.0
+  },
+  {
+    "kode": "III/c",
+    "jabatanNormal": "Ahli Muda",
+    "batasBawah": 200.0,
+    "batasAtas": 300.0,
+    "nilaiDasar": 200.0
+  },
+  {
+    "kode": "III/d",
+    "jabatanNormal": "Ahli Muda",
+    "batasBawah": 300.0,
+    "batasAtas": 400.0,
+    "nilaiDasar": 200.0
+  },
+  {
+    "kode": "IV/a",
+    "jabatanNormal": "Ahli Madya",
+    "batasBawah": 400.0,
+    "batasAtas": 550.0,
+    "nilaiDasar": 400.0
+  },
+  {
+    "kode": "IV/b",
+    "jabatanNormal": "Ahli Madya",
+    "batasBawah": 550.0,
+    "batasAtas": 700.0,
+    "nilaiDasar": 400.0
+  },
+  {
+    "kode": "IV/c",
+    "jabatanNormal": "Ahli Madya",
+    "batasBawah": 700.0,
+    "batasAtas": 850.0,
+    "nilaiDasar": 400.0
+  },
+  {
+    "kode": "IV/d",
+    "jabatanNormal": "Ahli Utama",
+    "batasBawah": 850.0,
+    "batasAtas": 1050.0,
+    "nilaiDasar": 850.0
+  },
+  {
+    "kode": "IV/e",
+    "jabatanNormal": "Ahli Utama",
+    "batasBawah": 1050.0,
+    "batasAtas": 9999.0,
+    "nilaiDasar": 850.0
+  }
+]
