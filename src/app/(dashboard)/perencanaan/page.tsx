@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { RekapSelisih } from "@/core/use-cases/abk/RekapSelisih";
 import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
@@ -59,14 +60,22 @@ export default async function PerencanaanPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Perencanaan Kebutuhan (ABK)
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis
-          Beban Kerja (Kepka 182 Tahun 2024).
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Perencanaan Kebutuhan (ABK)
+          </h1>
+          <p className="text-gray-500 mt-1">
+            Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis
+            Analisis Beban Kerja (Kepka 182 Tahun 2024).
+          </p>
+        </div>
+        <Link
+          href="/perencanaan/formasi"
+          className="text-sm px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 whitespace-nowrap"
+        >
+          Daftar Formasi →
+        </Link>
       </div>
 
       {rekap.baris.length === 0 ? (

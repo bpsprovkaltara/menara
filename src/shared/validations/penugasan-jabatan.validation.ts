@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { StatusPengisian } from "@/generated/prisma/client";
+import { StatusPengisian } from "@/generated/prisma/enums";
 
 export const createPenugasanJabatanSchema = z.object({
   formasiJabatanId: z.string().uuid(),

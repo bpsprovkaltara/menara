@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { JenisDokumen } from "@/generated/prisma/client";
+import { JenisDokumen } from "@/generated/prisma/enums";
 
 export const createDokumenKepegawaianSchema = z.object({
   pegawaiId: z.string().uuid(),

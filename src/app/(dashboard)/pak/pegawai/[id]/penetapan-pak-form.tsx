@@ -1,0 +1,131 @@
+"use client";
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
+import { createPenetapanPakSchema } from "@/shared/validations/penetapan-pak.validation";
+import { FormField } from "@/components/forms/FormField";
+import {
+  NumberInput,
+  DateInput,
+  SelectInput,
+  Textarea,
+} from "@/components/forms/inputs";
+import { SubmitButton } from "@/components/forms/SubmitButton";
+import { StatusBanner } from "@/components/forms/StatusBanner";
+import { useApiSubmit } from "@/components/forms/useApiSubmit";
+
+type FormInput = z.input<typeof createPenetapanPakSchema>;
+type FormOutput = z.output<typeof createPenetapanPakSchema>;
+
+const dateOrNull = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() ? v : null;
+
+export function PenetapanPakForm({
+  pegawaiId,
+  golonganOptions,
+}: {
+  pegawaiId: string;
+  golonganOptions: { id: string; kode: string }[];
+}) {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormInput, unknown, FormOutput>({
+    resolver: zodResolver(createPenetapanPakSchema),
+    defaultValues: {
+      pegawaiId,
+      golonganId: null,
+      tanggalPak: new Date().toISOString().slice(0, 10),
+      nilaiPakLama: 0,
+      nilaiAkIntegrasi: 0,
+      bahanDinilai: null,
+    },
+  });
+
+  const { submit, status, error } = useApiSubmit<Record<string, unknown>>({
+    url: "/api/v1/penetapan-pak",
+    method: "POST",
+    refresh: true,
+    onSuccess: () =>
+      reset({
+        pegawaiId,
+        golonganId: null,
+        tanggalPak: new Date().toISOString().slice(0, 10),
+        nilaiPakLama: 0,
+        nilaiAkIntegrasi: 0,
+        bahanDinilai: null,
+      }),
+  });
+
+  return (
+    <form
+      onSubmit={handleSubmit((data) =>
+        submit({
+          ...data,
+          golonganId: data.golonganId || null,
+          tanggalPak: dateOrNull(data.tanggalPak),
+        })
+      )}
+      className="space-y-3"
+    >
+      <StatusBanner
+        status={status}
+        error={error}
+        successMessage="Penetapan PAK ditambahkan."
+      />
+      <input type="hidden" {...register("pegawaiId")} />
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <FormField
+          label="Tanggal PAK"
+          error={errors.tanggalPak?.message}
+          required
+        >
+          <DateInput {...register("tanggalPak")} />
+        </FormField>
+        <FormField label="Golongan" error={errors.golonganId?.message}>
+          <SelectInput {...register("golonganId")}>
+            <option value="">— Sama dgn pegawai —</option>
+            {golonganOptions.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.kode}
+              </option>
+            ))}
+          </SelectInput>
+        </FormField>
+        <FormField
+          label="Nilai PAK Lama"
+          error={errors.nilaiPakLama?.message}
+          required
+        >
+          <NumberInput
+            {...register("nilaiPakLama", { valueAsNumber: true })}
+            min={0}
+            step={0.01}
+          />
+        </FormField>
+        <FormField
+          label="Nilai AK Integrasi"
+          error={errors.nilaiAkIntegrasi?.message}
+        >
+          <NumberInput
+            {...register("nilaiAkIntegrasi", { valueAsNumber: true })}
+            min={0}
+            step={0.01}
+          />
+        </FormField>
+      </div>
+
+      <FormField label="Bahan Dinilai" error={errors.bahanDinilai?.message}>
+        <Textarea {...register("bahanDinilai")} rows={2} />
+      </FormField>
+
+      <SubmitButton isSubmitting={status === "loading"}>
+        Tambah Penetapan
+      </SubmitButton>
+    </form>
+  );
+}

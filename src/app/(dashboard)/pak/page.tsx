@@ -39,14 +39,22 @@ export default async function PakPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Proyeksi Angka Kredit (PAK)
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Proyeksi PAK bulanan dan perkiraan bulan kenaikan pangkat pejabat
-          fungsional.
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Proyeksi Angka Kredit (PAK)
+          </h1>
+          <p className="text-gray-500 mt-1">
+            Proyeksi PAK bulanan dan perkiraan bulan kenaikan pangkat pejabat
+            fungsional.
+          </p>
+        </div>
+        <Link
+          href="/pak/pegawai"
+          className="text-sm px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 whitespace-nowrap"
+        >
+          Data per Pegawai →
+        </Link>
       </div>
 
       <div className="flex items-center gap-2">

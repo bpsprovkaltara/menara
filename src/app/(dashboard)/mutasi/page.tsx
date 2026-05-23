@@ -5,6 +5,7 @@ import {
   type RankingKelayakanResult,
 } from "@/core/use-cases/kelayakan/RankingKelayakan";
 import { ModulPoin } from "@/generated/prisma/client";
+import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 
 function RankingTable({
   judul,
@@ -137,13 +138,22 @@ export default async function MutasiPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Mutasi & Tugas Belajar
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022.
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Mutasi & Tugas Belajar
+          </h1>
+          <p className="text-gray-500 mt-1">
+            Peringkat kelayakan mutasi dan tugas belajar berbasis Perban
+            4/2022.
+          </p>
+        </div>
+        <Link
+          href="/mutasi/pegawai"
+          className="text-sm px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 whitespace-nowrap"
+        >
+          Profil per Pegawai →
+        </Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -162,6 +172,8 @@ export default async function MutasiPage({
           </Link>
         ))}
       </div>
+
+      <BulkRescoreButtons periode={periode} />
 
       <RankingTable
         judul={`Peringkat Kelayakan Mutasi — ${periode}`}
