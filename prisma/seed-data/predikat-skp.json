@@ -1,0 +1,27 @@
+[
+  {
+    "nama": "Sangat Baik",
+    "nilaiSkp": 150.0,
+    "pengali": 1.5
+  },
+  {
+    "nama": "Baik",
+    "nilaiSkp": 100.0,
+    "pengali": 1.0
+  },
+  {
+    "nama": "Butuh Perbaikan",
+    "nilaiSkp": 75.0,
+    "pengali": 0.75
+  },
+  {
+    "nama": "Kurang",
+    "nilaiSkp": 50.0,
+    "pengali": 0.5
+  },
+  {
+    "nama": "Sangat Kurang",
+    "nilaiSkp": 25.0,
+    "pengali": 0.25
+  }
+]

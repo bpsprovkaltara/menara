@@ -1,4 +1,10 @@
-import { JenisJabatan, OrganizationRole, StatusPegawai } from "@/generated/prisma/client";
+import {
+  JenisJabatan,
+  JenisKelamin,
+  OrganizationRole,
+  StatusKepegawaian,
+  StatusPegawai,
+} from "@/generated/prisma/client";
 import { Pegawai, PegawaiProps } from "@/core/entities/Pegawai";
 
 export interface PegawaiFilter {
@@ -7,6 +13,9 @@ export interface PegawaiFilter {
   atasanId?: string;
   status?: StatusPegawai;
   jenisJabatan?: JenisJabatan;
+  jenjangJabatanId?: string;
+  statusKepegawaian?: StatusKepegawaian;
+  jenisKelamin?: JenisKelamin;
   role?: OrganizationRole;
   page?: number;
   limit?: number;
@@ -14,37 +23,68 @@ export interface PegawaiFilter {
 
 export interface CreatePegawaiDTO {
   id: string;
-  kinaraUserId: string;
+  kinaraUserId: string | null;
   unitKerjaId: string;
-  atasanId?: string | null;
+  atasanId: string | null;
   nip: string;
-  nipBps?: string | null;
+  nipBps: string | null;
   namaLengkap: string;
   email: string;
-  nomorHp?: string | null;
+  nomorHp: string | null;
+  username: string | null;
   jabatan: string;
+  jabatanPenugasan: string | null;
   jenisJabatan: JenisJabatan;
+  jenjangJabatanId: string | null;
   golongan: string;
-  eselon?: string | null;
-  role?: OrganizationRole;
-  status?: StatusPegawai;
+  golonganId: string | null;
+  eselon: string | null;
+  role: OrganizationRole;
+  status: StatusPegawai;
+  statusKepegawaian: StatusKepegawaian | null;
+  tempatLahir: string | null;
+  tanggalLahir: Date | null;
+  jenisKelamin: JenisKelamin | null;
+  agama: string | null;
+  alamatAsal: string | null;
+  pendidikanTerakhir: string | null;
+  tglIjazah: Date | null;
+  tmtCpns: Date | null;
+  tmtGolongan: Date | null;
+  tmtJabatan: Date | null;
   tanggalMasuk: Date;
-  foto?: string | null;
+  foto: string | null;
 }
 
 export interface UpdatePegawaiDTO {
+  kinaraUserId?: string | null;
   unitKerjaId?: string;
   atasanId?: string | null;
   nipBps?: string | null;
   namaLengkap?: string;
   email?: string;
   nomorHp?: string | null;
+  username?: string | null;
   jabatan?: string;
+  jabatanPenugasan?: string | null;
   jenisJabatan?: JenisJabatan;
+  jenjangJabatanId?: string | null;
   golongan?: string;
+  golonganId?: string | null;
   eselon?: string | null;
   role?: OrganizationRole;
   status?: StatusPegawai;
+  statusKepegawaian?: StatusKepegawaian | null;
+  tempatLahir?: string | null;
+  tanggalLahir?: Date | null;
+  jenisKelamin?: JenisKelamin | null;
+  agama?: string | null;
+  alamatAsal?: string | null;
+  pendidikanTerakhir?: string | null;
+  tglIjazah?: Date | null;
+  tmtCpns?: Date | null;
+  tmtGolongan?: Date | null;
+  tmtJabatan?: Date | null;
   tanggalMasuk?: Date;
   foto?: string | null;
 }

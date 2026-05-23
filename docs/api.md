@@ -1,0 +1,286 @@
+# API reference
+
+Base URL: `http://localhost:3001`
+
+V1 endpoints require a NextAuth session cookie. Internal endpoints require `X-Internal-Api-Key` header.
+
+## Response format
+
+```json
+{ "success": true, "data": { ... }, "total": 42 }
+{ "error": "Message", "details": [ ... ] }
+```
+
+## Pegawai (employees)
+
+### `GET /api/v1/pegawai`
+
+List employees. **Auth**: session (any role).
+
+| Param | Type | Default | Description |
+|---|---|---|---|
+| `search` | string | — | Search name/NIP/email |
+| `unitKerjaId` | uuid | — | Filter by unit |
+| `atasanId` | uuid | — | Filter by supervisor |
+| `status` | enum | — | `AKTIF` `CUTI` `PENSIUN` `PINDAH` `NON_AKTIF` |
+| `jenisJabatan` | enum | — | `JPT` `ADMINISTRATOR` `PENGAWAS` `PELAKSANA` `FUNGSIONAL` |
+| `role` | enum | — | `PPK` `ADMIN_HR` `ATASAN` `PEGAWAI` `AUDITOR` |
+| `page` | int | 1 | Page number (min 1) |
+| `limit` | int | 20 | Per page (max 100) |
+
+### `POST /api/v1/pegawai`
+
+Create employee. **Auth**: session.
+
+Required fields: `kinaraUserId`, `unitKerjaId`, `nip`, `namaLengkap`, `email`, `jabatan`, `jenisJabatan`, `golongan`, `tanggalMasuk`.
+
+**Errors**: `400` validation, `422` duplicate NIP/kinaraUserId.
+
+### `GET /api/v1/pegawai/:id`
+
+Get by ID. **Auth**: session. **Errors**: `404`.
+
+### `PATCH /api/v1/pegawai/:id`
+
+Partial update. **Auth**: `SUPER_ADMIN` or `HR_ADMIN`. **Errors**: `403`, `404`, `422`.
+
+### `DELETE /api/v1/pegawai/:id`
+
+Soft delete. **Auth**: `SUPER_ADMIN` or `HR_ADMIN`. **Errors**: `403`, `404`.
+
+---
+
+## Unit kerja (organizational units)
+
+### `GET /api/v1/unit-kerja`
+
+List units. **Auth**: session.
+
+| Param | Type | Default |
+|---|---|---|
+| `search` | string | — |
+| `parentId` | uuid | — |
+| `level` | int | — |
+| `page` | int | 1 |
+| `limit` | int | 20 |
+
+### `POST /api/v1/unit-kerja`
+
+Create unit. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`. `createdById` auto-set from session.
+
+Required: `code`, `name`, `level`.
+
+### `GET /api/v1/unit-kerja/:id`
+
+**Auth**: session.
+
+### `PATCH /api/v1/unit-kerja/:id`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `DELETE /api/v1/unit-kerja/:id`
+
+**Auth**: `SUPER_ADMIN` only.
+
+---
+
+## Riwayat jabatan (position history)
+
+### `GET /api/v1/riwayat-jabatan`
+
+**Auth**: session. Filters: `pegawaiId`, `unitKerjaId`, `page`, `limit`.
+
+### `POST /api/v1/riwayat-jabatan`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `pegawaiId`, `unitKerjaId`, `jabatan`, `tglMulai`.
+
+### `GET /api/v1/riwayat-jabatan/:id`
+
+**Auth**: session.
+
+### `PATCH /api/v1/riwayat-jabatan/:id`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `DELETE /api/v1/riwayat-jabatan/:id`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+---
+
+## Dokumen kepegawaian (personnel documents)
+
+### `GET /api/v1/dokumen-kepegawaian`
+
+**Auth**: session. Filters: `pegawaiId`, `jenis` (enum: `SK_PENGANGKATAN` `SK_MUTASI` `SK_PENSIUN` `IJAZAH` `SERTIFIKAT` `KONTRAK` `LAINNYA`), `page`, `limit`.
+
+### `POST /api/v1/dokumen-kepegawaian`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. `uploadedById` defaults to session user.
+
+Required: `pegawaiId`, `jenis`, `nama`, `fileUrl`.
+
+### `GET /api/v1/dokumen-kepegawaian/:id`
+
+**Auth**: session.
+
+### `PATCH /api/v1/dokumen-kepegawaian/:id`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `DELETE /api/v1/dokumen-kepegawaian/:id`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+---
+
+## Dashboard & aggregations
+
+### `GET /api/v1/dashboard/statistik-sdm`
+
+Aggregate counts: total pegawai, breakdown per satker, gender, status, jenis jabatan, age group. **Auth**: session. No params.
+
+### `GET /api/v1/dashboard/rekap-abk?tahun=YYYY[&satkerId=<uuid>]`
+
+ABK gap matrix (Kebutuhan / Existing / Selisih) plus the `validasi` reconciliation between stored `existing` and live `penugasan_jabatan` counts. **Auth**: session.
+
+### `GET /api/v1/dashboard/kenaikan-pangkat?tahun=YYYY`
+
+Promotion-eligibility list for the given year (defaults to current year). Items missing PAK anchor data return `lengkap: false`. **Auth**: session.
+
+---
+
+## Formasi jabatan (positions)
+
+### `GET /api/v1/formasi-jabatan`
+
+**Auth**: session. Filters: `satkerId`, `jenisJabatan`, `jenjangJabatanId`, `page`, `limit`.
+
+### `POST /api/v1/formasi-jabatan`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `satkerId`, `namaJabatan`, `jenisJabatan`.
+
+### `GET|PATCH|DELETE /api/v1/formasi-jabatan/:id`
+
+Standard CRUD. **Auth**: read = session, write = `SUPER_ADMIN`/`HR_ADMIN`.
+
+---
+
+## Kebutuhan pegawai (workforce needs)
+
+### `GET /api/v1/kebutuhan-pegawai?formasiJabatanId=<uuid>&tahun=YYYY`
+
+List rows in long format (one row per `formasi × tahun`). **Auth**: session.
+
+### `POST /api/v1/kebutuhan-pegawai`
+
+**Upsert** by `(formasiJabatanId, tahun)`. Re-posting with the same key overwrites the row. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+Required: `formasiJabatanId`, `tahun`, `kebutuhan`, `existing`. Optional `detail[]` of `{ jenjangJabatanId, jumlah }` mapped onto `kebutuhan_pegawai_detail`.
+
+---
+
+## Penugasan jabatan (position assignments)
+
+### `GET /api/v1/penugasan-jabatan`
+
+**Auth**: session. Filters: `pegawaiId`, `formasiJabatanId`, `statusPengisian`, `page`, `limit`.
+
+### `POST /api/v1/penugasan-jabatan`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `formasiJabatanId`, `pegawaiId`, `statusPengisian` (`DEFINITIF` | `PENUGASAN` | `PLT`).
+
+### `GET|PATCH|DELETE /api/v1/penugasan-jabatan/:id`
+
+Standard CRUD.
+
+---
+
+## Penetapan PAK & SKP
+
+### `GET /api/v1/penetapan-pak?pegawaiId=<uuid>`
+
+PAK history per employee, descending by `tanggalPak`. **Auth**: session.
+
+### `POST /api/v1/penetapan-pak`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `pegawaiId`, `tanggalPak`, `nilaiPakLama`. Optional: `golonganId`, `nilaiAkIntegrasi`, `bahanDinilai`.
+
+### `GET|PATCH|DELETE /api/v1/penetapan-pak/:id`
+
+Standard CRUD.
+
+### `GET /api/v1/skp-tahunan?pegawaiId=<uuid>`
+
+**Auth**: session.
+
+### `POST /api/v1/skp-tahunan`
+
+**Upsert** by `(pegawaiId, tahun)`. Required: `pegawaiId`, `tahun`, `predikatSkpId`. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `GET /api/v1/pegawai/:id/proyeksi-pak?tahun=YYYY`
+
+Computed monthly PAK projection for one employee. Returns `lengkap: false` when anchor data (TMT golongan, golonganId, jenjang) is incomplete. **Auth**: session.
+
+---
+
+## Profil pengembangan, mutasi & tugas belajar
+
+### `GET /api/v1/profil-pengembangan?pegawaiId=<uuid>`
+
+Returns one row (`null` if absent). **Auth**: session.
+
+### `POST /api/v1/profil-pengembangan`
+
+**Upsert** by `pegawaiId`. Body matches the `profil_pengembangan` fields. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `GET /api/v1/penilaian-mutasi?periode=<str>[&pegawaiId=<uuid>]`
+
+**Auth**: session.
+
+### `POST /api/v1/penilaian-mutasi`
+
+Computes and **upserts** the score for `(pegawaiId, periode)`. Persists only the total — the per-criterion breakdown is returned in the response but not stored. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+Required: `pegawaiId`, `periode` (e.g. `"2026-S1"`). Optional: `jenisMutasi`, `pengajuanMutasi`.
+
+### `GET|POST /api/v1/penilaian-tugas-belajar`
+
+Same shape as `penilaian-mutasi`; upserts on `(pegawaiId, periode)`. Optional body field: `jenjangTujuan`.
+
+### `GET /api/v1/ranking?modul=<MUTASI|TBIB>&periode=<str>`
+
+Ordered eligibility ranking joining `penilaian_*` with pegawai data. **Auth**: session.
+
+---
+
+## Internal API (Kinara → Menara)
+
+Auth: `X-Internal-Api-Key` header validated in middleware.
+
+### `GET /api/internal/pegawai?nip=<nip>`
+
+Fetch by NIP.
+
+### `GET /api/internal/pegawai?ids=<id1>,<id2>`
+
+Bulk fetch by comma-separated UUIDs.
+
+### `GET /api/internal/pegawai/:id`
+
+Fetch by ID.
+
+---
+
+## Error codes
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `201` | Created |
+| `400` | Validation error |
+| `401` | Unauthenticated |
+| `403` | Insufficient permissions |
+| `404` | Not found |
+| `422` | Business rule violation |
+| `500` | Server error |

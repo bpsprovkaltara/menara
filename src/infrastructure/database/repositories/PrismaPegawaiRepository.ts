@@ -8,28 +8,10 @@ import {
 import { Pegawai } from "@/core/entities/Pegawai";
 import { Prisma } from "@/generated/prisma/client";
 
-function mapToEntity(raw: {
-  id: string;
-  kinaraUserId: string;
-  unitKerjaId: string;
-  atasanId: string | null;
-  nip: string;
-  nipBps: string | null;
-  namaLengkap: string;
-  email: string;
-  nomorHp: string | null;
-  jabatan: string;
-  jenisJabatan: import("@/generated/prisma/client").JenisJabatan;
-  golongan: string;
-  eselon: string | null;
-  role: import("@/generated/prisma/client").OrganizationRole;
-  status: import("@/generated/prisma/client").StatusPegawai;
-  tanggalMasuk: Date;
-  foto: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
-}): Pegawai {
+/** Bentuk baris `pegawai` yang dikembalikan Prisma (semua kolom skalar). */
+type PegawaiRow = Awaited<ReturnType<typeof prisma.pegawai.findFirstOrThrow>>;
+
+function mapToEntity(raw: PegawaiRow): Pegawai {
   return Pegawai.reconstitute({
     id: raw.id,
     kinaraUserId: raw.kinaraUserId,
@@ -40,12 +22,27 @@ function mapToEntity(raw: {
     namaLengkap: raw.namaLengkap,
     email: raw.email,
     nomorHp: raw.nomorHp,
+    username: raw.username,
     jabatan: raw.jabatan,
+    jabatanPenugasan: raw.jabatanPenugasan,
     jenisJabatan: raw.jenisJabatan,
+    jenjangJabatanId: raw.jenjangJabatanId,
     golongan: raw.golongan,
+    golonganId: raw.golonganId,
     eselon: raw.eselon,
     role: raw.role,
     status: raw.status,
+    statusKepegawaian: raw.statusKepegawaian,
+    tempatLahir: raw.tempatLahir,
+    tanggalLahir: raw.tanggalLahir,
+    jenisKelamin: raw.jenisKelamin,
+    agama: raw.agama,
+    alamatAsal: raw.alamatAsal,
+    pendidikanTerakhir: raw.pendidikanTerakhir,
+    tglIjazah: raw.tglIjazah,
+    tmtCpns: raw.tmtCpns,
+    tmtGolongan: raw.tmtGolongan,
+    tmtJabatan: raw.tmtJabatan,
     tanggalMasuk: raw.tanggalMasuk,
     foto: raw.foto,
     createdAt: raw.createdAt,
@@ -59,24 +56,21 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     const raw = await prisma.pegawai.findFirst({
       where: { id, deletedAt: null },
     });
-    if (!raw) return null;
-    return mapToEntity(raw);
+    return raw ? mapToEntity(raw) : null;
   }
 
   async findByNip(nip: string): Promise<Pegawai | null> {
     const raw = await prisma.pegawai.findFirst({
       where: { nip, deletedAt: null },
     });
-    if (!raw) return null;
-    return mapToEntity(raw);
+    return raw ? mapToEntity(raw) : null;
   }
 
   async findByKinaraUserId(kinaraUserId: string): Promise<Pegawai | null> {
     const raw = await prisma.pegawai.findFirst({
       where: { kinaraUserId, deletedAt: null },
     });
-    if (!raw) return null;
-    return mapToEntity(raw);
+    return raw ? mapToEntity(raw) : null;
   }
 
   async findByIds(ids: string[]): Promise<Pegawai[]> {
@@ -86,8 +80,22 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return rows.map(mapToEntity);
   }
 
-  async findAll(filter: PegawaiFilter): Promise<{ data: Pegawai[]; total: number }> {
-    const { search, unitKerjaId, atasanId, status, jenisJabatan, role, page = 1, limit = 20 } = filter;
+  async findAll(
+    filter: PegawaiFilter
+  ): Promise<{ data: Pegawai[]; total: number }> {
+    const {
+      search,
+      unitKerjaId,
+      atasanId,
+      status,
+      jenisJabatan,
+      jenjangJabatanId,
+      statusKepegawaian,
+      jenisKelamin,
+      role,
+      page = 1,
+      limit = 20,
+    } = filter;
     const skip = (page - 1) * limit;
 
     const where: Prisma.PegawaiWhereInput = { deletedAt: null };
@@ -105,6 +113,9 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     if (atasanId) where.atasanId = atasanId;
     if (status) where.status = status;
     if (jenisJabatan) where.jenisJabatan = jenisJabatan;
+    if (jenjangJabatanId) where.jenjangJabatanId = jenjangJabatanId;
+    if (statusKepegawaian) where.statusKepegawaian = statusKepegawaian;
+    if (jenisKelamin) where.jenisKelamin = jenisKelamin;
     if (role) where.role = role;
 
     const [data, total] = await prisma.$transaction([
@@ -121,49 +132,14 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   }
 
   async create(dto: CreatePegawaiDTO): Promise<Pegawai> {
-    const raw = await prisma.pegawai.create({
-      data: {
-        id: dto.id,
-        kinaraUserId: dto.kinaraUserId,
-        unitKerjaId: dto.unitKerjaId,
-        atasanId: dto.atasanId ?? null,
-        nip: dto.nip,
-        nipBps: dto.nipBps ?? null,
-        namaLengkap: dto.namaLengkap,
-        email: dto.email,
-        nomorHp: dto.nomorHp ?? null,
-        jabatan: dto.jabatan,
-        jenisJabatan: dto.jenisJabatan,
-        golongan: dto.golongan,
-        eselon: dto.eselon ?? null,
-        role: dto.role,
-        status: dto.status,
-        tanggalMasuk: dto.tanggalMasuk,
-        foto: dto.foto ?? null,
-      },
-    });
+    const raw = await prisma.pegawai.create({ data: { ...dto } });
     return mapToEntity(raw);
   }
 
   async update(id: string, dto: UpdatePegawaiDTO): Promise<Pegawai> {
     const raw = await prisma.pegawai.update({
       where: { id },
-      data: {
-        ...(dto.unitKerjaId !== undefined && { unitKerjaId: dto.unitKerjaId }),
-        ...(dto.atasanId !== undefined && { atasanId: dto.atasanId }),
-        ...(dto.nipBps !== undefined && { nipBps: dto.nipBps }),
-        ...(dto.namaLengkap !== undefined && { namaLengkap: dto.namaLengkap }),
-        ...(dto.email !== undefined && { email: dto.email }),
-        ...(dto.nomorHp !== undefined && { nomorHp: dto.nomorHp }),
-        ...(dto.jabatan !== undefined && { jabatan: dto.jabatan }),
-        ...(dto.jenisJabatan !== undefined && { jenisJabatan: dto.jenisJabatan }),
-        ...(dto.golongan !== undefined && { golongan: dto.golongan }),
-        ...(dto.eselon !== undefined && { eselon: dto.eselon }),
-        ...(dto.role !== undefined && { role: dto.role }),
-        ...(dto.status !== undefined && { status: dto.status }),
-        ...(dto.tanggalMasuk !== undefined && { tanggalMasuk: dto.tanggalMasuk }),
-        ...(dto.foto !== undefined && { foto: dto.foto }),
-      },
+      data: { ...dto },
     });
     return mapToEntity(raw);
   }

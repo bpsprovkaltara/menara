@@ -1,0 +1,154 @@
+[
+  {
+    "modul": "MUTASI",
+    "kriteria": "Masa Kerja",
+    "label": "0-23 bulan",
+    "nilaiMin": 0,
+    "nilaiMax": 23,
+    "poin": 0
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Masa Kerja",
+    "label": "24-95 bulan",
+    "nilaiMin": 24,
+    "nilaiMax": 95,
+    "poin": 5
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Masa Kerja",
+    "label": "96-500 bulan",
+    "nilaiMin": 96,
+    "nilaiMax": 500,
+    "poin": 10
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Pasangan",
+    "label": "Bersama/1 Prov.",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 0
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Pasangan",
+    "label": "Single",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 5
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Pasangan",
+    "label": "Pisah",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 10
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Orang Tua",
+    "label": "Bersama/1 Prov.",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 0
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Orang Tua",
+    "label": "Single",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 5
+  },
+  {
+    "modul": "MUTASI",
+    "kriteria": "Orang Tua",
+    "label": "Pisah",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 10
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "Pengalaman Ketua Tim",
+    "label": "Sudah",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 5
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "Pengalaman Ketua Tim",
+    "label": "Belum",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 0
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "Pengelola Anggaran",
+    "label": "Sudah",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 5
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "Pengelola Anggaran",
+    "label": "Belum",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 0
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "CA/CC",
+    "label": "CC",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 10
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "CA/CC",
+    "label": "CA",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 5
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "CA/CC",
+    "label": "Belum",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 0
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "IST Propinsi/Kabupaten",
+    "label": "IST",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 10
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "IST Propinsi/Kabupaten",
+    "label": "Nominasi",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 5
+  },
+  {
+    "modul": "TBIB",
+    "kriteria": "IST Propinsi/Kabupaten",
+    "label": "Belum",
+    "nilaiMin": null,
+    "nilaiMax": null,
+    "poin": 0
+  }
+]

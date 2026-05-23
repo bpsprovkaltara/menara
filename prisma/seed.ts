@@ -1,163 +1,155 @@
 import "dotenv/config";
-import { PrismaClient, AdminRole, JenisJabatan, OrganizationRole, StatusPegawai } from "../src/generated/prisma/client";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  PrismaClient,
+  AdminRole,
+  JenisSatker,
+  KategoriJenjang,
+  ModulPoin,
+} from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 
-async function main() {
-  console.log("Seeding Menara HR database...");
+/** Memuat fixture JSON dari prisma/seed-data/. */
+function load<T>(name: string): T {
+  return JSON.parse(
+    readFileSync(join(__dirname, "seed-data", name), "utf-8")
+  ) as T;
+}
 
-  // 1. Super Admin User
-  const hashedPassword = await bcrypt.hash("Admin123!", 12);
+type SatkerRow = {
+  kodeBps: string;
+  kodeOrg: string;
+  nama: string;
+  jenisSatker: JenisSatker;
+  wilayah: string;
+};
+type GolonganRow = {
+  kode: string;
+  jabatanNormal: string | null;
+  batasBawah: number;
+  batasAtas: number;
+  nilaiDasar: number;
+};
+type JenjangRow = {
+  nama: string;
+  kategori: KategoriJenjang;
+  koefisienTahunan: number;
+};
+type PredikatRow = { nama: string; nilaiSkp: number; pengali: number };
+type AkRow = {
+  kategori: string;
+  jenjang: string;
+  golongan: string;
+  gabungan: string;
+  batasBawah: number;
+  batasAtas: number;
+  nilaiDasar: number;
+  nilaiBatasBaru: number;
+};
+type PoinRow = {
+  modul: ModulPoin;
+  kriteria: string;
+  label: string | null;
+  nilaiMin: number | null;
+  nilaiMax: number | null;
+  poin: number;
+};
+
+async function main() {
+  console.log("Seeding Menara — pondasi data (Fase 1)...");
+
+  // 1. Super Admin (akun dashboard)
   const admin = await prisma.user.upsert({
     where: { email: "admin@menara.dev" },
     update: {},
     create: {
       id: "00000000-0000-0000-0000-000000000001",
       email: "admin@menara.dev",
-      password: hashedPassword,
+      password: await bcrypt.hash("Admin123!", 12),
       name: "Super Admin",
       role: AdminRole.SUPER_ADMIN,
       isActive: true,
     },
   });
-  console.log(`Created admin: ${admin.email}`);
+  console.log(`  ✓ admin: ${admin.email}`);
 
-  // 2. Root UnitKerja
-  const unitKerjaRoot =
-    (await prisma.unitKerja.findFirst({ where: { code: "BPS-PUSAT", deletedAt: null } })) ??
-    (await prisma.unitKerja.create({
-      data: {
-        id: "00000000-0000-0000-0000-000000000010",
-        code: "BPS-PUSAT",
-        name: "BPS Pusat",
+  // 2. Satker — 6 satuan kerja BPS Kaltara sebagai unit_kerja level-1
+  const satker = load<SatkerRow[]>("satker.json");
+  for (const s of satker) {
+    await prisma.unitKerja.upsert({
+      where: { kodeBps: s.kodeBps },
+      update: { name: s.nama, kodeOrg: s.kodeOrg, jenisSatker: s.jenisSatker },
+      create: {
+        code: s.kodeBps,
+        name: s.nama,
         level: 1,
-        parentId: null,
-        kepalaId: null,
-        sortOrder: 1,
+        kodeBps: s.kodeBps,
+        kodeOrg: s.kodeOrg,
+        jenisSatker: s.jenisSatker,
         createdById: admin.id,
-      },
-    }));
-  console.log(`Created unit kerja: ${unitKerjaRoot.name}`);
-
-  const unitKerjaBagian =
-    (await prisma.unitKerja.findFirst({ where: { code: "BPS-SDM", deletedAt: null } })) ??
-    (await prisma.unitKerja.create({
-      data: {
-        id: "00000000-0000-0000-0000-000000000011",
-        code: "BPS-SDM",
-        name: "Biro Sumber Daya Manusia",
-        level: 2,
-        parentId: unitKerjaRoot.id,
-        kepalaId: null,
-        sortOrder: 1,
-        createdById: admin.id,
-      },
-    }));
-  console.log(`Created unit kerja: ${unitKerjaBagian.name}`);
-
-  // 3. Sample Pegawai
-  const pegawai1 = await prisma.pegawai.upsert({
-    where: { nip: "198001012005011001" },
-    update: {},
-    create: {
-      id: "00000000-0000-0000-0000-000000000020",
-      kinaraUserId: "00000000-0000-0000-0000-000000000100",
-      unitKerjaId: unitKerjaBagian.id,
-      atasanId: null,
-      nip: "198001012005011001",
-      nipBps: "BPS-001",
-      namaLengkap: "Dr. Budi Santoso, M.Si.",
-      email: "budi.santoso@bps.go.id",
-      nomorHp: "081234567001",
-      jabatan: "Kepala Biro SDM",
-      jenisJabatan: JenisJabatan.ADMINISTRATOR,
-      golongan: "IV/b",
-      eselon: "IIa",
-      role: OrganizationRole.ATASAN,
-      status: StatusPegawai.AKTIF,
-      tanggalMasuk: new Date("2005-01-01"),
-    },
-  });
-  console.log(`Created pegawai: ${pegawai1.namaLengkap}`);
-
-  const pegawai2 = await prisma.pegawai.upsert({
-    where: { nip: "199205152015031002" },
-    update: {},
-    create: {
-      id: "00000000-0000-0000-0000-000000000021",
-      kinaraUserId: "00000000-0000-0000-0000-000000000101",
-      unitKerjaId: unitKerjaBagian.id,
-      atasanId: pegawai1.id,
-      nip: "199205152015031002",
-      nipBps: "BPS-002",
-      namaLengkap: "Siti Rahayu, S.Stat.",
-      email: "siti.rahayu@bps.go.id",
-      nomorHp: "081234567002",
-      jabatan: "Analis Kepegawaian",
-      jenisJabatan: JenisJabatan.FUNGSIONAL,
-      golongan: "III/c",
-      eselon: null,
-      role: OrganizationRole.PEGAWAI,
-      status: StatusPegawai.AKTIF,
-      tanggalMasuk: new Date("2015-03-01"),
-    },
-  });
-  console.log(`Created pegawai: ${pegawai2.namaLengkap}`);
-
-  const pegawai3 = await prisma.pegawai.upsert({
-    where: { nip: "199708222020121003" },
-    update: {},
-    create: {
-      id: "00000000-0000-0000-0000-000000000022",
-      kinaraUserId: "00000000-0000-0000-0000-000000000102",
-      unitKerjaId: unitKerjaBagian.id,
-      atasanId: pegawai1.id,
-      nip: "199708222020121003",
-      nipBps: "BPS-003",
-      namaLengkap: "Ahmad Fauzi, S.Kom.",
-      email: "ahmad.fauzi@bps.go.id",
-      nomorHp: "081234567003",
-      jabatan: "Pranata Komputer",
-      jenisJabatan: JenisJabatan.FUNGSIONAL,
-      golongan: "III/a",
-      eselon: null,
-      role: OrganizationRole.PEGAWAI,
-      status: StatusPegawai.AKTIF,
-      tanggalMasuk: new Date("2020-12-01"),
-    },
-  });
-  console.log(`Created pegawai: ${pegawai3.namaLengkap}`);
-
-  // 4. Update unit kerja kepala
-  await prisma.unitKerja.update({
-    where: { id: unitKerjaBagian.id },
-    data: { kepalaId: pegawai1.id },
-  });
-
-  // 5. Riwayat jabatan for pegawai1
-  const existingRiwayat = await prisma.riwayatJabatan.findFirst({
-    where: { pegawaiId: pegawai1.id, jabatan: "Kepala Biro SDM" },
-  });
-  if (!existingRiwayat) {
-    await prisma.riwayatJabatan.create({
-      data: {
-        id: "00000000-0000-0000-0000-000000000030",
-        pegawaiId: pegawai1.id,
-        unitKerjaId: unitKerjaBagian.id,
-        jabatan: "Kepala Biro SDM",
-        golongan: "IV/b",
-        tglMulai: new Date("2020-01-01"),
-        tglSelesai: null,
-        keterangan: "Jabatan saat ini",
       },
     });
   }
+  console.log(`  ✓ satker: ${satker.length}`);
 
-  console.log("\nSeed selesai.");
+  // 3. Golongan
+  const golongan = load<GolonganRow[]>("golongan.json");
+  for (const g of golongan) {
+    await prisma.golongan.upsert({
+      where: { kode: g.kode },
+      update: {
+        jabatanNormal: g.jabatanNormal,
+        batasBawah: g.batasBawah,
+        batasAtas: g.batasAtas,
+        nilaiDasar: g.nilaiDasar,
+      },
+      create: g,
+    });
+  }
+  console.log(`  ✓ golongan: ${golongan.length}`);
+
+  // 4. Jenjang jabatan (dipakai modul PAK & ABK)
+  const jenjang = load<JenjangRow[]>("jenjang-jabatan.json");
+  for (const j of jenjang) {
+    await prisma.jenjangJabatan.upsert({
+      where: { nama: j.nama },
+      update: { kategori: j.kategori, koefisienTahunan: j.koefisienTahunan },
+      create: j,
+    });
+  }
+  console.log(`  ✓ jenjang_jabatan: ${jenjang.length}`);
+
+  // 5. Predikat SKP
+  const predikat = load<PredikatRow[]>("predikat-skp.json");
+  for (const p of predikat) {
+    await prisma.predikatSkp.upsert({
+      where: { nama: p.nama },
+      update: { nilaiSkp: p.nilaiSkp, pengali: p.pengali },
+      create: p,
+    });
+  }
+  console.log(`  ✓ predikat_skp: ${predikat.length}`);
+
+  // 6. AK Fungsional — tabel lookup murni (delete + recreate)
+  const ak = load<AkRow[]>("ak-fungsional.json");
+  await prisma.akFungsional.deleteMany();
+  await prisma.akFungsional.createMany({ data: ak });
+  console.log(`  ✓ ak_fungsional: ${ak.length}`);
+
+  // 7. Parameter poin — konfigurasi skoring Mutasi/TBIB (delete + recreate)
+  const poin = load<PoinRow[]>("parameter-poin.json");
+  await prisma.parameterPoin.deleteMany();
+  await prisma.parameterPoin.createMany({ data: poin });
+  console.log(`  ✓ parameter_poin: ${poin.length}`);
+
+  console.log("\nSeed referensi selesai.");
   console.log("Login: admin@menara.dev / Admin123!");
+  console.log("Langkah berikutnya: `npm run db:import` untuk impor roster pegawai.");
 }
 
 main()

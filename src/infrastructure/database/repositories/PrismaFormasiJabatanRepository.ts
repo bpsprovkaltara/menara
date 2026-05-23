@@ -1,0 +1,95 @@
+import { prisma } from "@/infrastructure/database/prisma/client";
+import {
+  IFormasiJabatanRepository,
+  FormasiJabatanFilter,
+  CreateFormasiJabatanDTO,
+  UpdateFormasiJabatanDTO,
+} from "@/core/repositories/IFormasiJabatanRepository";
+import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
+import { Prisma } from "@/generated/prisma/client";
+
+/** Bentuk baris `formasi_jabatan` yang dikembalikan Prisma. */
+type FormasiJabatanRow = Awaited<
+  ReturnType<typeof prisma.formasiJabatan.findFirstOrThrow>
+>;
+
+function mapToEntity(raw: FormasiJabatanRow): FormasiJabatan {
+  return FormasiJabatan.reconstitute({
+    id: raw.id,
+    satkerId: raw.satkerId,
+    namaJabatan: raw.namaJabatan,
+    jenisJabatan: raw.jenisJabatan,
+    jenjangJabatanId: raw.jenjangJabatanId,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    deletedAt: raw.deletedAt,
+  });
+}
+
+export class PrismaFormasiJabatanRepository
+  implements IFormasiJabatanRepository
+{
+  async findById(id: string): Promise<FormasiJabatan | null> {
+    const raw = await prisma.formasiJabatan.findFirst({
+      where: { id, deletedAt: null },
+    });
+    return raw ? mapToEntity(raw) : null;
+  }
+
+  async findAll(
+    filter: FormasiJabatanFilter
+  ): Promise<{ data: FormasiJabatan[]; total: number }> {
+    const {
+      search,
+      satkerId,
+      jenisJabatan,
+      jenjangJabatanId,
+      page = 1,
+      limit = 20,
+    } = filter;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.FormasiJabatanWhereInput = { deletedAt: null };
+    if (search) {
+      where.namaJabatan = { contains: search, mode: "insensitive" };
+    }
+    if (satkerId) where.satkerId = satkerId;
+    if (jenisJabatan) where.jenisJabatan = jenisJabatan;
+    if (jenjangJabatanId) where.jenjangJabatanId = jenjangJabatanId;
+
+    const [data, total] = await prisma.$transaction([
+      prisma.formasiJabatan.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { namaJabatan: "asc" },
+      }),
+      prisma.formasiJabatan.count({ where }),
+    ]);
+
+    return { data: data.map(mapToEntity), total };
+  }
+
+  async create(dto: CreateFormasiJabatanDTO): Promise<FormasiJabatan> {
+    const raw = await prisma.formasiJabatan.create({ data: { ...dto } });
+    return mapToEntity(raw);
+  }
+
+  async update(
+    id: string,
+    dto: UpdateFormasiJabatanDTO
+  ): Promise<FormasiJabatan> {
+    const raw = await prisma.formasiJabatan.update({
+      where: { id },
+      data: { ...dto },
+    });
+    return mapToEntity(raw);
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.formasiJabatan.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+}

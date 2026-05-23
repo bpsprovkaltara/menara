@@ -1,0 +1,90 @@
+import { randomUUID } from "crypto";
+import { prisma } from "@/infrastructure/database/prisma/client";
+import {
+  IPenilaianTugasBelajarRepository,
+  PenilaianTugasBelajarFilter,
+  SetPenilaianTugasBelajarDTO,
+} from "@/core/repositories/IPenilaianTugasBelajarRepository";
+import { PenilaianTugasBelajar } from "@/core/entities/PenilaianTugasBelajar";
+import { Prisma } from "@/generated/prisma/client";
+
+/** Bentuk baris `penilaian_tugas_belajar` yang dikembalikan Prisma. */
+type PenilaianTugasBelajarRow = Awaited<
+  ReturnType<typeof prisma.penilaianTugasBelajar.findFirstOrThrow>
+>;
+
+function mapToEntity(raw: PenilaianTugasBelajarRow): PenilaianTugasBelajar {
+  return PenilaianTugasBelajar.reconstitute({
+    id: raw.id,
+    pegawaiId: raw.pegawaiId,
+    periode: raw.periode,
+    totalPoin: raw.totalPoin,
+    jenjangTujuan: raw.jenjangTujuan,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  });
+}
+
+export class PrismaPenilaianTugasBelajarRepository
+  implements IPenilaianTugasBelajarRepository
+{
+  async findById(id: string): Promise<PenilaianTugasBelajar | null> {
+    const raw = await prisma.penilaianTugasBelajar.findUnique({
+      where: { id },
+    });
+    return raw ? mapToEntity(raw) : null;
+  }
+
+  async findAll(
+    filter: PenilaianTugasBelajarFilter
+  ): Promise<{ data: PenilaianTugasBelajar[]; total: number }> {
+    const { pegawaiId, periode, page = 1, limit = 20 } = filter;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.PenilaianTugasBelajarWhereInput = {};
+    if (pegawaiId) where.pegawaiId = pegawaiId;
+    if (periode) where.periode = periode;
+
+    const [data, total] = await prisma.$transaction([
+      prisma.penilaianTugasBelajar.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { totalPoin: "desc" },
+      }),
+      prisma.penilaianTugasBelajar.count({ where }),
+    ]);
+
+    return { data: data.map(mapToEntity), total };
+  }
+
+  /** Upsert berdasarkan kunci unik `(pegawaiId, periode)`. */
+  async upsert(
+    dto: SetPenilaianTugasBelajarDTO
+  ): Promise<PenilaianTugasBelajar> {
+    const raw = await prisma.penilaianTugasBelajar.upsert({
+      where: {
+        pegawaiId_periode: {
+          pegawaiId: dto.pegawaiId,
+          periode: dto.periode,
+        },
+      },
+      create: {
+        id: randomUUID(),
+        pegawaiId: dto.pegawaiId,
+        periode: dto.periode,
+        totalPoin: dto.totalPoin,
+        jenjangTujuan: dto.jenjangTujuan,
+      },
+      update: {
+        totalPoin: dto.totalPoin,
+        jenjangTujuan: dto.jenjangTujuan,
+      },
+    });
+    return mapToEntity(raw);
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.penilaianTugasBelajar.delete({ where: { id } });
+  }
+}
