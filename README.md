@@ -94,10 +94,20 @@ menara/
 │   │   └── api/
 │   │       ├── auth/          # NextAuth handlers
 │   │       ├── v1/            # Public REST API (session-protected)
-│   │       │   ├── pegawai/
+│   │       │   ├── dashboard/         # statistik-sdm, rekap-abk, kenaikan-pangkat
+│   │       │   ├── pegawai/           # incl. [id]/proyeksi-pak
 │   │       │   ├── unit-kerja/
 │   │       │   ├── riwayat-jabatan/
-│   │       │   └── dokumen-kepegawaian/
+│   │       │   ├── dokumen-kepegawaian/
+│   │       │   ├── formasi-jabatan/
+│   │       │   ├── kebutuhan-pegawai/   # upsert
+│   │       │   ├── penugasan-jabatan/
+│   │       │   ├── penetapan-pak/
+│   │       │   ├── skp-tahunan/         # upsert
+│   │       │   ├── profil-pengembangan/ # upsert
+│   │       │   ├── penilaian-mutasi/    # computed upsert
+│   │       │   ├── penilaian-tugas-belajar/  # computed upsert
+│   │       │   └── ranking/
 │   │       └── internal/      # Service-to-service API (API key-protected)
 │   │           └── pegawai/
 │   ├── core/                  # Domain layer (framework-agnostic)

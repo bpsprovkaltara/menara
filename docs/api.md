@@ -134,6 +134,126 @@ Required: `pegawaiId`, `jenis`, `nama`, `fileUrl`.
 
 ---
 
+## Dashboard & aggregations
+
+### `GET /api/v1/dashboard/statistik-sdm`
+
+Aggregate counts: total pegawai, breakdown per satker, gender, status, jenis jabatan, age group. **Auth**: session. No params.
+
+### `GET /api/v1/dashboard/rekap-abk?tahun=YYYY[&satkerId=<uuid>]`
+
+ABK gap matrix (Kebutuhan / Existing / Selisih) plus the `validasi` reconciliation between stored `existing` and live `penugasan_jabatan` counts. **Auth**: session.
+
+### `GET /api/v1/dashboard/kenaikan-pangkat?tahun=YYYY`
+
+Promotion-eligibility list for the given year (defaults to current year). Items missing PAK anchor data return `lengkap: false`. **Auth**: session.
+
+---
+
+## Formasi jabatan (positions)
+
+### `GET /api/v1/formasi-jabatan`
+
+**Auth**: session. Filters: `satkerId`, `jenisJabatan`, `jenjangJabatanId`, `page`, `limit`.
+
+### `POST /api/v1/formasi-jabatan`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `satkerId`, `namaJabatan`, `jenisJabatan`.
+
+### `GET|PATCH|DELETE /api/v1/formasi-jabatan/:id`
+
+Standard CRUD. **Auth**: read = session, write = `SUPER_ADMIN`/`HR_ADMIN`.
+
+---
+
+## Kebutuhan pegawai (workforce needs)
+
+### `GET /api/v1/kebutuhan-pegawai?formasiJabatanId=<uuid>&tahun=YYYY`
+
+List rows in long format (one row per `formasi × tahun`). **Auth**: session.
+
+### `POST /api/v1/kebutuhan-pegawai`
+
+**Upsert** by `(formasiJabatanId, tahun)`. Re-posting with the same key overwrites the row. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+Required: `formasiJabatanId`, `tahun`, `kebutuhan`, `existing`. Optional `detail[]` of `{ jenjangJabatanId, jumlah }` mapped onto `kebutuhan_pegawai_detail`.
+
+---
+
+## Penugasan jabatan (position assignments)
+
+### `GET /api/v1/penugasan-jabatan`
+
+**Auth**: session. Filters: `pegawaiId`, `formasiJabatanId`, `statusPengisian`, `page`, `limit`.
+
+### `POST /api/v1/penugasan-jabatan`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `formasiJabatanId`, `pegawaiId`, `statusPengisian` (`DEFINITIF` | `PENUGASAN` | `PLT`).
+
+### `GET|PATCH|DELETE /api/v1/penugasan-jabatan/:id`
+
+Standard CRUD.
+
+---
+
+## Penetapan PAK & SKP
+
+### `GET /api/v1/penetapan-pak?pegawaiId=<uuid>`
+
+PAK history per employee, descending by `tanggalPak`. **Auth**: session.
+
+### `POST /api/v1/penetapan-pak`
+
+**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `pegawaiId`, `tanggalPak`, `nilaiPakLama`. Optional: `golonganId`, `nilaiAkIntegrasi`, `bahanDinilai`.
+
+### `GET|PATCH|DELETE /api/v1/penetapan-pak/:id`
+
+Standard CRUD.
+
+### `GET /api/v1/skp-tahunan?pegawaiId=<uuid>`
+
+**Auth**: session.
+
+### `POST /api/v1/skp-tahunan`
+
+**Upsert** by `(pegawaiId, tahun)`. Required: `pegawaiId`, `tahun`, `predikatSkpId`. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `GET /api/v1/pegawai/:id/proyeksi-pak?tahun=YYYY`
+
+Computed monthly PAK projection for one employee. Returns `lengkap: false` when anchor data (TMT golongan, golonganId, jenjang) is incomplete. **Auth**: session.
+
+---
+
+## Profil pengembangan, mutasi & tugas belajar
+
+### `GET /api/v1/profil-pengembangan?pegawaiId=<uuid>`
+
+Returns one row (`null` if absent). **Auth**: session.
+
+### `POST /api/v1/profil-pengembangan`
+
+**Upsert** by `pegawaiId`. Body matches the `profil_pengembangan` fields. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+### `GET /api/v1/penilaian-mutasi?periode=<str>[&pegawaiId=<uuid>]`
+
+**Auth**: session.
+
+### `POST /api/v1/penilaian-mutasi`
+
+Computes and **upserts** the score for `(pegawaiId, periode)`. Persists only the total — the per-criterion breakdown is returned in the response but not stored. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
+
+Required: `pegawaiId`, `periode` (e.g. `"2026-S1"`). Optional: `jenisMutasi`, `pengajuanMutasi`.
+
+### `GET|POST /api/v1/penilaian-tugas-belajar`
+
+Same shape as `penilaian-mutasi`; upserts on `(pegawaiId, periode)`. Optional body field: `jenjangTujuan`.
+
+### `GET /api/v1/ranking?modul=<MUTASI|TBIB>&periode=<str>`
+
+Ordered eligibility ranking joining `penilaian_*` with pegawai data. **Auth**: session.
+
+---
+
 ## Internal API (Kinara → Menara)
 
 Auth: `X-Internal-Api-Key` header validated in middleware.
