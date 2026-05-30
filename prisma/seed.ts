@@ -147,8 +147,33 @@ async function main() {
   await prisma.parameterPoin.createMany({ data: poin });
   console.log(`  ✓ parameter_poin: ${poin.length}`);
 
+  // 8. Seed user EMPLOYEE — tautkan ke pegawai pertama yang tersedia
+  const firstPegawai = await prisma.pegawai.findFirst({
+    where: { deletedAt: null },
+    orderBy: { createdAt: "asc" },
+  });
+  if (firstPegawai) {
+    const emp = await prisma.user.upsert({
+      where: { email: "pegawai@menara.dev" },
+      update: {},
+      create: {
+        id: "00000000-0000-0000-0000-000000000002",
+        email: "pegawai@menara.dev",
+        password: await bcrypt.hash("Pegawai123!", 12),
+        name: firstPegawai.namaLengkap,
+        role: AdminRole.EMPLOYEE,
+        isActive: true,
+        pegawaiId: firstPegawai.id,
+      },
+    });
+    console.log(`  ✓ employee: ${emp.email} → ${firstPegawai.namaLengkap}`);
+  } else {
+    console.log("  ~ employee user skipped (belum ada data pegawai — jalankan db:import dulu)");
+  }
+
   console.log("\nSeed referensi selesai.");
-  console.log("Login: admin@menara.dev / Admin123!");
+  console.log("Login admin    : admin@menara.dev / Admin123!");
+  console.log("Login employee : pegawai@menara.dev / Pegawai123! (setelah db:import)");
   console.log("Langkah berikutnya: `npm run db:import` untuk impor roster pegawai.");
 }
 

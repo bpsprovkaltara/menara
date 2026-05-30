@@ -1,26 +1,27 @@
 @import "tailwindcss";
+@import "@bpsprovkaltara/design-system/tokens.css";
 
+/*
+ * tokens.css ships the @theme (semantic --color-* mappings), design tokens, and
+ * the DS @utility definitions — but NOT the compiled component classes. @source
+ * lets this app's Tailwind scan the prebuilt DS bundle and generate the utility
+ * classes the components use. (tokens.css has no preflight, so no double reset.)
+ */
+@source "../../node_modules/@bpsprovkaltara/design-system/dist";
+
+/*
+ * Since DS v4.0.1 the package no longer @imports Google Fonts; we self-host the
+ * three required families via next/font (see layout.tsx) and point the DS font
+ * tokens at those CSS variables.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
 }

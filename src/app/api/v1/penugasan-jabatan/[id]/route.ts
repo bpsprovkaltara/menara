@@ -1,23 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireWrite } from "@/shared/lib/authz";
 import { PrismaPenugasanJabatanRepository } from "@/infrastructure/database/repositories/PrismaPenugasanJabatanRepository";
 import { DeletePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/DeletePenugasanJabatan";
 import { UpdatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/UpdatePenugasanJabatan";
 import { updatePenugasanJabatanSchema } from "@/shared/validations/penugasan-jabatan.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const body = await req.json().catch(() => null);
@@ -47,14 +40,8 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const repo = new PrismaPenugasanJabatanRepository();

@@ -7,11 +7,27 @@ import {
   STATUS_PENGISIAN_LABELS,
 } from "@/shared/constants";
 import { FormasiEditForm } from "./formasi-edit-form";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
 import {
   DeleteFormasiButton,
   DeletePenugasanButton,
   TutupPenugasanButton,
 } from "./inline-buttons";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -22,11 +38,22 @@ function fmtDate(d: Date | null): string {
   }).format(d);
 }
 
+function selisihClass(selisih: number): string {
+  if (selisih > 0) return "bg-destructive/10 text-destructive";
+  if (selisih < 0) return "bg-warning/15 text-warning";
+  return "bg-success/10 text-success";
+}
+
 export default async function FormasiDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePageRole([
+    AdminRole.SUPER_ADMIN,
+    AdminRole.HR_ADMIN,
+    AdminRole.HR_VIEWER,
+  ]);
   const { id } = await params;
 
   const [formasi, satker, jenjang] = await Promise.all([
@@ -45,7 +72,10 @@ export default async function FormasiDetailPage({
           include: {
             pegawai: { select: { id: true, namaLengkap: true, nip: true } },
           },
-          orderBy: [{ tglSelesai: { sort: "asc", nulls: "first" } }, { createdAt: "desc" }],
+          orderBy: [
+            { tglSelesai: { sort: "asc", nulls: "first" } },
+            { createdAt: "desc" },
+          ],
         },
       },
     }),
@@ -67,217 +97,221 @@ export default async function FormasiDetailPage({
       <div>
         <Link
           href="/perencanaan/formasi"
-          className="text-sm text-gray-500 hover:text-gray-800"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Daftar Formasi
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 mt-1">
+        <h1 className="mt-1 text-2xl font-bold text-foreground">
           {formasi.namaJabatan}
         </h1>
-        <div className="flex flex-wrap gap-2 mt-2">
-          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
+        <div className="mt-2 flex flex-wrap gap-2">
+          <StatusBadge variant="secondary">
             {formasi.satker.name}
             {formasi.satker.kodeBps && ` (${formasi.satker.kodeBps})`}
-          </span>
-          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+          </StatusBadge>
+          <StatusBadge variant="default">
             {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
-          </span>
+          </StatusBadge>
           {formasi.jenjangJabatan && (
-            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
+            <StatusBadge variant="outline">
               {formasi.jenjangJabatan.nama}
-            </span>
+            </StatusBadge>
           )}
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h2 className="text-sm font-semibold text-gray-700 mb-4">
-          Edit Informasi
-        </h2>
-        <FormasiEditForm
-          formasiId={formasi.id}
-          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-          jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
-          defaults={{
-            satkerId: formasi.satkerId,
-            namaJabatan: formasi.namaJabatan,
-            jenisJabatan: formasi.jenisJabatan,
-            jenjangJabatanId: formasi.jenjangJabatanId,
-          }}
-        />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Edit Informasi</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FormasiEditForm
+            formasiId={formasi.id}
+            satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+            jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
+            defaults={{
+              satkerId: formasi.satkerId,
+              namaJabatan: formasi.namaJabatan,
+              jenisJabatan: formasi.jenisJabatan,
+              jenjangJabatanId: formasi.jenjangJabatanId,
+            }}
+          />
+        </CardContent>
+      </Card>
 
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+      <Card className="p-0">
+        <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-gray-700">
-              Kebutuhan per Tahun
-            </h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <CardTitle className="text-sm">Kebutuhan per Tahun</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Selisih = kebutuhan − existing.
             </p>
           </div>
-          <Link
-            href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconLeft={<Plus className="h-4 w-4" />}
+            asChild
           >
-            <Plus className="w-4 h-4" />
-            Set Kebutuhan
-          </Link>
-        </div>
+            <Link href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}>
+              Set Kebutuhan
+            </Link>
+          </Button>
+        </CardHeader>
         {formasi.kebutuhan.length === 0 ? (
-          <p className="p-8 text-center text-gray-400 text-sm">
+          <p className="p-8 text-center text-sm text-muted-foreground">
             Belum ada angka kebutuhan tahunan.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-gray-500">
-                <th className="px-4 py-2 font-medium">Tahun</th>
-                <th className="px-4 py-2 font-medium text-right">Kebutuhan</th>
-                <th className="px-4 py-2 font-medium text-right">Existing</th>
-                <th className="px-4 py-2 font-medium text-right">Selisih</th>
-                <th className="px-4 py-2 font-medium">Rincian Jenjang</th>
-                <th className="px-4 py-2 font-medium text-right"></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tahun</TableHead>
+                <TableHead className="text-right">Kebutuhan</TableHead>
+                <TableHead className="text-right">Existing</TableHead>
+                <TableHead className="text-right">Selisih</TableHead>
+                <TableHead>Rincian Jenjang</TableHead>
+                <TableHead className="text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {formasi.kebutuhan.map((k) => {
                 const selisih = k.kebutuhan - k.existing;
                 return (
-                  <tr key={k.id} className="border-t border-gray-100">
-                    <td className="px-4 py-2 font-medium text-gray-800">
-                      {k.tahun}
-                    </td>
-                    <td className="px-4 py-2 text-right text-gray-700">
+                  <TableRow key={k.id}>
+                    <TableCell className="font-medium">{k.tahun}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">
                       {k.kebutuhan}
-                    </td>
-                    <td className="px-4 py-2 text-right text-gray-700">
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
                       {k.existing}
-                    </td>
-                    <td className="px-4 py-2 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <span
-                        className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                          selisih > 0
-                            ? "bg-red-100 text-red-700"
-                            : selisih < 0
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-emerald-100 text-emerald-700"
-                        }`}
+                        className={`rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
+                          selisih
+                        )}`}
                       >
                         {selisih > 0 ? `+${selisih}` : selisih}
                       </span>
-                    </td>
-                    <td className="px-4 py-2 text-gray-600">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {k.detail.length === 0 ? (
-                        <span className="text-gray-400">—</span>
+                        <span className="text-muted-foreground">—</span>
                       ) : (
                         <span className="text-xs">
                           {k.detail
-                            .map(
-                              (d) => `${d.jenjangJabatan.nama}: ${d.jumlah}`
-                            )
+                            .map((d) => `${d.jenjangJabatan.nama}: ${d.jumlah}`)
                             .join(" · ")}
                         </span>
                       )}
-                    </td>
-                    <td className="px-4 py-2 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <Link
                         href={`/perencanaan/formasi/${formasi.id}/kebutuhan?tahun=${k.tahun}`}
-                        className="text-xs text-blue-700 hover:underline"
+                        className="text-xs text-primary hover:underline"
                       >
                         Ubah
                       </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </Card>
 
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+      <Card className="p-0">
+        <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-gray-700">
-              Penugasan Jabatan
-            </h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <CardTitle className="text-sm">Penugasan Jabatan</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Pegawai yang menempati formasi ini.
             </p>
           </div>
-          <Link
-            href={`/perencanaan/formasi/${formasi.id}/penugasan`}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconLeft={<Plus className="h-4 w-4" />}
+            asChild
           >
-            <Plus className="w-4 h-4" />
-            Tambah Penugasan
-          </Link>
-        </div>
+            <Link href={`/perencanaan/formasi/${formasi.id}/penugasan`}>
+              Tambah Penugasan
+            </Link>
+          </Button>
+        </CardHeader>
         {formasi.penugasan.length === 0 ? (
-          <p className="p-8 text-center text-gray-400 text-sm">
+          <p className="p-8 text-center text-sm text-muted-foreground">
             Belum ada penugasan.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-gray-500">
-                <th className="px-4 py-2 font-medium">Pegawai</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium">Mulai</th>
-                <th className="px-4 py-2 font-medium">Selesai</th>
-                <th className="px-4 py-2 font-medium text-right"></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Pegawai</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Mulai</TableHead>
+                <TableHead>Selesai</TableHead>
+                <TableHead className="text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {formasi.penugasan.map((p) => (
-                <tr key={p.id} className="border-t border-gray-100">
-                  <td className="px-4 py-2">
+                <TableRow key={p.id}>
+                  <TableCell>
                     <Link
                       href={`/pegawai/${p.pegawai.id}`}
-                      className="font-medium text-blue-700 hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       {p.pegawai.namaLengkap}
                     </Link>
-                    <div className="text-xs text-gray-400">{p.pegawai.nip}</div>
-                  </td>
-                  <td className="px-4 py-2 text-gray-700">
+                    <div className="text-xs text-muted-foreground">
+                      {p.pegawai.nip}
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     {STATUS_PENGISIAN_LABELS[p.statusPengisian]}
-                  </td>
-                  <td className="px-4 py-2 text-gray-600">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {fmtDate(p.tglMulai)}
-                  </td>
-                  <td className="px-4 py-2 text-gray-600">
-                    {p.tglSelesai ? fmtDate(p.tglSelesai) : (
-                      <span className="text-emerald-700 text-xs font-medium">
-                        Aktif
+                  </TableCell>
+                  <TableCell>
+                    {p.tglSelesai ? (
+                      <span className="text-muted-foreground">
+                        {fmtDate(p.tglSelesai)}
                       </span>
+                    ) : (
+                      <StatusBadge variant="approved">Aktif</StatusBadge>
                     )}
-                  </td>
-                  <td className="px-4 py-2 text-right space-x-3">
+                  </TableCell>
+                  <TableCell className="space-x-3 text-right">
                     {!p.tglSelesai && (
                       <TutupPenugasanButton penugasanId={p.id} />
                     )}
                     <DeletePenugasanButton penugasanId={p.id} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </Card>
 
-      <div className="bg-white rounded-lg border border-red-200 p-5">
-        <h2 className="text-sm font-semibold text-red-700 mb-2">
-          Zona Berbahaya
-        </h2>
-        <p className="text-xs text-gray-500 mb-3">
-          Menghapus formasi akan menonaktifkannya. Baris kebutuhan dan
-          penugasan terkait juga ikut hilang dari laporan.
-        </p>
-        <DeleteFormasiButton formasiId={formasi.id} />
-      </div>
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="text-sm text-destructive">
+            Zona Berbahaya
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-3 text-xs text-muted-foreground">
+            Menghapus formasi akan menonaktifkannya. Baris kebutuhan dan
+            penugasan terkait juga ikut hilang dari laporan.
+          </p>
+          <DeleteFormasiButton formasiId={formasi.id} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

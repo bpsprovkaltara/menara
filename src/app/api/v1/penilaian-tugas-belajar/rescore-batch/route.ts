@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireWrite } from "@/shared/lib/authz";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPenilaianTugasBelajarRepository } from "@/infrastructure/database/repositories/PrismaPenilaianTugasBelajarRepository";
 import { RescoreSemuaTugasBelajarUntukPeriode } from "@/core/use-cases/tugas-belajar/RescoreSemuaUntukPeriode";
 import { rescoreBatchSchema } from "@/shared/validations/rescore-batch.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = rescoreBatchSchema.safeParse(body);

@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireRole } from "@/shared/lib/authz";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { RankingKelayakan } from "@/core/use-cases/kelayakan/RankingKelayakan";
 import { rankingKelayakanSchema } from "@/shared/validations/kelayakan.validation";
+import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  if (s instanceof NextResponse) return s;
 
   const parsed = rankingKelayakanSchema.safeParse(
     Object.fromEntries(req.nextUrl.searchParams)

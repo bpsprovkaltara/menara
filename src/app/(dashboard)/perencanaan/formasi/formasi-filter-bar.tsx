@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { TextInput, SelectInput } from "@/components/forms/inputs";
+import { Button } from "@bpsprovkaltara/design-system";
 
 export function FormasiFilterBar({
   satkerOptions,
@@ -28,7 +29,7 @@ export function FormasiFilterBar({
     !!sp.get("search") || !!sp.get("satkerId") || !!sp.get("jenisJabatan");
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
+    <div className="mb-4 flex flex-wrap items-center gap-2">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -70,13 +71,14 @@ export function FormasiFilterBar({
       </SelectInput>
 
       {hasFilter && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => router.push("/perencanaan/formasi")}
-          className="text-sm text-gray-500 hover:text-gray-800 underline"
         >
           Reset
-        </button>
+        </Button>
       )}
     </div>
   );

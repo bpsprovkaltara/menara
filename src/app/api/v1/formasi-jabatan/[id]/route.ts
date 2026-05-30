@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
+import { requireWrite } from "@/shared/lib/authz";
 import { PrismaFormasiJabatanRepository } from "@/infrastructure/database/repositories/PrismaFormasiJabatanRepository";
 import { GetFormasiJabatan } from "@/core/use-cases/formasi-jabatan/GetFormasiJabatan";
 import { UpdateFormasiJabatan } from "@/core/use-cases/formasi-jabatan/UpdateFormasiJabatan";
 import { DeleteFormasiJabatan } from "@/core/use-cases/formasi-jabatan/DeleteFormasiJabatan";
 import { updateFormasiJabatanSchema } from "@/shared/validations/formasi-jabatan.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(
   _req: NextRequest,
@@ -35,14 +35,8 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const body = await req.json().catch(() => null);
@@ -72,14 +66,8 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const repo = new PrismaFormasiJabatanRepository();

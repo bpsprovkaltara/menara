@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
+import { requireWrite, requireRole } from "@/shared/lib/authz";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
 import { GetUnitKerja } from "@/core/use-cases/unit-kerja/GetUnitKerja";
 import { UpdateUnitKerja } from "@/core/use-cases/unit-kerja/UpdateUnitKerja";
@@ -32,14 +33,8 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const body = await req.json().catch(() => null);
@@ -68,14 +63,8 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role !== AdminRole.SUPER_ADMIN) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN]);
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const repo = new PrismaUnitKerjaRepository();

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
+import { requireWrite } from "@/shared/lib/authz";
 import { PrismaProfilPengembanganRepository } from "@/infrastructure/database/repositories/PrismaProfilPengembanganRepository";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { GetProfilPengembangan } from "@/core/use-cases/profil-pengembangan/GetProfilPengembangan";
@@ -8,7 +9,6 @@ import {
   getProfilPengembanganSchema,
   setProfilPengembanganSchema,
 } from "@/shared/validations/profil-pengembangan.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -38,14 +38,8 @@ export async function GET(req: NextRequest) {
 
 /** Upsert profil pengembangan satu pegawai. */
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = setProfilPengembanganSchema.safeParse(body);

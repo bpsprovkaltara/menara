@@ -7,7 +7,7 @@ import {
 import { twMerge } from "tailwind-merge";
 
 const baseCls =
-  "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500";
+  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-muted disabled:text-muted-foreground";
 
 export const TextInput = forwardRef<
   HTMLInputElement,
@@ -70,11 +70,7 @@ export const SelectInput = forwardRef<
   SelectHTMLAttributes<HTMLSelectElement>
 >(function SelectInput({ className, children, ...props }, ref) {
   return (
-    <select
-      {...props}
-      ref={ref}
-      className={twMerge(baseCls, "bg-white", className)}
-    >
+    <select {...props} ref={ref} className={twMerge(baseCls, className)}>
       {children}
     </select>
   );
@@ -85,13 +81,13 @@ export const Checkbox = forwardRef<
   InputHTMLAttributes<HTMLInputElement> & { label?: string }
 >(function Checkbox({ label, className, ...props }, ref) {
   return (
-    <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
       <input
         type="checkbox"
         {...props}
         ref={ref}
         className={twMerge(
-          "rounded border-gray-300 text-blue-600 focus:ring-blue-500",
+          "rounded border-input text-primary focus:ring-ring",
           className
         )}
       />

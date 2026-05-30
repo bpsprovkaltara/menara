@@ -8,12 +8,14 @@ declare module "next-auth" {
       email: string;
       name: string;
       role: AdminRole;
+      pegawaiId: string | null;
     };
   }
 
   interface User {
     id?: string;
     role?: AdminRole;
+    pegawaiId?: string | null;
   }
 }
 
@@ -21,5 +23,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: AdminRole;
+    pegawaiId?: string | null;
   }
 }

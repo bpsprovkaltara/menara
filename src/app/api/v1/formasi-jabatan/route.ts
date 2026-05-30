@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireRole, requireWrite } from "@/shared/lib/authz";
 import { PrismaFormasiJabatanRepository } from "@/infrastructure/database/repositories/PrismaFormasiJabatanRepository";
 import { ListFormasiJabatan } from "@/core/use-cases/formasi-jabatan/ListFormasiJabatan";
 import { CreateFormasiJabatan } from "@/core/use-cases/formasi-jabatan/CreateFormasiJabatan";
+import { AdminRole } from "@/generated/prisma/client";
 import {
   listFormasiJabatanSchema,
   createFormasiJabatanSchema,
 } from "@/shared/validations/formasi-jabatan.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  if (s instanceof NextResponse) return s;
 
   const { searchParams } = req.nextUrl;
   const parsed = listFormasiJabatanSchema.safeParse(
@@ -38,14 +36,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = createFormasiJabatanSchema.safeParse(body);

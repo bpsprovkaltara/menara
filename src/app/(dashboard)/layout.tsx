@@ -1,6 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
+import { AdminRole } from "@/generated/prisma/client";
+import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
+
+const HR_ROLES = [AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER];
+
+const NAV_LINKS = [
+  { href: "/dashboard", label: "Dashboard", roles: null },
+  { href: "/pegawai", label: "Pegawai", roles: null },
+  { href: "/perencanaan", label: "Perencanaan", roles: HR_ROLES },
+  { href: "/pak", label: "PAK", roles: HR_ROLES },
+  { href: "/mutasi", label: "Mutasi", roles: HR_ROLES },
+  { href: "/saya", label: "Data Saya", roles: [AdminRole.EMPLOYEE] },
+];
 
 export default async function DashboardLayout({
   children,
@@ -13,54 +26,33 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  const role = session.user.role;
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <span className="font-semibold text-gray-900 text-lg">Menara HR</span>
-          <Link
-            href="/dashboard"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Dashboard
-          </Link>
-          <Link
-            href="/pegawai"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Pegawai
-          </Link>
-          <Link
-            href="/perencanaan"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Perencanaan
-          </Link>
-          <Link
-            href="/pak"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            PAK
-          </Link>
-          <Link
-            href="/mutasi"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Mutasi
-          </Link>
+    <div className="min-h-screen bg-background">
+      <nav className="flex items-center justify-between border-b border-border bg-card px-6 py-3">
+        <div className="flex items-center gap-2">
+          <span className="mr-4 text-lg font-semibold text-foreground">
+            Menara HR
+          </span>
+          {NAV_LINKS.filter(
+            (link) =>
+              link.roles === null || (link.roles as AdminRole[]).includes(role)
+          ).map((link) => (
+            <Button key={link.href} variant="ghost" size="sm" asChild>
+              <Link href={link.href}>{link.label}</Link>
+            </Button>
+          ))}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-600">{session.user.name}</span>
-          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-            {session.user.role}
+          <span className="text-sm text-muted-foreground">
+            {session.user.name}
           </span>
+          <StatusBadge variant="secondary">{session.user.role}</StatusBadge>
           <form action="/api/auth/signout" method="POST">
-            <button
-              type="submit"
-              className="text-sm text-red-600 hover:text-red-800"
-            >
+            <Button type="submit" variant="ghost" size="sm">
               Keluar
-            </button>
+            </Button>
           </form>
         </div>
       </nav>

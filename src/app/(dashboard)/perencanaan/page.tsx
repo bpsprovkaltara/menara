@@ -2,37 +2,41 @@ import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { RekapSelisih } from "@/core/use-cases/abk/RekapSelisih";
 import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  KpiCard,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
 
 /** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
 function selisihClass(selisih: number): string {
-  if (selisih > 0) return "bg-red-100 text-red-700";
-  if (selisih < 0) return "bg-amber-100 text-amber-700";
-  return "bg-emerald-100 text-emerald-700";
+  if (selisih > 0) return "bg-destructive/10 text-destructive";
+  if (selisih < 0) return "bg-warning/15 text-warning";
+  return "bg-success/10 text-success";
 }
 
 function fmtSelisih(selisih: number): string {
   return selisih > 0 ? `+${selisih}` : String(selisih);
 }
 
-function StatCard({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: number;
-  hint?: string;
-}) {
-  return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-3xl font-bold text-gray-900 mt-1">{value}</p>
-      {hint && <p className="text-xs text-gray-400 mt-1">{hint}</p>}
-    </div>
-  );
-}
-
 export default async function PerencanaanPage() {
+  await requirePageRole([
+    AdminRole.SUPER_ADMIN,
+    AdminRole.HR_ADMIN,
+    AdminRole.HR_VIEWER,
+  ]);
   const [rekap, validasi] = await Promise.all([
     new RekapSelisih(prisma).execute(),
     new ValidasiExisting(prisma).execute(),
@@ -60,44 +64,46 @@ export default async function PerencanaanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Perencanaan Kebutuhan (ABK)
-          </h1>
-          <p className="text-gray-500 mt-1">
-            Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis
-            Analisis Beban Kerja (Kepka 182 Tahun 2024).
-          </p>
-        </div>
-        <Link
-          href="/perencanaan/formasi"
-          className="text-sm px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 whitespace-nowrap"
-        >
-          Daftar Formasi →
-        </Link>
-      </div>
+      <PageHeader
+        title="Perencanaan Kebutuhan (ABK)"
+        description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
+        action={
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/perencanaan/formasi">Daftar Formasi →</Link>
+          </Button>
+        }
+      />
 
       {rekap.baris.length === 0 ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
-          <p className="text-gray-600 font-medium">Belum ada data ABK.</p>
-          <p className="text-sm text-gray-400 mt-1">
-            Tambahkan jabatan lewat{" "}
-            <code className="text-gray-500">POST /api/v1/formasi-jabatan</code>{" "}
-            lalu tetapkan angka tahunan lewat{" "}
-            <code className="text-gray-500">POST /api/v1/kebutuhan-pegawai</code>
-            .
-          </p>
-        </div>
+        <Card>
+          <CardContent className="p-8 text-center">
+            <p className="font-medium text-foreground">Belum ada data ABK.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tambahkan jabatan lewat{" "}
+              <code className="text-foreground">POST /api/v1/formasi-jabatan</code>{" "}
+              lalu tetapkan angka tahunan lewat{" "}
+              <code className="text-foreground">
+                POST /api/v1/kebutuhan-pegawai
+              </code>
+              .
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard label="Total Kebutuhan" value={rekap.total.kebutuhan} />
-            <StatCard label="Total Existing" value={rekap.total.existing} />
-            <StatCard
-              label="Total Selisih"
-              value={rekap.total.selisih}
-              hint={
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            <KpiCard
+              title="Total Kebutuhan"
+              value={String(rekap.total.kebutuhan)}
+            />
+            <KpiCard
+              title="Total Existing"
+              value={String(rekap.total.existing)}
+            />
+            <KpiCard
+              title="Total Selisih"
+              value={String(rekap.total.selisih)}
+              helper={
                 rekap.total.selisih > 0
                   ? "Kekurangan pegawai"
                   : rekap.total.selisih < 0
@@ -107,122 +113,129 @@ export default async function PerencanaanPage() {
             />
           </div>
 
-          <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
-            <div className="px-5 py-3 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-700">
+          <Card className="overflow-x-auto p-0">
+            <CardHeader>
+              <CardTitle className="text-sm">
                 Matriks Selisih per Satuan Kerja
-              </h2>
-              <p className="text-xs text-gray-400 mt-0.5">
+              </CardTitle>
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Tiap sel: selisih (kebutuhan − existing). Positif = kekurangan.
               </p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 text-left text-gray-500">
-                  <th className="px-4 py-2.5 font-medium">Satuan Kerja</th>
+            </CardHeader>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Satuan Kerja</TableHead>
                   {rekap.tahunTersedia.map((t) => (
-                    <th key={t} className="px-4 py-2.5 font-medium text-center">
+                    <TableHead key={t} className="text-center">
                       {t}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {satkers.map((s) => (
-                  <tr key={s.id} className="border-t border-gray-100">
-                    <td className="px-4 py-2.5">
-                      <div className="font-medium text-gray-800">{s.nama}</div>
+                  <TableRow key={s.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">
+                        {s.nama}
+                      </div>
                       {s.kode && (
-                        <div className="text-xs text-gray-400">{s.kode}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {s.kode}
+                        </div>
                       )}
-                    </td>
+                    </TableCell>
                     {rekap.tahunTersedia.map((t) => {
                       const cell = sel(s.id, t);
                       if (!cell) {
                         return (
-                          <td
+                          <TableCell
                             key={t}
-                            className="px-4 py-2.5 text-center text-gray-300"
+                            className="text-center text-muted-foreground"
                           >
                             –
-                          </td>
+                          </TableCell>
                         );
                       }
                       return (
-                        <td key={t} className="px-4 py-2.5 text-center">
+                        <TableCell key={t} className="text-center">
                           <span
-                            className={`inline-block text-xs font-semibold px-2 py-0.5 rounded ${selisihClass(
+                            className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
                               cell.selisih
                             )}`}
                           >
                             {fmtSelisih(cell.selisih)}
                           </span>
-                          <div className="text-xs text-gray-400 mt-1">
+                          <div className="mt-1 text-xs text-muted-foreground">
                             {cell.kebutuhan} / {cell.existing}
                           </div>
-                        </td>
+                        </TableCell>
                       );
                     })}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </Card>
 
-          <div className="bg-white rounded-lg border border-gray-200 p-5">
-            <h2 className="text-sm font-semibold text-gray-700 mb-1">
-              Validasi Existing
-              {validasi.tahun != null && (
-                <span className="text-gray-400 font-normal">
-                  {" "}
-                  — tahun {validasi.tahun}
-                </span>
-              )}
-            </h2>
-            <p className="text-xs text-gray-400 mb-4">
-              Membandingkan angka <em>existing</em> dengan jumlah penugasan
-              jabatan yang masih aktif.
-            </p>
-            {validasi.cocok ? (
-              <p className="text-sm text-emerald-700">
-                Semua angka existing cocok dengan penugasan aktif.
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">
+                Validasi Existing
+                {validasi.tahun != null && (
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    — tahun {validasi.tahun}
+                  </span>
+                )}
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Membandingkan angka <em>existing</em> dengan jumlah penugasan
+                jabatan yang masih aktif.
               </p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-gray-500">
-                    <th className="py-2 font-medium">Jabatan</th>
-                    <th className="py-2 font-medium">Satuan Kerja</th>
-                    <th className="py-2 font-medium text-center">Tercatat</th>
-                    <th className="py-2 font-medium text-center">
-                      Penugasan Aktif
-                    </th>
-                    <th className="py-2 font-medium text-center">Selisih</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {validasi.ketidaksesuaian.map((k) => (
-                    <tr
-                      key={k.formasiJabatanId}
-                      className="border-t border-gray-100"
-                    >
-                      <td className="py-2 text-gray-800">{k.namaJabatan}</td>
-                      <td className="py-2 text-gray-600">{k.satkerNama}</td>
-                      <td className="py-2 text-center text-gray-600">
-                        {k.existingTercatat}
-                      </td>
-                      <td className="py-2 text-center text-gray-600">
-                        {k.penugasanAktif}
-                      </td>
-                      <td className="py-2 text-center font-medium text-red-600">
-                        {fmtSelisih(k.selisih)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+            </CardHeader>
+            <CardContent>
+              {validasi.cocok ? (
+                <p className="text-sm text-success">
+                  Semua angka existing cocok dengan penugasan aktif.
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Jabatan</TableHead>
+                      <TableHead>Satuan Kerja</TableHead>
+                      <TableHead className="text-center">Tercatat</TableHead>
+                      <TableHead className="text-center">
+                        Penugasan Aktif
+                      </TableHead>
+                      <TableHead className="text-center">Selisih</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {validasi.ketidaksesuaian.map((k) => (
+                      <TableRow key={k.formasiJabatanId}>
+                        <TableCell>{k.namaJabatan}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {k.satkerNama}
+                        </TableCell>
+                        <TableCell className="text-center text-muted-foreground">
+                          {k.existingTercatat}
+                        </TableCell>
+                        <TableCell className="text-center text-muted-foreground">
+                          {k.penugasanAktif}
+                        </TableCell>
+                        <TableCell className="text-center font-medium text-destructive">
+                          {fmtSelisih(k.selisih)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

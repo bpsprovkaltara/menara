@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { TextInput, SelectInput } from "@/components/forms/inputs";
+import { Button } from "@bpsprovkaltara/design-system";
 
 export function MutasiPegawaiFilterBar({
   satkerOptions,
@@ -26,7 +27,7 @@ export function MutasiPegawaiFilterBar({
   const hasFilter = !!sp.get("search") || !!sp.get("satkerId");
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
+    <div className="mb-4 flex flex-wrap items-center gap-2">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -53,13 +54,14 @@ export function MutasiPegawaiFilterBar({
         ))}
       </SelectInput>
       {hasFilter && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => router.push("/mutasi/pegawai")}
-          className="text-sm text-gray-500 hover:text-gray-800 underline"
         >
           Reset
-        </button>
+        </Button>
       )}
     </div>
   );

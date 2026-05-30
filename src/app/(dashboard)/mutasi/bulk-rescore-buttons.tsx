@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
+import { Button } from "@bpsprovkaltara/design-system";
 
 interface RescoreResult {
   periode: string;
@@ -66,38 +67,32 @@ export function BulkRescoreButtons({ periode }: { periode: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={mutasi.run}
-        disabled={mutasi.status === "loading"}
-        className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+        loading={mutasi.status === "loading"}
+        iconLeft={<RotateCw className="h-4 w-4" />}
       >
-        {mutasi.status === "loading" ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <RotateCw className="w-4 h-4" />
-        )}
         Skor ulang Mutasi
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={tb.run}
-        disabled={tb.status === "loading"}
-        className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+        loading={tb.status === "loading"}
+        iconLeft={<RotateCw className="h-4 w-4" />}
       >
-        {tb.status === "loading" ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <RotateCw className="w-4 h-4" />
-        )}
         Skor ulang TBIB
-      </button>
+      </Button>
       {(mutasi.pesan || tb.pesan) && (
-        <div className="text-xs text-gray-600">
+        <div className="text-xs text-muted-foreground">
           {mutasi.pesan && (
             <span
               className={
-                mutasi.status === "err" ? "text-red-600" : "text-emerald-700"
+                mutasi.status === "err" ? "text-destructive" : "text-success"
               }
             >
               Mutasi: {mutasi.pesan}
@@ -107,7 +102,7 @@ export function BulkRescoreButtons({ periode }: { periode: string }) {
           {tb.pesan && (
             <span
               className={
-                tb.status === "err" ? "text-red-600" : "text-emerald-700"
+                tb.status === "err" ? "text-destructive" : "text-success"
               }
             >
               TBIB: {tb.pesan}

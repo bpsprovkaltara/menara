@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireWrite } from "@/shared/lib/authz";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { AdminRole } from "@/generated/prisma/client";
 
 /**
  * SKP tahunan dimutasi lewat upsert (POST `/api/v1/skp-tahunan`); rute ini
@@ -11,13 +10,8 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const { id } = await params;
   const existing = await prisma.skpTahunan.findUnique({ where: { id } });

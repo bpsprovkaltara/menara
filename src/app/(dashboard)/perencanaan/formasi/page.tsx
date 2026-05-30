@@ -4,6 +4,19 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma, JenisJabatan } from "@/generated/prisma/client";
 import { FormasiFilterBar } from "./formasi-filter-bar";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import {
+  Button,
+  Card,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
 
 const PAGE_SIZE = 20;
 
@@ -25,6 +38,11 @@ export default async function FormasiListPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requirePageRole([
+    AdminRole.SUPER_ADMIN,
+    AdminRole.HR_ADMIN,
+    AdminRole.HR_VIEWER,
+  ]);
   const sp = await searchParams;
   const search = pickStr(sp.search);
   const satkerId = pickStr(sp.satkerId);
@@ -68,114 +86,103 @@ export default async function FormasiListPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <div className="flex items-center gap-3 text-sm text-gray-500 mb-1">
-            <Link href="/perencanaan" className="hover:text-gray-800">
-              ← Perencanaan
-            </Link>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Formasi Jabatan</h1>
-          <p className="text-gray-500 mt-1">
-            {total} jabatan terdaftar untuk perencanaan ABK.
-          </p>
-        </div>
+      <div className="mb-2">
         <Link
-          href="/perencanaan/formasi/baru"
-          className="inline-flex items-center gap-2 bg-blue-600 text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-blue-700"
+          href="/perencanaan"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
-          <Plus className="w-4 h-4" />
-          Tambah Formasi
+          ← Perencanaan
         </Link>
       </div>
+      <PageHeader
+        title="Formasi Jabatan"
+        description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
+        className="mb-6"
+        action={
+          <Button size="sm" iconLeft={<Plus className="h-4 w-4" />} asChild>
+            <Link href="/perencanaan/formasi/baru">Tambah Formasi</Link>
+          </Button>
+        }
+      />
 
       <FormasiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
       />
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 text-left text-gray-500">
-              <th className="px-4 py-2.5 font-medium">Nama Jabatan</th>
-              <th className="px-4 py-2.5 font-medium">Satuan Kerja</th>
-              <th className="px-4 py-2.5 font-medium">Jenis</th>
-              <th className="px-4 py-2.5 font-medium">Jenjang</th>
-              <th className="px-4 py-2.5 font-medium text-center">Kebutuhan</th>
-              <th className="px-4 py-2.5 font-medium text-center">Penugasan</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Card className="overflow-x-auto p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nama Jabatan</TableHead>
+              <TableHead>Satuan Kerja</TableHead>
+              <TableHead>Jenis</TableHead>
+              <TableHead>Jenjang</TableHead>
+              <TableHead className="text-center">Kebutuhan</TableHead>
+              <TableHead className="text-center">Penugasan</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.length === 0 && (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={6}
-                  className="px-4 py-10 text-center text-gray-400"
+                  className="py-10 text-center text-muted-foreground"
                 >
                   Belum ada formasi jabatan.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {rows.map((f) => (
-              <tr
-                key={f.id}
-                className="border-t border-gray-100 hover:bg-gray-50"
-              >
-                <td className="px-4 py-2.5">
+              <TableRow key={f.id}>
+                <TableCell>
                   <Link
                     href={`/perencanaan/formasi/${f.id}`}
-                    className="font-medium text-blue-700 hover:underline"
+                    className="font-medium text-primary hover:underline"
                   >
                     {f.namaJabatan}
                   </Link>
-                </td>
-                <td className="px-4 py-2.5 text-gray-600">
+                </TableCell>
+                <TableCell className="text-muted-foreground">
                   {f.satker.name}
                   {f.satker.kodeBps && (
-                    <div className="text-xs text-gray-400">
+                    <div className="text-xs text-muted-foreground">
                       {f.satker.kodeBps}
                     </div>
                   )}
-                </td>
-                <td className="px-4 py-2.5 text-gray-600">
+                </TableCell>
+                <TableCell className="text-muted-foreground">
                   {JENIS_JABATAN_LABELS[f.jenisJabatan]}
-                </td>
-                <td className="px-4 py-2.5 text-gray-600">
+                </TableCell>
+                <TableCell className="text-muted-foreground">
                   {f.jenjangJabatan?.nama ?? "-"}
-                </td>
-                <td className="px-4 py-2.5 text-center text-gray-600">
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
                   {f._count.kebutuhan}
-                </td>
-                <td className="px-4 py-2.5 text-center text-gray-600">
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
                   {f._count.penugasan}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm">
-          <span className="text-gray-500">
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">
             Halaman {page} dari {totalPages}
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link
-                href={pageHref(page - 1)}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Sebelumnya
-              </Link>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={pageHref(page - 1)}>Sebelumnya</Link>
+              </Button>
             )}
             {page < totalPages && (
-              <Link
-                href={pageHref(page + 1)}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Berikutnya
-              </Link>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={pageHref(page + 1)}>Berikutnya</Link>
+              </Button>
             )}
           </div>
         </div>

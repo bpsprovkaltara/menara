@@ -1,6 +1,7 @@
 "use client";
 
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { Button } from "@bpsprovkaltara/design-system";
 
 export function DeletePenilaianMutasiButton({ id }: { id: string }) {
   const { submit, status } = useApiSubmit<Record<string, never>>({
@@ -9,16 +10,18 @@ export function DeletePenilaianMutasiButton({ id }: { id: string }) {
     refresh: true,
   });
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="link"
+      size="sm"
+      loading={status === "loading"}
+      className="h-auto p-0 text-destructive"
       onClick={() => {
         if (confirm("Hapus penilaian mutasi ini?")) submit({});
       }}
-      className="text-xs text-red-600 hover:text-red-800 underline disabled:opacity-50"
     >
-      {status === "loading" ? "…" : "Hapus"}
-    </button>
+      Hapus
+    </Button>
   );
 }
 
@@ -29,15 +32,17 @@ export function DeletePenilaianTbButton({ id }: { id: string }) {
     refresh: true,
   });
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="link"
+      size="sm"
+      loading={status === "loading"}
+      className="h-auto p-0 text-destructive"
       onClick={() => {
         if (confirm("Hapus penilaian tugas belajar ini?")) submit({});
       }}
-      className="text-xs text-red-600 hover:text-red-800 underline disabled:opacity-50"
     >
-      {status === "loading" ? "…" : "Hapus"}
-    </button>
+      Hapus
+    </Button>
   );
 }

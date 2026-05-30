@@ -6,6 +6,23 @@ import {
 } from "@/core/use-cases/kelayakan/RankingKelayakan";
 import { ModulPoin } from "@/generated/prisma/client";
 import { BulkRescoreButtons } from "./bulk-rescore-buttons";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
 
 function RankingTable({
   judul,
@@ -17,59 +34,58 @@ function RankingTable({
   hasil: RankingKelayakanResult;
 }) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
-      <div className="px-5 py-3 border-b border-gray-100">
-        <h2 className="text-sm font-semibold text-gray-700">{judul}</h2>
-        <p className="text-xs text-gray-400 mt-0.5">{keterangan}</p>
-      </div>
+    <Card className="overflow-x-auto p-0">
+      <CardHeader>
+        <CardTitle className="text-sm">{judul}</CardTitle>
+        <p className="mt-0.5 text-xs text-muted-foreground">{keterangan}</p>
+      </CardHeader>
       {hasil.baris.length === 0 ? (
-        <div className="p-8 text-center text-gray-400">
+        <div className="p-8 text-center text-muted-foreground">
           Belum ada penilaian untuk periode ini.
         </div>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 text-left text-gray-500">
-              <th className="px-4 py-2.5 font-medium w-12">#</th>
-              <th className="px-4 py-2.5 font-medium">Pegawai</th>
-              <th className="px-4 py-2.5 font-medium">Unit Kerja</th>
-              <th className="px-4 py-2.5 font-medium">Keterangan</th>
-              <th className="px-4 py-2.5 font-medium text-right">Total Poin</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">#</TableHead>
+              <TableHead>Pegawai</TableHead>
+              <TableHead>Unit Kerja</TableHead>
+              <TableHead>Keterangan</TableHead>
+              <TableHead className="text-right">Total Poin</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {hasil.baris.map((b) => (
-              <tr
-                key={b.pegawaiId}
-                className="border-t border-gray-100 hover:bg-gray-50"
-              >
-                <td className="px-4 py-2.5 text-gray-400 font-medium">
+              <TableRow key={b.pegawaiId}>
+                <TableCell className="font-medium text-muted-foreground">
                   {b.rank}
-                </td>
-                <td className="px-4 py-2.5">
+                </TableCell>
+                <TableCell>
                   <Link
                     href={`/pegawai/${b.pegawaiId}`}
-                    className="font-medium text-blue-700 hover:underline"
+                    className="font-medium text-primary hover:underline"
                   >
                     {b.namaLengkap}
                   </Link>
-                  <div className="text-xs text-gray-400">{b.jabatan}</div>
-                </td>
-                <td className="px-4 py-2.5 text-gray-600">{b.unitKerja}</td>
-                <td className="px-4 py-2.5 text-gray-600">
+                  <div className="text-xs text-muted-foreground">
+                    {b.jabatan}
+                  </div>
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {b.unitKerja}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
                   {b.keterangan ?? "-"}
-                </td>
-                <td className="px-4 py-2.5 text-right">
-                  <span className="text-xs font-semibold bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                    {b.totalPoin}
-                  </span>
-                </td>
-              </tr>
+                </TableCell>
+                <TableCell className="text-right">
+                  <StatusBadge variant="secondary">{b.totalPoin}</StatusBadge>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -78,6 +94,11 @@ export default async function MutasiPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requirePageRole([
+    AdminRole.SUPER_ADMIN,
+    AdminRole.HR_ADMIN,
+    AdminRole.HR_VIEWER,
+  ]);
   const sp = await searchParams;
 
   const [pm, ptb] = await Promise.all([
@@ -90,38 +111,37 @@ export default async function MutasiPage({
       select: { periode: true },
     }),
   ]);
-  const periodes = [
-    ...new Set([...pm, ...ptb].map((x) => x.periode)),
-  ].sort((a, b) => b.localeCompare(a));
+  const periodes = [...new Set([...pm, ...ptb].map((x) => x.periode))].sort(
+    (a, b) => b.localeCompare(a)
+  );
 
   if (periodes.length === 0) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Mutasi & Tugas Belajar
-          </h1>
-          <p className="text-gray-500 mt-1">
-            Peringkat kelayakan mutasi dan tugas belajar berbasis Perban
-            4/2022.
-          </p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
-          <p className="text-gray-600 font-medium">Belum ada penilaian.</p>
-          <p className="text-sm text-gray-400 mt-1">
-            Isi profil pengembangan lewat{" "}
-            <code className="text-gray-500">
-              POST /api/v1/profil-pengembangan
-            </code>{" "}
-            lalu hitung skor lewat{" "}
-            <code className="text-gray-500">POST /api/v1/penilaian-mutasi</code>{" "}
-            atau{" "}
-            <code className="text-gray-500">
-              POST /api/v1/penilaian-tugas-belajar
-            </code>
-            .
-          </p>
-        </div>
+        <PageHeader
+          title="Mutasi & Tugas Belajar"
+          description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+        />
+        <Card>
+          <CardContent className="p-8 text-center">
+            <p className="font-medium text-foreground">Belum ada penilaian.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Isi profil pengembangan lewat{" "}
+              <code className="text-foreground">
+                POST /api/v1/profil-pengembangan
+              </code>{" "}
+              lalu hitung skor lewat{" "}
+              <code className="text-foreground">
+                POST /api/v1/penilaian-mutasi
+              </code>{" "}
+              atau{" "}
+              <code className="text-foreground">
+                POST /api/v1/penilaian-tugas-belajar
+              </code>
+              .
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -138,38 +158,27 @@ export default async function MutasiPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Mutasi & Tugas Belajar
-          </h1>
-          <p className="text-gray-500 mt-1">
-            Peringkat kelayakan mutasi dan tugas belajar berbasis Perban
-            4/2022.
-          </p>
-        </div>
-        <Link
-          href="/mutasi/pegawai"
-          className="text-sm px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 whitespace-nowrap"
-        >
-          Profil per Pegawai →
-        </Link>
-      </div>
+      <PageHeader
+        title="Mutasi & Tugas Belajar"
+        description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+        action={
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/mutasi/pegawai">Profil per Pegawai →</Link>
+          </Button>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-gray-500">Periode:</span>
+        <span className="text-sm text-muted-foreground">Periode:</span>
         {periodes.map((p) => (
-          <Link
+          <Button
             key={p}
-            href={`/mutasi?periode=${encodeURIComponent(p)}`}
-            className={`px-3 py-1.5 text-sm rounded-lg border ${
-              p === periode
-                ? "bg-blue-600 text-white border-blue-600"
-                : "border-gray-300 text-gray-600 hover:bg-gray-50"
-            }`}
+            size="sm"
+            variant={p === periode ? "default" : "outline"}
+            asChild
           >
-            {p}
-          </Link>
+            <Link href={`/mutasi?periode=${encodeURIComponent(p)}`}>{p}</Link>
+          </Button>
         ))}
       </div>
 

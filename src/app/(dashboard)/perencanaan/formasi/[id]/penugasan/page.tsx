@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PenugasanForm } from "./penugasan-form";
+import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
 
 export default async function PenugasanPage({
   params,
@@ -29,26 +30,25 @@ export default async function PenugasanPage({
       <div>
         <Link
           href={`/perencanaan/formasi/${id}`}
-          className="text-sm text-gray-500 hover:text-gray-800"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← {formasi.namaJabatan}
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 mt-1">
-          Tambah Penugasan
-        </h1>
-        <p className="text-gray-500 mt-1">{formasi.satker.name}</p>
       </div>
+      <PageHeader title="Tambah Penugasan" description={formasi.satker.name} />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <PenugasanForm
-          formasiId={id}
-          pegawaiOptions={pegawai.map((p) => ({
-            id: p.id,
-            nama: p.namaLengkap,
-            nip: p.nip,
-          }))}
-        />
-      </div>
+      <Card>
+        <CardContent className="pt-6">
+          <PenugasanForm
+            formasiId={id}
+            pegawaiOptions={pegawai.map((p) => ({
+              id: p.id,
+              nama: p.namaLengkap,
+              nip: p.nip,
+            }))}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

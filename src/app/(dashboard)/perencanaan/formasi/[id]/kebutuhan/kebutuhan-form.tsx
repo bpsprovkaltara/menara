@@ -11,6 +11,7 @@ import { NumberInput, SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { Button } from "@bpsprovkaltara/design-system";
 
 // `z.coerce` fields punya tipe input (unknown) ≠ output (number) di Zod 4.
 // RHF v7 menerima ini lewat generic ketiga `TTransformedValues`.
@@ -100,21 +101,22 @@ export function KebutuhanForm({
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="block text-sm font-medium text-gray-700">
+        <div className="mb-2 flex items-center justify-between">
+          <label className="block text-sm font-medium text-foreground">
             Rincian per Jenjang
           </label>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            iconLeft={<Plus className="h-4 w-4" />}
             onClick={() => append({ jenjangJabatanId: "", jumlah: 0 })}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"
           >
-            <Plus className="w-4 h-4" />
             Tambah baris
-          </button>
+          </Button>
         </div>
         {fields.length === 0 ? (
-          <p className="text-xs text-gray-400 border border-dashed border-gray-200 rounded p-4 text-center">
+          <p className="rounded border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
             Belum ada rincian. Opsional — boleh dikosongkan.
           </p>
         ) : (
@@ -136,7 +138,7 @@ export function KebutuhanForm({
                     ))}
                   </SelectInput>
                   {errors.detail?.[index]?.jenjangJabatanId && (
-                    <p className="text-xs text-red-600 mt-1">
+                    <p className="mt-1 text-xs text-destructive">
                       {errors.detail[index]?.jenjangJabatanId?.message}
                     </p>
                   )}
@@ -150,14 +152,16 @@ export function KebutuhanForm({
                     placeholder="Jumlah"
                   />
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => remove(index)}
-                  className="p-2 text-gray-400 hover:text-red-600"
+                  className="text-muted-foreground hover:text-destructive"
                   aria-label="Hapus baris"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
             ))}
           </div>
@@ -168,13 +172,13 @@ export function KebutuhanForm({
         <SubmitButton isSubmitting={status === "loading"}>
           Simpan Kebutuhan
         </SubmitButton>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => router.push(`/perencanaan/formasi/${formasiId}`)}
-          className="text-sm px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50"
         >
           Batal
-        </button>
+        </Button>
       </div>
     </form>
   );

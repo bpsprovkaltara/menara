@@ -9,6 +9,7 @@ import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { FormField } from "@/components/forms/FormField";
 import { TextInput, SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
+import { Button } from "@bpsprovkaltara/design-system";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 
@@ -119,13 +120,13 @@ export function FormasiCreateForm({
         <SubmitButton isSubmitting={status === "loading"}>
           Simpan Formasi
         </SubmitButton>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => router.push("/perencanaan/formasi")}
-          className="text-sm px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50"
         >
           Batal
-        </button>
+        </Button>
       </div>
     </form>
   );

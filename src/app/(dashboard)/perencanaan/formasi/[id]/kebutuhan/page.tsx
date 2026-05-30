@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { KebutuhanForm } from "./kebutuhan-form";
+import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
 
 export default async function KebutuhanPage({
   params,
@@ -44,35 +45,34 @@ export default async function KebutuhanPage({
       <div>
         <Link
           href={`/perencanaan/formasi/${id}`}
-          className="text-sm text-gray-500 hover:text-gray-800"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← {formasi.namaJabatan}
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 mt-1">
-          Set Kebutuhan Tahunan
-        </h1>
-        <p className="text-gray-500 mt-1">
-          {formasi.satker.name} · Menyimpan ulang dengan tahun yang sama akan
-          menimpa angka sebelumnya.
-        </p>
       </div>
+      <PageHeader
+        title="Set Kebutuhan Tahunan"
+        description={`${formasi.satker.name} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}
+      />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <KebutuhanForm
-          formasiId={id}
-          jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
-          defaults={{
-            tahun: existing?.tahun ?? tahunDefault,
-            kebutuhan: existing?.kebutuhan ?? 0,
-            existing: existing?.existing ?? 0,
-            detail:
-              existing?.detail.map((d) => ({
-                jenjangJabatanId: d.jenjangJabatanId,
-                jumlah: d.jumlah,
-              })) ?? [],
-          }}
-        />
-      </div>
+      <Card>
+        <CardContent className="pt-6">
+          <KebutuhanForm
+            formasiId={id}
+            jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
+            defaults={{
+              tahun: existing?.tahun ?? tahunDefault,
+              kebutuhan: existing?.kebutuhan ?? 0,
+              existing: existing?.existing ?? 0,
+              detail:
+                existing?.detail.map((d) => ({
+                  jenjangJabatanId: d.jenjangJabatanId,
+                  jumlah: d.jumlah,
+                })) ?? [],
+            }}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

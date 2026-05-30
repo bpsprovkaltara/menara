@@ -1,6 +1,7 @@
 "use client";
 
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { Button } from "@bpsprovkaltara/design-system";
 
 export function DeletePenetapanButton({
   penetapanId,
@@ -13,16 +14,18 @@ export function DeletePenetapanButton({
     refresh: true,
   });
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="link"
+      size="sm"
+      loading={status === "loading"}
+      className="h-auto p-0 text-destructive"
       onClick={() => {
         if (confirm("Hapus penetapan PAK ini?")) submit({});
       }}
-      className="text-xs text-red-600 hover:text-red-800 underline disabled:opacity-50"
     >
-      {status === "loading" ? "…" : "Hapus"}
-    </button>
+      Hapus
+    </Button>
   );
 }
 
@@ -33,15 +36,17 @@ export function DeleteSkpButton({ skpId }: { skpId: string }) {
     refresh: true,
   });
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="link"
+      size="sm"
+      loading={status === "loading"}
+      className="h-auto p-0 text-destructive"
       onClick={() => {
         if (confirm("Hapus predikat SKP ini?")) submit({});
       }}
-      className="text-xs text-red-600 hover:text-red-800 underline disabled:opacity-50"
     >
-      {status === "loading" ? "…" : "Hapus"}
-    </button>
+      Hapus
+    </Button>
   );
 }

@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { FormasiCreateForm } from "./formasi-create-form";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
 
 export default async function FormasiBaruPage() {
+  await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
   const [satker, jenjang] = await Promise.all([
     prisma.unitKerja.findMany({
       where: { deletedAt: null, kodeBps: { not: null } },
@@ -20,25 +24,24 @@ export default async function FormasiBaruPage() {
       <div>
         <Link
           href="/perencanaan/formasi"
-          className="text-sm text-gray-500 hover:text-gray-800"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Daftar Formasi
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 mt-1">
-          Tambah Formasi Jabatan
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Definisikan jabatan baru pada satu satuan kerja. Angka kebutuhan
-          tahunan dan penugasan pegawai diisi setelah formasi tersimpan.
-        </p>
       </div>
+      <PageHeader
+        title="Tambah Formasi Jabatan"
+        description="Definisikan jabatan baru pada satu satuan kerja. Angka kebutuhan tahunan dan penugasan pegawai diisi setelah formasi tersimpan."
+      />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <FormasiCreateForm
-          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-          jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
-        />
-      </div>
+      <Card>
+        <CardContent className="pt-6">
+          <FormasiCreateForm
+            satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+            jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

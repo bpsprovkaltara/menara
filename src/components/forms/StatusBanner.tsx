@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@bpsprovkaltara/design-system";
 
 export type SubmitStatus = "idle" | "loading" | "success" | "error";
 
@@ -14,18 +14,16 @@ export function StatusBanner({
 }) {
   if (status === "success") {
     return (
-      <div className="flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3 py-2 rounded-lg text-sm border border-emerald-200">
-        <CheckCircle2 className="w-4 h-4 shrink-0" />
-        <span>{successMessage}</span>
-      </div>
+      <Alert variant="success">
+        <AlertDescription>{successMessage}</AlertDescription>
+      </Alert>
     );
   }
   if (status === "error") {
     return (
-      <div className="flex items-center gap-2 bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm border border-red-200">
-        <AlertCircle className="w-4 h-4 shrink-0" />
-        <span>{error ?? "Terjadi kesalahan."}</span>
-      </div>
+      <Alert variant="danger">
+        <AlertDescription>{error ?? "Terjadi kesalahan."}</AlertDescription>
+      </Alert>
     );
   }
   return null;

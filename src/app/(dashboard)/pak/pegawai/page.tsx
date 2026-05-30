@@ -2,6 +2,20 @@ import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
 import { PakPegawaiFilterBar } from "./filter-bar";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import {
+  Button,
+  Card,
+  PageHeader,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
 
 const PAGE_SIZE = 20;
 
@@ -14,6 +28,7 @@ export default async function PakPegawaiListPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
   const sp = await searchParams;
   const search = pickStr(sp.search);
   const satkerId = pickStr(sp.satkerId);
@@ -69,114 +84,107 @@ export default async function PakPegawaiListPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <Link href="/pak" className="text-sm text-gray-500 hover:text-gray-800">
+      <div className="mb-2">
+        <Link
+          href="/pak"
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
           ← Proyeksi PAK
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 mt-1">
-          Data PAK per Pegawai
-        </h1>
-        <p className="text-gray-500 mt-1">
-          {total} pegawai · nilai PAK terakhir & predikat SKP {tahun}.
-        </p>
       </div>
+      <PageHeader
+        title="Data PAK per Pegawai"
+        description={`${total} pegawai · nilai PAK terakhir & predikat SKP ${tahun}.`}
+        className="mb-6"
+      />
 
       <PakPegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
       />
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 text-left text-gray-500">
-              <th className="px-4 py-2.5 font-medium">Pegawai</th>
-              <th className="px-4 py-2.5 font-medium">Jenjang</th>
-              <th className="px-4 py-2.5 font-medium">Gol.</th>
-              <th className="px-4 py-2.5 font-medium text-right">
-                PAK Terakhir
-              </th>
-              <th className="px-4 py-2.5 font-medium">Predikat SKP {tahun}</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Card className="overflow-x-auto p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Pegawai</TableHead>
+              <TableHead>Jenjang</TableHead>
+              <TableHead>Gol.</TableHead>
+              <TableHead className="text-right">PAK Terakhir</TableHead>
+              <TableHead>Predikat SKP {tahun}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.length === 0 && (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={5}
-                  className="px-4 py-10 text-center text-gray-400"
+                  className="py-10 text-center text-muted-foreground"
                 >
                   Tidak ada pegawai yang cocok.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {rows.map((p) => {
               const pak = p.penetapanPak[0];
               const skp = p.skpTahunan[0];
               const nilai = pak ? pak.nilaiPakLama + pak.nilaiAkIntegrasi : null;
               return (
-                <tr
-                  key={p.id}
-                  className="border-t border-gray-100 hover:bg-gray-50"
-                >
-                  <td className="px-4 py-2.5">
+                <TableRow key={p.id}>
+                  <TableCell>
                     <Link
                       href={`/pak/pegawai/${p.id}`}
-                      className="font-medium text-blue-700 hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       {p.namaLengkap}
                     </Link>
-                    <div className="text-xs text-gray-400">{p.nip}</div>
-                  </td>
-                  <td className="px-4 py-2.5 text-gray-600">
+                    <div className="text-xs text-muted-foreground">{p.nip}</div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {p.jenjangJabatan?.nama ?? "-"}
-                  </td>
-                  <td className="px-4 py-2.5 text-gray-600">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {p.golonganRef?.kode ?? p.golongan ?? "-"}
-                  </td>
-                  <td className="px-4 py-2.5 text-right text-gray-700">
+                  </TableCell>
+                  <TableCell className="text-right">
                     {nilai != null ? (
                       nilai.toFixed(2)
                     ) : (
-                      <span className="text-xs text-gray-400">—</span>
+                      <span className="text-xs text-muted-foreground">—</span>
                     )}
-                  </td>
-                  <td className="px-4 py-2.5">
+                  </TableCell>
+                  <TableCell>
                     {skp ? (
-                      <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                      <StatusBadge variant="secondary">
                         {skp.predikatSkp.nama}
-                      </span>
+                      </StatusBadge>
                     ) : (
-                      <span className="text-xs text-gray-400">Belum ada</span>
+                      <span className="text-xs text-muted-foreground">
+                        Belum ada
+                      </span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm">
-          <span className="text-gray-500">
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">
             Halaman {page} dari {totalPages}
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link
-                href={pageHref(page - 1)}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Sebelumnya
-              </Link>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={pageHref(page - 1)}>Sebelumnya</Link>
+              </Button>
             )}
             {page < totalPages && (
-              <Link
-                href={pageHref(page + 1)}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Berikutnya
-              </Link>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={pageHref(page + 1)}>Berikutnya</Link>
+              </Button>
             )}
           </div>
         </div>

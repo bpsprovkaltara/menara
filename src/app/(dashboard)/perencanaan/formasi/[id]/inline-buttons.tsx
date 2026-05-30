@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { Button } from "@bpsprovkaltara/design-system";
 
 /** Hapus (soft-delete) formasi, lalu kembali ke daftar. */
 export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
@@ -13,9 +14,11 @@ export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
   });
 
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="danger-outline"
+      size="sm"
+      loading={status === "loading"}
       onClick={() => {
         if (
           confirm(
@@ -25,10 +28,9 @@ export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
           submit({});
         }
       }}
-      className="text-sm text-red-600 hover:text-red-800 underline disabled:opacity-50"
     >
-      {status === "loading" ? "Menghapus…" : "Hapus formasi"}
-    </button>
+      Hapus formasi
+    </Button>
   );
 }
 
@@ -41,18 +43,20 @@ export function TutupPenugasanButton({ penugasanId }: { penugasanId: string }) {
   });
 
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="link"
+      size="sm"
+      loading={status === "loading"}
+      className="h-auto p-0 text-warning"
       onClick={() => {
         if (confirm("Tutup penugasan dengan tanggal hari ini?")) {
           submit({ tglSelesai: new Date().toISOString().slice(0, 10) });
         }
       }}
-      className="text-xs text-amber-700 hover:text-amber-900 underline disabled:opacity-50"
     >
-      {status === "loading" ? "…" : "Tutup"}
-    </button>
+      Tutup
+    </Button>
   );
 }
 
@@ -69,15 +73,17 @@ export function DeletePenugasanButton({
   });
 
   return (
-    <button
+    <Button
       type="button"
-      disabled={status === "loading"}
+      variant="link"
+      size="sm"
+      loading={status === "loading"}
+      className="h-auto p-0 text-destructive"
       onClick={() => {
         if (confirm("Hapus penugasan ini?")) submit({});
       }}
-      className="text-xs text-red-600 hover:text-red-800 underline disabled:opacity-50"
     >
-      {status === "loading" ? "…" : "Hapus"}
-    </button>
+      Hapus
+    </Button>
   );
 }
