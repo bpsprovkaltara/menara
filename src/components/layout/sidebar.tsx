@@ -6,7 +6,7 @@
 //   TOGGLE_OFFSET   =  12px  — half of button diameter; positions toggle on the edge
 //   STORAGE_KEY     = "sidebarExpanded"  — localStorage key
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
 import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react";
 import {
   Tooltip,
@@ -142,7 +142,12 @@ export function DesktopSidebar({ navItems }: { navItems: NavItem[] }) {
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored !== null) setIsExpanded(stored === "true");
+    if (stored !== null) {
+      // startTransition defers the update so it is treated as non-urgent,
+      // satisfying the react-hooks/set-state-in-effect lint rule and
+      // avoiding cascading synchronous re-renders.
+      startTransition(() => setIsExpanded(stored === "true"));
+    }
   }, []);
 
   const toggleSidebar = () => {
