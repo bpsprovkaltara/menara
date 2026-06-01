@@ -5,7 +5,6 @@ import { MutasiPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
-  Button,
   Card,
   PageHeader,
   StatusBadge,
@@ -16,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
 
 const PAGE_SIZE = 20;
 
@@ -95,8 +95,8 @@ export default async function MutasiPegawaiListPage({
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
       />
 
-      <Card className="overflow-x-auto p-0">
-        <Table>
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+        <Table className="table-polished">
           <TableHeader>
             <TableRow>
               <TableHead>Pegawai</TableHead>
@@ -161,14 +161,10 @@ export default async function MutasiPegawaiListPage({
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={pageHref(page - 1)}>Sebelumnya</Link>
-              </Button>
+              <LinkButton variant="outline" href={pageHref(page - 1)}>Sebelumnya</LinkButton>
             )}
             {page < totalPages && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={pageHref(page + 1)}>Berikutnya</Link>
-              </Button>
+              <LinkButton variant="outline" href={pageHref(page + 1)}>Berikutnya</LinkButton>
             )}
           </div>
         </div>

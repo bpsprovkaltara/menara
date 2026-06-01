@@ -3,6 +3,8 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
+import { Plus } from "lucide-react";
+import { Button } from "@bpsprovkaltara/design-system";
 import { createPenetapanPakSchema } from "@/shared/validations/penetapan-pak.validation";
 import { FormField } from "@/components/forms/FormField";
 import {
@@ -14,6 +16,7 @@ import {
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormDialog } from "@/components/ui/form-dialog";
 
 type FormInput = z.input<typeof createPenetapanPakSchema>;
 type FormOutput = z.output<typeof createPenetapanPakSchema>;
@@ -24,9 +27,11 @@ const dateOrNull = (v: unknown): string | null =>
 export function PenetapanPakForm({
   pegawaiId,
   golonganOptions,
+  onCompleted,
 }: {
   pegawaiId: string;
   golonganOptions: { id: string; kode: string }[];
+  onCompleted?: () => void;
 }) {
   const {
     register,
@@ -49,7 +54,7 @@ export function PenetapanPakForm({
     url: "/api/v1/penetapan-pak",
     method: "POST",
     refresh: true,
-    onSuccess: () =>
+    onSuccess: () => {
       reset({
         pegawaiId,
         golonganId: null,
@@ -57,7 +62,9 @@ export function PenetapanPakForm({
         nilaiPakLama: 0,
         nilaiAkIntegrasi: 0,
         bahanDinilai: null,
-      }),
+      });
+      onCompleted?.();
+    },
   });
 
   return (
@@ -127,5 +134,25 @@ export function PenetapanPakForm({
         Tambah Penetapan
       </SubmitButton>
     </form>
+  );
+}
+
+/** Modal-triggered variant for detail pages. */
+export function PenetapanPakDialog(props: {
+  pegawaiId: string;
+  golonganOptions: { id: string; kode: string }[];
+}) {
+  return (
+    <FormDialog
+      title="Tambah Penetapan PAK"
+      description="Catat penetapan angka kredit baru untuk pegawai ini."
+      trigger={
+        <Button size="sm" variant="outline" iconLeft={<Plus className="h-4 w-4" />}>
+          Tambah
+        </Button>
+      }
+    >
+      {(close) => <PenetapanPakForm {...props} onCompleted={close} />}
+    </FormDialog>
   );
 }

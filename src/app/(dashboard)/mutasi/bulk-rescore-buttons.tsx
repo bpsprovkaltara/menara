@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 
 interface RescoreResult {
   periode: string;
@@ -19,12 +20,6 @@ function useBulkRescore(endpoint: string, periode: string) {
   const [pesan, setPesan] = useState<string | null>(null);
 
   const run = async () => {
-    if (
-      !confirm(
-        `Skor ulang seluruh pegawai aktif untuk periode "${periode}"? Akan menimpa hasil sebelumnya.`
-      )
-    )
-      return;
     setStatus("loading");
     setPesan(null);
     try {
@@ -67,26 +62,42 @@ export function BulkRescoreButtons({ periode }: { periode: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={mutasi.run}
+      <ConfirmDeleteDialog
+        title="Skor ulang Mutasi?"
+        description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
+        confirmLabel="Skor ulang"
         loading={mutasi.status === "loading"}
-        iconLeft={<RotateCw className="h-4 w-4" />}
-      >
-        Skor ulang Mutasi
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={tb.run}
+        onConfirm={mutasi.run}
+        trigger={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={mutasi.status === "loading"}
+            iconLeft={<RotateCw className="h-4 w-4" />}
+          >
+            Skor ulang Mutasi
+          </Button>
+        }
+      />
+      <ConfirmDeleteDialog
+        title="Skor ulang TBIB?"
+        description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
+        confirmLabel="Skor ulang"
         loading={tb.status === "loading"}
-        iconLeft={<RotateCw className="h-4 w-4" />}
-      >
-        Skor ulang TBIB
-      </Button>
+        onConfirm={tb.run}
+        trigger={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={tb.status === "loading"}
+            iconLeft={<RotateCw className="h-4 w-4" />}
+          >
+            Skor ulang TBIB
+          </Button>
+        }
+      />
       {(mutasi.pesan || tb.pesan) && (
         <div className="text-xs text-muted-foreground">
           {mutasi.pesan && (

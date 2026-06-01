@@ -2,6 +2,21 @@
 
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+
+function deleteTrigger(loading: boolean) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="sm"
+      loading={loading}
+      className="h-auto p-0 text-destructive"
+    >
+      Hapus
+    </Button>
+  );
+}
 
 export function DeletePenetapanButton({
   penetapanId,
@@ -14,18 +29,12 @@ export function DeletePenetapanButton({
     refresh: true,
   });
   return (
-    <Button
-      type="button"
-      variant="link"
-      size="sm"
+    <ConfirmDeleteDialog
+      title="Hapus penetapan PAK ini?"
       loading={status === "loading"}
-      className="h-auto p-0 text-destructive"
-      onClick={() => {
-        if (confirm("Hapus penetapan PAK ini?")) submit({});
-      }}
-    >
-      Hapus
-    </Button>
+      onConfirm={() => submit({})}
+      trigger={deleteTrigger(status === "loading")}
+    />
   );
 }
 
@@ -36,17 +45,11 @@ export function DeleteSkpButton({ skpId }: { skpId: string }) {
     refresh: true,
   });
   return (
-    <Button
-      type="button"
-      variant="link"
-      size="sm"
+    <ConfirmDeleteDialog
+      title="Hapus predikat SKP ini?"
       loading={status === "loading"}
-      className="h-auto p-0 text-destructive"
-      onClick={() => {
-        if (confirm("Hapus predikat SKP ini?")) submit({});
-      }}
-    >
-      Hapus
-    </Button>
+      onConfirm={() => submit({})}
+      trigger={deleteTrigger(status === "loading")}
+    />
   );
 }

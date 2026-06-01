@@ -10,10 +10,6 @@ import {
 } from "@/shared/constants";
 import { formatDurasi, hitungMasaKerja, hitungUsia } from "@/shared/utils/masa-kerja";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -22,6 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/components/ui/section-card";
+import { DetailHero } from "@/components/ui/detail-hero";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -35,28 +33,27 @@ function fmtDate(d: Date | null): string {
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm text-foreground">{value ?? "-"}</dd>
+      <dt className="text-xs text-content-tertiary">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-content-primary">
+        {value ?? "-"}
+      </dd>
     </div>
   );
 }
 
 function Section({
   title,
+  icon,
   children,
 }: {
   title: string;
+  icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">{children}</dl>
-      </CardContent>
-    </Card>
+    <SectionCard title={title} icon={icon}>
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">{children}</dl>
+    </SectionCard>
   );
 }
 
@@ -87,20 +84,13 @@ export default async function PegawaiDetailPage({
 
   return (
     <div className="space-y-4">
-      <div>
-        <Link
-          href="/pegawai"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Kembali ke daftar pegawai
-        </Link>
-      </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          <h1 className="text-xl font-bold text-foreground">{p.namaLengkap}</h1>
-          <p className="mt-0.5 text-muted-foreground">{p.jabatan}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+      <DetailHero
+        backHref="/pegawai"
+        backLabel="Kembali ke daftar pegawai"
+        title={p.namaLengkap}
+        subtitle={p.jabatan}
+        badges={
+          <>
             <StatusBadge variant="default">{STATUS_LABELS[p.status]}</StatusBadge>
             {p.statusKepegawaian && (
               <StatusBadge variant="secondary">
@@ -110,9 +100,9 @@ export default async function PegawaiDetailPage({
             <StatusBadge variant="outline">
               {JENIS_JABATAN_LABELS[p.jenisJabatan]}
             </StatusBadge>
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+      />
 
       <Section title="Identitas">
         <Field label="NIP" value={p.nip} />
@@ -180,17 +170,14 @@ export default async function PegawaiDetailPage({
         <Field label="Tanggal Ijazah" value={fmtDate(p.tglIjazah)} />
       </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Riwayat Jabatan</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {p.riwayatJabatan.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada riwayat jabatan.
-            </p>
-          ) : (
-            <Table>
+      <SectionCard title="Riwayat Jabatan">
+        {p.riwayatJabatan.length === 0 ? (
+          <p className="text-sm text-content-tertiary">
+            Belum ada riwayat jabatan.
+          </p>
+        ) : (
+          <div className="-mx-6 -mb-6 overflow-x-auto">
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Jabatan</TableHead>
@@ -216,9 +203,9 @@ export default async function PegawaiDetailPage({
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 }

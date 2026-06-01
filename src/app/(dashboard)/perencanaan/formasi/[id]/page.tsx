@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Briefcase } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   JENIS_JABATAN_LABELS,
   STATUS_PENGISIAN_LABELS,
 } from "@/shared/constants";
-import { FormasiEditForm } from "./formasi-edit-form";
+import { FormasiEditDialog } from "./formasi-edit-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
@@ -15,7 +15,6 @@ import {
   TutupPenugasanButton,
 } from "./inline-buttons";
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -28,6 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { DetailHero } from "@/components/ui/detail-hero";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -94,38 +95,33 @@ export default async function FormasiDetailPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/perencanaan/formasi"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Daftar Formasi
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold text-foreground">
-          {formasi.namaJabatan}
-        </h1>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <StatusBadge variant="secondary">
-            {formasi.satker.name}
-            {formasi.satker.kodeBps && ` (${formasi.satker.kodeBps})`}
-          </StatusBadge>
-          <StatusBadge variant="default">
-            {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
-          </StatusBadge>
-          {formasi.jenjangJabatan && (
-            <StatusBadge variant="outline">
-              {formasi.jenjangJabatan.nama}
+      <DetailHero
+        backHref="/perencanaan/formasi"
+        backLabel="Daftar Formasi"
+        title={formasi.namaJabatan}
+        icon={<Briefcase />}
+        badges={
+          <>
+            <StatusBadge variant="secondary">
+              {formasi.satker.name}
+              {formasi.satker.kodeBps && ` (${formasi.satker.kodeBps})`}
             </StatusBadge>
-          )}
-        </div>
-      </div>
+            <StatusBadge variant="default">
+              {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
+            </StatusBadge>
+            {formasi.jenjangJabatan && (
+              <StatusBadge variant="outline">
+                {formasi.jenjangJabatan.nama}
+              </StatusBadge>
+            )}
+          </>
+        }
+      />
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Edit Informasi</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <FormasiEditForm
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-sm">Informasi Formasi</CardTitle>
+          <FormasiEditDialog
             formasiId={formasi.id}
             satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
             jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
@@ -136,6 +132,12 @@ export default async function FormasiDetailPage({
               jenjangJabatanId: formasi.jenjangJabatanId,
             }}
           />
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Ubah nama jabatan, satuan kerja, jenis, atau jenjang melalui tombol
+            Edit.
+          </p>
         </CardContent>
       </Card>
 
@@ -147,23 +149,20 @@ export default async function FormasiDetailPage({
               Selisih = kebutuhan − existing.
             </p>
           </div>
-          <Button
+          <LinkButton
             variant="ghost"
-            size="sm"
             iconLeft={<Plus className="h-4 w-4" />}
-            asChild
+            href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
           >
-            <Link href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}>
-              Set Kebutuhan
-            </Link>
-          </Button>
+            Set Kebutuhan
+          </LinkButton>
         </CardHeader>
         {formasi.kebutuhan.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">
             Belum ada angka kebutuhan tahunan.
           </p>
         ) : (
-          <Table>
+          <Table className="table-polished">
             <TableHeader>
               <TableRow>
                 <TableHead>Tahun</TableHead>
@@ -230,23 +229,20 @@ export default async function FormasiDetailPage({
               Pegawai yang menempati formasi ini.
             </p>
           </div>
-          <Button
+          <LinkButton
             variant="ghost"
-            size="sm"
             iconLeft={<Plus className="h-4 w-4" />}
-            asChild
+            href={`/perencanaan/formasi/${formasi.id}/penugasan`}
           >
-            <Link href={`/perencanaan/formasi/${formasi.id}/penugasan`}>
-              Tambah Penugasan
-            </Link>
-          </Button>
+            Tambah Penugasan
+          </LinkButton>
         </CardHeader>
         {formasi.penugasan.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">
             Belum ada penugasan.
           </p>
         ) : (
-          <Table>
+          <Table className="table-polished">
             <TableHeader>
               <TableRow>
                 <TableHead>Pegawai</TableHead>

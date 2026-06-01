@@ -8,7 +8,6 @@ import {
 import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
 import {
-  Button,
   Card,
   PageHeader,
   StatusBadge,
@@ -19,6 +18,10 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { PegawaiCreateButton } from "./pegawai-create-button";
+import { PegawaiRowActions } from "./pegawai-row-actions";
+import type { PegawaiFormOptions } from "./pegawai-form-drawer";
 
 const PAGE_SIZE = 20;
 
@@ -62,7 +65,7 @@ export default async function PegawaiPage({
   if (jenisJabatan) where.jenisJabatan = jenisJabatan;
   if (statusKepegawaian) where.statusKepegawaian = statusKepegawaian;
 
-  const [rows, total, satker] = await Promise.all([
+  const [rows, total, satker, jenjang, golongan] = await Promise.all([
     prisma.pegawai.findMany({
       where,
       include: { unitKerja: { select: { name: true } } },
@@ -76,7 +79,22 @@ export default async function PegawaiPage({
       select: { id: true, name: true },
       orderBy: { kodeBps: "asc" },
     }),
+    prisma.jenjangJabatan.findMany({
+      select: { id: true, nama: true },
+      orderBy: { nama: "asc" },
+    }),
+    prisma.golongan.findMany({
+      select: { kode: true },
+      orderBy: { batasAtas: "asc" },
+    }),
   ]);
+
+  // Serializable option lists for the create/edit drawer.
+  const formOptions: PegawaiFormOptions = {
+    unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
+    jenjang: jenjang.map((j) => ({ id: j.id, nama: j.nama })),
+    golongan: golongan.map((g) => ({ kode: g.kode })),
+  };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
@@ -95,14 +113,15 @@ export default async function PegawaiPage({
         title="Pegawai"
         description={`${total} pegawai terdaftar`}
         className="mb-6"
+        action={<PegawaiCreateButton options={formOptions} />}
       />
 
       <PegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
       />
 
-      <Card className="overflow-x-auto p-0">
-        <Table>
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+        <Table className="table-polished">
           <TableHeader>
             <TableRow>
               <TableHead>Nama</TableHead>
@@ -110,13 +129,14 @@ export default async function PegawaiPage({
               <TableHead>Satker</TableHead>
               <TableHead>Gol.</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={6}
                   className="py-10 text-center text-muted-foreground"
                 >
                   Tidak ada pegawai yang cocok.
@@ -146,6 +166,13 @@ export default async function PegawaiPage({
                     {STATUS_LABELS[p.status]}
                   </StatusBadge>
                 </TableCell>
+                <TableCell className="text-right">
+                  <PegawaiRowActions
+                    pegawaiId={p.id}
+                    nama={p.namaLengkap}
+                    options={formOptions}
+                  />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -159,14 +186,10 @@ export default async function PegawaiPage({
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={pageHref(page - 1)}>Sebelumnya</Link>
-              </Button>
+              <LinkButton variant="outline" href={pageHref(page - 1)}>Sebelumnya</LinkButton>
             )}
             {page < totalPages && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={pageHref(page + 1)}>Berikutnya</Link>
-              </Button>
+              <LinkButton variant="outline" href={pageHref(page + 1)}>Berikutnya</LinkButton>
             )}
           </div>
         </div>

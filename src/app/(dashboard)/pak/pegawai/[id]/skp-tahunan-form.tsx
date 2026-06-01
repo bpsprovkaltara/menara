@@ -5,10 +5,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { setSkpTahunanSchema } from "@/shared/validations/skp-tahunan.validation";
 import { FormField } from "@/components/forms/FormField";
+import { Plus } from "lucide-react";
+import { Button } from "@bpsprovkaltara/design-system";
 import { NumberInput, SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormDialog } from "@/components/ui/form-dialog";
 
 type FormInput = z.input<typeof setSkpTahunanSchema>;
 type FormOutput = z.output<typeof setSkpTahunanSchema>;
@@ -16,9 +19,11 @@ type FormOutput = z.output<typeof setSkpTahunanSchema>;
 export function SkpTahunanForm({
   pegawaiId,
   predikatOptions,
+  onCompleted,
 }: {
   pegawaiId: string;
   predikatOptions: { id: string; nama: string }[];
+  onCompleted?: () => void;
 }) {
   const {
     register,
@@ -38,12 +43,14 @@ export function SkpTahunanForm({
     url: "/api/v1/skp-tahunan",
     method: "POST",
     refresh: true,
-    onSuccess: () =>
+    onSuccess: () => {
       reset({
         pegawaiId,
         tahun: new Date().getFullYear(),
         predikatSkpId: "",
-      }),
+      });
+      onCompleted?.();
+    },
   });
 
   return (
@@ -87,5 +94,25 @@ export function SkpTahunanForm({
         </SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** Modal-triggered variant for detail pages. */
+export function SkpTahunanDialog(props: {
+  pegawaiId: string;
+  predikatOptions: { id: string; nama: string }[];
+}) {
+  return (
+    <FormDialog
+      title="Set Predikat SKP"
+      description="Tetapkan predikat SKP per tahun (upsert)."
+      trigger={
+        <Button size="sm" variant="outline" iconLeft={<Plus className="h-4 w-4" />}>
+          Set Predikat
+        </Button>
+      }
+    >
+      {(close) => <SkpTahunanForm {...props} onCompleted={close} />}
+    </FormDialog>
   );
 }

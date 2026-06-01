@@ -1,3 +1,4 @@
+import { Users, Building2, User, UserRound } from "lucide-react";
 import { auth } from "@/infrastructure/auth";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
@@ -9,14 +10,9 @@ import {
   JENIS_KELAMIN_LABELS,
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  KpiCard,
-  PageHeader,
-} from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { StatCard } from "@/components/ui/stat-card";
+import { SectionCard } from "@/components/ui/section-card";
 
 function BarList({
   title,
@@ -29,32 +25,29 @@ function BarList({
 }) {
   const max = Math.max(1, ...items.map((i) => i.jumlah));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {items.length === 0 && (
-          <p className="text-sm text-muted-foreground">Tidak ada data.</p>
-        )}
-        {items.map((i) => (
-          <div key={i.kode}>
-            <div className="mb-1 flex justify-between text-sm">
-              <span className="text-muted-foreground">
-                {labelMap?.[i.kode] ?? i.kode}
-              </span>
-              <span className="font-medium text-foreground">{i.jumlah}</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${(i.jumlah / max) * 100}%` }}
-              />
-            </div>
+    <SectionCard title={title} contentClassName="space-y-3.5">
+      {items.length === 0 && (
+        <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+      )}
+      {items.map((i) => (
+        <div key={i.kode} className="group">
+          <div className="mb-1.5 flex justify-between text-sm">
+            <span className="text-content-secondary">
+              {labelMap?.[i.kode] ?? i.kode}
+            </span>
+            <span className="font-semibold tabular-nums text-content-primary">
+              {i.jumlah}
+            </span>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          <div className="h-2.5 overflow-hidden rounded-full bg-surface-sunken">
+            <div
+              className="h-full rounded-full bg-brand-primary transition-[width] duration-500 ease-out"
+              style={{ width: `${(i.jumlah / max) * 100}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </SectionCard>
   );
 }
 
@@ -75,10 +68,30 @@ export default async function DashboardPage() {
       />
 
       <div className="mb-6 mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard title="Total Pegawai" value={String(stats.totalPegawai)} />
-        <KpiCard title="Satuan Kerja" value={String(stats.totalSatker)} />
-        <KpiCard title="Laki-laki" value={String(totalLk)} />
-        <KpiCard title="Perempuan" value={String(totalPr)} />
+        <StatCard
+          title="Total Pegawai"
+          value={String(stats.totalPegawai)}
+          icon={<Users />}
+          accent="brand"
+        />
+        <StatCard
+          title="Satuan Kerja"
+          value={String(stats.totalSatker)}
+          icon={<Building2 />}
+          accent="info"
+        />
+        <StatCard
+          title="Laki-laki"
+          value={String(totalLk)}
+          icon={<User />}
+          accent="accent"
+        />
+        <StatCard
+          title="Perempuan"
+          value={String(totalPr)}
+          icon={<UserRound />}
+          accent="success"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

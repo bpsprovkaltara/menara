@@ -1,18 +1,25 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
 import { AdminRole } from "@/generated/prisma/client";
-import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import type { NavItem, NavIconKey } from "@/components/layout/nav-config";
 
 const HR_ROLES = [AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER];
 
-const NAV_LINKS = [
-  { href: "/dashboard", label: "Dashboard", roles: null },
-  { href: "/pegawai", label: "Pegawai", roles: null },
-  { href: "/perencanaan", label: "Perencanaan", roles: HR_ROLES },
-  { href: "/pak", label: "PAK", roles: HR_ROLES },
-  { href: "/mutasi", label: "Mutasi", roles: HR_ROLES },
-  { href: "/saya", label: "Data Saya", roles: [AdminRole.EMPLOYEE] },
+type NavDef = {
+  href: string;
+  label: string;
+  icon: NavIconKey;
+  roles: AdminRole[] | null;
+};
+
+const NAV_DEFS: NavDef[] = [
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard", roles: null },
+  { href: "/pegawai", label: "Pegawai", icon: "pegawai", roles: null },
+  { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", roles: HR_ROLES },
+  { href: "/pak", label: "PAK", icon: "pak", roles: HR_ROLES },
+  { href: "/mutasi", label: "Mutasi", icon: "mutasi", roles: HR_ROLES },
+  { href: "/saya", label: "Data Saya", icon: "saya", roles: [AdminRole.EMPLOYEE] },
 ];
 
 export default async function DashboardLayout({
@@ -28,35 +35,19 @@ export default async function DashboardLayout({
 
   const role = session.user.role;
 
+  // Role filtering stays server-side; only serializable nav data crosses to the
+  // client sidebar (importing Prisma enums into a Client Component would pull
+  // node:module into the browser bundle).
+  const navItems: NavItem[] = NAV_DEFS.filter(
+    (item) => item.roles === null || item.roles.includes(role)
+  ).map(({ href, label, icon }) => ({ href, label, icon }));
+
   return (
-    <div className="min-h-screen bg-background">
-      <nav className="flex items-center justify-between border-b border-border bg-card px-6 py-3">
-        <div className="flex items-center gap-2">
-          <span className="mr-4 text-lg font-semibold text-foreground">
-            Menara HR
-          </span>
-          {NAV_LINKS.filter(
-            (link) =>
-              link.roles === null || (link.roles as AdminRole[]).includes(role)
-          ).map((link) => (
-            <Button key={link.href} variant="ghost" size="sm" asChild>
-              <Link href={link.href}>{link.label}</Link>
-            </Button>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">
-            {session.user.name}
-          </span>
-          <StatusBadge variant="secondary">{session.user.role}</StatusBadge>
-          <form action="/api/auth/signout" method="POST">
-            <Button type="submit" variant="ghost" size="sm">
-              Keluar
-            </Button>
-          </form>
-        </div>
-      </nav>
-      <main className="p-6">{children}</main>
-    </div>
+    <DashboardShell
+      user={{ name: session.user.name ?? "Pengguna", role }}
+      navItems={navItems}
+    >
+      {children}
+    </DashboardShell>
   );
 }

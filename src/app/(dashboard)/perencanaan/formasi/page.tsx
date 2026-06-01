@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma, JenisJabatan } from "@/generated/prisma/client";
 import { FormasiFilterBar } from "./formasi-filter-bar";
@@ -7,7 +6,6 @@ import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
-  Button,
   Card,
   PageHeader,
   Table,
@@ -17,6 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { FormasiCreateButton } from "./baru/formasi-create-form";
 
 const PAGE_SIZE = 20;
 
@@ -54,7 +54,7 @@ export default async function FormasiListPage({
   if (satkerId) where.satkerId = satkerId;
   if (jenisJabatan) where.jenisJabatan = jenisJabatan;
 
-  const [rows, total, satker] = await Promise.all([
+  const [rows, total, satker, jenjang] = await Promise.all([
     prisma.formasiJabatan.findMany({
       where,
       include: {
@@ -72,7 +72,14 @@ export default async function FormasiListPage({
       select: { id: true, name: true },
       orderBy: { kodeBps: "asc" },
     }),
+    prisma.jenjangJabatan.findMany({
+      select: { id: true, nama: true },
+      orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
+    }),
   ]);
+
+  const satkerOptions = satker.map((s) => ({ id: s.id, nama: s.name }));
+  const jenjangOptions = jenjang.map((j) => ({ id: j.id, nama: j.nama }));
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
@@ -99,18 +106,17 @@ export default async function FormasiListPage({
         description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
         className="mb-6"
         action={
-          <Button size="sm" iconLeft={<Plus className="h-4 w-4" />} asChild>
-            <Link href="/perencanaan/formasi/baru">Tambah Formasi</Link>
-          </Button>
+          <FormasiCreateButton
+            satkerOptions={satkerOptions}
+            jenjangOptions={jenjangOptions}
+          />
         }
       />
 
-      <FormasiFilterBar
-        satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-      />
+      <FormasiFilterBar satkerOptions={satkerOptions} />
 
-      <Card className="overflow-x-auto p-0">
-        <Table>
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+        <Table className="table-polished">
           <TableHeader>
             <TableRow>
               <TableHead>Nama Jabatan</TableHead>
@@ -175,14 +181,10 @@ export default async function FormasiListPage({
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={pageHref(page - 1)}>Sebelumnya</Link>
-              </Button>
+              <LinkButton variant="outline" href={pageHref(page - 1)}>Sebelumnya</LinkButton>
             )}
             {page < totalPages && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={pageHref(page + 1)}>Berikutnya</Link>
-              </Button>
+              <LinkButton variant="outline" href={pageHref(page + 1)}>Berikutnya</LinkButton>
             )}
           </div>
         </div>

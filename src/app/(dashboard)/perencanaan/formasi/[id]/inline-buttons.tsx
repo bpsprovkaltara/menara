@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 
 /** Hapus (soft-delete) formasi, lalu kembali ke daftar. */
 export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
@@ -14,23 +15,23 @@ export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
   });
 
   return (
-    <Button
-      type="button"
-      variant="danger-outline"
-      size="sm"
+    <ConfirmDeleteDialog
+      title="Hapus formasi ini?"
+      description="Kebutuhan dan penugasan terkait akan ikut hilang. Tindakan ini tidak dapat dibatalkan."
+      confirmLabel="Hapus formasi"
       loading={status === "loading"}
-      onClick={() => {
-        if (
-          confirm(
-            "Hapus formasi ini? Kebutuhan dan penugasan terkait akan ikut hilang."
-          )
-        ) {
-          submit({});
-        }
-      }}
-    >
-      Hapus formasi
-    </Button>
+      onConfirm={() => submit({})}
+      trigger={
+        <Button
+          type="button"
+          variant="danger-outline"
+          size="sm"
+          loading={status === "loading"}
+        >
+          Hapus formasi
+        </Button>
+      }
+    />
   );
 }
 
@@ -43,20 +44,26 @@ export function TutupPenugasanButton({ penugasanId }: { penugasanId: string }) {
   });
 
   return (
-    <Button
-      type="button"
-      variant="link"
-      size="sm"
+    <ConfirmDeleteDialog
+      title="Tutup penugasan ini?"
+      description="Penugasan akan ditutup dengan tanggal hari ini."
+      confirmLabel="Tutup"
       loading={status === "loading"}
-      className="h-auto p-0 text-warning"
-      onClick={() => {
-        if (confirm("Tutup penugasan dengan tanggal hari ini?")) {
-          submit({ tglSelesai: new Date().toISOString().slice(0, 10) });
-        }
-      }}
-    >
-      Tutup
-    </Button>
+      onConfirm={() =>
+        submit({ tglSelesai: new Date().toISOString().slice(0, 10) })
+      }
+      trigger={
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          loading={status === "loading"}
+          className="h-auto p-0 text-warning"
+        >
+          Tutup
+        </Button>
+      }
+    />
   );
 }
 
@@ -73,17 +80,21 @@ export function DeletePenugasanButton({
   });
 
   return (
-    <Button
-      type="button"
-      variant="link"
-      size="sm"
+    <ConfirmDeleteDialog
+      title="Hapus penugasan ini?"
       loading={status === "loading"}
-      className="h-auto p-0 text-destructive"
-      onClick={() => {
-        if (confirm("Hapus penugasan ini?")) submit({});
-      }}
-    >
-      Hapus
-    </Button>
+      onConfirm={() => submit({})}
+      trigger={
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          loading={status === "loading"}
+          className="h-auto p-0 text-destructive"
+        >
+          Hapus
+        </Button>
+      }
+    />
   );
 }

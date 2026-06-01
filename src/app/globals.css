@@ -25,3 +25,151 @@ body {
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
 }
+
+/* ───────────────────────── Display typography ─────────────────────────
+   Apply the editorial display font (Fraunces) to primary headings. The DS
+   .h1/.h2 utilities only set size/weight/spacing (no family), so page titles
+   inherit it here and read as headlines. Body, labels and tables stay on
+   IBM Plex Sans. Use the .font-display utility to opt other headings in. */
+.font-display {
+  font-family: var(--font-display);
+}
+.h1,
+.h2 {
+  font-family: var(--font-display);
+  font-feature-settings: "ss01" 1, "onum" 1;
+}
+
+/* ───────────────────────── Login page ─────────────────────────
+   Visual styling for /login. All colors reference DS tokens (navy/amber/
+   surface) so the palette stays in sync with the design system. Motion is
+   gated behind prefers-reduced-motion. */
+
+.login-brand-panel {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--navy-900)) 0%,
+    hsl(var(--navy-800)) 45%,
+    hsl(var(--navy-700)) 100%
+  );
+}
+
+.login-noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Animated gradient-mesh orbs that drift slowly across the brand panel */
+.login-mesh {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(8px);
+  pointer-events: none;
+  will-change: transform;
+}
+.login-mesh-1 {
+  top: -10rem;
+  right: -8rem;
+  width: 32rem;
+  height: 32rem;
+  background: radial-gradient(circle, hsl(var(--navy-500) / 0.55) 0%, transparent 70%);
+  animation: login-float-1 18s ease-in-out infinite;
+}
+.login-mesh-2 {
+  bottom: -12rem;
+  left: -6rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, hsl(var(--amber-500) / 0.18) 0%, transparent 70%);
+  animation: login-float-2 22s ease-in-out infinite;
+}
+.login-mesh-3 {
+  top: 35%;
+  left: 30%;
+  width: 34rem;
+  height: 34rem;
+  background: radial-gradient(circle, hsl(var(--navy-600) / 0.45) 0%, transparent 65%);
+  animation: login-float-3 26s ease-in-out infinite;
+}
+
+@keyframes login-float-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-3rem, 2.5rem) scale(1.08); }
+}
+@keyframes login-float-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(2.5rem, -2rem) scale(1.12); }
+}
+@keyframes login-float-3 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  50% { transform: translate(-2rem, -3rem) scale(0.92); opacity: 0.6; }
+}
+
+/* Glassmorphic form card */
+.login-glass-card {
+  background: hsl(var(--card) / 0.72);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid hsl(var(--border-subtle) / 0.8);
+  box-shadow: var(--elevation-3);
+  animation: login-scale-in 420ms var(--motion-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+
+/* Soft ambient glow behind the form card */
+.login-form-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30rem;
+  height: 30rem;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, hsl(var(--brand-primary) / 0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Staggered entrance animations */
+.login-enter {
+  animation: login-fade-up 600ms var(--motion-ease-out, ease-out) both;
+}
+.login-enter-1 { animation-delay: 80ms; }
+.login-enter-2 { animation-delay: 200ms; }
+.login-enter-3 { animation-delay: 340ms; }
+
+@keyframes login-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-scale-in {
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-mesh,
+  .login-glass-card,
+  .login-enter {
+    animation: none;
+  }
+}
+
+/* ───────────────────────── Polished data tables ─────────────────────────
+   Opt-in via <Table className="table-polished">. Targets the DS table slots:
+   a tinted, uppercased header row and a subtle hover highlight on body rows. */
+.table-polished thead [data-slot="table-row"] {
+  background-color: hsl(var(--surface-sunken));
+}
+.table-polished [data-slot="table-head"] {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: hsl(var(--content-tertiary));
+}
+.table-polished tbody [data-slot="table-row"] {
+  transition: background-color 150ms ease;
+}
+.table-polished tbody [data-slot="table-row"]:hover {
+  background-color: hsl(var(--surface-sunken) / 0.55);
+}

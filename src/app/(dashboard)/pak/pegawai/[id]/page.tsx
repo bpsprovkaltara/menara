@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-import { PenetapanPakForm } from "./penetapan-pak-form";
-import { SkpTahunanForm } from "./skp-tahunan-form";
+import { PenetapanPakDialog } from "./penetapan-pak-form";
+import { SkpTahunanDialog } from "./skp-tahunan-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import { DeletePenetapanButton, DeleteSkpButton } from "./pak-actions";
@@ -12,7 +11,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -25,6 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { DetailHero } from "@/components/ui/detail-hero";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -93,34 +93,34 @@ export default async function PakPegawaiDetailPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/pak/pegawai"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Daftar Pegawai (PAK)
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold text-foreground">
-          {pegawai.namaLengkap}
-        </h1>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <StatusBadge variant="secondary">{pegawai.unitKerja.name}</StatusBadge>
-          {pegawai.jenjangJabatan && (
-            <StatusBadge variant="secondary">
-              {pegawai.jenjangJabatan.nama}
-            </StatusBadge>
-          )}
-          {pegawai.golonganRef && (
-            <StatusBadge variant="outline">
-              Gol. {pegawai.golonganRef.kode}
-            </StatusBadge>
-          )}
-        </div>
-      </div>
+      <DetailHero
+        backHref="/pak/pegawai"
+        backLabel="Daftar Pegawai (PAK)"
+        title={pegawai.namaLengkap}
+        subtitle={pegawai.unitKerja.name}
+        badges={
+          <>
+            {pegawai.jenjangJabatan && (
+              <StatusBadge variant="secondary">
+                {pegawai.jenjangJabatan.nama}
+              </StatusBadge>
+            )}
+            {pegawai.golonganRef && (
+              <StatusBadge variant="outline">
+                Gol. {pegawai.golonganRef.kode}
+              </StatusBadge>
+            )}
+          </>
+        }
+      />
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-sm">Penetapan PAK</CardTitle>
+          <PenetapanPakDialog
+            pegawaiId={pegawai.id}
+            golonganOptions={golongan}
+          />
         </CardHeader>
         <CardContent>
           {penetapan.length === 0 ? (
@@ -128,7 +128,7 @@ export default async function PakPegawaiDetailPage({
               Belum ada penetapan PAK.
             </p>
           ) : (
-            <Table className="mb-5">
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
@@ -167,18 +167,16 @@ export default async function PakPegawaiDetailPage({
               </TableBody>
             </Table>
           )}
-          <div className="border-t border-border pt-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Tambah penetapan baru
-            </h3>
-            <PenetapanPakForm pegawaiId={pegawai.id} golonganOptions={golongan} />
-          </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-sm">Predikat SKP Tahunan</CardTitle>
+          <SkpTahunanDialog
+            pegawaiId={pegawai.id}
+            predikatOptions={predikat}
+          />
         </CardHeader>
         <CardContent>
           {skp.length === 0 ? (
@@ -186,7 +184,7 @@ export default async function PakPegawaiDetailPage({
               Belum ada predikat SKP.
             </p>
           ) : (
-            <Table className="mb-5">
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Tahun</TableHead>
@@ -211,12 +209,6 @@ export default async function PakPegawaiDetailPage({
               </TableBody>
             </Table>
           )}
-          <div className="border-t border-border pt-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Set predikat (upsert per tahun)
-            </h3>
-            <SkpTahunanForm pegawaiId={pegawai.id} predikatOptions={predikat} />
-          </div>
         </CardContent>
       </Card>
 
@@ -226,14 +218,14 @@ export default async function PakPegawaiDetailPage({
           <div className="flex items-center gap-1.5">
             <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
             {pilihanTahun.map((t) => (
-              <Button
+              <LinkButton
                 key={t}
                 size="xs"
                 variant={t === tahun ? "default" : "outline"}
-                asChild
+                href={`/pak/pegawai/${pegawai.id}?tahun=${t}`}
               >
-                <Link href={`/pak/pegawai/${pegawai.id}?tahun=${t}`}>{t}</Link>
-              </Button>
+                {t}
+              </LinkButton>
             ))}
           </div>
         </CardHeader>
@@ -277,7 +269,7 @@ export default async function PakPegawaiDetailPage({
                   </p>
                 </div>
               </div>
-              <Table>
+              <Table className="table-polished">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Bulan</TableHead>

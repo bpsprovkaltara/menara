@@ -1,15 +1,14 @@
 import Link from "next/link";
+import { TrendingUp, CircleCheck, CircleAlert } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
-  Button,
   Card,
   CardHeader,
   CardTitle,
-  KpiCard,
   PageHeader,
   StatusBadge,
   Table,
@@ -19,6 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { StatCard } from "@/components/ui/stat-card";
 
 export default async function PakPage({
   searchParams,
@@ -47,45 +48,48 @@ export default async function PakPage({
         title="Proyeksi Angka Kredit (PAK)"
         description="Proyeksi PAK bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
         action={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/pak/pegawai">Data per Pegawai →</Link>
-          </Button>
+          <LinkButton variant="outline" href="/pak/pegawai">Data per Pegawai →</LinkButton>
         }
       />
 
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">Tahun proyeksi:</span>
         {pilihanTahun.map((t) => (
-          <Button
+          <LinkButton
             key={t}
-            size="sm"
             variant={t === tahun ? "default" : "outline"}
-            asChild
+            href={`/pak?tahun=${t}`}
           >
-            <Link href={`/pak?tahun=${t}`}>{t}</Link>
-          </Button>
+            {t}
+          </LinkButton>
         ))}
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KpiCard
+        <StatCard
           title="Diproyeksikan Naik Pangkat"
           value={String(hasil.baris.length)}
           helper={`tahun ${tahun}`}
+          icon={<TrendingUp />}
+          accent="success"
         />
-        <KpiCard
+        <StatCard
           title="Pegawai Dapat Diproyeksikan"
           value={String(hasil.totalDiproyeksikan)}
           helper="data jangkar lengkap"
+          icon={<CircleCheck />}
+          accent="brand"
         />
-        <KpiCard
+        <StatCard
           title="Data Belum Lengkap"
           value={String(hasil.totalDataTidakLengkap)}
           helper="penetapan PAK / SKP / jenjang"
+          icon={<CircleAlert />}
+          accent="warning"
         />
       </div>
 
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
         <CardHeader>
           <CardTitle className="text-sm">
             Daftar Proyeksi Kenaikan Pangkat — {tahun}
@@ -113,7 +117,7 @@ export default async function PakPage({
             Tidak ada pegawai yang diproyeksikan naik pangkat pada {tahun}.
           </div>
         ) : (
-          <Table>
+          <Table className="table-polished">
             <TableHeader>
               <TableRow>
                 <TableHead>Pegawai</TableHead>

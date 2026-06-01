@@ -1,16 +1,14 @@
-import Link from "next/link";
+import { Target, Users, Scale } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { RekapSelisih } from "@/core/use-cases/abk/RekapSelisih";
 import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  KpiCard,
   PageHeader,
   Table,
   TableBody,
@@ -19,6 +17,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { StatCard } from "@/components/ui/stat-card";
 
 /** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
 function selisihClass(selisih: number): string {
@@ -68,9 +68,7 @@ export default async function PerencanaanPage() {
         title="Perencanaan Kebutuhan (ABK)"
         description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
         action={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/perencanaan/formasi">Daftar Formasi →</Link>
-          </Button>
+          <LinkButton variant="outline" href="/perencanaan/formasi">Daftar Formasi →</LinkButton>
         }
       />
 
@@ -92,17 +90,29 @@ export default async function PerencanaanPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <KpiCard
+            <StatCard
               title="Total Kebutuhan"
               value={String(rekap.total.kebutuhan)}
+              icon={<Target />}
+              accent="info"
             />
-            <KpiCard
+            <StatCard
               title="Total Existing"
               value={String(rekap.total.existing)}
+              icon={<Users />}
+              accent="brand"
             />
-            <KpiCard
+            <StatCard
               title="Total Selisih"
               value={String(rekap.total.selisih)}
+              icon={<Scale />}
+              accent={
+                rekap.total.selisih > 0
+                  ? "warning"
+                  : rekap.total.selisih < 0
+                    ? "success"
+                    : "brand"
+              }
               helper={
                 rekap.total.selisih > 0
                   ? "Kekurangan pegawai"
@@ -113,7 +123,7 @@ export default async function PerencanaanPage() {
             />
           </div>
 
-          <Card className="overflow-x-auto p-0">
+          <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
             <CardHeader>
               <CardTitle className="text-sm">
                 Matriks Selisih per Satuan Kerja
@@ -122,7 +132,7 @@ export default async function PerencanaanPage() {
                 Tiap sel: selisih (kebutuhan − existing). Positif = kekurangan.
               </p>
             </CardHeader>
-            <Table>
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Satuan Kerja</TableHead>
@@ -201,7 +211,7 @@ export default async function PerencanaanPage() {
                   Semua angka existing cocok dengan penugasan aktif.
                 </p>
               ) : (
-                <Table>
+                <Table className="table-polished">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Jabatan</TableHead>

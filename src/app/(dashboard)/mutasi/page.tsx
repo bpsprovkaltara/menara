@@ -9,7 +9,6 @@ import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -23,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
 
 function RankingTable({
   judul,
@@ -34,7 +34,7 @@ function RankingTable({
   hasil: RankingKelayakanResult;
 }) {
   return (
-    <Card className="overflow-x-auto p-0">
+    <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
       <CardHeader>
         <CardTitle className="text-sm">{judul}</CardTitle>
         <p className="mt-0.5 text-xs text-muted-foreground">{keterangan}</p>
@@ -44,7 +44,7 @@ function RankingTable({
           Belum ada penilaian untuk periode ini.
         </div>
       ) : (
-        <Table>
+        <Table className="table-polished">
           <TableHeader>
             <TableRow>
               <TableHead className="w-12">#</TableHead>
@@ -162,23 +162,20 @@ export default async function MutasiPage({
         title="Mutasi & Tugas Belajar"
         description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         action={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/mutasi/pegawai">Profil per Pegawai →</Link>
-          </Button>
+          <LinkButton variant="outline" href="/mutasi/pegawai">Profil per Pegawai →</LinkButton>
         }
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted-foreground">Periode:</span>
         {periodes.map((p) => (
-          <Button
+          <LinkButton
             key={p}
-            size="sm"
             variant={p === periode ? "default" : "outline"}
-            asChild
+            href={`/mutasi?periode=${encodeURIComponent(p)}`}
           >
-            <Link href={`/mutasi?periode=${encodeURIComponent(p)}`}>{p}</Link>
-          </Button>
+            {p}
+          </LinkButton>
         ))}
       </div>
 

@@ -152,7 +152,7 @@ export default async function DataSayaPage() {
             <CardTitle className="text-base">Riwayat Jabatan</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <Table>
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Jabatan</TableHead>
@@ -226,7 +226,7 @@ export default async function DataSayaPage() {
             <CardTitle className="text-base">Riwayat Penetapan PAK</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <Table>
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Tanggal</TableHead>

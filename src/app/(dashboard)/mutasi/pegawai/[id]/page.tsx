@@ -1,15 +1,15 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { ModulPoin } from "@/generated/prisma/client";
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
-import { HitungMutasiForm, HitungTugasBelajarForm } from "./score-forms";
+import { HitungMutasiDialog, HitungTugasBelajarDialog } from "./score-forms";
 import {
   DeletePenilaianMutasiButton,
   DeletePenilaianTbButton,
 } from "./score-actions";
+import { DetailHero } from "@/components/ui/detail-hero";
 import {
   Card,
   CardContent,
@@ -71,25 +71,19 @@ export default async function MutasiPegawaiDetailPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/mutasi/pegawai"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Daftar Pegawai (Mutasi)
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold text-foreground">
-          {pegawai.namaLengkap}
-        </h1>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <StatusBadge variant="secondary">{pegawai.unitKerja.name}</StatusBadge>
-          {pegawai.jenjangJabatan && (
+      <DetailHero
+        backHref="/mutasi/pegawai"
+        backLabel="Daftar Pegawai (Mutasi)"
+        title={pegawai.namaLengkap}
+        subtitle={pegawai.unitKerja.name}
+        badges={
+          pegawai.jenjangJabatan ? (
             <StatusBadge variant="secondary">
               {pegawai.jenjangJabatan.nama}
             </StatusBadge>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -122,19 +116,17 @@ export default async function MutasiPegawaiDetailPage({
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-sm">Penilaian Mutasi</CardTitle>
+          <HitungMutasiDialog pegawaiId={pegawai.id} />
         </CardHeader>
         <CardContent>
-          <div className="mb-5">
-            <HitungMutasiForm pegawaiId={pegawai.id} />
-          </div>
           {mutasiList.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Belum ada penilaian mutasi.
             </p>
           ) : (
-            <Table>
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Periode</TableHead>
@@ -167,19 +159,17 @@ export default async function MutasiPegawaiDetailPage({
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-sm">Penilaian Tugas Belajar</CardTitle>
+          <HitungTugasBelajarDialog pegawaiId={pegawai.id} />
         </CardHeader>
         <CardContent>
-          <div className="mb-5">
-            <HitungTugasBelajarForm pegawaiId={pegawai.id} />
-          </div>
           {tbList.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Belum ada penilaian tugas belajar.
             </p>
           ) : (
-            <Table>
+            <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Periode</TableHead>

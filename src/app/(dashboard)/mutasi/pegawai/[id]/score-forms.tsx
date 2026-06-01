@@ -5,15 +5,24 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { hitungSkorMutasiSchema } from "@/shared/validations/penilaian-mutasi.validation";
 import { hitungSkorTugasBelajarSchema } from "@/shared/validations/penilaian-tugas-belajar.validation";
+import { Plus } from "lucide-react";
+import { Button } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/components/forms/FormField";
 import { TextInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormDialog } from "@/components/ui/form-dialog";
 
 type MutasiInput = z.infer<typeof hitungSkorMutasiSchema>;
 
-export function HitungMutasiForm({ pegawaiId }: { pegawaiId: string }) {
+export function HitungMutasiForm({
+  pegawaiId,
+  onCompleted,
+}: {
+  pegawaiId: string;
+  onCompleted?: () => void;
+}) {
   const {
     register,
     handleSubmit,
@@ -32,6 +41,7 @@ export function HitungMutasiForm({ pegawaiId }: { pegawaiId: string }) {
     url: "/api/v1/penilaian-mutasi",
     method: "POST",
     refresh: true,
+    onSuccess: () => onCompleted?.(),
   });
 
   return (
@@ -74,7 +84,13 @@ export function HitungMutasiForm({ pegawaiId }: { pegawaiId: string }) {
 
 type TbInput = z.infer<typeof hitungSkorTugasBelajarSchema>;
 
-export function HitungTugasBelajarForm({ pegawaiId }: { pegawaiId: string }) {
+export function HitungTugasBelajarForm({
+  pegawaiId,
+  onCompleted,
+}: {
+  pegawaiId: string;
+  onCompleted?: () => void;
+}) {
   const {
     register,
     handleSubmit,
@@ -92,6 +108,7 @@ export function HitungTugasBelajarForm({ pegawaiId }: { pegawaiId: string }) {
     url: "/api/v1/penilaian-tugas-belajar",
     method: "POST",
     refresh: true,
+    onSuccess: () => onCompleted?.(),
   });
 
   return (
@@ -125,5 +142,44 @@ export function HitungTugasBelajarForm({ pegawaiId }: { pegawaiId: string }) {
         </SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** Modal-triggered variants for the detail page. */
+export function HitungMutasiDialog({ pegawaiId }: { pegawaiId: string }) {
+  return (
+    <FormDialog
+      title="Hitung Skor Mutasi"
+      description="Hitung dan simpan skor mutasi untuk satu periode."
+      trigger={
+        <Button size="sm" variant="outline" iconLeft={<Plus className="h-4 w-4" />}>
+          Hitung Skor
+        </Button>
+      }
+    >
+      {(close) => <HitungMutasiForm pegawaiId={pegawaiId} onCompleted={close} />}
+    </FormDialog>
+  );
+}
+
+export function HitungTugasBelajarDialog({
+  pegawaiId,
+}: {
+  pegawaiId: string;
+}) {
+  return (
+    <FormDialog
+      title="Hitung Skor Tugas Belajar"
+      description="Hitung dan simpan skor tugas belajar untuk satu periode."
+      trigger={
+        <Button size="sm" variant="outline" iconLeft={<Plus className="h-4 w-4" />}>
+          Hitung Skor
+        </Button>
+      }
+    >
+      {(close) => (
+        <HitungTugasBelajarForm pegawaiId={pegawaiId} onCompleted={close} />
+      )}
+    </FormDialog>
   );
 }
