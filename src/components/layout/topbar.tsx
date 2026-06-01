@@ -67,7 +67,14 @@ export function UserMenu({ user }: { user: SidebarUser }) {
  */
 export function Topbar({ user }: { user: SidebarUser }) {
   return (
-    <header className="sticky top-0 z-20 hidden h-14 items-center justify-end gap-3 border-b border-border bg-card/80 px-6 backdrop-blur lg:flex">
+    <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-3 border-b border-border bg-card/90 px-6 backdrop-blur-md lg:flex">
+      {/* Left — placeholder for breadcrumb or page context */}
+      <div className="flex items-center gap-2">
+        <span className="h-4 w-px bg-border" />
+        <span className="text-xs text-content-tertiary tracking-wide uppercase font-medium select-none">
+          Sistem Manajemen Kepegawaian
+        </span>
+      </div>
       <UserMenu user={user} />
     </header>
   );

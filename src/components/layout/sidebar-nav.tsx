@@ -50,7 +50,7 @@ export function SidebarNav({
                 "focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-0",
                 collapsed && "justify-center px-0",
                 active
-                  ? "bg-sidebar-active/10 text-sidebar-active"
+                  ? "bg-white/10 text-white shadow-sm"
                   : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
               )}
             >

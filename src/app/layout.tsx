@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Fraunces } from "next/font/google";
 import "./globals.css";
 
-// DS v4.0.1+ no longer bundles Google Fonts; self-host the 3 required families.
-// The CSS variables here are wired to the DS font tokens in globals.css.
+// DS v4.0.1+ no longer bundles Google Fonts; self-host the required families.
+// IBM Plex Sans/Mono drive body + numeric UI; Fraunces is opt-in for editorial
+// headlines via the .font-display utility (see globals.css).
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],

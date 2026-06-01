@@ -1,11 +1,5 @@
 "use client";
 
-// Constants:
-//   EXPANDED_WIDTH  = 260px  — sidebar expanded state
-//   COLLAPSED_WIDTH =  80px  — sidebar collapsed state
-//   TOGGLE_OFFSET   =  12px  — half of button diameter; positions toggle on the edge
-//   STORAGE_KEY     = "sidebarExpanded"  — localStorage key
-
 import { useState, useEffect, startTransition } from "react";
 import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react";
 import {
@@ -20,7 +14,11 @@ import type { NavItem } from "./nav-config";
 
 const EXPANDED_WIDTH = 260;
 const COLLAPSED_WIDTH = 80;
-const TOGGLE_OFFSET = 12;
+// Navbar height = 64px (h-16). Toggle button diameter = 24px.
+// top = (64 - 24) / 2 = 20px  → button is vertically centered in the navbar.
+// left = sidebarWidth - 12px  → button straddles the sidebar right edge.
+const TOGGLE_TOP = 20;
+const TOGGLE_HALF = 12; // half of 24px button
 const STORAGE_KEY = "sidebarExpanded";
 const APP_VERSION = "v1.0.0";
 
@@ -29,10 +27,6 @@ export type SidebarUser = {
   role: string;
 };
 
-/**
- * Shared sidebar body — used by both the desktop rail and the mobile Sheet
- * drawer (mobile always passes collapsed={false}).
- */
 export function SidebarContent({
   navItems,
   collapsed,
@@ -44,14 +38,15 @@ export function SidebarContent({
 }) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      {/* Brand */}
+      {/* Brand — subtle top gradient to add depth */}
       <div
         className={cn(
-          "flex h-16 items-center gap-2.5 px-5",
+          "relative flex h-16 shrink-0 items-center gap-2.5 px-5",
+          "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-white/8",
           collapsed && "justify-center px-0"
         )}
       >
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-active/15 ring-1 ring-sidebar-active/30">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-active/20 ring-1 ring-sidebar-active/40 shadow-sm">
           <svg
             width="20"
             height="20"
@@ -69,10 +64,10 @@ export function SidebarContent({
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold leading-tight">
+            <div className="truncate text-sm font-semibold leading-tight text-white">
               Menara HR
             </div>
-            <div className="truncate text-xs text-sidebar-muted">
+            <div className="truncate text-[11px] text-sidebar-muted/80 tracking-wide">
               BPS Kaltara
             </div>
           </div>
@@ -88,7 +83,7 @@ export function SidebarContent({
         />
       </div>
 
-      {/* Bottom: help link + app version */}
+      {/* Bottom */}
       <div
         className={cn(
           "border-t border-white/10 p-3",
@@ -129,23 +124,12 @@ export function SidebarContent({
   );
 }
 
-/**
- * Desktop sidebar — self-contained collapse state persisted in localStorage.
- * Hidden below lg; mobile uses the Sheet drawer in DashboardShell instead.
- *
- * The floating toggle button uses `position: fixed` + inline `left` so it
- * slides along the sidebar edge without being clipped by overflow-hidden.
- */
 export function DesktopSidebar({ navItems }: { navItems: NavItem[] }) {
-  // Start expanded; useEffect syncs from localStorage to avoid hydration mismatch.
   const [isExpanded, setIsExpanded] = useState(true);
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored !== null) {
-      // startTransition defers the update so it is treated as non-urgent,
-      // satisfying the react-hooks/set-state-in-effect lint rule and
-      // avoiding cascading synchronous re-renders.
       startTransition(() => setIsExpanded(stored === "true"));
     }
   }, []);
@@ -156,47 +140,39 @@ export function DesktopSidebar({ navItems }: { navItems: NavItem[] }) {
     localStorage.setItem(STORAGE_KEY, String(next));
   };
 
+  const sidebarWidth = isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH;
+
   return (
     <TooltipProvider delayDuration={0}>
-      {/* Wrapper: sticky space-holder that pushes main content right */}
       <div
         className={cn(
           "relative hidden shrink-0 transition-all duration-300 lg:flex",
           isExpanded ? "w-[260px]" : "w-[80px]"
         )}
       >
-        {/*
-         * Floating toggle button. Fixed so it's never clipped by the
-         * overflow-hidden aside; inline `left` tracks the sidebar edge.
-         */}
+        {/* Toggle button — straddles the sidebar right edge, vertically
+            centered within the h-16 navbar. Uses fixed positioning so it
+            is never clipped by the sidebar's overflow-hidden. */}
         <button
           type="button"
           onClick={toggleSidebar}
           style={{
-            left: isExpanded
-              ? EXPANDED_WIDTH - TOGGLE_OFFSET
-              : COLLAPSED_WIDTH - TOGGLE_OFFSET,
+            top: TOGGLE_TOP,
+            left: sidebarWidth - TOGGLE_HALF,
           }}
-          className="fixed top-7 z-[100] flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-content-secondary shadow-elevation-2 transition-[left] duration-300 hover:scale-110 hover:text-content-primary hover:shadow-elevation-3"
-          aria-label={isExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
+          className="fixed z-[100] flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-content-secondary shadow-md transition-[left,box-shadow] duration-300 hover:border-sidebar-ring/40 hover:bg-card hover:text-sidebar-ring hover:shadow-[0_0_0_3px_hsl(var(--sidebar-ring)/0.15),0_2px_8px_hsl(0_0%_0%/0.12)]"
+          aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
         >
           {isExpanded ? (
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft className="h-3 w-3" />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight className="h-3 w-3" />
           )}
         </button>
 
-        {/*
-         * Sidebar panel. Fixed to the viewport so it stays in place while
-         * the page scrolls; width mirrors the wrapper via inline style so
-         * the transition is pixel-perfect.
-         */}
         <aside
           className="fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden transition-all duration-300"
-          style={{
-            width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH,
-          }}
+          style={{ width: sidebarWidth }}
         >
           <SidebarContent navItems={navItems} collapsed={!isExpanded} />
         </aside>
