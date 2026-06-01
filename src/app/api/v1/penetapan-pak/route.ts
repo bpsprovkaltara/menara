@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireRole, requireWrite } from "@/shared/lib/authz";
 import { PrismaPenetapanPakRepository } from "@/infrastructure/database/repositories/PrismaPenetapanPakRepository";
 import { ListPenetapanPak } from "@/core/use-cases/penetapan-pak/ListPenetapanPak";
 import { CreatePenetapanPak } from "@/core/use-cases/penetapan-pak/CreatePenetapanPak";
+import { AdminRole } from "@/generated/prisma/client";
 import {
   listPenetapanPakSchema,
   createPenetapanPakSchema,
 } from "@/shared/validations/penetapan-pak.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  if (s instanceof NextResponse) return s;
 
   const { searchParams } = req.nextUrl;
   const parsed = listPenetapanPakSchema.safeParse(
@@ -38,14 +36,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = createPenetapanPakSchema.safeParse(body);

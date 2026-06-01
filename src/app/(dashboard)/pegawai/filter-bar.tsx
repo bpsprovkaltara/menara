@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Button, Input } from "@bpsprovkaltara/design-system";
 import {
   JENIS_JABATAN_LABELS,
   STATUS_KEPEGAWAIAN_LABELS,
@@ -13,7 +14,7 @@ interface SatkerOption {
 }
 
 const selectClass =
-  "border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "rounded-md border border-input bg-background px-2 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
 export function PegawaiFilterBar({
   satkerOptions,
@@ -41,18 +42,18 @@ export function PegawaiFilterBar({
     !!sp.get("statusKepegawaian");
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
+    <div className="mb-4 flex flex-wrap items-center gap-2">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           navigate({ search });
         }}
       >
-        <input
+        <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari nama / NIP / jabatan..."
-          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-64"
         />
       </form>
 
@@ -96,13 +97,14 @@ export function PegawaiFilterBar({
       </select>
 
       {hasFilter && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => router.push("/pegawai")}
-          className="text-sm text-gray-500 hover:text-gray-800 underline"
         >
           Reset
-        </button>
+        </Button>
       )}
     </div>
   );

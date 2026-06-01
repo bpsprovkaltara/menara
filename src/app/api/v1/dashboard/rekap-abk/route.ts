@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireRole } from "@/shared/lib/authz";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { RekapSelisih } from "@/core/use-cases/abk/RekapSelisih";
 import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
 import { rekapAbkSchema } from "@/shared/validations/kebutuhan-pegawai.validation";
+import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  if (s instanceof NextResponse) return s;
 
   const { searchParams } = req.nextUrl;
   const parsed = rekapAbkSchema.safeParse(Object.fromEntries(searchParams));

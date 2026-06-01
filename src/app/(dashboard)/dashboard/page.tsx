@@ -1,3 +1,4 @@
+import { Users, Building2, User, UserRound } from "lucide-react";
 import { auth } from "@/infrastructure/auth";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
@@ -9,15 +10,9 @@ import {
   JENIS_KELAMIN_LABELS,
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
-
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-3xl font-bold text-gray-900 mt-1">{value}</p>
-    </div>
-  );
-}
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { StatCard } from "@/components/ui/stat-card";
+import { SectionCard } from "@/components/ui/section-card";
 
 function BarList({
   title,
@@ -30,30 +25,29 @@ function BarList({
 }) {
   const max = Math.max(1, ...items.map((i) => i.jumlah));
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <h2 className="text-sm font-semibold text-gray-700 mb-4">{title}</h2>
-      <div className="space-y-3">
-        {items.length === 0 && (
-          <p className="text-sm text-gray-400">Tidak ada data.</p>
-        )}
-        {items.map((i) => (
-          <div key={i.kode}>
-            <div className="flex justify-between text-sm mb-1">
-              <span className="text-gray-600">
-                {labelMap?.[i.kode] ?? i.kode}
-              </span>
-              <span className="font-medium text-gray-900">{i.jumlah}</span>
-            </div>
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-blue-500 rounded-full"
-                style={{ width: `${(i.jumlah / max) * 100}%` }}
-              />
-            </div>
+    <SectionCard title={title} contentClassName="space-y-3.5">
+      {items.length === 0 && (
+        <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+      )}
+      {items.map((i) => (
+        <div key={i.kode} className="group">
+          <div className="mb-1.5 flex justify-between text-sm">
+            <span className="text-content-secondary">
+              {labelMap?.[i.kode] ?? i.kode}
+            </span>
+            <span className="font-semibold tabular-nums text-content-primary">
+              {i.jumlah}
+            </span>
           </div>
-        ))}
-      </div>
-    </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-surface-sunken">
+            <div
+              className="h-full rounded-full bg-brand-primary transition-[width] duration-500 ease-out"
+              style={{ width: `${(i.jumlah / max) * 100}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </SectionCard>
   );
 }
 
@@ -68,21 +62,39 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-500 mt-1">
-          Selamat datang, {session?.user.name}
-        </p>
+      <PageHeader
+        title="Dashboard"
+        description={`Selamat datang, ${session?.user.name ?? ""}`}
+      />
+
+      <div className="mb-6 mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          title="Total Pegawai"
+          value={String(stats.totalPegawai)}
+          icon={<Users />}
+          accent="brand"
+        />
+        <StatCard
+          title="Satuan Kerja"
+          value={String(stats.totalSatker)}
+          icon={<Building2 />}
+          accent="info"
+        />
+        <StatCard
+          title="Laki-laki"
+          value={String(totalLk)}
+          icon={<User />}
+          accent="accent"
+        />
+        <StatCard
+          title="Perempuan"
+          value={String(totalPr)}
+          icon={<UserRound />}
+          accent="success"
+        />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Total Pegawai" value={stats.totalPegawai} />
-        <StatCard label="Satuan Kerja" value={stats.totalSatker} />
-        <StatCard label="Laki-laki" value={totalLk} />
-        <StatCard label="Perempuan" value={totalPr} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <BarList title="Pegawai per Satuan Kerja" items={stats.perSatker} />
         <BarList
           title="Status Kepegawaian"

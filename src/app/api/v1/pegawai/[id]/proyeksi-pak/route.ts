@@ -3,6 +3,7 @@ import { auth } from "@/infrastructure/auth";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { tahunQuerySchema } from "@/shared/validations/pak.validation";
+import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(
   req: NextRequest,
@@ -14,6 +15,15 @@ export async function GET(
   }
 
   const { id } = await params;
+
+  // EMPLOYEE can only view their own proyeksi-pak
+  if (
+    session.user.role === AdminRole.EMPLOYEE &&
+    id !== session.user.pegawaiId
+  ) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const parsed = tahunQuerySchema.safeParse(
     Object.fromEntries(req.nextUrl.searchParams)
   );

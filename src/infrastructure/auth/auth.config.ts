@@ -26,6 +26,14 @@ export const authConfig: NextAuthConfig = {
 
         const user = await prisma.user.findFirst({
           where: { email, deletedAt: null, isActive: true },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            role: true,
+            password: true,
+            pegawaiId: true,
+          },
         });
 
         if (!user) return null;
@@ -38,6 +46,7 @@ export const authConfig: NextAuthConfig = {
           email: user.email,
           name: user.name,
           role: user.role,
+          pegawaiId: user.pegawaiId,
         };
       },
     }),
@@ -47,6 +56,7 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         token.id = user.id as string;
         token.role = (user as { role: AdminRole }).role;
+        token.pegawaiId = (user as { pegawaiId?: string | null }).pegawaiId ?? null;
       }
       return token;
     },
@@ -54,6 +64,7 @@ export const authConfig: NextAuthConfig = {
       if (token) {
         session.user.id = token.id as string;
         session.user.role = token.role as AdminRole;
+        session.user.pegawaiId = (token.pegawaiId as string | null) ?? null;
       }
       return session;
     },

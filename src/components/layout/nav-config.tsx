@@ -1,0 +1,37 @@
+import {
+  LayoutDashboard,
+  Users,
+  ClipboardList,
+  TrendingUp,
+  ArrowLeftRight,
+  UserCircle,
+  type LucideIcon,
+} from "lucide-react";
+
+/**
+ * Serializable nav item passed from the Server layout to the Client sidebar.
+ * `icon` is a string key (not the component) so the object stays serializable
+ * across the Server→Client boundary; the sidebar maps it to the icon component.
+ */
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIconKey;
+};
+
+export type NavIconKey =
+  | "dashboard"
+  | "pegawai"
+  | "perencanaan"
+  | "pak"
+  | "mutasi"
+  | "saya";
+
+export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  pegawai: Users,
+  perencanaan: ClipboardList,
+  pak: TrendingUp,
+  mutasi: ArrowLeftRight,
+  saya: UserCircle,
+};

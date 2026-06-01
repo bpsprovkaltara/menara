@@ -9,6 +9,17 @@ import {
   STATUS_LABELS,
 } from "@/shared/constants";
 import { formatDurasi, hitungMasaKerja, hitungUsia } from "@/shared/utils/masa-kerja";
+import {
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/components/ui/section-card";
+import { DetailHero } from "@/components/ui/detail-hero";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -22,24 +33,27 @@ function fmtDate(d: Date | null): string {
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs text-gray-400">{label}</dt>
-      <dd className="text-sm text-gray-800 mt-0.5">{value ?? "-"}</dd>
+      <dt className="text-xs text-content-tertiary">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-content-primary">
+        {value ?? "-"}
+      </dd>
     </div>
   );
 }
 
 function Section({
   title,
+  icon,
   children,
 }: {
   title: string;
+  icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <h2 className="text-sm font-semibold text-gray-700 mb-4">{title}</h2>
-      <dl className="grid grid-cols-2 md:grid-cols-3 gap-4">{children}</dl>
-    </div>
+    <SectionCard title={title} icon={icon}>
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">{children}</dl>
+    </SectionCard>
   );
 }
 
@@ -70,32 +84,25 @@ export default async function PegawaiDetailPage({
 
   return (
     <div className="space-y-4">
-      <div>
-        <Link
-          href="/pegawai"
-          className="text-sm text-gray-500 hover:text-gray-800"
-        >
-          ← Kembali ke daftar pegawai
-        </Link>
-      </div>
-
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h1 className="text-xl font-bold text-gray-900">{p.namaLengkap}</h1>
-        <p className="text-gray-500 mt-0.5">{p.jabatan}</p>
-        <div className="flex flex-wrap gap-2 mt-3">
-          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-            {STATUS_LABELS[p.status]}
-          </span>
-          {p.statusKepegawaian && (
-            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
-              {STATUS_KEPEGAWAIAN_LABELS[p.statusKepegawaian]}
-            </span>
-          )}
-          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
-            {JENIS_JABATAN_LABELS[p.jenisJabatan]}
-          </span>
-        </div>
-      </div>
+      <DetailHero
+        backHref="/pegawai"
+        backLabel="Kembali ke daftar pegawai"
+        title={p.namaLengkap}
+        subtitle={p.jabatan}
+        badges={
+          <>
+            <StatusBadge variant="default">{STATUS_LABELS[p.status]}</StatusBadge>
+            {p.statusKepegawaian && (
+              <StatusBadge variant="secondary">
+                {STATUS_KEPEGAWAIAN_LABELS[p.statusKepegawaian]}
+              </StatusBadge>
+            )}
+            <StatusBadge variant="outline">
+              {JENIS_JABATAN_LABELS[p.jenisJabatan]}
+            </StatusBadge>
+          </>
+        }
+      />
 
       <Section title="Identitas">
         <Field label="NIP" value={p.nip} />
@@ -115,10 +122,7 @@ export default async function PegawaiDetailPage({
               : null
           }
         />
-        <Field
-          label="Usia"
-          value={usia != null ? `${usia} tahun` : null}
-        />
+        <Field label="Usia" value={usia != null ? `${usia} tahun` : null} />
         <Field label="Agama" value={p.agama} />
         <Field label="Alamat Asal" value={p.alamatAsal} />
       </Section>
@@ -140,7 +144,7 @@ export default async function PegawaiDetailPage({
             p.atasan ? (
               <Link
                 href={`/pegawai/${p.atasan.id}`}
-                className="text-blue-700 hover:underline"
+                className="text-primary hover:underline"
               >
                 {p.atasan.namaLengkap}
               </Link>
@@ -166,37 +170,42 @@ export default async function PegawaiDetailPage({
         <Field label="Tanggal Ijazah" value={fmtDate(p.tglIjazah)} />
       </Section>
 
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
-        <h2 className="text-sm font-semibold text-gray-700 mb-4">
-          Riwayat Jabatan
-        </h2>
+      <SectionCard title="Riwayat Jabatan">
         {p.riwayatJabatan.length === 0 ? (
-          <p className="text-sm text-gray-400">Belum ada riwayat jabatan.</p>
+          <p className="text-sm text-content-tertiary">
+            Belum ada riwayat jabatan.
+          </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-gray-500">
-                <th className="py-2 font-medium">Jabatan</th>
-                <th className="py-2 font-medium">Unit Kerja</th>
-                <th className="py-2 font-medium">Mulai</th>
-                <th className="py-2 font-medium">Selesai</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.riwayatJabatan.map((r) => (
-                <tr key={r.id} className="border-t border-gray-100">
-                  <td className="py-2 text-gray-800">{r.jabatan}</td>
-                  <td className="py-2 text-gray-600">{r.unitKerja.name}</td>
-                  <td className="py-2 text-gray-600">{fmtDate(r.tglMulai)}</td>
-                  <td className="py-2 text-gray-600">
-                    {r.tglSelesai ? fmtDate(r.tglSelesai) : "Sekarang"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="-mx-6 -mb-6 overflow-x-auto">
+            <Table className="table-polished">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Jabatan</TableHead>
+                  <TableHead>Unit Kerja</TableHead>
+                  <TableHead>Mulai</TableHead>
+                  <TableHead>Selesai</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {p.riwayatJabatan.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>{r.jabatan}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {r.unitKerja.name}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {fmtDate(r.tglMulai)}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {r.tglSelesai ? fmtDate(r.tglSelesai) : "Sekarang"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }

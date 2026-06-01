@@ -1,0 +1,51 @@
+"use client";
+
+import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { Button } from "@bpsprovkaltara/design-system";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+
+function deleteTrigger(loading: boolean) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="sm"
+      loading={loading}
+      className="h-auto p-0 text-destructive"
+    >
+      Hapus
+    </Button>
+  );
+}
+
+export function DeletePenilaianMutasiButton({ id }: { id: string }) {
+  const { submit, status } = useApiSubmit<Record<string, never>>({
+    url: `/api/v1/penilaian-mutasi/${id}`,
+    method: "DELETE",
+    refresh: true,
+  });
+  return (
+    <ConfirmDeleteDialog
+      title="Hapus penilaian mutasi ini?"
+      loading={status === "loading"}
+      onConfirm={() => submit({})}
+      trigger={deleteTrigger(status === "loading")}
+    />
+  );
+}
+
+export function DeletePenilaianTbButton({ id }: { id: string }) {
+  const { submit, status } = useApiSubmit<Record<string, never>>({
+    url: `/api/v1/penilaian-tugas-belajar/${id}`,
+    method: "DELETE",
+    refresh: true,
+  });
+  return (
+    <ConfirmDeleteDialog
+      title="Hapus penilaian tugas belajar ini?"
+      loading={status === "loading"}
+      onConfirm={() => submit({})}
+      trigger={deleteTrigger(status === "loading")}
+    />
+  );
+}

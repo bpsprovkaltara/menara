@@ -7,6 +7,21 @@ import {
 } from "@/generated/prisma/client";
 import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
+import {
+  Card,
+  PageHeader,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { PegawaiCreateButton } from "./pegawai-create-button";
+import { PegawaiRowActions } from "./pegawai-row-actions";
+import type { PegawaiFormOptions } from "./pegawai-form-drawer";
 
 const PAGE_SIZE = 20;
 
@@ -50,7 +65,7 @@ export default async function PegawaiPage({
   if (jenisJabatan) where.jenisJabatan = jenisJabatan;
   if (statusKepegawaian) where.statusKepegawaian = statusKepegawaian;
 
-  const [rows, total, satker] = await Promise.all([
+  const [rows, total, satker, jenjang, golongan] = await Promise.all([
     prisma.pegawai.findMany({
       where,
       include: { unitKerja: { select: { name: true } } },
@@ -64,7 +79,22 @@ export default async function PegawaiPage({
       select: { id: true, name: true },
       orderBy: { kodeBps: "asc" },
     }),
+    prisma.jenjangJabatan.findMany({
+      select: { id: true, nama: true },
+      orderBy: { nama: "asc" },
+    }),
+    prisma.golongan.findMany({
+      select: { kode: true },
+      orderBy: { batasAtas: "asc" },
+    }),
   ]);
+
+  // Serializable option lists for the create/edit drawer.
+  const formOptions: PegawaiFormOptions = {
+    unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
+    jenjang: jenjang.map((j) => ({ id: j.id, nama: j.nama })),
+    golongan: golongan.map((g) => ({ kode: g.kode })),
+  };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
@@ -79,85 +109,87 @@ export default async function PegawaiPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Pegawai</h1>
-        <p className="text-gray-500 mt-1">{total} pegawai terdaftar</p>
-      </div>
+      <PageHeader
+        title="Pegawai"
+        description={`${total} pegawai terdaftar`}
+        className="mb-6"
+        action={<PegawaiCreateButton options={formOptions} />}
+      />
 
       <PegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
       />
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 text-left text-gray-500">
-              <th className="px-4 py-2.5 font-medium">Nama</th>
-              <th className="px-4 py-2.5 font-medium">Jabatan</th>
-              <th className="px-4 py-2.5 font-medium">Satker</th>
-              <th className="px-4 py-2.5 font-medium">Gol.</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+        <Table className="table-polished">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nama</TableHead>
+              <TableHead>Jabatan</TableHead>
+              <TableHead>Satker</TableHead>
+              <TableHead>Gol.</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="py-10 text-center text-muted-foreground"
+                >
                   Tidak ada pegawai yang cocok.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {rows.map((p) => (
-              <tr
-                key={p.id}
-                className="border-t border-gray-100 hover:bg-gray-50"
-              >
-                <td className="px-4 py-2.5">
+              <TableRow key={p.id}>
+                <TableCell>
                   <Link
                     href={`/pegawai/${p.id}`}
-                    className="font-medium text-blue-700 hover:underline"
+                    className="font-medium text-primary hover:underline"
                   >
                     {p.namaLengkap}
                   </Link>
-                  <div className="text-xs text-gray-400">{p.nip}</div>
-                </td>
-                <td className="px-4 py-2.5 text-gray-700">{p.jabatan}</td>
-                <td className="px-4 py-2.5 text-gray-600">
+                  <div className="text-xs text-muted-foreground">{p.nip}</div>
+                </TableCell>
+                <TableCell>{p.jabatan}</TableCell>
+                <TableCell className="text-muted-foreground">
                   {p.unitKerja.name}
-                </td>
-                <td className="px-4 py-2.5 text-gray-600">{p.golongan}</td>
-                <td className="px-4 py-2.5">
-                  <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {p.golongan}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge variant="secondary">
                     {STATUS_LABELS[p.status]}
-                  </span>
-                </td>
-              </tr>
+                  </StatusBadge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <PegawaiRowActions
+                    pegawaiId={p.id}
+                    nama={p.namaLengkap}
+                    options={formOptions}
+                  />
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm">
-          <span className="text-gray-500">
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">
             Halaman {page} dari {totalPages}
           </span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link
-                href={pageHref(page - 1)}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Sebelumnya
-              </Link>
+              <LinkButton variant="outline" href={pageHref(page - 1)}>Sebelumnya</LinkButton>
             )}
             {page < totalPages && (
-              <Link
-                href={pageHref(page + 1)}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Berikutnya
-              </Link>
+              <LinkButton variant="outline" href={pageHref(page + 1)}>Berikutnya</LinkButton>
             )}
           </div>
         </div>

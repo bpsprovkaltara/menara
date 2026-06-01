@@ -1,0 +1,55 @@
+"use client";
+
+import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { Button } from "@bpsprovkaltara/design-system";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+
+function deleteTrigger(loading: boolean) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="sm"
+      loading={loading}
+      className="h-auto p-0 text-destructive"
+    >
+      Hapus
+    </Button>
+  );
+}
+
+export function DeletePenetapanButton({
+  penetapanId,
+}: {
+  penetapanId: string;
+}) {
+  const { submit, status } = useApiSubmit<Record<string, never>>({
+    url: `/api/v1/penetapan-pak/${penetapanId}`,
+    method: "DELETE",
+    refresh: true,
+  });
+  return (
+    <ConfirmDeleteDialog
+      title="Hapus penetapan PAK ini?"
+      loading={status === "loading"}
+      onConfirm={() => submit({})}
+      trigger={deleteTrigger(status === "loading")}
+    />
+  );
+}
+
+export function DeleteSkpButton({ skpId }: { skpId: string }) {
+  const { submit, status } = useApiSubmit<Record<string, never>>({
+    url: `/api/v1/skp-tahunan/${skpId}`,
+    method: "DELETE",
+    refresh: true,
+  });
+  return (
+    <ConfirmDeleteDialog
+      title="Hapus predikat SKP ini?"
+      loading={status === "loading"}
+      onConfirm={() => submit({})}
+      trigger={deleteTrigger(status === "loading")}
+    />
+  );
+}

@@ -1,31 +1,36 @@
 import Link from "next/link";
+import { TrendingUp, CircleCheck, CircleAlert } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-
-function StatCard({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: number;
-  hint?: string;
-}) {
-  return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-3xl font-bold text-gray-900 mt-1">{value}</p>
-      {hint && <p className="text-xs text-gray-400 mt-1">{hint}</p>}
-    </div>
-  );
-}
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
+import { StatCard } from "@/components/ui/stat-card";
 
 export default async function PakPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requirePageRole([
+    AdminRole.SUPER_ADMIN,
+    AdminRole.HR_ADMIN,
+    AdminRole.HR_VIEWER,
+  ]);
   const sp = await searchParams;
   const tahunSekarang = new Date().getFullYear();
   const rawTahun = typeof sp.tahun === "string" ? Number(sp.tahun) : NaN;
@@ -39,144 +44,135 @@ export default async function PakPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Proyeksi Angka Kredit (PAK)
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Proyeksi PAK bulanan dan perkiraan bulan kenaikan pangkat pejabat
-          fungsional.
-        </p>
-      </div>
+      <PageHeader
+        title="Proyeksi Angka Kredit (PAK)"
+        description="Proyeksi PAK bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
+        action={
+          <LinkButton variant="outline" href="/pak/pegawai">Data per Pegawai →</LinkButton>
+        }
+      />
 
       <div className="flex items-center gap-2">
-        <span className="text-sm text-gray-500">Tahun proyeksi:</span>
+        <span className="text-sm text-muted-foreground">Tahun proyeksi:</span>
         {pilihanTahun.map((t) => (
-          <Link
+          <LinkButton
             key={t}
+            variant={t === tahun ? "default" : "outline"}
             href={`/pak?tahun=${t}`}
-            className={`px-3 py-1.5 text-sm rounded-lg border ${
-              t === tahun
-                ? "bg-blue-600 text-white border-blue-600"
-                : "border-gray-300 text-gray-600 hover:bg-gray-50"
-            }`}
           >
             {t}
-          </Link>
+          </LinkButton>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard
-          label="Diproyeksikan Naik Pangkat"
-          value={hasil.baris.length}
-          hint={`tahun ${tahun}`}
+          title="Diproyeksikan Naik Pangkat"
+          value={String(hasil.baris.length)}
+          helper={`tahun ${tahun}`}
+          icon={<TrendingUp />}
+          accent="success"
         />
         <StatCard
-          label="Pegawai Dapat Diproyeksikan"
-          value={hasil.totalDiproyeksikan}
-          hint="data jangkar lengkap"
+          title="Pegawai Dapat Diproyeksikan"
+          value={String(hasil.totalDiproyeksikan)}
+          helper="data jangkar lengkap"
+          icon={<CircleCheck />}
+          accent="brand"
         />
         <StatCard
-          label="Data Belum Lengkap"
-          value={hasil.totalDataTidakLengkap}
-          hint="penetapan PAK / SKP / jenjang"
+          title="Data Belum Lengkap"
+          value={String(hasil.totalDataTidakLengkap)}
+          helper="penetapan PAK / SKP / jenjang"
+          icon={<CircleAlert />}
+          accent="warning"
         />
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
-        <div className="px-5 py-3 border-b border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-700">
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+        <CardHeader>
+          <CardTitle className="text-sm">
             Daftar Proyeksi Kenaikan Pangkat — {tahun}
-          </h2>
-          <p className="text-xs text-gray-400 mt-0.5">
+          </CardTitle>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Pegawai yang proyeksi PAK-nya mencapai batas atas golongan dalam
             tahun berjalan.
           </p>
-        </div>
+        </CardHeader>
 
         {hasil.totalDiproyeksikan === 0 ? (
           <div className="p-8 text-center">
-            <p className="text-gray-600 font-medium">
+            <p className="font-medium text-foreground">
               Belum ada data PAK yang dapat diproyeksikan.
             </p>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="mt-1 text-sm text-muted-foreground">
               Tambahkan penetapan PAK lewat{" "}
-              <code className="text-gray-500">POST /api/v1/penetapan-pak</code>{" "}
+              <code className="text-foreground">POST /api/v1/penetapan-pak</code>{" "}
               dan predikat SKP lewat{" "}
-              <code className="text-gray-500">POST /api/v1/skp-tahunan</code>.
+              <code className="text-foreground">POST /api/v1/skp-tahunan</code>.
             </p>
           </div>
         ) : hasil.baris.length === 0 ? (
-          <div className="p-8 text-center text-gray-400">
+          <div className="p-8 text-center text-muted-foreground">
             Tidak ada pegawai yang diproyeksikan naik pangkat pada {tahun}.
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-gray-50 text-left text-gray-500">
-                <th className="px-4 py-2.5 font-medium">Pegawai</th>
-                <th className="px-4 py-2.5 font-medium">Jenjang</th>
-                <th className="px-4 py-2.5 font-medium">Gol.</th>
-                <th className="px-4 py-2.5 font-medium">Predikat SKP</th>
-                <th className="px-4 py-2.5 font-medium text-right">PAK Awal</th>
-                <th className="px-4 py-2.5 font-medium text-right">AK/Bulan</th>
-                <th className="px-4 py-2.5 font-medium text-right">
-                  Batas Atas
-                </th>
-                <th className="px-4 py-2.5 font-medium">Bulan Naik</th>
-                <th className="px-4 py-2.5 font-medium text-right">
-                  PAK Akhir
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="table-polished">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Pegawai</TableHead>
+                <TableHead>Jenjang</TableHead>
+                <TableHead>Gol.</TableHead>
+                <TableHead>Predikat SKP</TableHead>
+                <TableHead className="text-right">PAK Awal</TableHead>
+                <TableHead className="text-right">AK/Bulan</TableHead>
+                <TableHead className="text-right">Batas Atas</TableHead>
+                <TableHead>Bulan Naik</TableHead>
+                <TableHead className="text-right">PAK Akhir</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {hasil.baris.map((b) => (
-                <tr
-                  key={b.pegawaiId}
-                  className="border-t border-gray-100 hover:bg-gray-50"
-                >
-                  <td className="px-4 py-2.5">
+                <TableRow key={b.pegawaiId}>
+                  <TableCell>
                     <Link
                       href={`/pegawai/${b.pegawaiId}`}
-                      className="font-medium text-blue-700 hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       {b.namaLengkap}
                     </Link>
-                    <div className="text-xs text-gray-400">{b.nip}</div>
-                  </td>
-                  <td className="px-4 py-2.5 text-gray-700">
-                    {b.jenjangNama ?? "-"}
-                  </td>
-                  <td className="px-4 py-2.5 text-gray-600">
+                    <div className="text-xs text-muted-foreground">{b.nip}</div>
+                  </TableCell>
+                  <TableCell>{b.jenjangNama ?? "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {b.golonganKode ?? "-"}
-                  </td>
-                  <td className="px-4 py-2.5 text-gray-600">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {b.predikatSkp ?? "-"}
-                  </td>
-                  <td className="px-4 py-2.5 text-right text-gray-600">
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground">
                     {b.nilaiPakAwal.toFixed(2)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right text-gray-600">
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground">
                     {b.akSatuBulan.toFixed(3)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right text-gray-600">
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground">
                     {b.batasAtas.toFixed(2)}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge variant="approved">
                       {NAMA_BULAN[b.bulanKenaikanPangkat]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-medium text-gray-800">
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell className="text-right font-medium">
                     {b.pakAkhirTahun.toFixed(2)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

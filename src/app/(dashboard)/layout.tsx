@@ -1,6 +1,26 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
+import { AdminRole } from "@/generated/prisma/client";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import type { NavItem, NavIconKey } from "@/components/layout/nav-config";
+
+const HR_ROLES = [AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER];
+
+type NavDef = {
+  href: string;
+  label: string;
+  icon: NavIconKey;
+  roles: AdminRole[] | null;
+};
+
+const NAV_DEFS: NavDef[] = [
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard", roles: null },
+  { href: "/pegawai", label: "Pegawai", icon: "pegawai", roles: null },
+  { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", roles: HR_ROLES },
+  { href: "/pak", label: "PAK", icon: "pak", roles: HR_ROLES },
+  { href: "/mutasi", label: "Mutasi", icon: "mutasi", roles: HR_ROLES },
+  { href: "/saya", label: "Data Saya", icon: "saya", roles: [AdminRole.EMPLOYEE] },
+];
 
 export default async function DashboardLayout({
   children,
@@ -13,58 +33,21 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  const role = session.user.role;
+
+  // Role filtering stays server-side; only serializable nav data crosses to the
+  // client sidebar (importing Prisma enums into a Client Component would pull
+  // node:module into the browser bundle).
+  const navItems: NavItem[] = NAV_DEFS.filter(
+    (item) => item.roles === null || item.roles.includes(role)
+  ).map(({ href, label, icon }) => ({ href, label, icon }));
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <span className="font-semibold text-gray-900 text-lg">Menara HR</span>
-          <Link
-            href="/dashboard"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Dashboard
-          </Link>
-          <Link
-            href="/pegawai"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Pegawai
-          </Link>
-          <Link
-            href="/perencanaan"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Perencanaan
-          </Link>
-          <Link
-            href="/pak"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            PAK
-          </Link>
-          <Link
-            href="/mutasi"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Mutasi
-          </Link>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-600">{session.user.name}</span>
-          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-            {session.user.role}
-          </span>
-          <form action="/api/auth/signout" method="POST">
-            <button
-              type="submit"
-              className="text-sm text-red-600 hover:text-red-800"
-            >
-              Keluar
-            </button>
-          </form>
-        </div>
-      </nav>
-      <main className="p-6">{children}</main>
-    </div>
+    <DashboardShell
+      user={{ name: session.user.name ?? "Pengguna", role }}
+      navItems={navItems}
+    >
+      {children}
+    </DashboardShell>
   );
 }

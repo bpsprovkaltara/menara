@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
+import { requireWrite } from "@/shared/lib/authz";
 import { PrismaDokumenKepegawaianRepository } from "@/infrastructure/database/repositories/PrismaDokumenKepegawaianRepository";
 import { ListDokumenKepegawaian } from "@/core/use-cases/dokumen-kepegawaian/ListDokumenKepegawaian";
 import { CreateDokumenKepegawaian } from "@/core/use-cases/dokumen-kepegawaian/CreateDokumenKepegawaian";
@@ -7,7 +8,6 @@ import {
   listDokumenKepegawaianSchema,
   createDokumenKepegawaianSchema,
 } from "@/shared/validations/dokumen-kepegawaian.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -36,14 +36,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = createDokumenKepegawaianSchema.safeParse(body);
@@ -60,7 +54,7 @@ export async function POST(req: NextRequest) {
   try {
     const dokumen = await useCase.execute({
       ...parsed.data,
-      uploadedById: parsed.data.uploadedById ?? session.user.id,
+      uploadedById: parsed.data.uploadedById ?? s.user.id,
     });
     return NextResponse.json(
       { success: true, data: dokumen.toJSON() },

@@ -1,20 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireRole, requireWrite } from "@/shared/lib/authz";
 import { PrismaKebutuhanPegawaiRepository } from "@/infrastructure/database/repositories/PrismaKebutuhanPegawaiRepository";
 import { PrismaFormasiJabatanRepository } from "@/infrastructure/database/repositories/PrismaFormasiJabatanRepository";
 import { ListKebutuhanPegawai } from "@/core/use-cases/kebutuhan-pegawai/ListKebutuhanPegawai";
 import { SetKebutuhanTahunan } from "@/core/use-cases/kebutuhan-pegawai/SetKebutuhanTahunan";
+import { AdminRole } from "@/generated/prisma/client";
 import {
   listKebutuhanPegawaiSchema,
   setKebutuhanPegawaiSchema,
 } from "@/shared/validations/kebutuhan-pegawai.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  if (s instanceof NextResponse) return s;
 
   const { searchParams } = req.nextUrl;
   const parsed = listKebutuhanPegawaiSchema.safeParse(
@@ -43,14 +41,8 @@ export async function GET(req: NextRequest) {
  * Memanggil ulang dengan `(formasiJabatanId, tahun)` yang sama menimpa angkanya.
  */
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = setKebutuhanPegawaiSchema.safeParse(body);

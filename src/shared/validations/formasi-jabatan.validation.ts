@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { JenisJabatan } from "@/generated/prisma/client";
+// Import enum dari `enums.ts` (pure constants) — bukan `client.ts` yang
+// menarik runtime Prisma ke bundle browser saat dipakai client component.
+import { JenisJabatan } from "@/generated/prisma/enums";
 
 export const createFormasiJabatanSchema = z.object({
   satkerId: z.string().uuid(),

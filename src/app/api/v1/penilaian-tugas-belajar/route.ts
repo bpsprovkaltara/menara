@@ -1,20 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { requireRole, requireWrite } from "@/shared/lib/authz";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPenilaianTugasBelajarRepository } from "@/infrastructure/database/repositories/PrismaPenilaianTugasBelajarRepository";
 import { ListPenilaianTugasBelajar } from "@/core/use-cases/tugas-belajar/ListPenilaianTugasBelajar";
 import { HitungSkorTugasBelajar } from "@/core/use-cases/tugas-belajar/HitungSkorTugasBelajar";
+import { AdminRole } from "@/generated/prisma/client";
 import {
   listPenilaianTugasBelajarSchema,
   hitungSkorTugasBelajarSchema,
 } from "@/shared/validations/penilaian-tugas-belajar.validation";
-import { AdminRole } from "@/generated/prisma/client";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  if (s instanceof NextResponse) return s;
 
   const parsed = listPenilaianTugasBelajarSchema.safeParse(
     Object.fromEntries(req.nextUrl.searchParams)
@@ -40,14 +38,8 @@ export async function GET(req: NextRequest) {
 
 /** Hitung & simpan skor kelayakan tugas belajar satu pegawai per periode. */
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (session.user.role === AdminRole.HR_VIEWER) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const s = await requireWrite();
+  if (s instanceof NextResponse) return s;
 
   const body = await req.json().catch(() => null);
   const parsed = hitungSkorTugasBelajarSchema.safeParse(body);

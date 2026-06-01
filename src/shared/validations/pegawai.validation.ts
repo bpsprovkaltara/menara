@@ -5,7 +5,7 @@ import {
   OrganizationRole,
   StatusKepegawaian,
   StatusPegawai,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
 
 export const createPegawaiSchema = z.object({
   kinaraUserId: z.string().uuid().nullable().optional(),

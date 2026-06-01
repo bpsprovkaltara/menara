@@ -1,26 +1,265 @@
 @import "tailwindcss";
+@import "@bpsprovkaltara/design-system/tokens.css";
+
+/*
+ * tokens.css ships the @theme (semantic --color-* mappings), design tokens, and
+ * the DS @utility definitions — but NOT the compiled component classes. @source
+ * lets this app's Tailwind scan the prebuilt DS bundle and generate the utility
+ * classes the components use. (tokens.css has no preflight, so no double reset.)
+ */
+@source "../../node_modules/@bpsprovkaltara/design-system/dist";
+
+/* ───────────────────────── Kinara Token Overrides ─────────────────────────
+   Override DS primitive scales and semantic tokens to match Kinara visual
+   identity: navy/amber/warm palette with Geist Sans typography. These
+   declarations come AFTER the DS import so they win via cascade. */
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  /* Font — IBM Plex Sans (body/UI) + IBM Plex Mono (numeric/IDs).
+     Fraunces is reserved for opt-in editorial headlines via .font-display. */
+  --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* --- Navy Scale (Kinara) --- */
+  --navy-50:  210 47% 97%;
+  --navy-100: 210 38% 90%;
+  --navy-200: 210 36% 81%;
+  --navy-300: 210 28% 72%;
+  --navy-400: 210 22% 60%;
+  --navy-500: 210 22% 49%;
+  --navy-600: 211 28% 39%;
+  --navy-700: 211 32% 30%;
+  --navy-800: 211 58% 24%;
+  --navy-900: 212 63% 17%;
+  --navy-950: 213 64% 11%;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* --- Amber Scale (Kinara) --- */
+  --amber-50:  48 100% 96%;
+  --amber-100: 48 96% 89%;
+  --amber-200: 48 97% 77%;
+  --amber-300: 46 97% 65%;
+  --amber-400: 43 96% 56%;
+  --amber-500: 38 92% 50%;
+  --amber-600: 32 95% 44%;
+  --amber-700: 26 90% 37%;
+  --amber-800: 23 83% 31%;
+  --amber-900: 22 78% 26%;
+
+  /* --- Warm Scale (Kinara) --- */
+  --warm-50-hsl:  30 33% 97%;
+  --warm-100-hsl: 30 29% 94%;
+  --warm-200-hsl: 30 20% 88%;
+  --warm-50:  hsl(var(--warm-50-hsl));
+  --warm-100: hsl(var(--warm-100-hsl));
+  --warm-200: hsl(var(--warm-200-hsl));
+
+  /* --- Semantic Overrides (Kinara) --- */
+  --background:           30 33% 97%;
+  --foreground:           210 50% 10%;
+  --card:                 0 0% 100%;
+  --card-foreground:      210 50% 10%;
+  --popover:              0 0% 100%;
+  --popover-foreground:   210 50% 10%;
+  --primary:              211 58% 24%;
+  --primary-foreground:   210 40% 98%;
+  --secondary:            30 20% 93%;
+  --secondary-foreground: 211 58% 24%;
+  --muted:                30 20% 93%;
+  --muted-foreground:     210 15% 45%;
+  --accent:               38 92% 50%;
+  --accent-foreground:    211 58% 10%;
+  --destructive:          0 84% 60%;
+  --destructive-foreground: 210 40% 98%;
+  --border:               30 20% 88%;
+  --input:                30 20% 88%;
+  --ring:                 211 58% 24%;
+  --radius:               0.5rem;
+
+  /* --- Chart Series (Kinara) --- */
+  --chart-1: 211 58% 24%;
+  --chart-2: 38 92% 50%;
+  --chart-3: 173 58% 39%;
+  --chart-4: 12 76% 61%;
+  --chart-5: 197 37% 24%;
+
+  /* --- Sidebar (Kinara) --- */
+  --sidebar-bg:         210 54% 10%;
+  --sidebar-foreground: 210 20% 85%;
+  --sidebar-muted:      210 20% 85%;
+  --sidebar-active:     38 92% 50%;
+  --sidebar-hover:      210 40% 18%;
+  --sidebar-ring:       38 92% 50%;
+
+  /* --- Surface Overrides --- */
+  --surface-canvas:  30 33% 97%;
+  --surface-raised:  0 0% 100%;
+  --surface-sunken:  30 29% 94%;
+  --surface-inverse: 210 54% 10%;
+
+  /* --- Content Overrides --- */
+  --content-primary:   210 50% 10%;
+  --content-secondary: 210 15% 45%;
+  --content-tertiary:  210 15% 55%;
+
+  /* --- Border Overrides --- */
+  --border-subtle:  30 20% 88%;
+  --border-default: 30 20% 88%;
+  --border-strong:  210 15% 75%;
+  --border-brand:   211 58% 24%;
+  --border-focus:   211 58% 24%;
+
+  /* --- Brand Overrides --- */
+  --brand-primary:    211 58% 24%;
+  --brand-primary-fg: 0 0% 100%;
+  --brand-accent:     38 92% 50%;
+  --brand-accent-fg:  211 58% 10%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+}
+
+/* Fraunces is opt-in only. Apply .font-display to editorial headlines
+   (e.g. login hero). Operational page titles stay on IBM Plex Sans, keeping
+   dashboards quiet and utilitarian. */
+.font-display {
+  font-family: var(--font-display);
+  font-feature-settings: "ss01" 1, "onum" 1;
+}
+
+/* ───────────────────────── Login page ─────────────────────────
+   Visual styling for /login. All colors reference DS tokens (navy/amber/
+   surface) so the palette stays in sync with the design system. Motion is
+   gated behind prefers-reduced-motion. */
+
+.login-brand-panel {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--navy-900)) 0%,
+    hsl(var(--navy-800)) 45%,
+    hsl(var(--navy-700)) 100%
+  );
+}
+
+.login-noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Animated gradient-mesh orbs that drift slowly across the brand panel */
+.login-mesh {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(8px);
+  pointer-events: none;
+  will-change: transform;
+}
+.login-mesh-1 {
+  top: -10rem;
+  right: -8rem;
+  width: 32rem;
+  height: 32rem;
+  background: radial-gradient(circle, hsl(var(--navy-500) / 0.55) 0%, transparent 70%);
+  animation: login-float-1 18s ease-in-out infinite;
+}
+.login-mesh-2 {
+  bottom: -12rem;
+  left: -6rem;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, hsl(var(--amber-500) / 0.18) 0%, transparent 70%);
+  animation: login-float-2 22s ease-in-out infinite;
+}
+.login-mesh-3 {
+  top: 35%;
+  left: 30%;
+  width: 34rem;
+  height: 34rem;
+  background: radial-gradient(circle, hsl(var(--navy-600) / 0.45) 0%, transparent 65%);
+  animation: login-float-3 26s ease-in-out infinite;
+}
+
+@keyframes login-float-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-3rem, 2.5rem) scale(1.08); }
+}
+@keyframes login-float-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(2.5rem, -2rem) scale(1.12); }
+}
+@keyframes login-float-3 {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  50% { transform: translate(-2rem, -3rem) scale(0.92); opacity: 0.6; }
+}
+
+/* Glassmorphic form card */
+.login-glass-card {
+  background: hsl(var(--card) / 0.72);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid hsl(var(--border-subtle) / 0.8);
+  box-shadow: var(--elevation-3);
+  animation: login-scale-in 420ms var(--motion-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+
+/* Soft ambient glow behind the form card */
+.login-form-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30rem;
+  height: 30rem;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, hsl(var(--brand-primary) / 0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Staggered entrance animations */
+.login-enter {
+  animation: login-fade-up 600ms var(--motion-ease-out, ease-out) both;
+}
+.login-enter-1 { animation-delay: 80ms; }
+.login-enter-2 { animation-delay: 200ms; }
+.login-enter-3 { animation-delay: 340ms; }
+
+@keyframes login-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-scale-in {
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-mesh,
+  .login-glass-card,
+  .login-enter {
+    animation: none;
+  }
+}
+
+/* ───────────────────────── Polished data tables ─────────────────────────
+   Opt-in via <Table className="table-polished">. Targets the DS table slots:
+   a tinted, uppercased header row and a subtle hover highlight on body rows. */
+.table-polished thead [data-slot="table-row"] {
+  background-color: hsl(var(--surface-sunken));
+}
+.table-polished [data-slot="table-head"] {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: hsl(var(--content-tertiary));
+}
+.table-polished tbody [data-slot="table-row"] {
+  transition: background-color 150ms ease;
+}
+.table-polished tbody [data-slot="table-row"]:hover {
+  background-color: hsl(var(--surface-sunken) / 0.55);
 }
