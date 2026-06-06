@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma, JenisJabatan } from "@/generated/prisma/client";
 import { FormasiFilterBar } from "./formasi-filter-bar";
@@ -6,6 +7,7 @@ import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
+  Button,
   Card,
   PageHeader,
   Table,
@@ -16,7 +18,8 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
-import { FormasiCreateButton } from "./baru/formasi-create-form";
+import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
+import { FormasiRowActions } from "./formasi-row-actions";
 
 const PAGE_SIZE = 20;
 
@@ -81,6 +84,11 @@ export default async function FormasiListPage({
   const satkerOptions = satker.map((s) => ({ id: s.id, nama: s.name }));
   const jenjangOptions = jenjang.map((j) => ({ id: j.id, nama: j.nama }));
 
+  const formOptions: FormasiFormOptions = {
+    satker: satkerOptions,
+    jenjang: jenjangOptions,
+  };
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
@@ -106,9 +114,14 @@ export default async function FormasiListPage({
         description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
         className="mb-6"
         action={
-          <FormasiCreateButton
-            satkerOptions={satkerOptions}
-            jenjangOptions={jenjangOptions}
+          <FormasiFormDrawer
+            mode="create"
+            options={formOptions}
+            trigger={
+              <Button iconLeft={<Plus className="h-4 w-4" />}>
+                Tambah Formasi
+              </Button>
+            }
           />
         }
       />
@@ -125,13 +138,14 @@ export default async function FormasiListPage({
               <TableHead>Jenjang</TableHead>
               <TableHead className="text-center">Kebutuhan</TableHead>
               <TableHead className="text-center">Penugasan</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="py-10 text-center text-muted-foreground"
                 >
                   Belum ada formasi jabatan.
@@ -167,6 +181,13 @@ export default async function FormasiListPage({
                 </TableCell>
                 <TableCell className="text-center text-muted-foreground">
                   {f._count.penugasan}
+                </TableCell>
+                <TableCell className="text-right">
+                  <FormasiRowActions
+                    formasiId={f.id}
+                    namaJabatan={f.namaJabatan}
+                    options={formOptions}
+                  />
                 </TableCell>
               </TableRow>
             ))}
