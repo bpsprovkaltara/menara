@@ -20,6 +20,14 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatCard } from "@/components/ui/stat-card";
+import { ListPagination } from "@/components/ui/list-pagination";
+import {
+  buildPageHref,
+  getPageSlice,
+  parsePageParam,
+} from "@/shared/utils/pagination";
+
+const PAGE_SIZE = 20;
 
 export default async function PakPage({
   searchParams,
@@ -38,9 +46,13 @@ export default async function PakPage({
     Number.isInteger(rawTahun) && rawTahun >= 2000 && rawTahun <= 2100
       ? rawTahun
       : tahunSekarang;
+  const page = parsePageParam(sp.page);
 
   const hasil = await new DaftarKenaikanPangkat(prisma).execute(tahun);
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
+  const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
+  const pageHref = (target: number) =>
+    buildPageHref("/pak", { ...sp, tahun: String(tahun) }, "page", target);
 
   return (
     <div className="space-y-6">
@@ -132,7 +144,7 @@ export default async function PakPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {hasil.baris.map((b) => (
+              {rows.map((b) => (
                 <TableRow key={b.pegawaiId}>
                   <TableCell>
                     <Link
@@ -172,6 +184,13 @@ export default async function PakPage({
             </TableBody>
           </Table>
         )}
+        <ListPagination
+          page={page}
+          total={hasil.baris.length}
+          pageSize={PAGE_SIZE}
+          hrefForPage={pageHref}
+          className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
+        />
       </Card>
     </div>
   );

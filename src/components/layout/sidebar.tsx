@@ -1,16 +1,19 @@
 "use client";
 
 import { useState, useEffect, startTransition } from "react";
-import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, HelpCircle, LogOut } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  Avatar,
+  AvatarFallback,
   cn,
 } from "@bpsprovkaltara/design-system";
 import { SidebarNav } from "./sidebar-nav";
 import type { NavItem } from "./nav-config";
+import { signOutAction } from "@/app/actions/auth";
 
 const EXPANDED_WIDTH = 260;
 const COLLAPSED_WIDTH = 80;
@@ -28,10 +31,12 @@ export type SidebarUser = {
 };
 
 export function SidebarContent({
+  user,
   navItems,
   collapsed,
   onNavigate,
 }: {
+  user: SidebarUser;
   navItems: NavItem[];
   collapsed: boolean;
   onNavigate?: () => void;
@@ -43,7 +48,7 @@ export function SidebarContent({
         className={cn(
           "relative flex h-16 shrink-0 items-center gap-2.5 px-5",
           "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-white/8",
-          collapsed && "justify-center px-0"
+          collapsed && "justify-center px-0",
         )}
       >
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-active/20 ring-1 ring-sidebar-active/40 shadow-sm">
@@ -65,7 +70,7 @@ export function SidebarContent({
         {!collapsed && (
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold leading-tight text-white">
-              Menara HR
+              Menara
             </div>
             <div className="truncate text-[11px] text-sidebar-muted/80 tracking-wide">
               BPS Kaltara
@@ -86,45 +91,88 @@ export function SidebarContent({
       {/* Bottom */}
       <div
         className={cn(
-          "border-t border-white/10 p-3",
-          collapsed && "flex flex-col items-center"
+          "border-t border-white/10 p-3 flex flex-col gap-2",
+          collapsed && "items-center",
         )}
       >
+        {/* User info and Logout */}
         {collapsed ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <a
-                href="/bantuan"
-                onClick={onNavigate}
-                aria-label="Bantuan"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
-              >
-                <HelpCircle className="h-5 w-5" />
-              </a>
-            </TooltipTrigger>
-            <TooltipContent side="right">Bantuan</TooltipContent>
-          </Tooltip>
+          <div className="flex flex-col items-center gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-active/20 ring-1 ring-sidebar-active/40">
+                  <Avatar className="h-7 w-7">
+                    <AvatarFallback className="bg-brand-primary text-[10px] font-semibold text-white">
+                      {user.name.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p className="font-semibold text-sm">{user.name}</p>
+                <p className="text-[10px] text-sidebar-muted">{user.role}</p>
+              </TooltipContent>
+            </Tooltip>
+            <form action={signOutAction}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="submit"
+                    aria-label="Keluar"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sidebar-ring"
+                  >
+                    <LogOut className="h-4.5 w-4.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">Keluar</TooltipContent>
+              </Tooltip>
+            </form>
+          </div>
         ) : (
-          <>
-            <a
-              href="/bantuan"
-              onClick={onNavigate}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
-            >
-              <HelpCircle className="h-5 w-5 shrink-0" />
-              Bantuan
-            </a>
-            <p className="px-3 pt-1.5 text-[10px] text-sidebar-muted">
-              {APP_VERSION}
-            </p>
-          </>
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-2 ring-1 ring-white/10">
+            <div className="flex items-center gap-2 min-w-0">
+              <Avatar className="h-8 w-8 shrink-0">
+                <AvatarFallback className="bg-brand-primary text-xs font-semibold text-white">
+                  {user.name.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-xs font-semibold text-white">
+                  {user.name}
+                </p>
+                <p className="truncate text-[10px] text-sidebar-muted/80">
+                  {user.role}
+                </p>
+              </div>
+            </div>
+            <form action={signOutAction}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="submit"
+                    aria-label="Keluar"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-muted transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sidebar-ring"
+                  >
+                    <LogOut className="h-4.5 w-4.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">Keluar</TooltipContent>
+              </Tooltip>
+            </form>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-export function DesktopSidebar({ navItems }: { navItems: NavItem[] }) {
+export function DesktopSidebar({
+  user,
+  navItems,
+}: {
+  user: SidebarUser;
+  navItems: NavItem[];
+}) {
   const [isExpanded, setIsExpanded] = useState(true);
 
   useEffect(() => {
@@ -147,7 +195,7 @@ export function DesktopSidebar({ navItems }: { navItems: NavItem[] }) {
       <div
         className={cn(
           "relative hidden shrink-0 transition-all duration-300 lg:flex",
-          isExpanded ? "w-[260px]" : "w-[80px]"
+          isExpanded ? "w-[260px]" : "w-[80px]",
         )}
       >
         {/* Toggle button — straddles the sidebar right edge, vertically
@@ -174,7 +222,11 @@ export function DesktopSidebar({ navItems }: { navItems: NavItem[] }) {
           className="fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden transition-all duration-300"
           style={{ width: sidebarWidth }}
         >
-          <SidebarContent navItems={navItems} collapsed={!isExpanded} />
+          <SidebarContent
+            user={user}
+            navItems={navItems}
+            collapsed={!isExpanded}
+          />
         </aside>
       </div>
     </TooltipProvider>

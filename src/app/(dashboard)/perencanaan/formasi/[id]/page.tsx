@@ -2,6 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, Briefcase } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { countExistingAktualByFormasi } from "@/core/use-cases/abk/effective-assignment";
+import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
+import {
+  buildPageHref,
+  getPageSkip,
+  parsePageParam,
+} from "@/shared/utils/pagination";
 import {
   JENIS_JABATAN_LABELS,
   STATUS_PENGISIAN_LABELS,
@@ -29,6 +36,10 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { ListPagination } from "@/components/ui/list-pagination";
+import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
+
+const PAGE_SIZE = 10;
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -47,8 +58,10 @@ function selisihClass(selisih: number): string {
 
 export default async function FormasiDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
     AdminRole.SUPER_ADMIN,
@@ -56,30 +69,60 @@ export default async function FormasiDetailPage({
     AdminRole.HR_VIEWER,
   ]);
   const { id } = await params;
+  const sp = await searchParams;
+  const kebutuhanPage = parsePageParam(sp.kebutuhanPage);
+  const penugasanPage = parsePageParam(sp.penugasanPage);
 
-  const [formasi, satker, jenjang] = await Promise.all([
+  const [
+    formasi,
+    kebutuhan,
+    totalKebutuhan,
+    penugasan,
+    penugasanAktual,
+    totalPenugasan,
+    satker,
+    jenjang,
+    rekomendasi,
+  ] = await Promise.all([
     prisma.formasiJabatan.findFirst({
       where: { id, deletedAt: null },
       include: {
         satker: { select: { name: true, kodeBps: true } },
         jenjangJabatan: { select: { nama: true } },
-        kebutuhan: {
-          include: {
-            detail: { include: { jenjangJabatan: { select: { nama: true } } } },
-          },
-          orderBy: { tahun: "asc" },
-        },
-        penugasan: {
-          include: {
-            pegawai: { select: { id: true, namaLengkap: true, nip: true } },
-          },
-          orderBy: [
-            { tglSelesai: { sort: "asc", nulls: "first" } },
-            { createdAt: "desc" },
-          ],
-        },
       },
     }),
+    prisma.kebutuhanPegawai.findMany({
+      where: { formasiJabatanId: id },
+      include: {
+        detail: { include: { jenjangJabatan: { select: { nama: true } } } },
+      },
+      orderBy: { tahun: "asc" },
+      skip: getPageSkip(kebutuhanPage, PAGE_SIZE),
+      take: PAGE_SIZE,
+    }),
+    prisma.kebutuhanPegawai.count({ where: { formasiJabatanId: id } }),
+    prisma.penugasanJabatan.findMany({
+      where: { formasiJabatanId: id },
+      include: {
+        pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+      },
+      orderBy: [
+        { tglSelesai: { sort: "asc", nulls: "first" } },
+        { createdAt: "desc" },
+      ],
+      skip: getPageSkip(penugasanPage, PAGE_SIZE),
+      take: PAGE_SIZE,
+    }),
+    prisma.penugasanJabatan.findMany({
+      where: { formasiJabatanId: id },
+      select: {
+        formasiJabatanId: true,
+        tglMulai: true,
+        tglSelesai: true,
+        pegawai: { select: { status: true, deletedAt: true } },
+      },
+    }),
+    prisma.penugasanJabatan.count({ where: { formasiJabatanId: id } }),
     prisma.unitKerja.findMany({
       where: { deletedAt: null, kodeBps: { not: null } },
       select: { id: true, name: true },
@@ -89,9 +132,20 @@ export default async function FormasiDetailPage({
       select: { id: true, nama: true },
       orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
     }),
+    new RekomendasiPenugasan(prisma).execute(id, 8),
   ]);
 
   if (!formasi) notFound();
+  const pageHref = (pageParam: string, target: number) =>
+    buildPageHref(
+      `/perencanaan/formasi/${formasi.id}`,
+      {
+        kebutuhanPage: String(kebutuhanPage),
+        penugasanPage: String(penugasanPage),
+      },
+      pageParam,
+      target
+    );
 
   return (
     <div className="space-y-6">
@@ -146,7 +200,7 @@ export default async function FormasiDetailPage({
           <div>
             <CardTitle className="text-sm">Kebutuhan per Tahun</CardTitle>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Selisih = kebutuhan − existing.
+              Selisih aktual = kebutuhan − pegawai aktif efektif tahun itu.
             </p>
           </div>
           <LinkButton
@@ -157,7 +211,7 @@ export default async function FormasiDetailPage({
             Set Kebutuhan
           </LinkButton>
         </CardHeader>
-        {formasi.kebutuhan.length === 0 ? (
+        {totalKebutuhan === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">
             Belum ada angka kebutuhan tahunan.
           </p>
@@ -167,15 +221,21 @@ export default async function FormasiDetailPage({
               <TableRow>
                 <TableHead>Tahun</TableHead>
                 <TableHead className="text-right">Kebutuhan</TableHead>
-                <TableHead className="text-right">Existing</TableHead>
-                <TableHead className="text-right">Selisih</TableHead>
+                <TableHead className="text-right">Existing Aktual</TableHead>
+                <TableHead className="text-right">Existing Manual</TableHead>
+                <TableHead className="text-right">Selisih Aktual</TableHead>
                 <TableHead>Rincian Jenjang</TableHead>
                 <TableHead className="text-right" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {formasi.kebutuhan.map((k) => {
-                const selisih = k.kebutuhan - k.existing;
+              {kebutuhan.map((k) => {
+                const existingAktual =
+                  countExistingAktualByFormasi(
+                    penugasanAktual,
+                    k.tahun
+                  ).get(formasi.id) ?? 0;
+                const selisih = k.kebutuhan - existingAktual;
                 return (
                   <TableRow key={k.id}>
                     <TableCell className="font-medium">{k.tahun}</TableCell>
@@ -183,7 +243,18 @@ export default async function FormasiDetailPage({
                       {k.kebutuhan}
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">
-                      {k.existing}
+                      {existingAktual}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span
+                        className={
+                          k.existing !== existingAktual
+                            ? "text-warning"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        {k.existing}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <span
@@ -219,6 +290,29 @@ export default async function FormasiDetailPage({
             </TableBody>
           </Table>
         )}
+        <ListPagination
+          page={kebutuhanPage}
+          total={totalKebutuhan}
+          pageSize={PAGE_SIZE}
+          hrefForPage={(target) => pageHref("kebutuhanPage", target)}
+          className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
+        />
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Rekonsiliasi Pegawai</CardTitle>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Kandidat aktif di satuan kerja yang sama dan belum punya penugasan
+            aktif.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <RekonsiliasiPegawaiPanel
+            formasiId={formasi.id}
+            candidates={rekomendasi}
+          />
+        </CardContent>
       </Card>
 
       <Card className="p-0">
@@ -237,7 +331,7 @@ export default async function FormasiDetailPage({
             Tambah Penugasan
           </LinkButton>
         </CardHeader>
-        {formasi.penugasan.length === 0 ? (
+        {totalPenugasan === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">
             Belum ada penugasan.
           </p>
@@ -253,7 +347,7 @@ export default async function FormasiDetailPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {formasi.penugasan.map((p) => (
+              {penugasan.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
                     <Link
@@ -292,6 +386,13 @@ export default async function FormasiDetailPage({
             </TableBody>
           </Table>
         )}
+        <ListPagination
+          page={penugasanPage}
+          total={totalPenugasan}
+          pageSize={PAGE_SIZE}
+          hrefForPage={(target) => pageHref("penugasanPage", target)}
+          className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
+        />
       </Card>
 
       <Card className="border-destructive/40">

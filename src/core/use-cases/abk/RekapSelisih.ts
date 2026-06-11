@@ -1,4 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
+import { countExistingAktualByFormasi } from "./effective-assignment";
 
 export interface RekapSelisihFilter {
   tahun?: number;
@@ -13,7 +14,12 @@ export interface RekapSelisihBaris {
   tahun: number;
   kebutuhan: number;
   existing: number;
-  /** kebutuhan − existing; positif = kekurangan, negatif = kelebihan. */
+  existingAktual: number;
+  /** kebutuhan − existingAktual; positif = kekurangan, negatif = kelebihan. */
+  selisihAktual: number;
+  /** kebutuhan − existing manual. */
+  selisihManual: number;
+  /** Alias kompatibilitas untuk selisihAktual. */
   selisih: number;
   /** Jumlah jabatan (formasi) yang punya angka kebutuhan pada tahun itu. */
   jumlahJabatan: number;
@@ -22,6 +28,9 @@ export interface RekapSelisihBaris {
 export interface RekapSelisihTotal {
   kebutuhan: number;
   existing: number;
+  existingAktual: number;
+  selisihAktual: number;
+  selisihManual: number;
   selisih: number;
 }
 
@@ -32,11 +41,11 @@ export interface RekapSelisihResult {
 }
 
 /**
- * Agregasi gap ABK (Kebutuhan vs Existing) per satker × tahun.
+ * Agregasi gap ABK (Kebutuhan vs Existing Aktual) per satker × tahun.
  *
  * Sumber data adalah baris `kebutuhan_pegawai` (format panjang — satu baris per
- * jabatan per tahun). `selisih` dihitung di sini, tidak pernah disimpan, jadi
- * angkanya selalu konsisten dengan `kebutuhan`/`existing` terkini.
+ * jabatan per tahun). `existing` tetap angka manual dari spreadsheet, sedangkan
+ * `existingAktual` dihitung dari penugasan pegawai aktif pada tahun terkait.
  */
 export class RekapSelisih {
   constructor(private readonly prisma: PrismaClient) {}
@@ -56,7 +65,16 @@ export class RekapSelisih {
         existing: true,
         formasiJabatan: {
           select: {
+            id: true,
             satker: { select: { id: true, name: true, kodeBps: true } },
+            penugasan: {
+              select: {
+                formasiJabatanId: true,
+                tglMulai: true,
+                tglSelesai: true,
+                pegawai: { select: { status: true, deletedAt: true } },
+              },
+            },
           },
         },
       },
@@ -79,13 +97,25 @@ export class RekapSelisih {
           tahun: row.tahun,
           kebutuhan: 0,
           existing: 0,
+          existingAktual: 0,
+          selisihAktual: 0,
+          selisihManual: 0,
           selisih: 0,
           jumlahJabatan: 0,
         } satisfies RekapSelisihBaris);
 
+      const existingAktual =
+        countExistingAktualByFormasi(
+          row.formasiJabatan.penugasan,
+          row.tahun
+        ).get(row.formasiJabatan.id) ?? 0;
+
       baris.kebutuhan += row.kebutuhan;
       baris.existing += row.existing;
-      baris.selisih = baris.kebutuhan - baris.existing;
+      baris.existingAktual += existingAktual;
+      baris.selisihAktual = baris.kebutuhan - baris.existingAktual;
+      baris.selisihManual = baris.kebutuhan - baris.existing;
+      baris.selisih = baris.selisihAktual;
       baris.jumlahJabatan += 1;
       peta.set(kunci, baris);
     }
@@ -100,9 +130,19 @@ export class RekapSelisih {
       (acc, b) => ({
         kebutuhan: acc.kebutuhan + b.kebutuhan,
         existing: acc.existing + b.existing,
-        selisih: acc.selisih + b.selisih,
+        existingAktual: acc.existingAktual + b.existingAktual,
+        selisihAktual: acc.selisihAktual + b.selisihAktual,
+        selisihManual: acc.selisihManual + b.selisihManual,
+        selisih: acc.selisih + b.selisihAktual,
       }),
-      { kebutuhan: 0, existing: 0, selisih: 0 }
+      {
+        kebutuhan: 0,
+        existing: 0,
+        existingAktual: 0,
+        selisihAktual: 0,
+        selisihManual: 0,
+        selisih: 0,
+      }
     );
 
     return {

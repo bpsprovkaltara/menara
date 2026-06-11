@@ -23,16 +23,30 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
+import { ListPagination } from "@/components/ui/list-pagination";
+import {
+  buildPageHref,
+  getPageSlice,
+  parsePageParam,
+} from "@/shared/utils/pagination";
+
+const PAGE_SIZE = 20;
 
 function RankingTable({
   judul,
   keterangan,
   hasil,
+  page,
+  hrefForPage,
 }: {
   judul: string;
   keterangan: string;
   hasil: RankingKelayakanResult;
+  page: number;
+  hrefForPage: (page: number) => string;
 }) {
+  const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
+
   return (
     <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
       <CardHeader>
@@ -55,7 +69,7 @@ function RankingTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {hasil.baris.map((b) => (
+            {rows.map((b) => (
               <TableRow key={b.pegawaiId}>
                 <TableCell className="font-medium text-muted-foreground">
                   {b.rank}
@@ -85,6 +99,13 @@ function RankingTable({
           </TableBody>
         </Table>
       )}
+      <ListPagination
+        page={page}
+        total={hasil.baris.length}
+        pageSize={PAGE_SIZE}
+        hrefForPage={hrefForPage}
+        className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
+      />
     </Card>
   );
 }
@@ -150,11 +171,24 @@ export default async function MutasiPage({
     typeof sp.periode === "string" && periodes.includes(sp.periode)
       ? sp.periode
       : periodes[0];
+  const mutasiPage = parsePageParam(sp.mutasiPage);
+  const tbPage = parsePageParam(sp.tbPage);
 
   const [rankMutasi, rankTb] = await Promise.all([
     new RankingKelayakan(prisma).execute(ModulPoin.MUTASI, periode),
     new RankingKelayakan(prisma).execute(ModulPoin.TBIB, periode),
   ]);
+  const pageHref = (pageParam: string, target: number) =>
+    buildPageHref(
+      "/mutasi",
+      {
+        periode,
+        mutasiPage: String(mutasiPage),
+        tbPage: String(tbPage),
+      },
+      pageParam,
+      target
+    );
 
   return (
     <div className="space-y-6">
@@ -185,11 +219,15 @@ export default async function MutasiPage({
         judul={`Peringkat Kelayakan Mutasi — ${periode}`}
         keterangan="Skor dari masa kerja + situasi pasangan & orang tua."
         hasil={rankMutasi}
+        page={mutasiPage}
+        hrefForPage={(target) => pageHref("mutasiPage", target)}
       />
       <RankingTable
         judul={`Peringkat Kelayakan Tugas Belajar — ${periode}`}
         keterangan="Skor dari pengalaman ketua tim, pengelola anggaran, agen perubahan & IST."
         hasil={rankTb}
+        page={tbPage}
+        hrefForPage={(target) => pageHref("tbPage", target)}
       />
     </div>
   );

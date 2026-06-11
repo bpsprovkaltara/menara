@@ -1,6 +1,11 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NAMA_BULAN } from "@/shared/utils/pak";
+import {
+  buildPageHref,
+  getPageSkip,
+  parsePageParam,
+} from "@/shared/utils/pagination";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
@@ -18,6 +23,9 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { ListPagination } from "@/components/ui/list-pagination";
+
+const PAGE_SIZE = 10;
 
 function fmtDate(d: Date | null | undefined): string {
   if (!d) return "-";
@@ -37,8 +45,15 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
-export default async function DataSayaPage() {
+export default async function DataSayaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const session = await requirePageRole([AdminRole.EMPLOYEE]);
+  const sp = await searchParams;
+  const riwayatPage = parsePageParam(sp.riwayatPage);
+  const penetapanPage = parsePageParam(sp.penetapanPage);
   const tahunSekarang = new Date().getFullYear();
 
   if (!session.user.pegawaiId) {
@@ -57,7 +72,16 @@ export default async function DataSayaPage() {
 
   const pegawaiId = session.user.pegawaiId;
 
-  const [pegawai, riwayatJabatan, dokumen, penetapan, skp, proyeksi] =
+  const [
+    pegawai,
+    riwayatJabatan,
+    totalRiwayatJabatan,
+    dokumen,
+    penetapan,
+    totalPenetapan,
+    skp,
+    proyeksi,
+  ] =
     await Promise.all([
       prisma.pegawai.findFirst({
         where: { id: pegawaiId, deletedAt: null },
@@ -71,8 +95,10 @@ export default async function DataSayaPage() {
         where: { pegawaiId },
         include: { unitKerja: { select: { name: true } } },
         orderBy: { tglMulai: "desc" },
-        take: 10,
+        skip: getPageSkip(riwayatPage, PAGE_SIZE),
+        take: PAGE_SIZE,
       }),
+      prisma.riwayatJabatan.count({ where: { pegawaiId } }),
       prisma.dokumenKepegawaian.findMany({
         where: { pegawaiId, deletedAt: null },
         orderBy: { uploadedAt: "desc" },
@@ -81,7 +107,10 @@ export default async function DataSayaPage() {
         where: { pegawaiId },
         include: { golongan: { select: { kode: true } } },
         orderBy: { tanggalPak: "desc" },
+        skip: getPageSkip(penetapanPage, PAGE_SIZE),
+        take: PAGE_SIZE,
       }),
+      prisma.penetapanPak.count({ where: { pegawaiId } }),
       prisma.skpTahunan.findMany({
         where: { pegawaiId },
         include: { predikatSkp: { select: { nama: true } } },
@@ -99,6 +128,16 @@ export default async function DataSayaPage() {
       </div>
     );
   }
+  const pageHref = (pageParam: string, target: number) =>
+    buildPageHref(
+      "/saya",
+      {
+        riwayatPage: String(riwayatPage),
+        penetapanPage: String(penetapanPage),
+      },
+      pageParam,
+      target
+    );
 
   return (
     <div className="max-w-4xl space-y-8">
@@ -146,7 +185,7 @@ export default async function DataSayaPage() {
       </Card>
 
       {/* Riwayat Jabatan */}
-      {riwayatJabatan.length > 0 && (
+      {totalRiwayatJabatan > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Riwayat Jabatan</CardTitle>
@@ -180,6 +219,12 @@ export default async function DataSayaPage() {
                 ))}
               </TableBody>
             </Table>
+            <ListPagination
+              page={riwayatPage}
+              total={totalRiwayatJabatan}
+              pageSize={PAGE_SIZE}
+              hrefForPage={(target) => pageHref("riwayatPage", target)}
+            />
           </CardContent>
         </Card>
       )}
@@ -220,7 +265,7 @@ export default async function DataSayaPage() {
       )}
 
       {/* Penetapan PAK */}
-      {penetapan.length > 0 && (
+      {totalPenetapan > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Riwayat Penetapan PAK</CardTitle>
@@ -252,6 +297,12 @@ export default async function DataSayaPage() {
                 ))}
               </TableBody>
             </Table>
+            <ListPagination
+              page={penetapanPage}
+              total={totalPenetapan}
+              pageSize={PAGE_SIZE}
+              hrefForPage={(target) => pageHref("penetapanPage", target)}
+            />
           </CardContent>
         </Card>
       )}

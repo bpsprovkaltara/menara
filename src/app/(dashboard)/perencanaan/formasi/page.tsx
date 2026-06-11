@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@/components/ui/link-button";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiRowActions } from "./formasi-row-actions";
 
@@ -89,7 +89,6 @@ export default async function FormasiListPage({
     jenjang: jenjangOptions,
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
@@ -195,21 +194,12 @@ export default async function FormasiListPage({
         </Table>
       </Card>
 
-      {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Halaman {page} dari {totalPages}
-          </span>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <LinkButton variant="outline" href={pageHref(page - 1)}>Sebelumnya</LinkButton>
-            )}
-            {page < totalPages && (
-              <LinkButton variant="outline" href={pageHref(page + 1)}>Berikutnya</LinkButton>
-            )}
-          </div>
-        </div>
-      )}
+      <ListPagination
+        page={page}
+        total={total}
+        pageSize={PAGE_SIZE}
+        hrefForPage={pageHref}
+      />
     </div>
   );
 }

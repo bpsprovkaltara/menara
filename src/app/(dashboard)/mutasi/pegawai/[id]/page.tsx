@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { ModulPoin } from "@/generated/prisma/client";
+import {
+  buildPageHref,
+  getPageSkip,
+  parsePageParam,
+} from "@/shared/utils/pagination";
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
@@ -23,11 +28,16 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { ListPagination } from "@/components/ui/list-pagination";
+
+const PAGE_SIZE = 10;
 
 export default async function MutasiPegawaiDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
     AdminRole.SUPER_ADMIN,
@@ -35,8 +45,18 @@ export default async function MutasiPegawaiDetailPage({
     AdminRole.HR_VIEWER,
   ]);
   const { id } = await params;
+  const sp = await searchParams;
+  const mutasiPage = parsePageParam(sp.mutasiPage);
+  const tbPage = parsePageParam(sp.tbPage);
 
-  const [pegawai, mutasiList, tbList, parameter] = await Promise.all([
+  const [
+    pegawai,
+    mutasiList,
+    totalMutasi,
+    tbList,
+    totalTb,
+    parameter,
+  ] = await Promise.all([
     prisma.pegawai.findFirst({
       where: { id, deletedAt: null },
       include: {
@@ -48,17 +68,33 @@ export default async function MutasiPegawaiDetailPage({
     prisma.penilaianMutasi.findMany({
       where: { pegawaiId: id },
       orderBy: { periode: "desc" },
+      skip: getPageSkip(mutasiPage, PAGE_SIZE),
+      take: PAGE_SIZE,
     }),
+    prisma.penilaianMutasi.count({ where: { pegawaiId: id } }),
     prisma.penilaianTugasBelajar.findMany({
       where: { pegawaiId: id },
       orderBy: { periode: "desc" },
+      skip: getPageSkip(tbPage, PAGE_SIZE),
+      take: PAGE_SIZE,
     }),
+    prisma.penilaianTugasBelajar.count({ where: { pegawaiId: id } }),
     prisma.parameterPoin.findMany({
       select: { modul: true, kriteria: true, label: true },
     }),
   ]);
 
   if (!pegawai) notFound();
+  const pageHref = (pageParam: string, target: number) =>
+    buildPageHref(
+      `/mutasi/pegawai/${pegawai.id}`,
+      {
+        mutasiPage: String(mutasiPage),
+        tbPage: String(tbPage),
+      },
+      pageParam,
+      target
+    );
 
   // Opsi dropdown profil diambil dari `parameter_poin` agar selalu sinkron
   // dengan tabel referensi yang dapat diubah admin.
@@ -121,7 +157,7 @@ export default async function MutasiPegawaiDetailPage({
           <HitungMutasiDialog pegawaiId={pegawai.id} />
         </CardHeader>
         <CardContent>
-          {mutasiList.length === 0 ? (
+          {totalMutasi === 0 ? (
             <p className="text-sm text-muted-foreground">
               Belum ada penilaian mutasi.
             </p>
@@ -155,6 +191,12 @@ export default async function MutasiPegawaiDetailPage({
               </TableBody>
             </Table>
           )}
+          <ListPagination
+            page={mutasiPage}
+            total={totalMutasi}
+            pageSize={PAGE_SIZE}
+            hrefForPage={(target) => pageHref("mutasiPage", target)}
+          />
         </CardContent>
       </Card>
 
@@ -164,7 +206,7 @@ export default async function MutasiPegawaiDetailPage({
           <HitungTugasBelajarDialog pegawaiId={pegawai.id} />
         </CardHeader>
         <CardContent>
-          {tbList.length === 0 ? (
+          {totalTb === 0 ? (
             <p className="text-sm text-muted-foreground">
               Belum ada penilaian tugas belajar.
             </p>
@@ -198,6 +240,12 @@ export default async function MutasiPegawaiDetailPage({
               </TableBody>
             </Table>
           )}
+          <ListPagination
+            page={tbPage}
+            total={totalTb}
+            pageSize={PAGE_SIZE}
+            hrefForPage={(target) => pageHref("tbPage", target)}
+          />
         </CardContent>
       </Card>
     </div>

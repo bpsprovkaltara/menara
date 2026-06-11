@@ -36,6 +36,36 @@ Required fields: `kinaraUserId`, `unitKerjaId`, `nip`, `namaLengkap`, `email`, `
 
 **Errors**: `400` validation, `422` duplicate NIP/kinaraUserId.
 
+### `POST /api/v1/pegawai/sync`
+
+Synchronize the full employee roster from a SIMPEG Excel file. **Auth**: `SUPER_ADMIN` or `HR_ADMIN`.
+
+Request body: `multipart/form-data` with a `file` field (`.xls` or `.xlsx`, max 8 MB).
+
+Behavior:
+- Validates and parses the entire workbook before writing to the database.
+- Upserts employees by `nip`.
+- Re-activates employees present in the uploaded roster.
+- Marks active employees missing from the uploaded roster as `NON_AKTIF`; it does not hard-delete records, so related module data remains intact.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "processedRows": 193,
+    "created": 0,
+    "updated": 193,
+    "reactivated": 0,
+    "deactivated": 3,
+    "warnings": []
+  }
+}
+```
+
+**Errors**: `400` invalid upload, `403` forbidden, `422` workbook validation failed.
+
 ### `GET /api/v1/pegawai/:id`
 
 Get by ID. **Auth**: session. **Errors**: `404`.
@@ -142,7 +172,12 @@ Aggregate counts: total pegawai, breakdown per satker, gender, status, jenis jab
 
 ### `GET /api/v1/dashboard/rekap-abk?tahun=YYYY[&satkerId=<uuid>]`
 
-ABK gap matrix (Kebutuhan / Existing / Selisih) plus the `validasi` reconciliation between stored `existing` and live `penugasan_jabatan` counts. **Auth**: session.
+ABK gap matrix using actual staffing from `penugasan_jabatan`. Each row keeps
+stored manual `existing` for audit/backward compatibility and adds
+`existingAktual`, `selisihAktual`, and `selisihManual`. `selisih` remains as a
+compatibility alias for `selisihAktual`. The `validasi` block reconciles manual
+`existing` against active employees whose assignments are effective in the
+requested year. **Auth**: session.
 
 ### `GET /api/v1/dashboard/kenaikan-pangkat?tahun=YYYY`
 

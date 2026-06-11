@@ -65,6 +65,35 @@ export class PrismaPenugasanJabatanRepository
     });
   }
 
+  async countAktifByPegawai(pegawaiId: string): Promise<number> {
+    return prisma.penugasanJabatan.count({
+      where: { pegawaiId, tglSelesai: null },
+    });
+  }
+
+  async findPegawaiSummary(id: string) {
+    return prisma.pegawai.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        unitKerjaId: true,
+        status: true,
+        deletedAt: true,
+      },
+    });
+  }
+
+  async findFormasiSummary(id: string) {
+    return prisma.formasiJabatan.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        satkerId: true,
+        deletedAt: true,
+      },
+    });
+  }
+
   async create(dto: CreatePenugasanJabatanDTO): Promise<PenugasanJabatan> {
     const raw = await prisma.penugasanJabatan.create({ data: { ...dto } });
     return mapToEntity(raw);

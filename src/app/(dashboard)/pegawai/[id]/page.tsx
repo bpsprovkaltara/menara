@@ -10,6 +10,11 @@ import {
 } from "@/shared/constants";
 import { formatDurasi, hitungMasaKerja, hitungUsia } from "@/shared/utils/masa-kerja";
 import {
+  buildPageHref,
+  getPageSkip,
+  parsePageParam,
+} from "@/shared/utils/pagination";
+import {
   StatusBadge,
   Table,
   TableBody,
@@ -20,6 +25,9 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { ListPagination } from "@/components/ui/list-pagination";
+
+const PAGE_SIZE = 10;
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -59,25 +67,43 @@ function Section({
 
 export default async function PegawaiDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
+  const riwayatPage = parsePageParam(sp.riwayatPage);
 
-  const p = await prisma.pegawai.findFirst({
-    where: { id, deletedAt: null },
-    include: {
-      unitKerja: { select: { name: true } },
-      jenjangJabatan: { select: { nama: true } },
-      atasan: { select: { id: true, namaLengkap: true } },
-      riwayatJabatan: {
-        orderBy: { tglMulai: "desc" },
-        include: { unitKerja: { select: { name: true } } },
+  const [p, riwayatJabatan, totalRiwayatJabatan] = await Promise.all([
+    prisma.pegawai.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        unitKerja: { select: { name: true } },
+        jenjangJabatan: { select: { nama: true } },
+        atasan: { select: { id: true, namaLengkap: true } },
       },
-    },
-  });
+    }),
+    prisma.riwayatJabatan.findMany({
+      where: { pegawaiId: id },
+      orderBy: { tglMulai: "desc" },
+      include: { unitKerja: { select: { name: true } } },
+      skip: getPageSkip(riwayatPage, PAGE_SIZE),
+      take: PAGE_SIZE,
+    }),
+    prisma.riwayatJabatan.count({ where: { pegawaiId: id } }),
+  ]);
 
   if (!p) notFound();
+
+  const riwayatPageHref = (target: number) =>
+    buildPageHref(
+      `/pegawai/${id}`,
+      { riwayatPage: String(riwayatPage) },
+      "riwayatPage",
+      target
+    );
 
   const masaKerja = hitungMasaKerja(p.tmtCpns);
   const usia = hitungUsia(p.tanggalLahir);
@@ -171,39 +197,47 @@ export default async function PegawaiDetailPage({
       </Section>
 
       <SectionCard title="Riwayat Jabatan">
-        {p.riwayatJabatan.length === 0 ? (
+        {riwayatJabatan.length === 0 ? (
           <p className="text-sm text-content-tertiary">
             Belum ada riwayat jabatan.
           </p>
         ) : (
-          <div className="-mx-6 -mb-6 overflow-x-auto">
-            <Table className="table-polished">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Jabatan</TableHead>
-                  <TableHead>Unit Kerja</TableHead>
-                  <TableHead>Mulai</TableHead>
-                  <TableHead>Selesai</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {p.riwayatJabatan.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>{r.jabatan}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {r.unitKerja.name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {fmtDate(r.tglMulai)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {r.tglSelesai ? fmtDate(r.tglSelesai) : "Sekarang"}
-                    </TableCell>
+          <>
+            <div className="-mx-6 overflow-x-auto">
+              <Table className="table-polished">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Jabatan</TableHead>
+                    <TableHead>Unit Kerja</TableHead>
+                    <TableHead>Mulai</TableHead>
+                    <TableHead>Selesai</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {riwayatJabatan.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>{r.jabatan}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {r.unitKerja.name}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {fmtDate(r.tglMulai)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {r.tglSelesai ? fmtDate(r.tglSelesai) : "Sekarang"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <ListPagination
+              page={riwayatPage}
+              total={totalRiwayatJabatan}
+              pageSize={PAGE_SIZE}
+              hrefForPage={riwayatPageHref}
+            />
+          </>
         )}
       </SectionCard>
     </div>

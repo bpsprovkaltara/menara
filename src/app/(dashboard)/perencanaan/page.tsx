@@ -19,6 +19,15 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatCard } from "@/components/ui/stat-card";
+import { ListPagination } from "@/components/ui/list-pagination";
+import {
+  buildPageHref,
+  getPageSlice,
+  parsePageParam,
+} from "@/shared/utils/pagination";
+
+const MATRIX_PAGE_SIZE = 10;
+const VALIDASI_PAGE_SIZE = 20;
 
 /** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
 function selisihClass(selisih: number): string {
@@ -31,12 +40,19 @@ function fmtSelisih(selisih: number): string {
   return selisih > 0 ? `+${selisih}` : String(selisih);
 }
 
-export default async function PerencanaanPage() {
+export default async function PerencanaanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await requirePageRole([
     AdminRole.SUPER_ADMIN,
     AdminRole.HR_ADMIN,
     AdminRole.HR_VIEWER,
   ]);
+  const sp = await searchParams;
+  const abkPage = parsePageParam(sp.abkPage);
+  const validasiPage = parsePageParam(sp.validasiPage);
   const [rekap, validasi] = await Promise.all([
     new RekapSelisih(prisma).execute(),
     new ValidasiExisting(prisma).execute(),
@@ -59,8 +75,24 @@ export default async function PerencanaanPage() {
   const satkers = [...satkerMap.values()].sort((a, b) =>
     (a.kode ?? "").localeCompare(b.kode ?? "")
   );
+  const satkerRows = getPageSlice(satkers, abkPage, MATRIX_PAGE_SIZE);
+  const validasiRows = getPageSlice(
+    validasi.ketidaksesuaian,
+    validasiPage,
+    VALIDASI_PAGE_SIZE
+  );
   const sel = (satkerId: string, tahun: number) =>
     rekap.baris.find((b) => b.satkerId === satkerId && b.tahun === tahun);
+  const pageHref = (pageParam: string, target: number) =>
+    buildPageHref(
+      "/perencanaan",
+      {
+        abkPage: String(abkPage),
+        validasiPage: String(validasiPage),
+      },
+      pageParam,
+      target
+    );
 
   return (
     <div className="space-y-6">
@@ -97,28 +129,33 @@ export default async function PerencanaanPage() {
               accent="info"
             />
             <StatCard
-              title="Total Existing"
-              value={String(rekap.total.existing)}
+              title="Total Existing Aktual"
+              value={String(rekap.total.existingAktual)}
               icon={<Users />}
               accent="brand"
+              helper={
+                rekap.total.existing !== rekap.total.existingAktual
+                  ? `Manual: ${rekap.total.existing}`
+                  : "Sesuai existing manual"
+              }
             />
             <StatCard
-              title="Total Selisih"
-              value={String(rekap.total.selisih)}
+              title="Total Selisih Aktual"
+              value={String(rekap.total.selisihAktual)}
               icon={<Scale />}
               accent={
-                rekap.total.selisih > 0
+                rekap.total.selisihAktual > 0
                   ? "warning"
-                  : rekap.total.selisih < 0
+                  : rekap.total.selisihAktual < 0
                     ? "success"
                     : "brand"
               }
               helper={
-                rekap.total.selisih > 0
+                rekap.total.selisihAktual > 0
                   ? "Kekurangan pegawai"
-                  : rekap.total.selisih < 0
+                  : rekap.total.selisihAktual < 0
                     ? "Kelebihan pegawai"
-                    : "Seimbang"
+                    : `Manual: ${rekap.total.selisihManual}`
               }
             />
           </div>
@@ -129,7 +166,8 @@ export default async function PerencanaanPage() {
                 Matriks Selisih per Satuan Kerja
               </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Tiap sel: selisih (kebutuhan − existing). Positif = kekurangan.
+                Tiap sel: selisih aktual (kebutuhan − pegawai aktif efektif
+                tahun itu). Positif = kekurangan.
               </p>
             </CardHeader>
             <Table className="table-polished">
@@ -144,7 +182,7 @@ export default async function PerencanaanPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {satkers.map((s) => (
+                {satkerRows.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell>
                       <div className="font-medium text-foreground">
@@ -172,14 +210,19 @@ export default async function PerencanaanPage() {
                         <TableCell key={t} className="text-center">
                           <span
                             className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
-                              cell.selisih
+                              cell.selisihAktual
                             )}`}
                           >
-                            {fmtSelisih(cell.selisih)}
+                            {fmtSelisih(cell.selisihAktual)}
                           </span>
                           <div className="mt-1 text-xs text-muted-foreground">
-                            {cell.kebutuhan} / {cell.existing}
+                            {cell.kebutuhan} / {cell.existingAktual}
                           </div>
+                          {cell.existing !== cell.existingAktual && (
+                            <div className="mt-0.5 text-[11px] text-warning">
+                              Manual: {cell.existing}
+                            </div>
+                          )}
                         </TableCell>
                       );
                     })}
@@ -187,6 +230,13 @@ export default async function PerencanaanPage() {
                 ))}
               </TableBody>
             </Table>
+            <ListPagination
+              page={abkPage}
+              total={satkers.length}
+              pageSize={MATRIX_PAGE_SIZE}
+              hrefForPage={(target) => pageHref("abkPage", target)}
+              className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
+            />
           </Card>
 
           <Card>
@@ -202,13 +252,13 @@ export default async function PerencanaanPage() {
               </CardTitle>
               <p className="text-xs text-muted-foreground">
                 Membandingkan angka <em>existing</em> dengan jumlah penugasan
-                jabatan yang masih aktif.
+                jabatan efektif pada tahun terkait.
               </p>
             </CardHeader>
             <CardContent>
               {validasi.cocok ? (
                 <p className="text-sm text-success">
-                  Semua angka existing cocok dengan penugasan aktif.
+                  Semua angka existing manual cocok dengan existing aktual.
                 </p>
               ) : (
                 <Table className="table-polished">
@@ -218,13 +268,13 @@ export default async function PerencanaanPage() {
                       <TableHead>Satuan Kerja</TableHead>
                       <TableHead className="text-center">Tercatat</TableHead>
                       <TableHead className="text-center">
-                        Penugasan Aktif
+                        Existing Aktual
                       </TableHead>
                       <TableHead className="text-center">Selisih</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {validasi.ketidaksesuaian.map((k) => (
+                    {validasiRows.map((k) => (
                       <TableRow key={k.formasiJabatanId}>
                         <TableCell>{k.namaJabatan}</TableCell>
                         <TableCell className="text-muted-foreground">
@@ -243,6 +293,14 @@ export default async function PerencanaanPage() {
                     ))}
                   </TableBody>
                 </Table>
+              )}
+              {!validasi.cocok && (
+                <ListPagination
+                  page={validasiPage}
+                  total={validasi.ketidaksesuaian.length}
+                  pageSize={VALIDASI_PAGE_SIZE}
+                  hrefForPage={(target) => pageHref("validasiPage", target)}
+                />
               )}
             </CardContent>
           </Card>

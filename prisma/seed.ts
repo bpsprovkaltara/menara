@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -7,9 +8,22 @@ import {
   JenisSatker,
   KategoriJenjang,
   ModulPoin,
+  JenisDokumen,
+  JenisJabatan,
+  JenisKelamin,
+  OrganizationRole,
+  StatusKepegawaian,
+  StatusPegawai,
+  StatusPengisian,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
+import {
+  poinDariLabel,
+  poinDariRentang,
+  totalPoin,
+} from "../src/shared/utils/skoring";
+import { hitungMasaKerja } from "../src/shared/utils/masa-kerja";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -59,9 +73,709 @@ type PoinRow = {
   nilaiMax: number | null;
   poin: number;
 };
+type KepkaAbkJabatanRow = { nama: string; jumlah: number };
+type KepkaAbkSatkerRow = { kodeBps: string; jabatan: KepkaAbkJabatanRow[] };
+type KepkaAbkSeed = {
+  source: string;
+  tahunDefault: number;
+  satker: KepkaAbkSatkerRow[];
+};
+
+const DEMO_IDS = {
+  kepalaProvinsi: "10000000-0000-0000-0000-000000000001",
+  statistisiMuda: "10000000-0000-0000-0000-000000000002",
+  pranataKomputer: "10000000-0000-0000-0000-000000000003",
+  riwayatKepala: "20000000-0000-0000-0000-000000000001",
+  riwayatStatistisi: "20000000-0000-0000-0000-000000000002",
+  riwayatPranata: "20000000-0000-0000-0000-000000000003",
+  dokumenSk: "30000000-0000-0000-0000-000000000001",
+  dokumenIjazah: "30000000-0000-0000-0000-000000000002",
+  formasiStatistisi: "40000000-0000-0000-0000-000000000001",
+  formasiPranata: "40000000-0000-0000-0000-000000000002",
+  kebutuhanStatistisi2026: "50000000-0000-0000-0000-000000000001",
+  kebutuhanPranata2026: "50000000-0000-0000-0000-000000000002",
+  penugasanStatistisi: "60000000-0000-0000-0000-000000000001",
+  penugasanPranata: "60000000-0000-0000-0000-000000000002",
+  pakStatistisi: "70000000-0000-0000-0000-000000000001",
+  pakPranata: "70000000-0000-0000-0000-000000000002",
+  mutasiStatistisi: "80000000-0000-0000-0000-000000000001",
+  mutasiPranata: "80000000-0000-0000-0000-000000000002",
+  tbStatistisi: "90000000-0000-0000-0000-000000000001",
+  tbPranata: "90000000-0000-0000-0000-000000000002",
+} as const;
+
+const DEMO_NIP = {
+  kepalaProvinsi: "198001012006041001",
+  statistisiMuda: "199203152014102001",
+  pranataKomputer: "199508172019021002",
+} as const;
+
+function tanggal(value: string): Date {
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+function requireRef<T>(value: T | null | undefined, label: string): T {
+  if (!value) throw new Error(`Referensi seed tidak ditemukan: ${label}`);
+  return value;
+}
+
+function stableUuid(namespace: string, key: string): string {
+  const hex = createHash("sha256").update(`${namespace}:${key}`).digest("hex");
+  const variant = (Number.parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80;
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `4${hex.slice(13, 16)}`,
+    `${variant.toString(16).padStart(2, "0")}${hex.slice(18, 20)}`,
+    hex.slice(20, 32),
+  ].join("-");
+}
+
+const JENJANG_SUFFIXES = [
+  "Ahli Pertama",
+  "Ahli Muda",
+  "Ahli Madya",
+  "Ahli Utama",
+  "Penyelia",
+  "Mahir",
+  "Terampil",
+  "Pemula",
+] as const;
+
+function deriveJenjangNama(namaJabatan: string): string | null {
+  return (
+    JENJANG_SUFFIXES.find((jenjang) => namaJabatan.endsWith(jenjang)) ?? null
+  );
+}
+
+function deriveJenisJabatanSeed(namaJabatan: string): JenisJabatan {
+  if (namaJabatan === "Kepala BPS Provinsi") return JenisJabatan.JPT;
+  if (namaJabatan === "Kepala Bagian Umum") {
+    return JenisJabatan.ADMINISTRATOR;
+  }
+  if (
+    namaJabatan === "Kepala BPS Kabupaten Kota" ||
+    namaJabatan === "Kepala Subbagian Umum"
+  ) {
+    return JenisJabatan.PENGAWAS;
+  }
+  if (deriveJenjangNama(namaJabatan)) return JenisJabatan.FUNGSIONAL;
+  return JenisJabatan.PELAKSANA;
+}
+
+function getDefaultAbkYear(seed: KepkaAbkSeed): number {
+  const raw = process.env.ABK_SEED_TAHUN;
+  if (!raw) return seed.tahunDefault;
+
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 2000 || parsed > 2100) {
+    throw new Error("ABK_SEED_TAHUN harus berupa tahun 2000-2100.");
+  }
+
+  return parsed;
+}
+
+function shouldSeedDemoData(): boolean {
+  const defaultValue = process.env.NODE_ENV === "production" ? "false" : "true";
+  const raw = (process.env.SEED_DEMO_DATA ?? defaultValue).toLowerCase();
+
+  return !["0", "false", "no", "off"].includes(raw);
+}
+
+async function seedDefaultAbk(tahun: number, log = true): Promise<void> {
+  const abk = load<KepkaAbkSeed>("kepka-182-abk.json");
+  const kodeBpsList = abk.satker.map((satker) => satker.kodeBps);
+  const [unitKerja, jenjangJabatan] = await Promise.all([
+    prisma.unitKerja.findMany({ where: { kodeBps: { in: kodeBpsList } } }),
+    prisma.jenjangJabatan.findMany(),
+  ]);
+  const unitByKodeBps = new Map(
+    unitKerja.flatMap((unit) => (unit.kodeBps ? [[unit.kodeBps, unit]] : []))
+  );
+  const jenjangByNama = new Map(jenjangJabatan.map((j) => [j.nama, j]));
+
+  let formasiCount = 0;
+  let kebutuhanCount = 0;
+
+  for (const satker of abk.satker) {
+    const unit = requireRef(unitByKodeBps.get(satker.kodeBps), `satker ${satker.kodeBps}`);
+
+    for (const jabatan of satker.jabatan) {
+      const jenjangNama = deriveJenjangNama(jabatan.nama);
+      const jenjang = jenjangNama ? jenjangByNama.get(jenjangNama) : null;
+      const dataFormasi = {
+        satkerId: unit.id,
+        namaJabatan: jabatan.nama,
+        jenisJabatan: deriveJenisJabatanSeed(jabatan.nama),
+        jenjangJabatanId: jenjang?.id ?? null,
+      };
+
+      const existingFormasi = await prisma.formasiJabatan.findFirst({
+        where: {
+          satkerId: unit.id,
+          namaJabatan: jabatan.nama,
+          deletedAt: null,
+        },
+      });
+      const formasi = existingFormasi
+        ? await prisma.formasiJabatan.update({
+            where: { id: existingFormasi.id },
+            data: dataFormasi,
+          })
+        : await prisma.formasiJabatan.create({
+            data: {
+              id: stableUuid(
+                "kepka-182-formasi",
+                `${satker.kodeBps}:${jabatan.nama}`
+              ),
+              ...dataFormasi,
+            },
+          });
+      formasiCount++;
+
+      const existing = await prisma.penugasanJabatan.count({
+        where: {
+          formasiJabatanId: formasi.id,
+          OR: [{ tglSelesai: null }, { tglSelesai: { gte: tanggal(`${tahun}-01-01`) } }],
+        },
+      });
+      const kebutuhan = await prisma.kebutuhanPegawai.upsert({
+        where: {
+          formasiJabatanId_tahun: {
+            formasiJabatanId: formasi.id,
+            tahun,
+          },
+        },
+        update: { kebutuhan: jabatan.jumlah, existing },
+        create: {
+          id: stableUuid(
+            "kepka-182-kebutuhan",
+            `${satker.kodeBps}:${tahun}:${jabatan.nama}`
+          ),
+          formasiJabatanId: formasi.id,
+          tahun,
+          kebutuhan: jabatan.jumlah,
+          existing,
+        },
+      });
+      kebutuhanCount++;
+
+      if (jenjang) {
+        await prisma.kebutuhanPegawaiDetail.upsert({
+          where: {
+            kebutuhanPegawaiId_jenjangJabatanId: {
+              kebutuhanPegawaiId: kebutuhan.id,
+              jenjangJabatanId: jenjang.id,
+            },
+          },
+          update: { jumlah: jabatan.jumlah },
+          create: {
+            kebutuhanPegawaiId: kebutuhan.id,
+            jenjangJabatanId: jenjang.id,
+            jumlah: jabatan.jumlah,
+          },
+        });
+        await prisma.kebutuhanPegawaiDetail.deleteMany({
+          where: {
+            kebutuhanPegawaiId: kebutuhan.id,
+            jenjangJabatanId: { not: jenjang.id },
+          },
+        });
+      } else {
+        await prisma.kebutuhanPegawaiDetail.deleteMany({
+          where: { kebutuhanPegawaiId: kebutuhan.id },
+        });
+      }
+    }
+  }
+
+  if (log) {
+    console.log(
+      `  ✓ ABK ${abk.source}: ${formasiCount} formasi, ${kebutuhanCount} kebutuhan tahun ${tahun}`
+    );
+  }
+}
+
+async function seedDemoData(adminId: string) {
+  const [provinsi, malinau, golongan, jenjang, predikat, parameterPoin] =
+    await Promise.all([
+      prisma.unitKerja.findUnique({ where: { kodeBps: "6500" } }),
+      prisma.unitKerja.findUnique({ where: { kodeBps: "6501" } }),
+      prisma.golongan.findMany(),
+      prisma.jenjangJabatan.findMany(),
+      prisma.predikatSkp.findMany(),
+      prisma.parameterPoin.findMany(),
+    ]);
+
+  const unitProvinsi = requireRef(provinsi, "unit kerja 6500");
+  const unitMalinau = requireRef(malinau, "unit kerja 6501");
+  const golonganByKode = new Map(golongan.map((g) => [g.kode, g]));
+  const jenjangByNama = new Map(jenjang.map((j) => [j.nama, j]));
+  const predikatByNama = new Map(predikat.map((p) => [p.nama, p]));
+
+  const ahliMuda = requireRef(jenjangByNama.get("Ahli Muda"), "jenjang Ahli Muda");
+  const ahliPertama = requireRef(
+    jenjangByNama.get("Ahli Pertama"),
+    "jenjang Ahli Pertama"
+  );
+  const golonganIva = requireRef(golonganByKode.get("IV/a"), "golongan IV/a");
+  const golonganIIId = requireRef(golonganByKode.get("III/d"), "golongan III/d");
+  const golonganIIIb = requireRef(golonganByKode.get("III/b"), "golongan III/b");
+  const skpSangatBaik = requireRef(
+    predikatByNama.get("Sangat Baik"),
+    "predikat SKP Sangat Baik"
+  );
+  const skpBaik = requireRef(predikatByNama.get("Baik"), "predikat SKP Baik");
+
+  const pegawaiDemo = [
+    {
+      id: DEMO_IDS.kepalaProvinsi,
+      nip: DEMO_NIP.kepalaProvinsi,
+      nipBps: "999000001",
+      unitKerjaId: unitProvinsi.id,
+      atasanId: null,
+      namaLengkap: "Aulia Rahman, S.ST., M.Si.",
+      email: "demo.kepala@menara.dev",
+      nomorHp: "081234560001",
+      username: "demo.kepala",
+      jabatan: "Kepala Bagian Umum BPS Provinsi",
+      jabatanPenugasan: null,
+      jenisJabatan: JenisJabatan.ADMINISTRATOR,
+      jenjangJabatanId: null,
+      golongan: golonganIva.kode,
+      golonganId: golonganIva.id,
+      eselon: "III.a",
+      role: OrganizationRole.ATASAN,
+      status: StatusPegawai.AKTIF,
+      statusKepegawaian: StatusKepegawaian.PNS,
+      tempatLahir: "Tarakan",
+      tanggalLahir: tanggal("1980-01-01"),
+      jenisKelamin: JenisKelamin.LK,
+      agama: "Islam",
+      alamatAsal: "Kota Tarakan",
+      pendidikanTerakhir: "S-2 Manajemen",
+      tglIjazah: tanggal("2012-08-20"),
+      tmtCpns: tanggal("2006-04-01"),
+      tmtGolongan: tanggal("2022-04-01"),
+      tmtJabatan: tanggal("2024-01-15"),
+      tanggalMasuk: tanggal("2006-04-01"),
+      foto: null,
+    },
+    {
+      id: DEMO_IDS.statistisiMuda,
+      nip: DEMO_NIP.statistisiMuda,
+      nipBps: "999000002",
+      unitKerjaId: unitProvinsi.id,
+      atasanId: DEMO_IDS.kepalaProvinsi,
+      namaLengkap: "Nadya Prameswari, SST",
+      email: "demo.statistisi@menara.dev",
+      nomorHp: "081234560002",
+      username: "demo.statistisi",
+      jabatan: "Statistisi Ahli Muda BPS Provinsi",
+      jabatanPenugasan: "Ketua Tim Statistik Sosial",
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatanId: ahliMuda.id,
+      golongan: golonganIIId.kode,
+      golonganId: golonganIIId.id,
+      eselon: null,
+      role: OrganizationRole.PEGAWAI,
+      status: StatusPegawai.AKTIF,
+      statusKepegawaian: StatusKepegawaian.PNS,
+      tempatLahir: "Malinau",
+      tanggalLahir: tanggal("1992-03-15"),
+      jenisKelamin: JenisKelamin.PR,
+      agama: "Islam",
+      alamatAsal: "Kabupaten Malinau",
+      pendidikanTerakhir: "D-IV Statistika",
+      tglIjazah: tanggal("2013-09-30"),
+      tmtCpns: tanggal("2014-10-01"),
+      tmtGolongan: tanggal("2024-04-01"),
+      tmtJabatan: tanggal("2023-01-01"),
+      tanggalMasuk: tanggal("2014-10-01"),
+      foto: null,
+    },
+    {
+      id: DEMO_IDS.pranataKomputer,
+      nip: DEMO_NIP.pranataKomputer,
+      nipBps: "999000003",
+      unitKerjaId: unitMalinau.id,
+      atasanId: DEMO_IDS.kepalaProvinsi,
+      namaLengkap: "Rizki Fadilah, S.Kom.",
+      email: "demo.pranata@menara.dev",
+      nomorHp: "081234560003",
+      username: "demo.pranata",
+      jabatan: "Pranata Komputer Ahli Pertama BPS Kabupaten Malinau",
+      jabatanPenugasan: "Pengelola Aplikasi Internal",
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatanId: ahliPertama.id,
+      golongan: golonganIIIb.kode,
+      golonganId: golonganIIIb.id,
+      eselon: null,
+      role: OrganizationRole.PEGAWAI,
+      status: StatusPegawai.AKTIF,
+      statusKepegawaian: StatusKepegawaian.PNS,
+      tempatLahir: "Tanjung Selor",
+      tanggalLahir: tanggal("1995-08-17"),
+      jenisKelamin: JenisKelamin.LK,
+      agama: "Islam",
+      alamatAsal: "Kabupaten Bulungan",
+      pendidikanTerakhir: "S-1 Teknik Informatika",
+      tglIjazah: tanggal("2017-07-15"),
+      tmtCpns: tanggal("2019-02-01"),
+      tmtGolongan: tanggal("2023-04-01"),
+      tmtJabatan: tanggal("2023-07-01"),
+      tanggalMasuk: tanggal("2019-02-01"),
+      foto: null,
+    },
+  ];
+
+  for (const pegawai of pegawaiDemo) {
+    const { id, nip, ...data } = pegawai;
+    await prisma.pegawai.upsert({
+      where: { nip },
+      update: data,
+      create: { id, nip, kinaraUserId: null, ...data },
+    });
+  }
+
+  await prisma.unitKerja.update({
+    where: { id: unitProvinsi.id },
+    data: { kepalaId: DEMO_IDS.kepalaProvinsi },
+  });
+
+  const profilDemo = [
+    {
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      statusPasangan: "Pisah",
+      statusOrangTua: "Single",
+      pengalamanKetuaTim: true,
+      pengelolaAnggaran: false,
+      agenPerubahan: "CA",
+      statusIst: "Nominasi",
+      statusTbIb: "Mengajukan",
+    },
+    {
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      statusPasangan: "Single",
+      statusOrangTua: "Bersama/1 Prov.",
+      pengalamanKetuaTim: false,
+      pengelolaAnggaran: true,
+      agenPerubahan: "CC",
+      statusIst: "IST",
+      statusTbIb: "IB",
+    },
+  ];
+
+  for (const profil of profilDemo) {
+    await prisma.profilPengembangan.upsert({
+      where: { pegawaiId: profil.pegawaiId },
+      update: profil,
+      create: profil,
+    });
+  }
+
+  const riwayatJabatan = [
+    {
+      id: DEMO_IDS.riwayatKepala,
+      pegawaiId: DEMO_IDS.kepalaProvinsi,
+      unitKerjaId: unitProvinsi.id,
+      jabatan: "Kepala Bagian Umum BPS Provinsi",
+      golongan: "IV/a",
+      tglMulai: tanggal("2024-01-15"),
+      tglSelesai: null,
+      keterangan: "Contoh riwayat jabatan aktif",
+    },
+    {
+      id: DEMO_IDS.riwayatStatistisi,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      unitKerjaId: unitProvinsi.id,
+      jabatan: "Statistisi Ahli Muda BPS Provinsi",
+      golongan: "III/d",
+      tglMulai: tanggal("2023-01-01"),
+      tglSelesai: null,
+      keterangan: "Contoh riwayat untuk detail profil SDM",
+    },
+    {
+      id: DEMO_IDS.riwayatPranata,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      unitKerjaId: unitMalinau.id,
+      jabatan: "Pranata Komputer Ahli Pertama",
+      golongan: "III/b",
+      tglMulai: tanggal("2023-07-01"),
+      tglSelesai: null,
+      keterangan: "Contoh riwayat jabatan fungsional",
+    },
+  ];
+
+  for (const riwayat of riwayatJabatan) {
+    const { id, ...data } = riwayat;
+    await prisma.riwayatJabatan.upsert({
+      where: { id },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
+  const dokumenDemo = [
+    {
+      id: DEMO_IDS.dokumenSk,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      uploadedById: adminId,
+      jenis: JenisDokumen.SK_PENGANGKATAN,
+      nama: "SK Pengangkatan Contoh Nadya Prameswari",
+      fileUrl: "https://example.com/menara/demo/sk-pengangkatan-nadya.pdf",
+      fileSize: 245_760,
+      mimeType: "application/pdf",
+      keterangan: "Dokumen demo untuk modul dokumen kepegawaian",
+    },
+    {
+      id: DEMO_IDS.dokumenIjazah,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      uploadedById: adminId,
+      jenis: JenisDokumen.IJAZAH,
+      nama: "Ijazah Contoh Rizki Fadilah",
+      fileUrl: "https://example.com/menara/demo/ijazah-rizki.pdf",
+      fileSize: 198_144,
+      mimeType: "application/pdf",
+      keterangan: "Dokumen demo untuk kelengkapan profil pegawai",
+    },
+  ];
+
+  for (const dokumen of dokumenDemo) {
+    const { id, ...data } = dokumen;
+    await prisma.dokumenKepegawaian.upsert({
+      where: { id },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
+  const formasiStatistisi = requireRef(
+    await prisma.formasiJabatan.findFirst({
+      where: {
+        satkerId: unitProvinsi.id,
+        namaJabatan: "Statistisi Ahli Muda",
+        deletedAt: null,
+      },
+    }),
+    "formasi Statistisi Ahli Muda 6500"
+  );
+  const formasiPranata = requireRef(
+    await prisma.formasiJabatan.findFirst({
+      where: {
+        satkerId: unitMalinau.id,
+        namaJabatan: "Pranata Komputer Ahli Pertama",
+        deletedAt: null,
+      },
+    }),
+    "formasi Pranata Komputer Ahli Pertama 6501"
+  );
+
+  const penugasanDemo = [
+    {
+      id: DEMO_IDS.penugasanStatistisi,
+      formasiJabatanId: formasiStatistisi.id,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      statusPengisian: StatusPengisian.DEFINITIF,
+      tglMulai: tanggal("2023-01-01"),
+      tglSelesai: null,
+    },
+    {
+      id: DEMO_IDS.penugasanPranata,
+      formasiJabatanId: formasiPranata.id,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      statusPengisian: StatusPengisian.PENUGASAN,
+      tglMulai: tanggal("2024-01-01"),
+      tglSelesai: null,
+    },
+  ];
+
+  for (const penugasan of penugasanDemo) {
+    const { id, ...data } = penugasan;
+    await prisma.penugasanJabatan.upsert({
+      where: { id },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
+  const pakDemo = [
+    {
+      id: DEMO_IDS.pakStatistisi,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      golonganId: golonganIIId.id,
+      tanggalPak: tanggal("2025-12-31"),
+      nilaiPakLama: 215.5,
+      nilaiAkIntegrasi: 18.75,
+      bahanDinilai: "PAK demo sampai Desember 2025",
+    },
+    {
+      id: DEMO_IDS.pakPranata,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      golonganId: golonganIIIb.id,
+      tanggalPak: tanggal("2025-12-31"),
+      nilaiPakLama: 87.25,
+      nilaiAkIntegrasi: 9.5,
+      bahanDinilai: "PAK demo sampai Desember 2025",
+    },
+  ];
+
+  for (const pak of pakDemo) {
+    const { id, ...data } = pak;
+    await prisma.penetapanPak.upsert({
+      where: { id },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
+  const skpDemo = [
+    {
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      tahun: 2024,
+      predikatSkpId: skpBaik.id,
+    },
+    {
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      tahun: 2025,
+      predikatSkpId: skpSangatBaik.id,
+    },
+    {
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      tahun: 2025,
+      predikatSkpId: skpBaik.id,
+    },
+  ];
+
+  for (const skp of skpDemo) {
+    await prisma.skpTahunan.upsert({
+      where: {
+        pegawaiId_tahun: { pegawaiId: skp.pegawaiId, tahun: skp.tahun },
+      },
+      update: { predikatSkpId: skp.predikatSkpId },
+      create: skp,
+    });
+  }
+
+  const pegawaiDenganProfil = await prisma.pegawai.findMany({
+    where: {
+      id: { in: [DEMO_IDS.statistisiMuda, DEMO_IDS.pranataKomputer] },
+    },
+    include: { profilPengembangan: true },
+  });
+  const pegawaiById = new Map(pegawaiDenganProfil.map((pegawai) => [pegawai.id, pegawai]));
+
+  function skorMutasi(pegawaiId: string): number {
+    const pegawai = requireRef(pegawaiById.get(pegawaiId), `pegawai ${pegawaiId}`);
+    const durasi = hitungMasaKerja(pegawai.tmtCpns);
+    const masaKerjaBulan = durasi ? durasi.tahun * 12 + durasi.bulan : null;
+    const profil = pegawai.profilPengembangan;
+
+    return totalPoin([
+      poinDariRentang(parameterPoin, "Masa Kerja", masaKerjaBulan),
+      poinDariLabel(parameterPoin, "Pasangan", profil?.statusPasangan ?? null),
+      poinDariLabel(parameterPoin, "Orang Tua", profil?.statusOrangTua ?? null),
+    ]);
+  }
+
+  function skorTugasBelajar(pegawaiId: string): number {
+    const pegawai = requireRef(pegawaiById.get(pegawaiId), `pegawai ${pegawaiId}`);
+    const profil = pegawai.profilPengembangan;
+
+    return totalPoin([
+      poinDariLabel(
+        parameterPoin,
+        "Pengalaman Ketua Tim",
+        profil?.pengalamanKetuaTim ? "Sudah" : "Belum"
+      ),
+      poinDariLabel(
+        parameterPoin,
+        "Pengelola Anggaran",
+        profil?.pengelolaAnggaran ? "Sudah" : "Belum"
+      ),
+      poinDariLabel(parameterPoin, "CA/CC", profil?.agenPerubahan ?? "Belum"),
+      poinDariLabel(
+        parameterPoin,
+        "IST Propinsi/Kabupaten",
+        profil?.statusIst ?? "Belum"
+      ),
+    ]);
+  }
+
+  const penilaianMutasiDemo = [
+    {
+      id: DEMO_IDS.mutasiStatistisi,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      periode: "2026-S1",
+      totalPoin: skorMutasi(DEMO_IDS.statistisiMuda),
+      jenisMutasi: "Antar Satker Dalam Provinsi",
+      pengajuanMutasi: "Mengajukan pindah ke BPS Kabupaten Malinau",
+    },
+    {
+      id: DEMO_IDS.mutasiPranata,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      periode: "2026-S1",
+      totalPoin: skorMutasi(DEMO_IDS.pranataKomputer),
+      jenisMutasi: "Internal Satker",
+      pengajuanMutasi: "Prioritas pengisian gap pranata komputer",
+    },
+  ];
+
+  for (const penilaian of penilaianMutasiDemo) {
+    const { id, ...data } = penilaian;
+    await prisma.penilaianMutasi.upsert({
+      where: {
+        pegawaiId_periode: {
+          pegawaiId: data.pegawaiId,
+          periode: data.periode,
+        },
+      },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
+  const penilaianTugasBelajarDemo = [
+    {
+      id: DEMO_IDS.tbStatistisi,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      periode: "2026",
+      totalPoin: skorTugasBelajar(DEMO_IDS.statistisiMuda),
+      jenjangTujuan: "S-2 Statistika Terapan",
+    },
+    {
+      id: DEMO_IDS.tbPranata,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      periode: "2026",
+      totalPoin: skorTugasBelajar(DEMO_IDS.pranataKomputer),
+      jenjangTujuan: "S-2 Sistem Informasi",
+    },
+  ];
+
+  for (const penilaian of penilaianTugasBelajarDemo) {
+    const { id, ...data } = penilaian;
+    await prisma.penilaianTugasBelajar.upsert({
+      where: {
+        pegawaiId_periode: {
+          pegawaiId: data.pegawaiId,
+          periode: data.periode,
+        },
+      },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
+  console.log("  ✓ demo pegawai/profil: 3 pegawai, 2 profil");
+  console.log("  ✓ demo dokumen/riwayat: 2 dokumen, 3 riwayat");
+  console.log("  ✓ demo ABK: 2 penugasan pada formasi Kepka 182");
+  console.log("  ✓ demo PAK: 2 penetapan, 3 SKP tahunan");
+  console.log("  ✓ demo mutasi/TB: 2 penilaian mutasi, 2 penilaian tugas belajar");
+}
 
 async function main() {
-  console.log("Seeding Menara — pondasi data (Fase 1)...");
+  console.log("Seeding Menara — data referensi dan contoh modul...");
 
   // 1. Super Admin (akun dashboard)
   const admin = await prisma.user.upsert({
@@ -147,34 +861,53 @@ async function main() {
   await prisma.parameterPoin.createMany({ data: poin });
   console.log(`  ✓ parameter_poin: ${poin.length}`);
 
-  // 8. Seed user EMPLOYEE — tautkan ke pegawai pertama yang tersedia
-  const firstPegawai = await prisma.pegawai.findFirst({
-    where: { deletedAt: null },
-    orderBy: { createdAt: "asc" },
-  });
-  if (firstPegawai) {
-    const emp = await prisma.user.upsert({
-      where: { email: "pegawai@menara.dev" },
-      update: {},
-      create: {
-        id: "00000000-0000-0000-0000-000000000002",
-        email: "pegawai@menara.dev",
-        password: await bcrypt.hash("Pegawai123!", 12),
-        name: firstPegawai.namaLengkap,
-        role: AdminRole.EMPLOYEE,
-        isActive: true,
-        pegawaiId: firstPegawai.id,
-      },
+  // 8. Default ABK regulatif — dipakai development maupun production.
+  const abkSeed = load<KepkaAbkSeed>("kepka-182-abk.json");
+  const abkYear = getDefaultAbkYear(abkSeed);
+  await seedDefaultAbk(abkYear);
+
+  if (shouldSeedDemoData()) {
+    // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
+    await seedDemoData(admin.id);
+    await seedDefaultAbk(abkYear, false);
+
+    // 10. Seed user EMPLOYEE — tautkan ke pegawai demo agar login selalu tersedia
+    const demoPegawai = await prisma.pegawai.findUnique({
+      where: { nip: DEMO_NIP.statistisiMuda },
     });
-    console.log(`  ✓ employee: ${emp.email} → ${firstPegawai.namaLengkap}`);
+    if (demoPegawai) {
+      const emp = await prisma.user.upsert({
+        where: { email: "pegawai@menara.dev" },
+        update: {
+          name: demoPegawai.namaLengkap,
+          role: AdminRole.EMPLOYEE,
+          isActive: true,
+          pegawaiId: demoPegawai.id,
+        },
+        create: {
+          id: "00000000-0000-0000-0000-000000000002",
+          email: "pegawai@menara.dev",
+          password: await bcrypt.hash("Pegawai123!", 12),
+          name: demoPegawai.namaLengkap,
+          role: AdminRole.EMPLOYEE,
+          isActive: true,
+          pegawaiId: demoPegawai.id,
+        },
+      });
+      console.log(`  ✓ employee: ${emp.email} → ${demoPegawai.namaLengkap}`);
+    } else {
+      console.log("  ~ employee user skipped (pegawai demo tidak ditemukan)");
+    }
   } else {
-    console.log("  ~ employee user skipped (belum ada data pegawai — jalankan db:import dulu)");
+    console.log("  ~ demo data skipped (SEED_DEMO_DATA=false)");
   }
 
-  console.log("\nSeed referensi selesai.");
+  console.log("\nSeed selesai.");
   console.log("Login admin    : admin@menara.dev / Admin123!");
-  console.log("Login employee : pegawai@menara.dev / Pegawai123! (setelah db:import)");
-  console.log("Langkah berikutnya: `npm run db:import` untuk impor roster pegawai.");
+  if (shouldSeedDemoData()) {
+    console.log("Login employee : pegawai@menara.dev / Pegawai123!");
+  }
+  console.log("Opsional       : `npm run db:import` untuk impor roster pegawai produksi.");
 }
 
 main()

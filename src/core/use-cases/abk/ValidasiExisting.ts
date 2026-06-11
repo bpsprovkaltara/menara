@@ -1,4 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
+import { countExistingAktualByFormasi } from "./effective-assignment";
 
 /** Satu jabatan yang angka `existing`-nya tidak cocok dengan penugasan aktif. */
 export interface ValidasiExistingBaris {
@@ -7,7 +8,8 @@ export interface ValidasiExistingBaris {
   satkerNama: string;
   existingTercatat: number;
   penugasanAktif: number;
-  /** existingTercatat − penugasanAktif. Bukan nol berarti perlu rekonsiliasi. */
+  existingAktual: number;
+  /** existingTercatat − existingAktual. Bukan nol berarti perlu rekonsiliasi. */
   selisih: number;
 }
 
@@ -20,7 +22,7 @@ export interface ValidasiExistingResult {
 
 /**
  * Memeriksa silang angka `existing` (yang diketik manual dari spreadsheet ABK)
- * terhadap jumlah baris `penugasan_jabatan` yang masih aktif untuk jabatan itu.
+ * terhadap jumlah pegawai aktif yang penugasannya efektif pada tahun terkait.
  * Mengembalikan hanya jabatan yang tidak cocok — daftar kerja rekonsiliasi.
  */
 export class ValidasiExisting {
@@ -48,7 +50,14 @@ export class ValidasiExisting {
             id: true,
             namaJabatan: true,
             satker: { select: { name: true } },
-            penugasan: { where: { tglSelesai: null }, select: { id: true } },
+            penugasan: {
+              select: {
+                formasiJabatanId: true,
+                tglMulai: true,
+                tglSelesai: true,
+                pegawai: { select: { status: true, deletedAt: true } },
+              },
+            },
           },
         },
       },
@@ -57,15 +66,19 @@ export class ValidasiExisting {
     const ketidaksesuaian: ValidasiExistingBaris[] = [];
     for (const row of rows) {
       const formasi = row.formasiJabatan;
-      const penugasanAktif = formasi.penugasan.length;
-      if (penugasanAktif !== row.existing) {
+      const existingAktual =
+        countExistingAktualByFormasi(formasi.penugasan, targetTahun).get(
+          formasi.id
+        ) ?? 0;
+      if (existingAktual !== row.existing) {
         ketidaksesuaian.push({
           formasiJabatanId: formasi.id,
           namaJabatan: formasi.namaJabatan,
           satkerNama: formasi.satker.name,
           existingTercatat: row.existing,
-          penugasanAktif,
-          selisih: row.existing - penugasanAktif,
+          penugasanAktif: existingAktual,
+          existingAktual,
+          selisih: row.existing - existingAktual,
         });
       }
     }

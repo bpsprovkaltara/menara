@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, Input } from "@bpsprovkaltara/design-system";
+import { SelectInput } from "@/components/forms/inputs";
 import {
   JENIS_JABATAN_LABELS,
   STATUS_KEPEGAWAIAN_LABELS,
@@ -12,9 +13,6 @@ interface SatkerOption {
   id: string;
   nama: string;
 }
-
-const selectClass =
-  "rounded-md border border-input bg-background px-2 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
 export function PegawaiFilterBar({
   satkerOptions,
@@ -57,8 +55,8 @@ export function PegawaiFilterBar({
         />
       </form>
 
-      <select
-        className={selectClass}
+      <SelectInput
+        className="w-auto"
         value={sp.get("unitKerjaId") ?? ""}
         onChange={(e) => navigate({ unitKerjaId: e.target.value })}
       >
@@ -68,10 +66,10 @@ export function PegawaiFilterBar({
             {s.nama}
           </option>
         ))}
-      </select>
+      </SelectInput>
 
-      <select
-        className={selectClass}
+      <SelectInput
+        className="w-auto"
         value={sp.get("jenisJabatan") ?? ""}
         onChange={(e) => navigate({ jenisJabatan: e.target.value })}
       >
@@ -81,10 +79,10 @@ export function PegawaiFilterBar({
             {label}
           </option>
         ))}
-      </select>
+      </SelectInput>
 
-      <select
-        className={selectClass}
+      <SelectInput
+        className="w-auto"
         value={sp.get("statusKepegawaian") ?? ""}
         onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
       >
@@ -94,7 +92,7 @@ export function PegawaiFilterBar({
             {label}
           </option>
         ))}
-      </select>
+      </SelectInput>
 
       {hasFilter && (
         <Button

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { auth } from "@/infrastructure/auth";
 import {
+  AdminRole,
   Prisma,
   JenisJabatan,
   StatusKepegawaian,
@@ -18,9 +20,10 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@/components/ui/link-button";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiRowActions } from "./pegawai-row-actions";
+import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-drawer";
 
 const PAGE_SIZE = 20;
@@ -52,6 +55,10 @@ export default async function PegawaiPage({
     pickStr(sp.statusKepegawaian)
   );
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
+  const session = await auth();
+  const canWrite =
+    session?.user.role === AdminRole.SUPER_ADMIN ||
+    session?.user.role === AdminRole.HR_ADMIN;
 
   const where: Prisma.PegawaiWhereInput = { deletedAt: null };
   if (search) {
@@ -96,7 +103,6 @@ export default async function PegawaiPage({
     golongan: golongan.map((g) => ({ kode: g.kode })),
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
@@ -113,7 +119,14 @@ export default async function PegawaiPage({
         title="Pegawai"
         description={`${total} pegawai terdaftar`}
         className="mb-6"
-        action={<PegawaiCreateButton options={formOptions} />}
+        action={
+          canWrite ? (
+            <div className="flex flex-wrap justify-end gap-2">
+              <PegawaiSyncButton />
+              <PegawaiCreateButton options={formOptions} />
+            </div>
+          ) : null
+        }
       />
 
       <PegawaiFilterBar
@@ -179,21 +192,12 @@ export default async function PegawaiPage({
         </Table>
       </Card>
 
-      {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Halaman {page} dari {totalPages}
-          </span>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <LinkButton variant="outline" href={pageHref(page - 1)}>Sebelumnya</LinkButton>
-            )}
-            {page < totalPages && (
-              <LinkButton variant="outline" href={pageHref(page + 1)}>Berikutnya</LinkButton>
-            )}
-          </div>
-        </div>
-      )}
+      <ListPagination
+        page={page}
+        total={total}
+        pageSize={PAGE_SIZE}
+        hrefForPage={pageHref}
+      />
     </div>
   );
 }

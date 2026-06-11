@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PenugasanForm } from "./penugasan-form";
+import { StatusPegawai } from "@/generated/prisma/enums";
 import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
 
 export default async function PenugasanPage({
@@ -11,19 +12,27 @@ export default async function PenugasanPage({
 }) {
   const { id } = await params;
 
-  const [formasi, pegawai] = await Promise.all([
-    prisma.formasiJabatan.findFirst({
-      where: { id, deletedAt: null },
-      select: { namaJabatan: true, satker: { select: { name: true } } },
-    }),
-    prisma.pegawai.findMany({
-      where: { deletedAt: null },
-      select: { id: true, namaLengkap: true, nip: true },
-      orderBy: { namaLengkap: "asc" },
-    }),
-  ]);
+  const formasi = await prisma.formasiJabatan.findFirst({
+    where: { id, deletedAt: null },
+    select: {
+      namaJabatan: true,
+      satkerId: true,
+      satker: { select: { name: true } },
+    },
+  });
 
   if (!formasi) notFound();
+
+  const pegawai = await prisma.pegawai.findMany({
+    where: {
+      unitKerjaId: formasi.satkerId,
+      deletedAt: null,
+      status: StatusPegawai.AKTIF,
+      penugasanJabatan: { none: { tglSelesai: null } },
+    },
+    select: { id: true, namaLengkap: true, nip: true },
+    orderBy: { namaLengkap: "asc" },
+  });
 
   return (
     <div className="space-y-4">

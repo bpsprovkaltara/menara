@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Menu } from "lucide-react";
+import { Menu, Bell } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from "@bpsprovkaltara/design-system";
 import { DesktopSidebar, SidebarContent, type SidebarUser } from "./sidebar";
-import { Topbar, UserMenu } from "./topbar";
+import { Topbar } from "./topbar";
 import type { NavItem } from "./nav-config";
 
 export function DashboardShell({
@@ -26,7 +26,7 @@ export function DashboardShell({
   return (
     <div className="flex h-screen overflow-hidden bg-surface-canvas">
       {/* Desktop rail — self-manages collapse via localStorage */}
-      <DesktopSidebar navItems={navItems} />
+      <DesktopSidebar user={user} navItems={navItems} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar (hidden on lg+) */}
@@ -48,6 +48,7 @@ export function DashboardShell({
             >
               <SheetTitle className="sr-only">Navigasi</SheetTitle>
               <SidebarContent
+                user={user}
                 navItems={navItems}
                 collapsed={false}
                 onNavigate={() => setMobileOpen(false)}
@@ -57,13 +58,20 @@ export function DashboardShell({
           <span className="text-sm font-semibold text-content-primary">
             Menara HR
           </span>
-          <div className="ml-auto">
-            <UserMenu user={user} />
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Notifikasi"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+            >
+              <Bell className="h-5 w-5" />
+              <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-brand-primary" />
+            </button>
           </div>
         </header>
 
         {/* Desktop top navbar */}
-        <Topbar user={user} />
+        <Topbar />
 
         {/* Main content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
@@ -73,3 +81,4 @@ export function DashboardShell({
     </div>
   );
 }
+

@@ -9,10 +9,10 @@ sheets `6500`–`6571`, plus the `Rekap` sheets).
 ## Scope
 
 - Maintain budgeted positions (`formasi_jabatan`) per satker.
-- Record yearly **Need / Existing** figures and the per-jenjang breakdown.
+- Record yearly **Need / Existing manual** figures and the per-jenjang breakdown.
 - Record who occupies each position (`penugasan_jabatan`).
-- **Gap dashboard**: `selisih = kebutuhan − existing`, sliceable by satker,
-  position, jenjang, and year.
+- **Gap dashboard**: `selisihAktual = kebutuhan − existingAktual`, sliceable by
+  satker, position, jenjang, and year.
 
 ## Tables
 
@@ -24,9 +24,14 @@ sheets `6500`–`6571`, plus the `Rekap` sheets).
 
 - The source spreadsheet is *wide* (2025/2026/2027 as column blocks). It is
   stored *long*: one `kebutuhan_pegawai` row per `(formasi_jabatan, tahun)`.
-- `selisih` is **computed**, never stored — `kebutuhan − existing`.
-- `existing` should be reconcilable with the count of active `penugasan_jabatan`
-  rows for the position; a validation use-case flags mismatches.
+- `selisihAktual` and `selisihManual` are **computed**, never stored.
+- `existing` is the manual spreadsheet value retained for audit. The primary
+  planning metric is `existingAktual`: employees with `status = AKTIF`,
+  `deleted_at IS NULL`, and a `penugasan_jabatan` row effective in the target
+  year (`tgl_mulai` empty or before year end; `tgl_selesai` empty or after year
+  start).
+- `existing` should be reconcilable with `existingAktual`; a validation use-case
+  flags mismatches.
 - The `Definitif` / `Penugasan` columns (employee names as free text) map to
   `penugasan_jabatan` rows with `status_pengisian`.
 
@@ -35,7 +40,11 @@ sheets `6500`–`6571`, plus the `Rekap` sheets).
 - `ListFormasiJabatan`, `Create/Update/DeleteFormasiJabatan`.
 - `SetKebutuhanTahunan(formasiJabatanId, tahun, kebutuhan, existing, detail[])`.
 - `RekapSelisih(filter)` — gap aggregation for the dashboard.
-- `ValidasiExisting()` — cross-check `existing` against `penugasan_jabatan`.
+- `ValidasiExisting()` — cross-check manual `existing` against `existingAktual`.
+- `RekomendasiPenugasan(formasiJabatanId)` — suggests active, unassigned
+  employees in the same satker, ranked by jenis jabatan, jenjang, and name
+  similarity. Admin confirmation creates `penugasan_jabatan`; imports never
+  auto-create assignments.
 
 ## API & UI (planned)
 

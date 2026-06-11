@@ -4,7 +4,7 @@ import {
   CreatePenugasanJabatanDTO,
 } from "@/core/repositories/IPenugasanJabatanRepository";
 import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
-import { StatusPengisian } from "@/generated/prisma/client";
+import { StatusPegawai, StatusPengisian } from "@/generated/prisma/client";
 
 export interface CreatePenugasanJabatanInput {
   formasiJabatanId: string;
@@ -20,6 +20,37 @@ export class CreatePenugasanJabatan {
   async execute(
     input: CreatePenugasanJabatanInput
   ): Promise<PenugasanJabatan> {
+    const [formasi, pegawai] = await Promise.all([
+      this.repo.findFormasiSummary(input.formasiJabatanId),
+      this.repo.findPegawaiSummary(input.pegawaiId),
+    ]);
+
+    if (!formasi || formasi.deletedAt !== null) {
+      throw new Error("Formasi jabatan tidak ditemukan.");
+    }
+    if (!pegawai || pegawai.deletedAt !== null) {
+      throw new Error("Pegawai tidak ditemukan atau sudah dihapus.");
+    }
+    if (pegawai.status !== StatusPegawai.AKTIF) {
+      throw new Error("Pegawai harus berstatus aktif untuk ditugaskan.");
+    }
+    if (pegawai.unitKerjaId !== formasi.satkerId) {
+      throw new Error("Satuan kerja pegawai tidak sama dengan satuan kerja formasi.");
+    }
+    if (
+      input.tglMulai &&
+      input.tglSelesai &&
+      input.tglSelesai < input.tglMulai
+    ) {
+      throw new Error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
+    }
+    if (input.tglSelesai == null) {
+      const activeCount = await this.repo.countAktifByPegawai(input.pegawaiId);
+      if (activeCount > 0) {
+        throw new Error("Pegawai sudah memiliki penugasan aktif.");
+      }
+    }
+
     const dto: CreatePenugasanJabatanDTO = {
       id: randomUUID(),
       formasiJabatanId: input.formasiJabatanId,

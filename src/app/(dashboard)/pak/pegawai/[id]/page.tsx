@@ -2,6 +2,11 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NAMA_BULAN } from "@/shared/utils/pak";
+import {
+  buildPageHref,
+  getPageSkip,
+  parsePageParam,
+} from "@/shared/utils/pagination";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { SkpTahunanDialog } from "./skp-tahunan-form";
 import { requirePageRole } from "@/shared/lib/authz";
@@ -25,6 +30,9 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { ListPagination } from "@/components/ui/list-pagination";
+
+const PAGE_SIZE = 10;
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -55,8 +63,19 @@ export default async function PakPegawaiDetailPage({
     Number.isInteger(rawTahun) && rawTahun >= 2000 && rawTahun <= 2100
       ? rawTahun
       : tahunSekarang;
+  const penetapanPage = parsePageParam(sp.penetapanPage);
+  const skpPage = parsePageParam(sp.skpPage);
 
-  const [pegawai, penetapan, skp, golongan, predikat, proyeksi] =
+  const [
+    pegawai,
+    penetapan,
+    totalPenetapan,
+    skp,
+    totalSkp,
+    golongan,
+    predikat,
+    proyeksi,
+  ] =
     await Promise.all([
       prisma.pegawai.findFirst({
         where: { id, deletedAt: null },
@@ -70,12 +89,18 @@ export default async function PakPegawaiDetailPage({
         where: { pegawaiId: id },
         include: { golongan: { select: { kode: true } } },
         orderBy: { tanggalPak: "desc" },
+        skip: getPageSkip(penetapanPage, PAGE_SIZE),
+        take: PAGE_SIZE,
       }),
+      prisma.penetapanPak.count({ where: { pegawaiId: id } }),
       prisma.skpTahunan.findMany({
         where: { pegawaiId: id },
         include: { predikatSkp: { select: { nama: true, pengali: true } } },
         orderBy: { tahun: "desc" },
+        skip: getPageSkip(skpPage, PAGE_SIZE),
+        take: PAGE_SIZE,
       }),
+      prisma.skpTahunan.count({ where: { pegawaiId: id } }),
       prisma.golongan.findMany({
         select: { id: true, kode: true },
         orderBy: { batasAtas: "asc" },
@@ -90,6 +115,17 @@ export default async function PakPegawaiDetailPage({
   if (!pegawai) notFound();
 
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
+  const pageHref = (pageParam: string, target: number) =>
+    buildPageHref(
+      `/pak/pegawai/${pegawai.id}`,
+      {
+        tahun: String(tahun),
+        penetapanPage: String(penetapanPage),
+        skpPage: String(skpPage),
+      },
+      pageParam,
+      target
+    );
 
   return (
     <div className="space-y-6">
@@ -123,7 +159,7 @@ export default async function PakPegawaiDetailPage({
           />
         </CardHeader>
         <CardContent>
-          {penetapan.length === 0 ? (
+          {totalPenetapan === 0 ? (
             <p className="mb-4 text-sm text-muted-foreground">
               Belum ada penetapan PAK.
             </p>
@@ -167,6 +203,12 @@ export default async function PakPegawaiDetailPage({
               </TableBody>
             </Table>
           )}
+          <ListPagination
+            page={penetapanPage}
+            total={totalPenetapan}
+            pageSize={PAGE_SIZE}
+            hrefForPage={(target) => pageHref("penetapanPage", target)}
+          />
         </CardContent>
       </Card>
 
@@ -179,7 +221,7 @@ export default async function PakPegawaiDetailPage({
           />
         </CardHeader>
         <CardContent>
-          {skp.length === 0 ? (
+          {totalSkp === 0 ? (
             <p className="mb-4 text-sm text-muted-foreground">
               Belum ada predikat SKP.
             </p>
@@ -209,6 +251,12 @@ export default async function PakPegawaiDetailPage({
               </TableBody>
             </Table>
           )}
+          <ListPagination
+            page={skpPage}
+            total={totalSkp}
+            pageSize={PAGE_SIZE}
+            hrefForPage={(target) => pageHref("skpPage", target)}
+          />
         </CardContent>
       </Card>
 
