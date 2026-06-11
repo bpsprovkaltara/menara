@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, startTransition } from "react";
-import { ChevronLeft, ChevronRight, HelpCircle, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -23,7 +23,6 @@ const COLLAPSED_WIDTH = 80;
 const TOGGLE_TOP = 20;
 const TOGGLE_HALF = 12; // half of 24px button
 const STORAGE_KEY = "sidebarExpanded";
-const APP_VERSION = "v1.0.0";
 
 export type SidebarUser = {
   name: string;
