@@ -13,6 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:import": "tsx prisma/import-pegawai.ts",
+    "db:backfill-changelog": "tsx prisma/backfill-pegawai-changelog.ts",
+    "api-client:create": "tsx prisma/create-api-client.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {

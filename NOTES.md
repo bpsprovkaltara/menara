@@ -1,0 +1,2 @@
+- NIP BPS belum ada di tabel daftar pegawai, cek kelengkapan dan kesesuaian dengan template excel daftar pegawai dari simpeg
+-

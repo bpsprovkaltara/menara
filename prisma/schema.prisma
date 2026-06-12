@@ -84,6 +84,11 @@ enum ModulPoin {
   TBIB
 }
 
+enum ChangeAction {
+  UPSERT
+  DELETE
+}
+
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
@@ -467,4 +472,33 @@ model PenilaianTugasBelajar {
 
   @@unique([pegawaiId, periode])
   @@map("penilaian_tugas_belajar")
+}
+
+// ─── Sinkronisasi ke Aplikasi Eksternal ──────────────────────────────────────
+
+// Outbox transaksional: setiap mutasi pegawai mencatat snapshot penuh di sini.
+// `id` (BIGSERIAL) berfungsi sebagai cursor monotonik untuk incremental sync.
+model PegawaiChangeLog {
+  id         BigInt       @id @default(autoincrement())
+  pegawaiId  String       @map("pegawai_id")
+  nip        String
+  action     ChangeAction
+  payload    Json // snapshot field publik pegawai (lihat buildPegawaiSyncPayload)
+  source     String // "excel-sync" | "crud-api" | "backfill"
+  occurredAt DateTime     @default(now()) @map("occurred_at")
+
+  @@index([pegawaiId])
+  @@map("pegawai_change_log")
+}
+
+model ApiClient {
+  id         String    @id @default(uuid())
+  name       String    @unique // mis. "kinara", "capaian-kinerja"
+  keyHash    String    @unique @map("key_hash") // SHA-256 hex dari API key
+  scopes     String[] // mis. ["pegawai:read"]
+  isActive   Boolean   @default(true) @map("is_active")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@map("api_clients")
 }

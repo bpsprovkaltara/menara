@@ -6,7 +6,8 @@ import {
   UpdatePegawaiDTO,
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
-import { Prisma } from "@/generated/prisma/client";
+import { ChangeAction, Prisma } from "@/generated/prisma/client";
+import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
 
 /** Bentuk baris `pegawai` yang dikembalikan Prisma (semua kolom skalar). */
 type PegawaiRow = Awaited<ReturnType<typeof prisma.pegawai.findFirstOrThrow>>;
@@ -132,22 +133,33 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   }
 
   async create(dto: CreatePegawaiDTO): Promise<Pegawai> {
-    const raw = await prisma.pegawai.create({ data: { ...dto } });
+    const raw = await prisma.$transaction(async (tx) => {
+      const row = await tx.pegawai.create({ data: { ...dto } });
+      await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
+      return row;
+    });
     return mapToEntity(raw);
   }
 
   async update(id: string, dto: UpdatePegawaiDTO): Promise<Pegawai> {
-    const raw = await prisma.pegawai.update({
-      where: { id },
-      data: { ...dto },
+    const raw = await prisma.$transaction(async (tx) => {
+      const row = await tx.pegawai.update({
+        where: { id },
+        data: { ...dto },
+      });
+      await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
+      return row;
     });
     return mapToEntity(raw);
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.pegawai.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+    await prisma.$transaction(async (tx) => {
+      const row = await tx.pegawai.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      });
+      await recordPegawaiChange(tx, row, ChangeAction.DELETE, "crud-api");
     });
   }
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import * as XLSX from "@e965/xlsx";
 import {
+  ChangeAction,
   JenisJabatan,
   JenisKelamin,
   OrganizationRole,
@@ -8,6 +9,7 @@ import {
   StatusPegawai,
   type PrismaClient,
 } from "@/generated/prisma/client";
+import { recordPegawaiChanges } from "@/core/services/pegawai-change-log";
 
 const WILAYAH_KE_KODE_BPS: Record<string, string> = {
   "Prov. Kalimantan Utara": "6500",
@@ -533,24 +535,37 @@ export async function syncPegawaiFromWorkbook(
   });
 
   await prisma.$transaction(async (tx) => {
+    const upsertedRows = [];
     for (const record of plan.records) {
-      await tx.pegawai.upsert({
-        where: { nip: record.nip },
-        update: record.data,
-        create: {
-          id: randomUUID(),
-          nip: record.nip,
-          kinaraUserId: null,
-          ...record.data,
-        },
-      });
+      upsertedRows.push(
+        await tx.pegawai.upsert({
+          where: { nip: record.nip },
+          update: record.data,
+          create: {
+            id: randomUUID(),
+            nip: record.nip,
+            kinaraUserId: null,
+            ...record.data,
+          },
+        })
+      );
     }
+    await recordPegawaiChanges(tx, upsertedRows, ChangeAction.UPSERT, "excel-sync");
 
     if (plan.deactivateNips.length > 0) {
       await tx.pegawai.updateMany({
         where: { nip: { in: plan.deactivateNips }, deletedAt: null },
         data: { status: StatusPegawai.NON_AKTIF },
       });
+      const deactivatedRows = await tx.pegawai.findMany({
+        where: { nip: { in: plan.deactivateNips }, deletedAt: null },
+      });
+      await recordPegawaiChanges(
+        tx,
+        deactivatedRows,
+        ChangeAction.UPSERT,
+        "excel-sync"
+      );
     }
   });
 
