@@ -1,5 +1,4 @@
 import { randomUUID } from "crypto";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IPenilaianMutasiRepository,
   PenilaianMutasiFilter,
@@ -7,10 +6,11 @@ import {
 } from "@/core/repositories/IPenilaianMutasiRepository";
 import { PenilaianMutasi } from "@/core/entities/PenilaianMutasi";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `penilaian_mutasi` yang dikembalikan Prisma. */
 type PenilaianMutasiRow = Awaited<
-  ReturnType<typeof prisma.penilaianMutasi.findFirstOrThrow>
+  ReturnType<PrismaClient["penilaianMutasi"]["findFirstOrThrow"]>
 >;
 
 function mapToEntity(raw: PenilaianMutasiRow): PenilaianMutasi {
@@ -29,8 +29,10 @@ function mapToEntity(raw: PenilaianMutasiRow): PenilaianMutasi {
 export class PrismaPenilaianMutasiRepository
   implements IPenilaianMutasiRepository
 {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<PenilaianMutasi | null> {
-    const raw = await prisma.penilaianMutasi.findUnique({ where: { id } });
+    const raw = await this.prisma.penilaianMutasi.findUnique({ where: { id } });
     return raw ? mapToEntity(raw) : null;
   }
 
@@ -44,14 +46,14 @@ export class PrismaPenilaianMutasiRepository
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (periode) where.periode = periode;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.penilaianMutasi.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.penilaianMutasi.findMany({
         where,
         skip,
         take: limit,
         orderBy: { totalPoin: "desc" },
       }),
-      prisma.penilaianMutasi.count({ where }),
+      this.prisma.penilaianMutasi.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
@@ -59,7 +61,7 @@ export class PrismaPenilaianMutasiRepository
 
   /** Upsert berdasarkan kunci unik `(pegawaiId, periode)`. */
   async upsert(dto: SetPenilaianMutasiDTO): Promise<PenilaianMutasi> {
-    const raw = await prisma.penilaianMutasi.upsert({
+    const raw = await this.prisma.penilaianMutasi.upsert({
       where: {
         pegawaiId_periode: {
           pegawaiId: dto.pegawaiId,
@@ -84,6 +86,6 @@ export class PrismaPenilaianMutasiRepository
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.penilaianMutasi.delete({ where: { id } });
+    await this.prisma.penilaianMutasi.delete({ where: { id } });
   }
 }

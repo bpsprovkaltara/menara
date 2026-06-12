@@ -3,6 +3,7 @@
  * Tanggung jawab: Wiring dependency use case + repository (composition root).
  */
 
+import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
 import { CreateUnitKerja } from "@/core/use-cases/unit-kerja/CreateUnitKerja";
 import { ListUnitKerja } from "@/core/use-cases/unit-kerja/ListUnitKerja";
@@ -11,7 +12,7 @@ import { UpdateUnitKerja } from "@/core/use-cases/unit-kerja/UpdateUnitKerja";
 import { DeleteUnitKerja } from "@/core/use-cases/unit-kerja/DeleteUnitKerja";
 
 function buildRepository() {
-  return new PrismaUnitKerjaRepository();
+  return new PrismaUnitKerjaRepository(prisma);
 }
 
 export function resolveCreateUnitKerjaUseCase() {

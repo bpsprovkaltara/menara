@@ -1,4 +1,3 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IFormasiJabatanRepository,
   FormasiJabatanFilter,
@@ -7,10 +6,11 @@ import {
 } from "@/core/repositories/IFormasiJabatanRepository";
 import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `formasi_jabatan` yang dikembalikan Prisma. */
 type FormasiJabatanRow = Awaited<
-  ReturnType<typeof prisma.formasiJabatan.findFirstOrThrow>
+  ReturnType<PrismaClient["formasiJabatan"]["findFirstOrThrow"]>
 >;
 
 function mapToEntity(raw: FormasiJabatanRow): FormasiJabatan {
@@ -29,8 +29,10 @@ function mapToEntity(raw: FormasiJabatanRow): FormasiJabatan {
 export class PrismaFormasiJabatanRepository
   implements IFormasiJabatanRepository
 {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<FormasiJabatan | null> {
-    const raw = await prisma.formasiJabatan.findFirst({
+    const raw = await this.prisma.formasiJabatan.findFirst({
       where: { id, deletedAt: null },
     });
     return raw ? mapToEntity(raw) : null;
@@ -57,21 +59,21 @@ export class PrismaFormasiJabatanRepository
     if (jenisJabatan) where.jenisJabatan = jenisJabatan;
     if (jenjangJabatanId) where.jenjangJabatanId = jenjangJabatanId;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.formasiJabatan.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.formasiJabatan.findMany({
         where,
         skip,
         take: limit,
         orderBy: { namaJabatan: "asc" },
       }),
-      prisma.formasiJabatan.count({ where }),
+      this.prisma.formasiJabatan.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreateFormasiJabatanDTO): Promise<FormasiJabatan> {
-    const raw = await prisma.formasiJabatan.create({ data: { ...dto } });
+    const raw = await this.prisma.formasiJabatan.create({ data: { ...dto } });
     return mapToEntity(raw);
   }
 
@@ -79,7 +81,7 @@ export class PrismaFormasiJabatanRepository
     id: string,
     dto: UpdateFormasiJabatanDTO
   ): Promise<FormasiJabatan> {
-    const raw = await prisma.formasiJabatan.update({
+    const raw = await this.prisma.formasiJabatan.update({
       where: { id },
       data: { ...dto },
     });
@@ -87,7 +89,7 @@ export class PrismaFormasiJabatanRepository
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.formasiJabatan.update({
+    await this.prisma.formasiJabatan.update({
       where: { id },
       data: { deletedAt: new Date() },
     });

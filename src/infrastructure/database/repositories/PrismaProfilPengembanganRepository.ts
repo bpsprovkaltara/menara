@@ -1,14 +1,14 @@
 import { randomUUID } from "crypto";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IProfilPengembanganRepository,
   SetProfilPengembanganDTO,
 } from "@/core/repositories/IProfilPengembanganRepository";
 import { ProfilPengembangan } from "@/core/entities/ProfilPengembangan";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `profil_pengembangan` yang dikembalikan Prisma. */
 type ProfilPengembanganRow = Awaited<
-  ReturnType<typeof prisma.profilPengembangan.findFirstOrThrow>
+  ReturnType<PrismaClient["profilPengembangan"]["findFirstOrThrow"]>
 >;
 
 function mapToEntity(raw: ProfilPengembanganRow): ProfilPengembangan {
@@ -30,10 +30,12 @@ function mapToEntity(raw: ProfilPengembanganRow): ProfilPengembangan {
 export class PrismaProfilPengembanganRepository
   implements IProfilPengembanganRepository
 {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findByPegawaiId(
     pegawaiId: string
   ): Promise<ProfilPengembangan | null> {
-    const raw = await prisma.profilPengembangan.findUnique({
+    const raw = await this.prisma.profilPengembangan.findUnique({
       where: { pegawaiId },
     });
     return raw ? mapToEntity(raw) : null;
@@ -50,7 +52,7 @@ export class PrismaProfilPengembanganRepository
       statusIst: dto.statusIst,
       statusTbIb: dto.statusTbIb,
     };
-    const raw = await prisma.profilPengembangan.upsert({
+    const raw = await this.prisma.profilPengembangan.upsert({
       where: { pegawaiId: dto.pegawaiId },
       create: { id: randomUUID(), pegawaiId: dto.pegawaiId, ...isi },
       update: isi,

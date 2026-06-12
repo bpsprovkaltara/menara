@@ -3,6 +3,7 @@
  * Tanggung jawab: Wiring dependency use case + repository (composition root).
  */
 
+import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { CreatePegawai } from "@/core/use-cases/pegawai/CreatePegawai";
 import { ListPegawai } from "@/core/use-cases/pegawai/ListPegawai";
@@ -11,7 +12,7 @@ import { UpdatePegawai } from "@/core/use-cases/pegawai/UpdatePegawai";
 import { DeletePegawai } from "@/core/use-cases/pegawai/DeletePegawai";
 
 function buildRepository() {
-  return new PrismaPegawaiRepository();
+  return new PrismaPegawaiRepository(prisma);
 }
 
 export function resolveCreatePegawaiUseCase() {

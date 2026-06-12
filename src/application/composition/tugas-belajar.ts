@@ -10,7 +10,7 @@ import { ListPenilaianTugasBelajar } from "@/core/use-cases/tugas-belajar/ListPe
 import { RescoreSemuaTugasBelajarUntukPeriode } from "@/core/use-cases/tugas-belajar/RescoreSemuaUntukPeriode";
 
 function buildRepository() {
-  return new PrismaPenilaianTugasBelajarRepository();
+  return new PrismaPenilaianTugasBelajarRepository(prisma);
 }
 
 export function resolveHitungSkorTugasBelajarUseCase() {

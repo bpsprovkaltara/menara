@@ -1,4 +1,3 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IRiwayatJabatanRepository,
   RiwayatJabatanFilter,
@@ -7,6 +6,7 @@ import {
 } from "@/core/repositories/IRiwayatJabatanRepository";
 import { RiwayatJabatan } from "@/core/entities/RiwayatJabatan";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
   id: string;
@@ -35,8 +35,10 @@ function mapToEntity(raw: {
 }
 
 export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<RiwayatJabatan | null> {
-    const raw = await prisma.riwayatJabatan.findFirst({ where: { id } });
+    const raw = await this.prisma.riwayatJabatan.findFirst({ where: { id } });
     if (!raw) return null;
     return mapToEntity(raw);
   }
@@ -50,21 +52,21 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (unitKerjaId) where.unitKerjaId = unitKerjaId;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.riwayatJabatan.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.riwayatJabatan.findMany({
         where,
         skip,
         take: limit,
         orderBy: { tglMulai: "desc" },
       }),
-      prisma.riwayatJabatan.count({ where }),
+      this.prisma.riwayatJabatan.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreateRiwayatJabatanDTO): Promise<RiwayatJabatan> {
-    const raw = await prisma.riwayatJabatan.create({
+    const raw = await this.prisma.riwayatJabatan.create({
       data: {
         id: dto.id,
         pegawaiId: dto.pegawaiId,
@@ -80,7 +82,7 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
   }
 
   async update(id: string, dto: UpdateRiwayatJabatanDTO): Promise<RiwayatJabatan> {
-    const raw = await prisma.riwayatJabatan.update({
+    const raw = await this.prisma.riwayatJabatan.update({
       where: { id },
       data: {
         ...(dto.unitKerjaId !== undefined && { unitKerjaId: dto.unitKerjaId }),
@@ -95,6 +97,6 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.riwayatJabatan.delete({ where: { id } });
+    await this.prisma.riwayatJabatan.delete({ where: { id } });
   }
 }

@@ -1,4 +1,3 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IUnitKerjaRepository,
   UnitKerjaFilter,
@@ -7,6 +6,7 @@ import {
 } from "@/core/repositories/IUnitKerjaRepository";
 import { UnitKerja } from "@/core/entities/UnitKerja";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
   id: string;
@@ -37,8 +37,10 @@ function mapToEntity(raw: {
 }
 
 export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<UnitKerja | null> {
-    const raw = await prisma.unitKerja.findFirst({
+    const raw = await this.prisma.unitKerja.findFirst({
       where: { id, deletedAt: null },
     });
     if (!raw) return null;
@@ -46,7 +48,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
   }
 
   async findByCode(code: string): Promise<UnitKerja | null> {
-    const raw = await prisma.unitKerja.findFirst({
+    const raw = await this.prisma.unitKerja.findFirst({
       where: { code, deletedAt: null },
     });
     if (!raw) return null;
@@ -76,21 +78,21 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       where.level = level;
     }
 
-    const [data, total] = await prisma.$transaction([
-      prisma.unitKerja.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.unitKerja.findMany({
         where,
         skip,
         take: limit,
         orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
       }),
-      prisma.unitKerja.count({ where }),
+      this.prisma.unitKerja.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreateUnitKerjaDTO): Promise<UnitKerja> {
-    const raw = await prisma.unitKerja.create({
+    const raw = await this.prisma.unitKerja.create({
       data: {
         id: dto.id,
         code: dto.code,
@@ -106,7 +108,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
   }
 
   async update(id: string, dto: UpdateUnitKerjaDTO): Promise<UnitKerja> {
-    const raw = await prisma.unitKerja.update({
+    const raw = await this.prisma.unitKerja.update({
       where: { id },
       data: {
         ...(dto.code !== undefined && { code: dto.code }),
@@ -121,7 +123,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.unitKerja.update({
+    await this.prisma.unitKerja.update({
       where: { id },
       data: { deletedAt: new Date() },
     });

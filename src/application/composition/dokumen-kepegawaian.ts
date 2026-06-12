@@ -3,6 +3,7 @@
  * Tanggung jawab: Wiring dependency use case + repository (composition root).
  */
 
+import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaDokumenKepegawaianRepository } from "@/infrastructure/database/repositories/PrismaDokumenKepegawaianRepository";
 import { CreateDokumenKepegawaian } from "@/core/use-cases/dokumen-kepegawaian/CreateDokumenKepegawaian";
 import { ListDokumenKepegawaian } from "@/core/use-cases/dokumen-kepegawaian/ListDokumenKepegawaian";
@@ -11,7 +12,7 @@ import { UpdateDokumenKepegawaian } from "@/core/use-cases/dokumen-kepegawaian/U
 import { DeleteDokumenKepegawaian } from "@/core/use-cases/dokumen-kepegawaian/DeleteDokumenKepegawaian";
 
 function buildRepository() {
-  return new PrismaDokumenKepegawaianRepository();
+  return new PrismaDokumenKepegawaianRepository(prisma);
 }
 
 export function resolveCreateDokumenKepegawaianUseCase() {

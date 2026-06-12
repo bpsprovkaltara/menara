@@ -10,7 +10,7 @@ import { ListPenilaianMutasi } from "@/core/use-cases/mutasi/ListPenilaianMutasi
 import { RescoreSemuaMutasiUntukPeriode } from "@/core/use-cases/mutasi/RescoreSemuaUntukPeriode";
 
 function buildRepository() {
-  return new PrismaPenilaianMutasiRepository();
+  return new PrismaPenilaianMutasiRepository(prisma);
 }
 
 export function resolveHitungSkorMutasiUseCase() {

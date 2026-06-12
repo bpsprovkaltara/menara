@@ -1,4 +1,3 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IDokumenKepegawaianRepository,
   DokumenKepegawaianFilter,
@@ -6,7 +5,7 @@ import {
   UpdateDokumenKepegawaianDTO,
 } from "@/core/repositories/IDokumenKepegawaianRepository";
 import { DokumenKepegawaian } from "@/core/entities/DokumenKepegawaian";
-import { JenisDokumen, Prisma } from "@/generated/prisma/client";
+import { JenisDokumen, Prisma , type PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
   id: string;
@@ -41,8 +40,10 @@ function mapToEntity(raw: {
 }
 
 export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<DokumenKepegawaian | null> {
-    const raw = await prisma.dokumenKepegawaian.findFirst({
+    const raw = await this.prisma.dokumenKepegawaian.findFirst({
       where: { id, deletedAt: null },
     });
     if (!raw) return null;
@@ -58,21 +59,21 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (jenis) where.jenis = jenis;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.dokumenKepegawaian.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.dokumenKepegawaian.findMany({
         where,
         skip,
         take: limit,
         orderBy: { uploadedAt: "desc" },
       }),
-      prisma.dokumenKepegawaian.count({ where }),
+      this.prisma.dokumenKepegawaian.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreateDokumenKepegawaianDTO): Promise<DokumenKepegawaian> {
-    const raw = await prisma.dokumenKepegawaian.create({
+    const raw = await this.prisma.dokumenKepegawaian.create({
       data: {
         id: dto.id,
         pegawaiId: dto.pegawaiId,
@@ -89,7 +90,7 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
   }
 
   async update(id: string, dto: UpdateDokumenKepegawaianDTO): Promise<DokumenKepegawaian> {
-    const raw = await prisma.dokumenKepegawaian.update({
+    const raw = await this.prisma.dokumenKepegawaian.update({
       where: { id },
       data: {
         ...(dto.jenis !== undefined && { jenis: dto.jenis }),
@@ -104,7 +105,7 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.dokumenKepegawaian.update({
+    await this.prisma.dokumenKepegawaian.update({
       where: { id },
       data: { deletedAt: new Date() },
     });

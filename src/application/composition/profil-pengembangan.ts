@@ -3,13 +3,14 @@
  * Tanggung jawab: Wiring dependency use case + repository (composition root).
  */
 
+import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaProfilPengembanganRepository } from "@/infrastructure/database/repositories/PrismaProfilPengembanganRepository";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { GetProfilPengembangan } from "@/core/use-cases/profil-pengembangan/GetProfilPengembangan";
 import { SetProfilPengembangan } from "@/core/use-cases/profil-pengembangan/SetProfilPengembangan";
 
 function buildRepository() {
-  return new PrismaProfilPengembanganRepository();
+  return new PrismaProfilPengembanganRepository(prisma);
 }
 
 export function resolveGetProfilPengembanganUseCase() {
@@ -17,5 +18,5 @@ export function resolveGetProfilPengembanganUseCase() {
 }
 
 export function resolveSetProfilPengembanganUseCase() {
-  return new SetProfilPengembangan(buildRepository(), new PrismaPegawaiRepository());
+  return new SetProfilPengembangan(buildRepository(), new PrismaPegawaiRepository(prisma));
 }

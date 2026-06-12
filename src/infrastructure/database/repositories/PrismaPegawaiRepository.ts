@@ -1,4 +1,3 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IPegawaiRepository,
   PegawaiFilter,
@@ -8,9 +7,10 @@ import {
 import { Pegawai } from "@/core/entities/Pegawai";
 import { ChangeAction, Prisma } from "@/generated/prisma/client";
 import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `pegawai` yang dikembalikan Prisma (semua kolom skalar). */
-type PegawaiRow = Awaited<ReturnType<typeof prisma.pegawai.findFirstOrThrow>>;
+type PegawaiRow = Awaited<ReturnType<PrismaClient["pegawai"]["findFirstOrThrow"]>>;
 
 function mapToEntity(raw: PegawaiRow): Pegawai {
   return Pegawai.reconstitute({
@@ -53,29 +53,31 @@ function mapToEntity(raw: PegawaiRow): Pegawai {
 }
 
 export class PrismaPegawaiRepository implements IPegawaiRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<Pegawai | null> {
-    const raw = await prisma.pegawai.findFirst({
+    const raw = await this.prisma.pegawai.findFirst({
       where: { id, deletedAt: null },
     });
     return raw ? mapToEntity(raw) : null;
   }
 
   async findByNip(nip: string): Promise<Pegawai | null> {
-    const raw = await prisma.pegawai.findFirst({
+    const raw = await this.prisma.pegawai.findFirst({
       where: { nip, deletedAt: null },
     });
     return raw ? mapToEntity(raw) : null;
   }
 
   async findByKinaraUserId(kinaraUserId: string): Promise<Pegawai | null> {
-    const raw = await prisma.pegawai.findFirst({
+    const raw = await this.prisma.pegawai.findFirst({
       where: { kinaraUserId, deletedAt: null },
     });
     return raw ? mapToEntity(raw) : null;
   }
 
   async findByIds(ids: string[]): Promise<Pegawai[]> {
-    const rows = await prisma.pegawai.findMany({
+    const rows = await this.prisma.pegawai.findMany({
       where: { id: { in: ids }, deletedAt: null },
     });
     return rows.map(mapToEntity);
@@ -119,21 +121,21 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     if (jenisKelamin) where.jenisKelamin = jenisKelamin;
     if (role) where.role = role;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.pegawai.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.pegawai.findMany({
         where,
         skip,
         take: limit,
         orderBy: { namaLengkap: "asc" },
       }),
-      prisma.pegawai.count({ where }),
+      this.prisma.pegawai.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreatePegawaiDTO): Promise<Pegawai> {
-    const raw = await prisma.$transaction(async (tx) => {
+    const raw = await this.prisma.$transaction(async (tx) => {
       const row = await tx.pegawai.create({ data: { ...dto } });
       await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
       return row;
@@ -142,7 +144,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   }
 
   async update(id: string, dto: UpdatePegawaiDTO): Promise<Pegawai> {
-    const raw = await prisma.$transaction(async (tx) => {
+    const raw = await this.prisma.$transaction(async (tx) => {
       const row = await tx.pegawai.update({
         where: { id },
         data: { ...dto },
@@ -154,7 +156,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       const row = await tx.pegawai.update({
         where: { id },
         data: { deletedAt: new Date() },

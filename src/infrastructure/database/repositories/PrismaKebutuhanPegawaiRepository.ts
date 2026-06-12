@@ -1,5 +1,4 @@
 import { randomUUID } from "crypto";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IKebutuhanPegawaiRepository,
   KebutuhanPegawaiFilter,
@@ -7,6 +6,7 @@ import {
 } from "@/core/repositories/IKebutuhanPegawaiRepository";
 import { KebutuhanPegawai } from "@/core/entities/KebutuhanPegawai";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Baris `kebutuhan_pegawai` beserta rincian per jenjang. */
 type KebutuhanRow = Prisma.KebutuhanPegawaiGetPayload<{
@@ -33,8 +33,10 @@ function mapToEntity(raw: KebutuhanRow): KebutuhanPegawai {
 export class PrismaKebutuhanPegawaiRepository
   implements IKebutuhanPegawaiRepository
 {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<KebutuhanPegawai | null> {
-    const raw = await prisma.kebutuhanPegawai.findUnique({
+    const raw = await this.prisma.kebutuhanPegawai.findUnique({
       where: { id },
       include: { detail: true },
     });
@@ -56,15 +58,15 @@ export class PrismaKebutuhanPegawaiRepository
       where.formasiJabatan = { deletedAt: null };
     }
 
-    const [data, total] = await prisma.$transaction([
-      prisma.kebutuhanPegawai.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.kebutuhanPegawai.findMany({
         where,
         include: { detail: true },
         skip,
         take: limit,
         orderBy: [{ tahun: "desc" }, { createdAt: "asc" }],
       }),
-      prisma.kebutuhanPegawai.count({ where }),
+      this.prisma.kebutuhanPegawai.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
@@ -76,7 +78,7 @@ export class PrismaKebutuhanPegawaiRepository
    * tidak pernah tersimpan setengah-setengah.
    */
   async upsert(dto: SetKebutuhanPegawaiDTO): Promise<KebutuhanPegawai> {
-    const raw = await prisma.$transaction(async (tx) => {
+    const raw = await this.prisma.$transaction(async (tx) => {
       const induk = await tx.kebutuhanPegawai.upsert({
         where: {
           formasiJabatanId_tahun: {
@@ -118,6 +120,6 @@ export class PrismaKebutuhanPegawaiRepository
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.kebutuhanPegawai.delete({ where: { id } });
+    await this.prisma.kebutuhanPegawai.delete({ where: { id } });
   }
 }

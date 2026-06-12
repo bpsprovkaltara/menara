@@ -3,6 +3,7 @@
  * Tanggung jawab: Wiring dependency use case + repository (composition root).
  */
 
+import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaFormasiJabatanRepository } from "@/infrastructure/database/repositories/PrismaFormasiJabatanRepository";
 import { CreateFormasiJabatan } from "@/core/use-cases/formasi-jabatan/CreateFormasiJabatan";
 import { ListFormasiJabatan } from "@/core/use-cases/formasi-jabatan/ListFormasiJabatan";
@@ -11,7 +12,7 @@ import { UpdateFormasiJabatan } from "@/core/use-cases/formasi-jabatan/UpdateFor
 import { DeleteFormasiJabatan } from "@/core/use-cases/formasi-jabatan/DeleteFormasiJabatan";
 
 function buildRepository() {
-  return new PrismaFormasiJabatanRepository();
+  return new PrismaFormasiJabatanRepository(prisma);
 }
 
 export function resolveCreateFormasiJabatanUseCase() {

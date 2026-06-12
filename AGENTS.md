@@ -29,4 +29,4 @@ export async function POST(req: NextRequest) {
 }
 ```
 
-Verifikasi: `npm run type-check`, `npm run lint`, `npx tsx --test tests/*.test.ts` (butuh Node ≥ 20).
+Verifikasi: `npm run type-check`, `npm run lint`, `npm test` (vitest, butuh Node ≥ 20).

@@ -3,6 +3,7 @@
  * Tanggung jawab: Wiring dependency use case + repository (composition root).
  */
 
+import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPenetapanPakRepository } from "@/infrastructure/database/repositories/PrismaPenetapanPakRepository";
 import { CreatePenetapanPak } from "@/core/use-cases/penetapan-pak/CreatePenetapanPak";
 import { ListPenetapanPak } from "@/core/use-cases/penetapan-pak/ListPenetapanPak";
@@ -11,7 +12,7 @@ import { UpdatePenetapanPak } from "@/core/use-cases/penetapan-pak/UpdatePenetap
 import { DeletePenetapanPak } from "@/core/use-cases/penetapan-pak/DeletePenetapanPak";
 
 function buildRepository() {
-  return new PrismaPenetapanPakRepository();
+  return new PrismaPenetapanPakRepository(prisma);
 }
 
 export function resolveCreatePenetapanPakUseCase() {

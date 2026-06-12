@@ -1,4 +1,3 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   IPenetapanPakRepository,
   PenetapanPakFilter,
@@ -7,10 +6,11 @@ import {
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `penetapan_pak` yang dikembalikan Prisma. */
 type PenetapanPakRow = Awaited<
-  ReturnType<typeof prisma.penetapanPak.findFirstOrThrow>
+  ReturnType<PrismaClient["penetapanPak"]["findFirstOrThrow"]>
 >;
 
 function mapToEntity(raw: PenetapanPakRow): PenetapanPak {
@@ -28,8 +28,10 @@ function mapToEntity(raw: PenetapanPakRow): PenetapanPak {
 }
 
 export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<PenetapanPak | null> {
-    const raw = await prisma.penetapanPak.findUnique({ where: { id } });
+    const raw = await this.prisma.penetapanPak.findUnique({ where: { id } });
     return raw ? mapToEntity(raw) : null;
   }
 
@@ -42,21 +44,21 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
     const where: Prisma.PenetapanPakWhereInput = {};
     if (pegawaiId) where.pegawaiId = pegawaiId;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.penetapanPak.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.penetapanPak.findMany({
         where,
         skip,
         take: limit,
         orderBy: { tanggalPak: "desc" },
       }),
-      prisma.penetapanPak.count({ where }),
+      this.prisma.penetapanPak.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak> {
-    const raw = await prisma.penetapanPak.create({ data: { ...dto } });
+    const raw = await this.prisma.penetapanPak.create({ data: { ...dto } });
     return mapToEntity(raw);
   }
 
@@ -64,7 +66,7 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
     id: string,
     dto: UpdatePenetapanPakDTO
   ): Promise<PenetapanPak> {
-    const raw = await prisma.penetapanPak.update({
+    const raw = await this.prisma.penetapanPak.update({
       where: { id },
       data: {
         ...(dto.golonganId !== undefined && { golonganId: dto.golonganId }),
@@ -84,6 +86,6 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.penetapanPak.delete({ where: { id } });
+    await this.prisma.penetapanPak.delete({ where: { id } });
   }
 }

@@ -1,5 +1,4 @@
 import { randomUUID } from "crypto";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   ISkpTahunanRepository,
   SkpTahunanFilter,
@@ -7,10 +6,11 @@ import {
 } from "@/core/repositories/ISkpTahunanRepository";
 import { SkpTahunan } from "@/core/entities/SkpTahunan";
 import { Prisma } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `skp_tahunan` yang dikembalikan Prisma. */
 type SkpTahunanRow = Awaited<
-  ReturnType<typeof prisma.skpTahunan.findFirstOrThrow>
+  ReturnType<PrismaClient["skpTahunan"]["findFirstOrThrow"]>
 >;
 
 function mapToEntity(raw: SkpTahunanRow): SkpTahunan {
@@ -25,8 +25,10 @@ function mapToEntity(raw: SkpTahunanRow): SkpTahunan {
 }
 
 export class PrismaSkpTahunanRepository implements ISkpTahunanRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
   async findById(id: string): Promise<SkpTahunan | null> {
-    const raw = await prisma.skpTahunan.findUnique({ where: { id } });
+    const raw = await this.prisma.skpTahunan.findUnique({ where: { id } });
     return raw ? mapToEntity(raw) : null;
   }
 
@@ -40,14 +42,14 @@ export class PrismaSkpTahunanRepository implements ISkpTahunanRepository {
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (tahun) where.tahun = tahun;
 
-    const [data, total] = await prisma.$transaction([
-      prisma.skpTahunan.findMany({
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.skpTahunan.findMany({
         where,
         skip,
         take: limit,
         orderBy: [{ tahun: "desc" }, { createdAt: "asc" }],
       }),
-      prisma.skpTahunan.count({ where }),
+      this.prisma.skpTahunan.count({ where }),
     ]);
 
     return { data: data.map(mapToEntity), total };
@@ -55,7 +57,7 @@ export class PrismaSkpTahunanRepository implements ISkpTahunanRepository {
 
   /** Upsert berdasarkan kunci unik `(pegawaiId, tahun)`. */
   async upsert(dto: SetSkpTahunanDTO): Promise<SkpTahunan> {
-    const raw = await prisma.skpTahunan.upsert({
+    const raw = await this.prisma.skpTahunan.upsert({
       where: {
         pegawaiId_tahun: { pegawaiId: dto.pegawaiId, tahun: dto.tahun },
       },
@@ -71,6 +73,6 @@ export class PrismaSkpTahunanRepository implements ISkpTahunanRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.skpTahunan.delete({ where: { id } });
+    await this.prisma.skpTahunan.delete({ where: { id } });
   }
 }
