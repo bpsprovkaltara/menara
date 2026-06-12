@@ -1,6 +1,7 @@
 import { PrismaClient, ModulPoin } from "@/generated/prisma/client";
 import { IPenilaianTugasBelajarRepository } from "@/core/repositories/IPenilaianTugasBelajarRepository";
 import { PenilaianTugasBelajar } from "@/core/entities/PenilaianTugasBelajar";
+import { NotFoundError } from "@/core/errors/domain-error";
 import {
   poinDariLabel,
   totalPoin,
@@ -38,8 +39,7 @@ export class HitungSkorTugasBelajar {
       include: { profilPengembangan: true },
     });
     if (!pegawai) {
-      throw new Error(
-        `Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
       );
     }
 

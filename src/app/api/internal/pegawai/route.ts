@@ -1,56 +1,66 @@
-import { NextRequest, NextResponse } from "next/server";
-import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
-import { ListPegawai } from "@/core/use-cases/pegawai/ListPegawai";
-import { GetPegawai } from "@/core/use-cases/pegawai/GetPegawai";
-
 /**
- * GET /api/internal/pegawai
+ * Modul: API: /api/internal/pegawai
+ * Tanggung jawab: Endpoint service-to-service; auth API client + use case.
+ *
+ * Auth: `Authorization: Bearer <api-key>` (tabel api_clients) atau
+ * header legacy `X-Internal-Api-Key` (deprecated, akan dihapus).
  * Query params:
  *   - nip=xxx          → fetch single pegawai by NIP
  *   - ids=id1,id2,...  → bulk fetch by IDs
  *   - (none)           → returns 400
  */
+
+import { NextRequest } from "next/server";
+import {
+  resolveGetPegawaiUseCase,
+  resolveListPegawaiUseCase,
+} from "@/application/composition/pegawai";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
+import {
+  isApiClientError,
+  requireApiClient,
+} from "@/infrastructure/auth/api-client.middleware";
+import { validateInternalApiKey } from "@/infrastructure/auth/internal-api.middleware";
+
+/** GET — Lookup pegawai untuk konsumen internal (by NIP atau bulk by IDs). */
 export async function GET(req: NextRequest) {
-  const repo = new PrismaPegawaiRepository();
-  const { searchParams } = req.nextUrl;
+  return withErrorMapping(async () => {
+    if (req.headers.get("Authorization")) {
+      const client = await requireApiClient(req, "pegawai:read");
+      if (isApiClientError(client)) return client;
+    } else {
+      const legacyError = validateInternalApiKey(req);
+      if (legacyError) return legacyError;
+    }
 
-  const nip = searchParams.get("nip");
-  const idsParam = searchParams.get("ids");
+    const { searchParams } = req.nextUrl;
 
-  if (nip) {
-    const useCase = new GetPegawai(repo);
-    try {
+    const nip = searchParams.get("nip");
+    const idsParam = searchParams.get("ids");
+
+    if (nip) {
+      const useCase = resolveGetPegawaiUseCase();
       const pegawai = await useCase.executeByNip(nip);
-      return NextResponse.json({ success: true, data: pegawai.toJSON() });
-    } catch {
-      return NextResponse.json(
-        { error: `Pegawai dengan NIP "${nip}" tidak ditemukan` },
-        { status: 404 }
-      );
-    }
-  }
-
-  if (idsParam) {
-    const ids = idsParam
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
-
-    if (ids.length === 0) {
-      return NextResponse.json({ error: "Parameter ids kosong" }, { status: 400 });
+      return ok(pegawai.toJSON());
     }
 
-    const useCase = new ListPegawai(repo);
-    const data = await useCase.executeByIds(ids);
-    return NextResponse.json({
-      success: true,
-      data: data.map((p) => p.toJSON()),
-      total: data.length,
-    });
-  }
+    if (idsParam) {
+      const ids = idsParam
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
 
-  return NextResponse.json(
-    { error: "Berikan query parameter: nip atau ids" },
-    { status: 400 }
-  );
+      if (ids.length === 0) {
+        throw new ValidationError("Parameter ids kosong");
+      }
+
+      const useCase = resolveListPegawaiUseCase();
+      const data = await useCase.executeByIds(ids);
+      return ok(data.map((p) => p.toJSON()), { total: data.length });
+    }
+
+    throw new ValidationError("Berikan query parameter: nip atau ids");
+  });
 }

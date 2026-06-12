@@ -8,6 +8,7 @@ import {
   KomponenSkor,
 } from "@/shared/utils/skoring";
 import { hitungMasaKerja } from "@/shared/utils/masa-kerja";
+import { NotFoundError } from "@/core/errors/domain-error";
 
 export interface HitungSkorMutasiInput {
   pegawaiId: string;
@@ -41,8 +42,7 @@ export class HitungSkorMutasi {
       include: { profilPengembangan: true },
     });
     if (!pegawai) {
-      throw new Error(
-        `Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
       );
     }
 

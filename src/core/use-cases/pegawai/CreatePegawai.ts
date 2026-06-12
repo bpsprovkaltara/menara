@@ -4,6 +4,7 @@ import {
   CreatePegawaiDTO,
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
+import { ConflictError } from "@/core/errors/domain-error";
 import {
   JenisJabatan,
   JenisKelamin,
@@ -52,7 +53,7 @@ export class CreatePegawai {
   async execute(input: CreatePegawaiInput): Promise<Pegawai> {
     const existingByNip = await this.repo.findByNip(input.nip);
     if (existingByNip) {
-      throw new Error(`Pegawai dengan NIP "${input.nip}" sudah terdaftar`);
+      throw new ConflictError(`Pegawai dengan NIP "${input.nip}" sudah terdaftar`);
     }
 
     if (input.kinaraUserId) {
@@ -60,8 +61,7 @@ export class CreatePegawai {
         input.kinaraUserId
       );
       if (existingByKinaraId) {
-        throw new Error(
-          `Pegawai dengan kinaraUserId "${input.kinaraUserId}" sudah terdaftar`
+        throw new ConflictError(`Pegawai dengan kinaraUserId "${input.kinaraUserId}" sudah terdaftar`
         );
       }
     }

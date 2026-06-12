@@ -1,16 +1,25 @@
+/**
+ * Modul: API: /api/v1/dashboard/statistik-sdm
+ * Tanggung jawab: Route handler REST; auth + use case.
+ */
+
 import { NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { RingkasanStatistikSDM } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
+import { resolveRingkasanStatistikSDMUseCase } from "@/application/composition/dashboard";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 
+/** GET — Ringkasan statistik SDM untuk dashboard. */
 export async function GET() {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const useCase = new RingkasanStatistikSDM(prisma);
-  const data = await useCase.execute();
+    const useCase = resolveRingkasanStatistikSDMUseCase();
+    const data = await useCase.execute();
 
-  return NextResponse.json({ success: true, data });
+    return ok(data);
+  });
 }

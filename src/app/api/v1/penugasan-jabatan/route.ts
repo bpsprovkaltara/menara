@@ -1,67 +1,60 @@
+/**
+ * Modul: API: /api/v1/penugasan-jabatan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaPenugasanJabatanRepository } from "@/infrastructure/database/repositories/PrismaPenugasanJabatanRepository";
-import { ListPenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/ListPenugasanJabatan";
-import { CreatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/CreatePenugasanJabatan";
+import {
+  resolveListPenugasanJabatanUseCase,
+  resolveCreatePenugasanJabatanUseCase,
+} from "@/application/composition/penugasan-jabatan";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok, created } from "@/interface-adapters/http/api-response";
 import {
   listPenugasanJabatanSchema,
   createPenugasanJabatanSchema,
 } from "@/shared/validations/penugasan-jabatan.validation";
 
+/** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const { searchParams } = req.nextUrl;
-  const parsed = listPenugasanJabatanSchema.safeParse(
-    Object.fromEntries(searchParams)
-  );
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
+    const { searchParams } = req.nextUrl;
+    const parsed = listPenugasanJabatanSchema.safeParse(
+      Object.fromEntries(searchParams)
     );
-  }
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaPenugasanJabatanRepository();
-  const useCase = new ListPenugasanJabatan(repo);
-  const { data, total } = await useCase.execute(parsed.data);
+    const useCase = resolveListPenugasanJabatanUseCase();
+    const { data, total } = await useCase.execute(parsed.data);
 
-  return NextResponse.json({
-    success: true,
-    data: data.map((p) => p.toJSON()),
-    total,
+    return ok(data.map((p) => p.toJSON()), { total });
   });
 }
 
+/** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const body = await req.json().catch(() => null);
-  const parsed = createPenugasanJabatanSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const body = await req.json().catch(() => null);
+    const parsed = createPenugasanJabatanSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaPenugasanJabatanRepository();
-  const useCase = new CreatePenugasanJabatan(repo);
-
-  try {
+    const useCase = resolveCreatePenugasanJabatanUseCase();
     const penugasan = await useCase.execute(parsed.data);
-    return NextResponse.json(
-      { success: true, data: penugasan.toJSON() },
-      { status: 201 }
-    );
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 422 });
-  }
+    return created(penugasan.toJSON());
+  });
 }

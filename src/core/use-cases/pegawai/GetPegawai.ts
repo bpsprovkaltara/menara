@@ -1,5 +1,6 @@
 import { IPegawaiRepository } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
+import { NotFoundError } from "@/core/errors/domain-error";
 
 export class GetPegawai {
   constructor(private readonly repo: IPegawaiRepository) {}
@@ -7,7 +8,7 @@ export class GetPegawai {
   async execute(id: string): Promise<Pegawai> {
     const pegawai = await this.repo.findById(id);
     if (!pegawai) {
-      throw new Error(`Pegawai dengan id "${id}" tidak ditemukan`);
+      throw new NotFoundError(`Pegawai dengan id "${id}" tidak ditemukan`);
     }
     return pegawai;
   }
@@ -15,7 +16,7 @@ export class GetPegawai {
   async executeByNip(nip: string): Promise<Pegawai> {
     const pegawai = await this.repo.findByNip(nip);
     if (!pegawai) {
-      throw new Error(`Pegawai dengan NIP "${nip}" tidak ditemukan`);
+      throw new NotFoundError(`Pegawai dengan NIP "${nip}" tidak ditemukan`);
     }
     return pegawai;
   }

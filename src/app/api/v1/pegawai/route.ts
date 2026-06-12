@@ -1,64 +1,58 @@
+/**
+ * Modul: API: /api/v1/pegawai
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
-import { ListPegawai } from "@/core/use-cases/pegawai/ListPegawai";
-import { CreatePegawai } from "@/core/use-cases/pegawai/CreatePegawai";
+import {
+  resolveListPegawaiUseCase,
+  resolveCreatePegawaiUseCase,
+} from "@/application/composition/pegawai";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok, created } from "@/interface-adapters/http/api-response";
 import {
   listPegawaiSchema,
   createPegawaiSchema,
 } from "@/shared/validations/pegawai.validation";
 
+/** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const { searchParams } = req.nextUrl;
-  const parsed = listPegawaiSchema.safeParse(Object.fromEntries(searchParams));
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { searchParams } = req.nextUrl;
+    const parsed = listPegawaiSchema.safeParse(Object.fromEntries(searchParams));
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaPegawaiRepository();
-  const useCase = new ListPegawai(repo);
-  const { data, total } = await useCase.execute(parsed.data);
+    const useCase = resolveListPegawaiUseCase();
+    const { data, total } = await useCase.execute(parsed.data);
 
-  return NextResponse.json({
-    success: true,
-    data: data.map((p) => p.toJSON()),
-    total,
+    return ok(data.map((p) => p.toJSON()), { total });
   });
 }
 
+/** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const body = await req.json().catch(() => null);
-  const parsed = createPegawaiSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const body = await req.json().catch(() => null);
+    const parsed = createPegawaiSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaPegawaiRepository();
-  const useCase = new CreatePegawai(repo);
-
-  try {
+    const useCase = resolveCreatePegawaiUseCase();
     const pegawai = await useCase.execute(parsed.data);
-    return NextResponse.json(
-      { success: true, data: pegawai.toJSON() },
-      { status: 201 }
-    );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 422 });
-  }
+    return created(pegawai.toJSON());
+  });
 }

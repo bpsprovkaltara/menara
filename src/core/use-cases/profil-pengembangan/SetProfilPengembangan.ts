@@ -1,6 +1,7 @@
 import { IProfilPengembanganRepository } from "@/core/repositories/IProfilPengembanganRepository";
 import { IPegawaiRepository } from "@/core/repositories/IPegawaiRepository";
 import { ProfilPengembangan } from "@/core/entities/ProfilPengembangan";
+import { NotFoundError } from "@/core/errors/domain-error";
 
 export interface SetProfilPengembanganInput {
   pegawaiId: string;
@@ -28,8 +29,7 @@ export class SetProfilPengembangan {
   ): Promise<ProfilPengembangan> {
     const pegawai = await this.pegawaiRepo.findById(input.pegawaiId);
     if (!pegawai) {
-      throw new Error(
-        `Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
       );
     }
 

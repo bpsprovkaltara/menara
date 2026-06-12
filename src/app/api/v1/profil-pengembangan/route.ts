@@ -1,70 +1,59 @@
+/**
+ * Modul: API: /api/v1/profil-pengembangan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaProfilPengembanganRepository } from "@/infrastructure/database/repositories/PrismaProfilPengembanganRepository";
-import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
-import { GetProfilPengembangan } from "@/core/use-cases/profil-pengembangan/GetProfilPengembangan";
-import { SetProfilPengembangan } from "@/core/use-cases/profil-pengembangan/SetProfilPengembangan";
+import {
+  resolveGetProfilPengembanganUseCase,
+  resolveSetProfilPengembanganUseCase,
+} from "@/application/composition/profil-pengembangan";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok, created } from "@/interface-adapters/http/api-response";
 import {
   getProfilPengembanganSchema,
   setProfilPengembanganSchema,
 } from "@/shared/validations/profil-pengembangan.validation";
 
+/** GET — Detail profil pengembangan satu pegawai. */
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const parsed = getProfilPengembanganSchema.safeParse(
-    Object.fromEntries(req.nextUrl.searchParams)
-  );
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
+    const parsed = getProfilPengembanganSchema.safeParse(
+      Object.fromEntries(req.nextUrl.searchParams)
     );
-  }
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaProfilPengembanganRepository();
-  const useCase = new GetProfilPengembangan(repo);
-  const profil = await useCase.execute(parsed.data.pegawaiId);
+    const useCase = resolveGetProfilPengembanganUseCase();
+    const profil = await useCase.execute(parsed.data.pegawaiId);
 
-  return NextResponse.json({
-    success: true,
-    data: profil ? profil.toJSON() : null,
+    return ok(profil ? profil.toJSON() : null);
   });
 }
 
-/** Upsert profil pengembangan satu pegawai. */
+/** POST — Upsert profil pengembangan satu pegawai. */
 export async function POST(req: NextRequest) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const body = await req.json().catch(() => null);
-  const parsed = setProfilPengembanganSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const body = await req.json().catch(() => null);
+    const parsed = setProfilPengembanganSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const useCase = new SetProfilPengembangan(
-    new PrismaProfilPengembanganRepository(),
-    new PrismaPegawaiRepository()
-  );
-
-  try {
+    const useCase = resolveSetProfilPengembanganUseCase();
     const profil = await useCase.execute(parsed.data);
-    return NextResponse.json(
-      { success: true, data: profil.toJSON() },
-      { status: 201 }
-    );
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 422;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return created(profil.toJSON());
+  });
 }

@@ -1,26 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
-import { GetPegawai } from "@/core/use-cases/pegawai/GetPegawai";
-
 /**
- * GET /api/internal/pegawai/[id]
- * Fetch a single pegawai by ID for internal service-to-service use.
+ * Modul: API: /api/internal/pegawai/[id]
+ * Tanggung jawab: Endpoint service-to-service; fetch satu pegawai by ID.
  */
+
+import { NextRequest } from "next/server";
+import { resolveGetPegawaiUseCase } from "@/application/composition/pegawai";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
+
+/** GET — Detail satu pegawai untuk konsumen internal. */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params;
-  const repo = new PrismaPegawaiRepository();
-  const useCase = new GetPegawai(repo);
-
-  try {
+  return withErrorMapping(async () => {
+    const { id } = await params;
+    const useCase = resolveGetPegawaiUseCase();
     const pegawai = await useCase.execute(id);
-    return NextResponse.json({ success: true, data: pegawai.toJSON() });
-  } catch {
-    return NextResponse.json(
-      { error: `Pegawai dengan id "${id}" tidak ditemukan` },
-      { status: 404 }
-    );
-  }
+    return ok(pegawai.toJSON());
+  });
 }

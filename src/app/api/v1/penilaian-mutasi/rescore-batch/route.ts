@@ -1,27 +1,30 @@
+/**
+ * Modul: API: /api/v1/penilaian-mutasi/rescore-batch
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { requireWrite } from "@/shared/lib/authz";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaPenilaianMutasiRepository } from "@/infrastructure/database/repositories/PrismaPenilaianMutasiRepository";
-import { RescoreSemuaMutasiUntukPeriode } from "@/core/use-cases/mutasi/RescoreSemuaUntukPeriode";
+import { resolveRescoreSemuaMutasiUntukPeriodeUseCase } from "@/application/composition/mutasi";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { rescoreBatchSchema } from "@/shared/validations/rescore-batch.validation";
 
+/** POST — Rescore semua penilaian mutasi untuk satu periode. */
 export async function POST(req: NextRequest) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const body = await req.json().catch(() => null);
-  const parsed = rescoreBatchSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const body = await req.json().catch(() => null);
+    const parsed = rescoreBatchSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const useCase = new RescoreSemuaMutasiUntukPeriode(
-    prisma,
-    new PrismaPenilaianMutasiRepository()
-  );
-  const hasil = await useCase.execute(parsed.data.periode);
-  return NextResponse.json({ success: true, data: hasil });
+    const useCase = resolveRescoreSemuaMutasiUntukPeriodeUseCase();
+    const hasil = await useCase.execute(parsed.data.periode);
+    return ok(hasil);
+  });
 }

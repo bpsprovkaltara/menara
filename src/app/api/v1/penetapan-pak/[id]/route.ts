@@ -1,85 +1,66 @@
+/**
+ * Modul: API: /api/v1/penetapan-pak/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaPenetapanPakRepository } from "@/infrastructure/database/repositories/PrismaPenetapanPakRepository";
-import { GetPenetapanPak } from "@/core/use-cases/penetapan-pak/GetPenetapanPak";
-import { UpdatePenetapanPak } from "@/core/use-cases/penetapan-pak/UpdatePenetapanPak";
-import { DeletePenetapanPak } from "@/core/use-cases/penetapan-pak/DeletePenetapanPak";
+import {
+  resolveGetPenetapanPakUseCase,
+  resolveUpdatePenetapanPakUseCase,
+  resolveDeletePenetapanPakUseCase,
+} from "@/application/composition/penetapan-pak";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { updatePenetapanPakSchema } from "@/shared/validations/penetapan-pak.validation";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+type Params = { params: Promise<{ id: string }> };
 
-  const { id } = await params;
-  const repo = new PrismaPenetapanPakRepository();
-  const useCase = new GetPenetapanPak(repo);
+/** GET — Detail satu resource. */
+export async function GET(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  try {
+    const { id } = await params;
+    const useCase = resolveGetPenetapanPakUseCase();
     const penetapan = await useCase.execute(id);
-    return NextResponse.json({ success: true, data: penetapan.toJSON() });
-  } catch {
-    return NextResponse.json(
-      { error: "Penetapan PAK tidak ditemukan" },
-      { status: 404 }
-    );
-  }
+    return ok(penetapan.toJSON());
+  });
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** PATCH — Memperbarui resource. */
+export async function PATCH(req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const body = await req.json().catch(() => null);
-  const parsed = updatePenetapanPakSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { id } = await params;
+    const body = await req.json().catch(() => null);
+    const parsed = updatePenetapanPakSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaPenetapanPakRepository();
-  const useCase = new UpdatePenetapanPak(repo);
-
-  try {
+    const useCase = resolveUpdatePenetapanPakUseCase();
     const penetapan = await useCase.execute(id, parsed.data);
-    return NextResponse.json({ success: true, data: penetapan.toJSON() });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 422;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return ok(penetapan.toJSON());
+  });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const repo = new PrismaPenetapanPakRepository();
-  const useCase = new DeletePenetapanPak(repo);
-
-  try {
+    const { id } = await params;
+    const useCase = resolveDeletePenetapanPakUseCase();
     await useCase.execute(id);
     return NextResponse.json({ success: true });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 500;
-    return NextResponse.json({ error: message }, { status });
-  }
+  });
 }

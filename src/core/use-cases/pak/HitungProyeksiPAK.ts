@@ -1,5 +1,6 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { hitungProyeksiPak, ProyeksiBulanan } from "@/shared/utils/pak";
+import { NotFoundError } from "@/core/errors/domain-error";
 
 export interface ProyeksiPAKResult {
   pegawaiId: string;
@@ -40,7 +41,7 @@ export class HitungProyeksiPAK {
       include: { jenjangJabatan: true, golonganRef: true },
     });
     if (!pegawai) {
-      throw new Error(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`);
+      throw new NotFoundError(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`);
     }
 
     const [penetapan, skp] = await Promise.all([

@@ -1,67 +1,62 @@
+/**
+ * Modul: API: /api/v1/unit-kerja
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
-import { ListUnitKerja } from "@/core/use-cases/unit-kerja/ListUnitKerja";
-import { CreateUnitKerja } from "@/core/use-cases/unit-kerja/CreateUnitKerja";
+import {
+  resolveListUnitKerjaUseCase,
+  resolveCreateUnitKerjaUseCase,
+} from "@/application/composition/unit-kerja";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok, created } from "@/interface-adapters/http/api-response";
 import {
   listUnitKerjaSchema,
   createUnitKerjaSchema,
 } from "@/shared/validations/unit-kerja.validation";
 
+/** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const { searchParams } = req.nextUrl;
-  const parsed = listUnitKerjaSchema.safeParse(Object.fromEntries(searchParams));
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { searchParams } = req.nextUrl;
+    const parsed = listUnitKerjaSchema.safeParse(Object.fromEntries(searchParams));
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaUnitKerjaRepository();
-  const useCase = new ListUnitKerja(repo);
-  const { data, total } = await useCase.execute(parsed.data);
+    const useCase = resolveListUnitKerjaUseCase();
+    const { data, total } = await useCase.execute(parsed.data);
 
-  return NextResponse.json({
-    success: true,
-    data: data.map((u) => u.toJSON()),
-    total,
+    return ok(data.map((u) => u.toJSON()), { total });
   });
 }
 
+/** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const body = await req.json().catch(() => null);
-  const parsed = createUnitKerjaSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const body = await req.json().catch(() => null);
+    const parsed = createUnitKerjaSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaUnitKerjaRepository();
-  const useCase = new CreateUnitKerja(repo);
-
-  try {
+    const useCase = resolveCreateUnitKerjaUseCase();
     const unitKerja = await useCase.execute({
       ...parsed.data,
       createdById: s.user.id,
     });
-    return NextResponse.json(
-      { success: true, data: unitKerja.toJSON() },
-      { status: 201 }
-    );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 422 });
-  }
+
+    return created(unitKerja.toJSON());
+  });
 }

@@ -1,4 +1,5 @@
 import { IPenetapanPakRepository } from "@/core/repositories/IPenetapanPakRepository";
+import { NotFoundError } from "@/core/errors/domain-error";
 
 export class DeletePenetapanPak {
   constructor(private readonly repo: IPenetapanPakRepository) {}
@@ -6,7 +7,7 @@ export class DeletePenetapanPak {
   async execute(id: string): Promise<void> {
     const existing = await this.repo.findById(id);
     if (!existing) {
-      throw new Error(`Penetapan PAK dengan id "${id}" tidak ditemukan`);
+      throw new NotFoundError(`Penetapan PAK dengan id "${id}" tidak ditemukan`);
     }
     await this.repo.delete(id);
   }

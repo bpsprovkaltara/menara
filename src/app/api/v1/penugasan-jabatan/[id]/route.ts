@@ -1,59 +1,49 @@
+/**
+ * Modul: API: /api/v1/penugasan-jabatan/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaPenugasanJabatanRepository } from "@/infrastructure/database/repositories/PrismaPenugasanJabatanRepository";
-import { DeletePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/DeletePenugasanJabatan";
-import { UpdatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/UpdatePenugasanJabatan";
+import {
+  resolveUpdatePenugasanJabatanUseCase,
+  resolveDeletePenugasanJabatanUseCase,
+} from "@/application/composition/penugasan-jabatan";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { updatePenugasanJabatanSchema } from "@/shared/validations/penugasan-jabatan.validation";
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+type Params = { params: Promise<{ id: string }> };
 
-  const { id } = await params;
-  const body = await req.json().catch(() => null);
-  const parsed = updatePenugasanJabatanSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+/** PATCH — Memperbarui resource. */
+export async function PATCH(req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const repo = new PrismaPenugasanJabatanRepository();
-  const useCase = new UpdatePenugasanJabatan(repo);
+    const { id } = await params;
+    const body = await req.json().catch(() => null);
+    const parsed = updatePenugasanJabatanSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  try {
+    const useCase = resolveUpdatePenugasanJabatanUseCase();
     const penugasan = await useCase.execute(id, parsed.data);
-    return NextResponse.json({ success: true, data: penugasan.toJSON() });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 422;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return ok(penugasan.toJSON());
+  });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const repo = new PrismaPenugasanJabatanRepository();
-  const useCase = new DeletePenugasanJabatan(repo);
-
-  try {
+    const { id } = await params;
+    const useCase = resolveDeletePenugasanJabatanUseCase();
     await useCase.execute(id);
     return NextResponse.json({ success: true });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 500;
-    return NextResponse.json({ error: message }, { status });
-  }
+  });
 }

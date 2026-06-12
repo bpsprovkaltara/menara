@@ -1,85 +1,66 @@
+/**
+ * Modul: API: /api/v1/formasi-jabatan/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaFormasiJabatanRepository } from "@/infrastructure/database/repositories/PrismaFormasiJabatanRepository";
-import { GetFormasiJabatan } from "@/core/use-cases/formasi-jabatan/GetFormasiJabatan";
-import { UpdateFormasiJabatan } from "@/core/use-cases/formasi-jabatan/UpdateFormasiJabatan";
-import { DeleteFormasiJabatan } from "@/core/use-cases/formasi-jabatan/DeleteFormasiJabatan";
+import {
+  resolveGetFormasiJabatanUseCase,
+  resolveUpdateFormasiJabatanUseCase,
+  resolveDeleteFormasiJabatanUseCase,
+} from "@/application/composition/formasi-jabatan";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { updateFormasiJabatanSchema } from "@/shared/validations/formasi-jabatan.validation";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+type Params = { params: Promise<{ id: string }> };
 
-  const { id } = await params;
-  const repo = new PrismaFormasiJabatanRepository();
-  const useCase = new GetFormasiJabatan(repo);
+/** GET — Detail satu resource. */
+export async function GET(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  try {
+    const { id } = await params;
+    const useCase = resolveGetFormasiJabatanUseCase();
     const formasi = await useCase.execute(id);
-    return NextResponse.json({ success: true, data: formasi.toJSON() });
-  } catch {
-    return NextResponse.json(
-      { error: "Formasi jabatan tidak ditemukan" },
-      { status: 404 }
-    );
-  }
+    return ok(formasi.toJSON());
+  });
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** PATCH — Memperbarui resource. */
+export async function PATCH(req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const body = await req.json().catch(() => null);
-  const parsed = updateFormasiJabatanSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { id } = await params;
+    const body = await req.json().catch(() => null);
+    const parsed = updateFormasiJabatanSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaFormasiJabatanRepository();
-  const useCase = new UpdateFormasiJabatan(repo);
-
-  try {
+    const useCase = resolveUpdateFormasiJabatanUseCase();
     const formasi = await useCase.execute(id, parsed.data);
-    return NextResponse.json({ success: true, data: formasi.toJSON() });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 422;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return ok(formasi.toJSON());
+  });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const repo = new PrismaFormasiJabatanRepository();
-  const useCase = new DeleteFormasiJabatan(repo);
-
-  try {
+    const { id } = await params;
+    const useCase = resolveDeleteFormasiJabatanUseCase();
     await useCase.execute(id);
     return NextResponse.json({ success: true });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 500;
-    return NextResponse.json({ error: message }, { status });
-  }
+  });
 }

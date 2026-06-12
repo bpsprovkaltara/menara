@@ -1,83 +1,66 @@
+/**
+ * Modul: API: /api/v1/riwayat-jabatan/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaRiwayatJabatanRepository } from "@/infrastructure/database/repositories/PrismaRiwayatJabatanRepository";
-import { GetRiwayatJabatan } from "@/core/use-cases/riwayat-jabatan/GetRiwayatJabatan";
-import { UpdateRiwayatJabatan } from "@/core/use-cases/riwayat-jabatan/UpdateRiwayatJabatan";
-import { DeleteRiwayatJabatan } from "@/core/use-cases/riwayat-jabatan/DeleteRiwayatJabatan";
+import {
+  resolveGetRiwayatJabatanUseCase,
+  resolveUpdateRiwayatJabatanUseCase,
+  resolveDeleteRiwayatJabatanUseCase,
+} from "@/application/composition/riwayat-jabatan";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { updateRiwayatJabatanSchema } from "@/shared/validations/riwayat-jabatan.validation";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+type Params = { params: Promise<{ id: string }> };
 
-  const { id } = await params;
-  const repo = new PrismaRiwayatJabatanRepository();
-  const useCase = new GetRiwayatJabatan(repo);
+/** GET — Detail satu resource. */
+export async function GET(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  try {
+    const { id } = await params;
+    const useCase = resolveGetRiwayatJabatanUseCase();
     const riwayat = await useCase.execute(id);
-    return NextResponse.json({ success: true, data: riwayat.toJSON() });
-  } catch {
-    return NextResponse.json(
-      { error: "Riwayat jabatan tidak ditemukan" },
-      { status: 404 }
-    );
-  }
+    return ok(riwayat.toJSON());
+  });
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** PATCH — Memperbarui resource. */
+export async function PATCH(req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const body = await req.json().catch(() => null);
-  const parsed = updateRiwayatJabatanSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { id } = await params;
+    const body = await req.json().catch(() => null);
+    const parsed = updateRiwayatJabatanSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaRiwayatJabatanRepository();
-  const useCase = new UpdateRiwayatJabatan(repo);
-
-  try {
+    const useCase = resolveUpdateRiwayatJabatanUseCase();
     const riwayat = await useCase.execute(id, parsed.data);
-    return NextResponse.json({ success: true, data: riwayat.toJSON() });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 422;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return ok(riwayat.toJSON());
+  });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const repo = new PrismaRiwayatJabatanRepository();
-  const useCase = new DeleteRiwayatJabatan(repo);
-
-  try {
+    const { id } = await params;
+    const useCase = resolveDeleteRiwayatJabatanUseCase();
     await useCase.execute(id);
     return NextResponse.json({ success: true });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 500;
-    return NextResponse.json({ error: message }, { status });
-  }
+  });
 }

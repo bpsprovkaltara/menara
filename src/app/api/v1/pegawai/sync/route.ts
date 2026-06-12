@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requireWrite } from "@/shared/lib/authz";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import {
   PegawaiSyncValidationError,
   syncPegawaiFromWorkbook,
@@ -37,40 +40,33 @@ function validateFile(file: File): string | null {
   return null;
 }
 
+/** POST — Sinkronisasi pegawai dari file Excel. */
 export async function POST(req: NextRequest) {
-  const session = await requireWrite();
-  if (session instanceof NextResponse) return session;
+  return withErrorMapping(async () => {
+    const session = await requireWrite();
+    if (session instanceof NextResponse) return session;
 
-  const formData = await req.formData().catch(() => null);
-  const file = formData?.get("file") ?? null;
-  if (!isUploadFile(file)) {
-    return NextResponse.json({ error: "File Excel wajib diunggah." }, { status: 400 });
-  }
-
-  const validationError = validateFile(file);
-  if (validationError) {
-    return NextResponse.json({ error: validationError }, { status: 400 });
-  }
-
-  try {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await syncPegawaiFromWorkbook(prisma, buffer);
-    revalidatePath("/pegawai");
-
-    return NextResponse.json({ success: true, data: result });
-  } catch (error) {
-    if (error instanceof PegawaiSyncValidationError) {
-      return NextResponse.json(
-        {
-          error: "Validasi file gagal.",
-          details: error.issues,
-        },
-        { status: 422 }
-      );
+    const formData = await req.formData().catch(() => null);
+    const file = formData?.get("file") ?? null;
+    if (!isUploadFile(file)) {
+      throw new ValidationError("File Excel wajib diunggah.");
     }
 
-    const message =
-      error instanceof Error ? error.message : "Sinkronisasi pegawai gagal.";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+    const validationError = validateFile(file);
+    if (validationError) {
+      throw new ValidationError(validationError);
+    }
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    try {
+      const result = await syncPegawaiFromWorkbook(prisma, buffer);
+      revalidatePath("/pegawai");
+      return ok(result);
+    } catch (error) {
+      if (error instanceof PegawaiSyncValidationError) {
+        throw new ValidationError("Validasi file gagal.", error.issues);
+      }
+      throw error;
+    }
+  });
 }

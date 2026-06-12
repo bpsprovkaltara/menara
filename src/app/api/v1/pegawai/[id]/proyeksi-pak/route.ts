@@ -1,48 +1,50 @@
+/**
+ * Modul: API: /api/v1/pegawai/[id]/proyeksi-pak
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
+import { resolveHitungProyeksiPAKUseCase } from "@/application/composition/pak";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { AuthorizationError } from "@/application/errors/AuthorizationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { tahunQuerySchema } from "@/shared/validations/pak.validation";
 import { AdminRole } from "@/generated/prisma/client";
 
+/** GET — Proyeksi PAK satu pegawai untuk satu tahun. */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const { id } = await params;
+    const { id } = await params;
 
-  // EMPLOYEE can only view their own proyeksi-pak
-  if (
-    session.user.role === AdminRole.EMPLOYEE &&
-    id !== session.user.pegawaiId
-  ) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+    // EMPLOYEE hanya boleh melihat proyeksi PAK miliknya sendiri
+    if (
+      session.user.role === AdminRole.EMPLOYEE &&
+      id !== session.user.pegawaiId
+    ) {
+      throw new AuthorizationError("Forbidden");
+    }
 
-  const parsed = tahunQuerySchema.safeParse(
-    Object.fromEntries(req.nextUrl.searchParams)
-  );
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
+    const parsed = tahunQuerySchema.safeParse(
+      Object.fromEntries(req.nextUrl.searchParams)
     );
-  }
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const tahun = parsed.data.tahun ?? new Date().getFullYear();
+    const tahun = parsed.data.tahun ?? new Date().getFullYear();
+    const useCase = resolveHitungProyeksiPAKUseCase();
+    const data = await useCase.execute(id, tahun);
 
-  try {
-    const data = await new HitungProyeksiPAK(prisma).execute(id, tahun);
-    return NextResponse.json({ success: true, data });
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 500;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return ok(data);
+  });
 }

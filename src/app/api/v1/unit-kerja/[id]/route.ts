@@ -1,81 +1,67 @@
+/**
+ * Modul: API: /api/v1/unit-kerja/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite, requireRole } from "@/shared/lib/authz";
-import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
-import { GetUnitKerja } from "@/core/use-cases/unit-kerja/GetUnitKerja";
-import { UpdateUnitKerja } from "@/core/use-cases/unit-kerja/UpdateUnitKerja";
-import { DeleteUnitKerja } from "@/core/use-cases/unit-kerja/DeleteUnitKerja";
+import {
+  resolveGetUnitKerjaUseCase,
+  resolveUpdateUnitKerjaUseCase,
+  resolveDeleteUnitKerjaUseCase,
+} from "@/application/composition/unit-kerja";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { updateUnitKerjaSchema } from "@/shared/validations/unit-kerja.validation";
 import { AdminRole } from "@/generated/prisma/client";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+type Params = { params: Promise<{ id: string }> };
 
-  const { id } = await params;
-  const repo = new PrismaUnitKerjaRepository();
-  const useCase = new GetUnitKerja(repo);
+/** GET — Detail satu resource. */
+export async function GET(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  try {
+    const { id } = await params;
+    const useCase = resolveGetUnitKerjaUseCase();
     const unitKerja = await useCase.execute(id);
-    return NextResponse.json({ success: true, data: unitKerja.toJSON() });
-  } catch {
-    return NextResponse.json({ error: "Unit kerja tidak ditemukan" }, { status: 404 });
-  }
+    return ok(unitKerja.toJSON());
+  });
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+/** PATCH — Memperbarui resource. */
+export async function PATCH(req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const body = await req.json().catch(() => null);
-  const parsed = updateUnitKerjaSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { id } = await params;
+    const body = await req.json().catch(() => null);
+    const parsed = updateUnitKerjaSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaUnitKerjaRepository();
-  const useCase = new UpdateUnitKerja(repo);
-
-  try {
+    const useCase = resolveUpdateUnitKerjaUseCase();
     const unitKerja = await useCase.execute(id, parsed.data);
-    return NextResponse.json({ success: true, data: unitKerja.toJSON() });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 422;
-    return NextResponse.json({ error: message }, { status });
-  }
+    return ok(unitKerja.toJSON());
+  });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const s = await requireRole([AdminRole.SUPER_ADMIN]);
-  if (s instanceof NextResponse) return s;
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
+    const s = await requireRole([AdminRole.SUPER_ADMIN]);
+    if (s instanceof NextResponse) return s;
 
-  const { id } = await params;
-  const repo = new PrismaUnitKerjaRepository();
-  const useCase = new DeleteUnitKerja(repo);
-
-  try {
+    const { id } = await params;
+    const useCase = resolveDeleteUnitKerjaUseCase();
     await useCase.execute(id);
     return NextResponse.json({ success: true });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    const status = message.includes("tidak ditemukan") ? 404 : 500;
-    return NextResponse.json({ error: message }, { status });
-  }
+  });
 }

@@ -105,6 +105,18 @@ graph TB
 
 **Dependency rule**: arrows point inward. `core` never imports from `infrastructure` or `app`. Repository interfaces (ports) live in `core`; implementations (adapters) live in `infrastructure`.
 
+## Composition root, resolvers & error mapping
+
+Route handlers never instantiate repositories directly. Wiring lives in **`src/application/composition/<domain>.ts`** (the composition root), which exports `resolveXxxUseCase()` factory functions ("resolvers") that construct use cases with their Prisma repository implementations. This mirrors the pattern used in Kinara and Suaraku.
+
+Errors are typed and mapped centrally:
+
+- **`src/core/errors/domain-error.ts`** — `DomainError` hierarchy with a stable `.code`: `ValidationError` (400), `AuthorizationError` (403), `NotFoundError` (404), `ConflictError` (409). Use cases throw these for expected business failures.
+- **`src/application/errors/`** — re-exports the core errors as `AppError` for the application layer.
+- **`src/interface-adapters/http/`** — `withErrorMapping(handler)` wraps every route handler in try/catch and delegates to `mapErrorToHttp()` (`.code` → HTTP status); `api-response.ts` provides `ok(data, meta?)` / `created(data)` / `noContent()` success helpers (`{ success: true, data, ...meta }`).
+
+A V2 route handler therefore reduces to: `withErrorMapping` → auth guard → Zod parse (throw `ValidationError` on failure) → `resolveXxxUseCase().execute(...)` → `ok`/`created`.
+
 ## Request flow
 
 A typical authenticated API request follows this sequence:

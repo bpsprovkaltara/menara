@@ -3,6 +3,7 @@ import {
   UpdatePenetapanPakDTO,
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
+import { NotFoundError } from "@/core/errors/domain-error";
 
 export class UpdatePenetapanPak {
   constructor(private readonly repo: IPenetapanPakRepository) {}
@@ -13,7 +14,7 @@ export class UpdatePenetapanPak {
   ): Promise<PenetapanPak> {
     const existing = await this.repo.findById(id);
     if (!existing) {
-      throw new Error(`Penetapan PAK dengan id "${id}" tidak ditemukan`);
+      throw new NotFoundError(`Penetapan PAK dengan id "${id}" tidak ditemukan`);
     }
     return this.repo.update(id, data);
   }

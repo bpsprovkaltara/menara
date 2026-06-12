@@ -1,64 +1,58 @@
+/**
+ * Modul: API: /api/v1/riwayat-jabatan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth";
 import { requireWrite } from "@/shared/lib/authz";
-import { PrismaRiwayatJabatanRepository } from "@/infrastructure/database/repositories/PrismaRiwayatJabatanRepository";
-import { ListRiwayatJabatan } from "@/core/use-cases/riwayat-jabatan/ListRiwayatJabatan";
-import { CreateRiwayatJabatan } from "@/core/use-cases/riwayat-jabatan/CreateRiwayatJabatan";
+import {
+  resolveListRiwayatJabatanUseCase,
+  resolveCreateRiwayatJabatanUseCase,
+} from "@/application/composition/riwayat-jabatan";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok, created } from "@/interface-adapters/http/api-response";
 import {
   listRiwayatJabatanSchema,
   createRiwayatJabatanSchema,
 } from "@/shared/validations/riwayat-jabatan.validation";
 
+/** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const { searchParams } = req.nextUrl;
-  const parsed = listRiwayatJabatanSchema.safeParse(Object.fromEntries(searchParams));
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const { searchParams } = req.nextUrl;
+    const parsed = listRiwayatJabatanSchema.safeParse(Object.fromEntries(searchParams));
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaRiwayatJabatanRepository();
-  const useCase = new ListRiwayatJabatan(repo);
-  const { data, total } = await useCase.execute(parsed.data);
+    const useCase = resolveListRiwayatJabatanUseCase();
+    const { data, total } = await useCase.execute(parsed.data);
 
-  return NextResponse.json({
-    success: true,
-    data: data.map((r) => r.toJSON()),
-    total,
+    return ok(data.map((r) => r.toJSON()), { total });
   });
 }
 
+/** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
-  const s = await requireWrite();
-  if (s instanceof NextResponse) return s;
+  return withErrorMapping(async () => {
+    const s = await requireWrite();
+    if (s instanceof NextResponse) return s;
 
-  const body = await req.json().catch(() => null);
-  const parsed = createRiwayatJabatanSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    );
-  }
+    const body = await req.json().catch(() => null);
+    const parsed = createRiwayatJabatanSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
 
-  const repo = new PrismaRiwayatJabatanRepository();
-  const useCase = new CreateRiwayatJabatan(repo);
-
-  try {
+    const useCase = resolveCreateRiwayatJabatanUseCase();
     const riwayat = await useCase.execute(parsed.data);
-    return NextResponse.json(
-      { success: true, data: riwayat.toJSON() },
-      { status: 201 }
-    );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 422 });
-  }
+    return created(riwayat.toJSON());
+  });
 }
