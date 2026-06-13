@@ -84,8 +84,13 @@ graph TB
         constants["Constants"]
     end
 
+    subgraph "Shared Kernel (src/shared-kernel)"
+        result["Result<T, DomainError>"]
+    end
+
     routes --> useCases
     routes --> validations
+    routes --> result
     routes --> authConfig
     pages --> authConfig
     pages --> prismaClient
@@ -97,6 +102,7 @@ graph TB
 
     useCases --> repoInterfaces
     useCases --> entities
+    useCases --> result
 
     style entities fill:#e1f5fe
     style repoInterfaces fill:#e1f5fe
@@ -111,11 +117,12 @@ Route handlers never instantiate repositories directly. Wiring lives in **`src/a
 
 Errors are typed and mapped centrally:
 
-- **`src/core/errors/domain-error.ts`** — `DomainError` hierarchy with a stable `.code`: `ValidationError` (400), `AuthorizationError` (403), `NotFoundError` (404), `ConflictError` (409). Use cases throw these for expected business failures.
+- **`src/core/errors/domain-error.ts`** — `DomainError` hierarchy with a stable `.code`: `ValidationError` (400), `AuthorizationError` (403), `NotFoundError` (404), `ConflictError` (409).
+- **`src/shared-kernel/result.ts`** — framework-free `Result<T, DomainError>` primitives. Use cases return `Promise<Result<T, DomainError>>` and do not throw for expected business failures.
 - **`src/application/errors/`** — re-exports the core errors as `AppError` for the application layer.
-- **`src/interface-adapters/http/`** — `withErrorMapping(handler)` wraps every route handler in try/catch and delegates to `mapErrorToHttp()` (`.code` → HTTP status); `api-response.ts` provides `ok(data, meta?)` / `created(data)` / `noContent()` success helpers (`{ success: true, data, ...meta }`).
+- **`src/interface-adapters/http/`** — `withErrorMapping(handler)` wraps every route handler in try/catch and delegates to `mapErrorToHttp()` (`.code` → HTTP status); `unwrap.ts` opens use-case `Result` values and throws `DomainError` at the HTTP boundary; `api-response.ts` provides `ok(data, meta?)` / `created(data)` / `noContent()` success helpers (`{ success: true, data, ...meta }`).
 
-A V2 route handler therefore reduces to: `withErrorMapping` → auth guard → Zod parse (throw `ValidationError` on failure) → `resolveXxxUseCase().execute(...)` → `ok`/`created`.
+A V2 route handler therefore reduces to: `withErrorMapping` → auth guard → Zod parse (throw `ValidationError` on failure) → `unwrap(await resolveXxxUseCase().execute(...))` → `ok`/`created`.
 
 ## Request flow
 
@@ -148,7 +155,8 @@ sequenceDiagram
     Repo->>DB: Prisma query
     DB-->>Repo: Result
     Repo-->>UseCase: Domain entity
-    UseCase-->>Route: Domain entity
+    UseCase-->>Route: Result<Domain entity, DomainError>
+    Route->>Route: unwrap Result
     Route-->>Client: JSON response
 ```
 
