@@ -4,6 +4,8 @@ import {
   CreatePenetapanPakDTO,
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface CreatePenetapanPakInput {
   pegawaiId: string;
@@ -17,7 +19,7 @@ export interface CreatePenetapanPakInput {
 export class CreatePenetapanPak {
   constructor(private readonly repo: IPenetapanPakRepository) {}
 
-  async execute(input: CreatePenetapanPakInput): Promise<PenetapanPak> {
+  async execute(input: CreatePenetapanPakInput): Promise<Result<PenetapanPak, DomainError>> {
     const dto: CreatePenetapanPakDTO = {
       id: randomUUID(),
       pegawaiId: input.pegawaiId,
@@ -28,6 +30,6 @@ export class CreatePenetapanPak {
       bahanDinilai: input.bahanDinilai ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }

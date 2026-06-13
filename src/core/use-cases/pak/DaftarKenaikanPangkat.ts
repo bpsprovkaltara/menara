@@ -1,5 +1,7 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { hitungProyeksiPak } from "@/shared/utils/pak";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 /** Satu pegawai yang diproyeksikan naik pangkat pada tahun bersangkutan. */
 export interface KenaikanPangkatBaris {
@@ -35,7 +37,7 @@ export interface DaftarKenaikanPangkatResult {
 export class DaftarKenaikanPangkat {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(tahun: number): Promise<DaftarKenaikanPangkatResult> {
+  async execute(tahun: number): Promise<Result<DaftarKenaikanPangkatResult, DomainError>> {
     const pegawaiList = await this.prisma.pegawai.findMany({
       where: { deletedAt: null },
       include: {
@@ -109,6 +111,6 @@ export class DaftarKenaikanPangkat {
         a.namaLengkap.localeCompare(b.namaLengkap)
     );
 
-    return { tahun, baris, totalDiproyeksikan, totalDataTidakLengkap };
+    return ok({ tahun, baris, totalDiproyeksikan, totalDataTidakLengkap });
   }
 }

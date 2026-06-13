@@ -4,6 +4,8 @@ import {
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
 import { NotFoundError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export class UpdatePenetapanPak {
   constructor(private readonly repo: IPenetapanPakRepository) {}
@@ -11,11 +13,11 @@ export class UpdatePenetapanPak {
   async execute(
     id: string,
     data: UpdatePenetapanPakDTO
-  ): Promise<PenetapanPak> {
+  ): Promise<Result<PenetapanPak, DomainError>> {
     const existing = await this.repo.findById(id);
     if (!existing) {
-      throw new NotFoundError(`Penetapan PAK dengan id "${id}" tidak ditemukan`);
+      return err(new NotFoundError(`Penetapan PAK dengan id "${id}" tidak ditemukan`));
     }
-    return this.repo.update(id, data);
+    return ok(await this.repo.update(id, data));
   }
 }

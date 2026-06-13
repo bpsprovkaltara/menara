@@ -1,5 +1,7 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { countExistingAktualByFormasi } from "./effective-assignment";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 /** Satu jabatan yang angka `existing`-nya tidak cocok dengan penugasan aktif. */
 export interface ValidasiExistingBaris {
@@ -28,7 +30,7 @@ export interface ValidasiExistingResult {
 export class ValidasiExisting {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(tahun?: number): Promise<ValidasiExistingResult> {
+  async execute(tahun?: number): Promise<Result<ValidasiExistingResult, DomainError>> {
     const targetTahun =
       tahun ??
       (
@@ -38,7 +40,7 @@ export class ValidasiExisting {
       )._max.tahun;
 
     if (targetTahun == null) {
-      return { tahun: null, cocok: true, ketidaksesuaian: [] };
+      return ok({ tahun: null, cocok: true, ketidaksesuaian: [] });
     }
 
     const rows = await this.prisma.kebutuhanPegawai.findMany({
@@ -83,10 +85,10 @@ export class ValidasiExisting {
       }
     }
 
-    return {
+    return ok({
       tahun: targetTahun,
       cocok: ketidaksesuaian.length === 0,
       ketidaksesuaian,
-    };
+    });
   }
 }

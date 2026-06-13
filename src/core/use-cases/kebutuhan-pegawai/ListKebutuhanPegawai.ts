@@ -3,6 +3,8 @@ import {
   KebutuhanPegawaiFilter,
 } from "@/core/repositories/IKebutuhanPegawaiRepository";
 import { KebutuhanPegawai } from "@/core/entities/KebutuhanPegawai";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface ListKebutuhanPegawaiResult {
   data: KebutuhanPegawai[];
@@ -14,7 +16,7 @@ export class ListKebutuhanPegawai {
 
   async execute(
     filter: KebutuhanPegawaiFilter = {}
-  ): Promise<ListKebutuhanPegawaiResult> {
-    return this.repo.findAll(filter);
+  ): Promise<Result<ListKebutuhanPegawaiResult, DomainError>> {
+    return ok(await this.repo.findAll(filter));
   }
 }

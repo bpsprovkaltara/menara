@@ -17,6 +17,7 @@ import {
   getProfilPengembanganSchema,
   setProfilPengembanganSchema,
 } from "@/shared/validations/profil-pengembangan.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Detail profil pengembangan satu pegawai. */
 export async function GET(req: NextRequest) {
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveGetProfilPengembanganUseCase();
-    const profil = await useCase.execute(parsed.data.pegawaiId);
+    const profil = unwrap(await useCase.execute(parsed.data.pegawaiId));
 
     return ok(profil ? profil.toJSON() : null);
   });
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveSetProfilPengembanganUseCase();
-    const profil = await useCase.execute(parsed.data);
+    const profil = unwrap(await useCase.execute(parsed.data));
     return created(profil.toJSON());
   });
 }

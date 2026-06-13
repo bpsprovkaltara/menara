@@ -12,6 +12,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { tahunQuerySchema } from "@/shared/validations/pak.validation";
 import { AdminRole } from "@/generated/prisma/client";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Proyeksi PAK satu pegawai untuk satu tahun. */
 export async function GET(
@@ -43,7 +44,7 @@ export async function GET(
 
     const tahun = parsed.data.tahun ?? new Date().getFullYear();
     const useCase = resolveHitungProyeksiPAKUseCase();
-    const data = await useCase.execute(id, tahun);
+    const data = unwrap(await useCase.execute(id, tahun));
 
     return ok(data);
   });

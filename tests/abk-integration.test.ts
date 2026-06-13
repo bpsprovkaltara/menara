@@ -21,6 +21,7 @@ import {
   StatusPegawai,
   StatusPengisian,
 } from "../src/generated/prisma/enums";
+import { unwrap } from "../src/interface-adapters/http/unwrap";
 
 const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
@@ -149,7 +150,7 @@ describe("ABK existing aktual", () => {
       },
     };
 
-    const result = await new RekapSelisih(prisma as never).execute();
+    const result = unwrap(await new RekapSelisih(prisma as never).execute());
 
     assert.equal(result.baris[0].existing, 1);
     assert.equal(result.baris[0].existingAktual, 2);
@@ -179,21 +180,21 @@ describe("create penugasan jabatan guardrails", () => {
       makeRepo({ pegawai: activePegawai, formasi: activeFormasi })
     );
 
-    const created = await useCase.execute({
+    const created = unwrap(await useCase.execute({
       formasiJabatanId: "formasi-1",
       pegawaiId: "pegawai-1",
       statusPengisian: StatusPengisian.DEFINITIF,
       tglMulai: date("2026-01-01"),
       tglSelesai: null,
-    });
+    }));
 
     assert.equal(created.formasiJabatanId, "formasi-1");
   });
 
   it("rejects non-active, satker mismatch, and duplicate active assignment", async () => {
     await assert.rejects(
-      () =>
-        new CreatePenugasanJabatan(
+      async () =>
+        unwrap(await new CreatePenugasanJabatan(
           makeRepo({
             pegawai: { ...activePegawai, status: StatusPegawai.NON_AKTIF },
             formasi: activeFormasi,
@@ -202,13 +203,13 @@ describe("create penugasan jabatan guardrails", () => {
           formasiJabatanId: "formasi-1",
           pegawaiId: "pegawai-1",
           statusPengisian: StatusPengisian.DEFINITIF,
-        }),
+        })),
       /aktif/i
     );
 
     await assert.rejects(
-      () =>
-        new CreatePenugasanJabatan(
+      async () =>
+        unwrap(await new CreatePenugasanJabatan(
           makeRepo({
             pegawai: { ...activePegawai, unitKerjaId: "satker-2" },
             formasi: activeFormasi,
@@ -217,13 +218,13 @@ describe("create penugasan jabatan guardrails", () => {
           formasiJabatanId: "formasi-1",
           pegawaiId: "pegawai-1",
           statusPengisian: StatusPengisian.DEFINITIF,
-        }),
+        })),
       /satuan kerja/i
     );
 
     await assert.rejects(
-      () =>
-        new CreatePenugasanJabatan(
+      async () =>
+        unwrap(await new CreatePenugasanJabatan(
           makeRepo({
             pegawai: activePegawai,
             formasi: activeFormasi,
@@ -233,7 +234,7 @@ describe("create penugasan jabatan guardrails", () => {
           formasiJabatanId: "formasi-1",
           pegawaiId: "pegawai-1",
           statusPengisian: StatusPengisian.DEFINITIF,
-        }),
+        })),
       /penugasan aktif/i
     );
   });

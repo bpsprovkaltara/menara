@@ -12,6 +12,8 @@ import {
   StatusKepegawaian,
   StatusPegawai,
 } from "@/generated/prisma/client";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface CreatePegawaiInput {
   kinaraUserId?: string | null;
@@ -50,10 +52,10 @@ export interface CreatePegawaiInput {
 export class CreatePegawai {
   constructor(private readonly repo: IPegawaiRepository) {}
 
-  async execute(input: CreatePegawaiInput): Promise<Pegawai> {
+  async execute(input: CreatePegawaiInput): Promise<Result<Pegawai, DomainError>> {
     const existingByNip = await this.repo.findByNip(input.nip);
     if (existingByNip) {
-      throw new ConflictError(`Pegawai dengan NIP "${input.nip}" sudah terdaftar`);
+      return err(new ConflictError(`Pegawai dengan NIP "${input.nip}" sudah terdaftar`));
     }
 
     if (input.kinaraUserId) {
@@ -61,8 +63,8 @@ export class CreatePegawai {
         input.kinaraUserId
       );
       if (existingByKinaraId) {
-        throw new ConflictError(`Pegawai dengan kinaraUserId "${input.kinaraUserId}" sudah terdaftar`
-        );
+        return err(new ConflictError(`Pegawai dengan kinaraUserId "${input.kinaraUserId}" sudah terdaftar`
+        ));
       }
     }
 
@@ -101,6 +103,6 @@ export class CreatePegawai {
       foto: input.foto ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }

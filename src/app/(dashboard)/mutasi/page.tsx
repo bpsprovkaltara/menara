@@ -29,6 +29,7 @@ import {
   getPageSlice,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 const PAGE_SIZE = 20;
 
@@ -175,8 +176,8 @@ export default async function MutasiPage({
   const tbPage = parsePageParam(sp.tbPage);
 
   const [rankMutasi, rankTb] = await Promise.all([
-    new RankingKelayakan(prisma).execute(ModulPoin.MUTASI, periode),
-    new RankingKelayakan(prisma).execute(ModulPoin.TBIB, periode),
+    new RankingKelayakan(prisma).execute(ModulPoin.MUTASI, periode).then(unwrap),
+    new RankingKelayakan(prisma).execute(ModulPoin.TBIB, periode).then(unwrap),
   ]);
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(

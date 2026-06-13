@@ -25,6 +25,7 @@ import {
   getPageSlice,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 const MATRIX_PAGE_SIZE = 10;
 const VALIDASI_PAGE_SIZE = 20;
@@ -54,8 +55,8 @@ export default async function PerencanaanPage({
   const abkPage = parsePageParam(sp.abkPage);
   const validasiPage = parsePageParam(sp.validasiPage);
   const [rekap, validasi] = await Promise.all([
-    new RekapSelisih(prisma).execute(),
-    new ValidasiExisting(prisma).execute(),
+    new RekapSelisih(prisma).execute().then(unwrap),
+    new ValidasiExisting(prisma).execute().then(unwrap),
   ]);
 
   // Pivot baris (satker × tahun) → matriks: satker sebagai baris, tahun sebagai kolom.

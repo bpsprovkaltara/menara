@@ -6,6 +6,7 @@ import {
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
@@ -118,6 +119,7 @@ export default async function DataSayaPage({
       }),
       new HitungProyeksiPAK(prisma)
         .execute(pegawaiId, tahunSekarang)
+        .then(unwrap)
         .catch(() => null),
     ]);
 

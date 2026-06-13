@@ -6,6 +6,8 @@ import {
 import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
 import { StatusPegawai, StatusPengisian } from "@/generated/prisma/client";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface CreatePenugasanJabatanInput {
   formasiJabatanId: string;
@@ -20,35 +22,35 @@ export class CreatePenugasanJabatan {
 
   async execute(
     input: CreatePenugasanJabatanInput
-  ): Promise<PenugasanJabatan> {
+  ): Promise<Result<PenugasanJabatan, DomainError>> {
     const [formasi, pegawai] = await Promise.all([
       this.repo.findFormasiSummary(input.formasiJabatanId),
       this.repo.findPegawaiSummary(input.pegawaiId),
     ]);
 
     if (!formasi || formasi.deletedAt !== null) {
-      throw new NotFoundError("Formasi jabatan tidak ditemukan.");
+      return err(new NotFoundError("Formasi jabatan tidak ditemukan."));
     }
     if (!pegawai || pegawai.deletedAt !== null) {
-      throw new NotFoundError("Pegawai tidak ditemukan atau sudah dihapus.");
+      return err(new NotFoundError("Pegawai tidak ditemukan atau sudah dihapus."));
     }
     if (pegawai.status !== StatusPegawai.AKTIF) {
-      throw new ValidationError("Pegawai harus berstatus aktif untuk ditugaskan.");
+      return err(new ValidationError("Pegawai harus berstatus aktif untuk ditugaskan."));
     }
     if (pegawai.unitKerjaId !== formasi.satkerId) {
-      throw new ValidationError("Satuan kerja pegawai tidak sama dengan satuan kerja formasi.");
+      return err(new ValidationError("Satuan kerja pegawai tidak sama dengan satuan kerja formasi."));
     }
     if (
       input.tglMulai &&
       input.tglSelesai &&
       input.tglSelesai < input.tglMulai
     ) {
-      throw new ValidationError("Tanggal selesai tidak boleh sebelum tanggal mulai.");
+      return err(new ValidationError("Tanggal selesai tidak boleh sebelum tanggal mulai."));
     }
     if (input.tglSelesai == null) {
       const activeCount = await this.repo.countAktifByPegawai(input.pegawaiId);
       if (activeCount > 0) {
-        throw new ConflictError("Pegawai sudah memiliki penugasan aktif.");
+        return err(new ConflictError("Pegawai sudah memiliki penugasan aktif."));
       }
     }
 
@@ -61,6 +63,6 @@ export class CreatePenugasanJabatan {
       tglSelesai: input.tglSelesai ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }

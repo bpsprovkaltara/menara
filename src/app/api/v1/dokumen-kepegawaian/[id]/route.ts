@@ -15,6 +15,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { updateDokumenKepegawaianSchema } from "@/shared/validations/dokumen-kepegawaian.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -28,7 +29,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveGetDokumenKepegawaianUseCase();
-    const dokumen = await useCase.execute(id);
+    const dokumen = unwrap(await useCase.execute(id));
     return ok(dokumen.toJSON());
   });
 }
@@ -47,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateDokumenKepegawaianUseCase();
-    const dokumen = await useCase.execute(id, parsed.data);
+    const dokumen = unwrap(await useCase.execute(id, parsed.data));
     return ok(dokumen.toJSON());
   });
 }
@@ -60,7 +61,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeleteDokumenKepegawaianUseCase();
-    await useCase.execute(id);
+    unwrap(await useCase.execute(id));
     return NextResponse.json({ success: true });
   });
 }

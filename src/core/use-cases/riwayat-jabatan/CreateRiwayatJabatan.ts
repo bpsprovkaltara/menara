@@ -1,6 +1,8 @@
 import { randomUUID } from "crypto";
 import { IRiwayatJabatanRepository, CreateRiwayatJabatanDTO } from "@/core/repositories/IRiwayatJabatanRepository";
 import { RiwayatJabatan } from "@/core/entities/RiwayatJabatan";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface CreateRiwayatJabatanInput {
   pegawaiId: string;
@@ -15,7 +17,7 @@ export interface CreateRiwayatJabatanInput {
 export class CreateRiwayatJabatan {
   constructor(private readonly repo: IRiwayatJabatanRepository) {}
 
-  async execute(input: CreateRiwayatJabatanInput): Promise<RiwayatJabatan> {
+  async execute(input: CreateRiwayatJabatanInput): Promise<Result<RiwayatJabatan, DomainError>> {
     const dto: CreateRiwayatJabatanDTO = {
       id: randomUUID(),
       pegawaiId: input.pegawaiId,
@@ -27,6 +29,6 @@ export class CreateRiwayatJabatan {
       keterangan: input.keterangan ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }

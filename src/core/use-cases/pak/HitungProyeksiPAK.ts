@@ -1,6 +1,8 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { hitungProyeksiPak, ProyeksiBulanan } from "@/shared/utils/pak";
 import { NotFoundError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface ProyeksiPAKResult {
   pegawaiId: string;
@@ -35,13 +37,13 @@ export interface ProyeksiPAKResult {
 export class HitungProyeksiPAK {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(pegawaiId: string, tahun: number): Promise<ProyeksiPAKResult> {
+  async execute(pegawaiId: string, tahun: number): Promise<Result<ProyeksiPAKResult, DomainError>> {
     const pegawai = await this.prisma.pegawai.findFirst({
       where: { id: pegawaiId, deletedAt: null },
       include: { jenjangJabatan: true, golonganRef: true },
     });
     if (!pegawai) {
-      throw new NotFoundError(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`);
+      return err(new NotFoundError(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`));
     }
 
     const [penetapan, skp] = await Promise.all([
@@ -85,7 +87,7 @@ export class HitungProyeksiPAK {
     };
 
     if (koefisienTahunan == null || pengali == null || nilaiPakAwal == null) {
-      return {
+      return ok({
         ...dasar,
         lengkap: false,
         keterangan,
@@ -94,7 +96,7 @@ export class HitungProyeksiPAK {
         proyeksi: [],
         pakAkhirTahun: null,
         bulanKenaikanPangkat: null,
-      };
+      });
     }
 
     const hasil = hitungProyeksiPak({
@@ -104,6 +106,6 @@ export class HitungProyeksiPAK {
       batasAtas,
     });
 
-    return { ...dasar, lengkap: true, keterangan: [], ...hasil };
+    return ok({ ...dasar, lengkap: true, keterangan: [], ...hasil });
   }
 }

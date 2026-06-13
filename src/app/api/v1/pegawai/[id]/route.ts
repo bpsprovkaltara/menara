@@ -16,6 +16,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { updatePegawaiSchema } from "@/shared/validations/pegawai.validation";
 import { AdminRole } from "@/generated/prisma/client";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -29,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveGetPegawaiUseCase();
-    const pegawai = await useCase.execute(id);
+    const pegawai = unwrap(await useCase.execute(id));
     return ok(pegawai.toJSON());
   });
 }
@@ -48,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdatePegawaiUseCase();
-    const pegawai = await useCase.execute(id, parsed.data);
+    const pegawai = unwrap(await useCase.execute(id, parsed.data));
     return ok(pegawai.toJSON());
   });
 }
@@ -61,7 +62,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeletePegawaiUseCase();
-    await useCase.execute(id);
+    unwrap(await useCase.execute(id));
     return NextResponse.json({ success: true });
   });
 }

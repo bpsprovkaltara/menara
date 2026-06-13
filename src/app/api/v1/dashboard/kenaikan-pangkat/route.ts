@@ -10,6 +10,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { tahunQuerySchema } from "@/shared/validations/pak.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar pegawai berpotensi naik pangkat untuk satu tahun. */
 export async function GET(req: NextRequest) {
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
 
     const tahun = parsed.data.tahun ?? new Date().getFullYear();
     const useCase = resolveDaftarKenaikanPangkatUseCase();
-    const data = await useCase.execute(tahun);
+    const data = unwrap(await useCase.execute(tahun));
 
     return ok(data);
   });

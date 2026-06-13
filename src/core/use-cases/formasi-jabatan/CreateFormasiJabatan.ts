@@ -5,6 +5,8 @@ import {
 } from "@/core/repositories/IFormasiJabatanRepository";
 import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
 import { JenisJabatan } from "@/generated/prisma/client";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface CreateFormasiJabatanInput {
   satkerId: string;
@@ -16,7 +18,7 @@ export interface CreateFormasiJabatanInput {
 export class CreateFormasiJabatan {
   constructor(private readonly repo: IFormasiJabatanRepository) {}
 
-  async execute(input: CreateFormasiJabatanInput): Promise<FormasiJabatan> {
+  async execute(input: CreateFormasiJabatanInput): Promise<Result<FormasiJabatan, DomainError>> {
     const dto: CreateFormasiJabatanDTO = {
       id: randomUUID(),
       satkerId: input.satkerId,
@@ -25,6 +27,6 @@ export class CreateFormasiJabatan {
       jenjangJabatanId: input.jenjangJabatanId ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }

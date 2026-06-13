@@ -17,6 +17,7 @@ import {
   listRiwayatJabatanSchema,
   createRiwayatJabatanSchema,
 } from "@/shared/validations/riwayat-jabatan.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListRiwayatJabatanUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((r) => r.toJSON()), { total });
   });
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveCreateRiwayatJabatanUseCase();
-    const riwayat = await useCase.execute(parsed.data);
+    const riwayat = unwrap(await useCase.execute(parsed.data));
     return created(riwayat.toJSON());
   });
 }

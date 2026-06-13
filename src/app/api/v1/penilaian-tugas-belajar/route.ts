@@ -17,6 +17,7 @@ import {
   listPenilaianTugasBelajarSchema,
   hitungSkorTugasBelajarSchema,
 } from "@/shared/validations/penilaian-tugas-belajar.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListPenilaianTugasBelajarUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((p) => p.toJSON()), { total });
   });
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveHitungSkorTugasBelajarUseCase();
-    const hasil = await useCase.execute(parsed.data);
+    const hasil = unwrap(await useCase.execute(parsed.data));
 
     return created({
       penilaian: hasil.penilaian.toJSON(),

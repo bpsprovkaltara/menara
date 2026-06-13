@@ -16,6 +16,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { updateUnitKerjaSchema } from "@/shared/validations/unit-kerja.validation";
 import { AdminRole } from "@/generated/prisma/client";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -29,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveGetUnitKerjaUseCase();
-    const unitKerja = await useCase.execute(id);
+    const unitKerja = unwrap(await useCase.execute(id));
     return ok(unitKerja.toJSON());
   });
 }
@@ -48,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateUnitKerjaUseCase();
-    const unitKerja = await useCase.execute(id, parsed.data);
+    const unitKerja = unwrap(await useCase.execute(id, parsed.data));
     return ok(unitKerja.toJSON());
   });
 }
@@ -61,7 +62,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeleteUnitKerjaUseCase();
-    await useCase.execute(id);
+    unwrap(await useCase.execute(id));
     return NextResponse.json({ success: true });
   });
 }

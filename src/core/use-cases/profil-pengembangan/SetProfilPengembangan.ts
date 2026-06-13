@@ -2,6 +2,8 @@ import { IProfilPengembanganRepository } from "@/core/repositories/IProfilPengem
 import { IPegawaiRepository } from "@/core/repositories/IPegawaiRepository";
 import { ProfilPengembangan } from "@/core/entities/ProfilPengembangan";
 import { NotFoundError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface SetProfilPengembanganInput {
   pegawaiId: string;
@@ -26,14 +28,14 @@ export class SetProfilPengembangan {
 
   async execute(
     input: SetProfilPengembanganInput
-  ): Promise<ProfilPengembangan> {
+  ): Promise<Result<ProfilPengembangan, DomainError>> {
     const pegawai = await this.pegawaiRepo.findById(input.pegawaiId);
     if (!pegawai) {
-      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
-      );
+      return err(new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      ));
     }
 
-    return this.repo.upsert({
+    return ok(await this.repo.upsert({
       pegawaiId: input.pegawaiId,
       statusPasangan: input.statusPasangan ?? null,
       statusOrangTua: input.statusOrangTua ?? null,
@@ -42,6 +44,6 @@ export class SetProfilPengembangan {
       agenPerubahan: input.agenPerubahan ?? null,
       statusIst: input.statusIst ?? null,
       statusTbIb: input.statusTbIb ?? null,
-    });
+    }));
   }
 }

@@ -17,6 +17,7 @@ import {
   listFormasiJabatanSchema,
   createFormasiJabatanSchema,
 } from "@/shared/validations/formasi-jabatan.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListFormasiJabatanUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((f) => f.toJSON()), { total });
   });
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveCreateFormasiJabatanUseCase();
-    const formasi = await useCase.execute(parsed.data);
+    const formasi = unwrap(await useCase.execute(parsed.data));
     return created(formasi.toJSON());
   });
 }

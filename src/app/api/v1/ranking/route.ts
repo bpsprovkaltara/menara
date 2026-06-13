@@ -11,6 +11,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { rankingKelayakanSchema } from "@/shared/validations/kelayakan.validation";
 import { AdminRole } from "@/generated/prisma/client";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Ranking kelayakan per modul + periode. */
 export async function GET(req: NextRequest) {
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveRankingKelayakanUseCase();
-    const data = await useCase.execute(parsed.data.modul, parsed.data.periode);
+    const data = unwrap(await useCase.execute(parsed.data.modul, parsed.data.periode));
 
     return ok(data);
   });

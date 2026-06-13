@@ -3,6 +3,8 @@ import {
   PenugasanJabatanFilter,
 } from "@/core/repositories/IPenugasanJabatanRepository";
 import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface ListPenugasanJabatanResult {
   data: PenugasanJabatan[];
@@ -14,7 +16,7 @@ export class ListPenugasanJabatan {
 
   async execute(
     filter: PenugasanJabatanFilter = {}
-  ): Promise<ListPenugasanJabatanResult> {
-    return this.repo.findAll(filter);
+  ): Promise<Result<ListPenugasanJabatanResult, DomainError>> {
+    return ok(await this.repo.findAll(filter));
   }
 }

@@ -13,6 +13,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { updatePenugasanJabatanSchema } from "@/shared/validations/penugasan-jabatan.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -30,7 +31,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdatePenugasanJabatanUseCase();
-    const penugasan = await useCase.execute(id, parsed.data);
+    const penugasan = unwrap(await useCase.execute(id, parsed.data));
     return ok(penugasan.toJSON());
   });
 }
@@ -43,7 +44,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeletePenugasanJabatanUseCase();
-    await useCase.execute(id);
+    unwrap(await useCase.execute(id));
     return NextResponse.json({ success: true });
   });
 }

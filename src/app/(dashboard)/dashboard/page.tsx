@@ -13,6 +13,7 @@ import {
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { StatCard } from "@/components/ui/stat-card";
 import { SectionCard } from "@/components/ui/section-card";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 function BarList({
   title,
@@ -53,7 +54,7 @@ function BarList({
 
 export default async function DashboardPage() {
   const session = await auth();
-  const stats = await new RingkasanStatistikSDM(prisma).execute();
+  const stats = unwrap(await new RingkasanStatistikSDM(prisma).execute());
 
   const totalLk =
     stats.perJenisKelamin.find((x) => x.kode === "LK")?.jumlah ?? 0;

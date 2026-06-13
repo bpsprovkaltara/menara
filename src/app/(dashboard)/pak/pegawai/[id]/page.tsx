@@ -7,6 +7,7 @@ import {
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { SkpTahunanDialog } from "./skp-tahunan-form";
 import { requirePageRole } from "@/shared/lib/authz";
@@ -109,7 +110,7 @@ export default async function PakPegawaiDetailPage({
         select: { id: true, nama: true },
         orderBy: { pengali: "desc" },
       }),
-      new HitungProyeksiPAK(prisma).execute(id, tahun),
+      new HitungProyeksiPAK(prisma).execute(id, tahun).then(unwrap),
     ]);
 
   if (!pegawai) notFound();

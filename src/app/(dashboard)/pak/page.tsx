@@ -26,6 +26,7 @@ import {
   getPageSlice,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 const PAGE_SIZE = 20;
 
@@ -48,7 +49,7 @@ export default async function PakPage({
       : tahunSekarang;
   const page = parsePageParam(sp.page);
 
-  const hasil = await new DaftarKenaikanPangkat(prisma).execute(tahun);
+  const hasil = unwrap(await new DaftarKenaikanPangkat(prisma).execute(tahun));
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
   const pageHref = (target: number) =>

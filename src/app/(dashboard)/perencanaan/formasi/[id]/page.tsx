@@ -38,6 +38,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 const PAGE_SIZE = 10;
 
@@ -132,7 +133,7 @@ export default async function FormasiDetailPage({
       select: { id: true, nama: true },
       orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
     }),
-    new RekomendasiPenugasan(prisma).execute(id, 8),
+    new RekomendasiPenugasan(prisma).execute(id, 8).then(unwrap),
   ]);
 
   if (!formasi) notFound();

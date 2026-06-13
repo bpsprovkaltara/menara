@@ -17,6 +17,7 @@ import {
   listKebutuhanPegawaiSchema,
   setKebutuhanPegawaiSchema,
 } from "@/shared/validations/kebutuhan-pegawai.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListKebutuhanPegawaiUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((k) => k.toJSON()), { total });
   });
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveSetKebutuhanTahunanUseCase();
-    const kebutuhan = await useCase.execute(parsed.data);
+    const kebutuhan = unwrap(await useCase.execute(parsed.data));
     return created(kebutuhan.toJSON());
   });
 }

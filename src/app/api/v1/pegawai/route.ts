@@ -17,6 +17,7 @@ import {
   listPegawaiSchema,
   createPegawaiSchema,
 } from "@/shared/validations/pegawai.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListPegawaiUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((p) => p.toJSON()), { total });
   });
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveCreatePegawaiUseCase();
-    const pegawai = await useCase.execute(parsed.data);
+    const pegawai = unwrap(await useCase.execute(parsed.data));
     return created(pegawai.toJSON());
   });
 }

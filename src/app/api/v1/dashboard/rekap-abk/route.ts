@@ -12,6 +12,7 @@ import {
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import { rekapAbkSchema } from "@/shared/validations/kebutuhan-pegawai.validation";
 import { AdminRole } from "@/generated/prisma/client";
 
@@ -28,8 +29,8 @@ export async function GET(req: NextRequest) {
     }
 
     const [rekap, validasi] = await Promise.all([
-      resolveRekapSelisihUseCase().execute(parsed.data),
-      resolveValidasiExistingUseCase().execute(parsed.data.tahun),
+      resolveRekapSelisihUseCase().execute(parsed.data).then(unwrap),
+      resolveValidasiExistingUseCase().execute(parsed.data.tahun).then(unwrap),
     ]);
 
     return ok({ rekap, validasi });

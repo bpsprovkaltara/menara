@@ -7,6 +7,8 @@ import {
   totalPoin,
   KomponenSkor,
 } from "@/shared/utils/skoring";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface HitungSkorTugasBelajarInput {
   pegawaiId: string;
@@ -33,14 +35,14 @@ export class HitungSkorTugasBelajar {
 
   async execute(
     input: HitungSkorTugasBelajarInput
-  ): Promise<SkorTugasBelajarResult> {
+  ): Promise<Result<SkorTugasBelajarResult, DomainError>> {
     const pegawai = await this.prisma.pegawai.findFirst({
       where: { id: input.pegawaiId, deletedAt: null },
       include: { profilPengembangan: true },
     });
     if (!pegawai) {
-      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
-      );
+      return err(new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      ));
     }
 
     const params = await this.prisma.parameterPoin.findMany({
@@ -75,6 +77,6 @@ export class HitungSkorTugasBelajar {
       jenjangTujuan: input.jenjangTujuan ?? null,
     });
 
-    return { penilaian, komponen, total };
+    return ok({ penilaian, komponen, total });
   }
 }

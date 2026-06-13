@@ -10,6 +10,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { rescoreBatchSchema } from "@/shared/validations/rescore-batch.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** POST — Rescore semua penilaian tugas belajar untuk satu periode. */
 export async function POST(req: NextRequest) {
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveRescoreSemuaTugasBelajarUntukPeriodeUseCase();
-    const hasil = await useCase.execute(parsed.data.periode);
+    const hasil = unwrap(await useCase.execute(parsed.data.periode));
     return ok(hasil);
   });
 }

@@ -2,6 +2,8 @@ import { ISkpTahunanRepository } from "@/core/repositories/ISkpTahunanRepository
 import { IPegawaiRepository } from "@/core/repositories/IPegawaiRepository";
 import { SkpTahunan } from "@/core/entities/SkpTahunan";
 import { NotFoundError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface SetSkpTahunanInput {
   pegawaiId: string;
@@ -19,17 +21,17 @@ export class SetSkpTahunan {
     private readonly pegawaiRepo: IPegawaiRepository
   ) {}
 
-  async execute(input: SetSkpTahunanInput): Promise<SkpTahunan> {
+  async execute(input: SetSkpTahunanInput): Promise<Result<SkpTahunan, DomainError>> {
     const pegawai = await this.pegawaiRepo.findById(input.pegawaiId);
     if (!pegawai) {
-      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
-      );
+      return err(new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      ));
     }
 
-    return this.repo.upsert({
+    return ok(await this.repo.upsert({
       pegawaiId: input.pegawaiId,
       tahun: input.tahun,
       predikatSkpId: input.predikatSkpId,
-    });
+    }));
   }
 }

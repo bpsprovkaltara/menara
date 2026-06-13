@@ -3,6 +3,8 @@ import {
   PenetapanPakFilter,
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface ListPenetapanPakResult {
   data: PenetapanPak[];
@@ -14,7 +16,7 @@ export class ListPenetapanPak {
 
   async execute(
     filter: PenetapanPakFilter = {}
-  ): Promise<ListPenetapanPakResult> {
-    return this.repo.findAll(filter);
+  ): Promise<Result<ListPenetapanPakResult, DomainError>> {
+    return ok(await this.repo.findAll(filter));
   }
 }

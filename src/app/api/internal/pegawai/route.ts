@@ -23,6 +23,7 @@ import {
   requireApiClient,
 } from "@/infrastructure/auth/api-client.middleware";
 import { validateInternalApiKey } from "@/infrastructure/auth/internal-api.middleware";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Lookup pegawai untuk konsumen internal (by NIP atau bulk by IDs). */
 export async function GET(req: NextRequest) {
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
 
     if (nip) {
       const useCase = resolveGetPegawaiUseCase();
-      const pegawai = await useCase.executeByNip(nip);
+      const pegawai = unwrap(await useCase.executeByNip(nip));
       return ok(pegawai.toJSON());
     }
 
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
       }
 
       const useCase = resolveListPegawaiUseCase();
-      const data = await useCase.executeByIds(ids);
+      const data = unwrap(await useCase.executeByIds(ids));
       return ok(data.map((p) => p.toJSON()), { total: data.length });
     }
 

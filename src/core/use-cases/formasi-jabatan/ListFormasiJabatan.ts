@@ -3,6 +3,8 @@ import {
   FormasiJabatanFilter,
 } from "@/core/repositories/IFormasiJabatanRepository";
 import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface ListFormasiJabatanResult {
   data: FormasiJabatan[];
@@ -14,7 +16,7 @@ export class ListFormasiJabatan {
 
   async execute(
     filter: FormasiJabatanFilter = {}
-  ): Promise<ListFormasiJabatanResult> {
-    return this.repo.findAll(filter);
+  ): Promise<Result<ListFormasiJabatanResult, DomainError>> {
+    return ok(await this.repo.findAll(filter));
   }
 }

@@ -17,6 +17,7 @@ import {
   listPenetapanPakSchema,
   createPenetapanPakSchema,
 } from "@/shared/validations/penetapan-pak.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListPenetapanPakUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((p) => p.toJSON()), { total });
   });
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveCreatePenetapanPakUseCase();
-    const penetapan = await useCase.execute(parsed.data);
+    const penetapan = unwrap(await useCase.execute(parsed.data));
     return created(penetapan.toJSON());
   });
 }

@@ -1,6 +1,8 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { IPenilaianTugasBelajarRepository } from "@/core/repositories/IPenilaianTugasBelajarRepository";
 import { HitungSkorTugasBelajar } from "./HitungSkorTugasBelajar";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface RescoreGagalTb {
   pegawaiId: string;
@@ -24,7 +26,7 @@ export class RescoreSemuaTugasBelajarUntukPeriode {
     private readonly repo: IPenilaianTugasBelajarRepository
   ) {}
 
-  async execute(periode: string): Promise<RescoreSemuaTbResult> {
+  async execute(periode: string): Promise<Result<RescoreSemuaTbResult, DomainError>> {
     const inner = new HitungSkorTugasBelajar(this.prisma, this.repo);
     const list = await this.prisma.pegawai.findMany({
       where: { deletedAt: null },
@@ -34,16 +36,16 @@ export class RescoreSemuaTugasBelajarUntukPeriode {
     let diproses = 0;
     const gagal: RescoreGagalTb[] = [];
     for (const p of list) {
-      try {
-        await inner.execute({ pegawaiId: p.id, periode });
+      const result = await inner.execute({ pegawaiId: p.id, periode });
+      if (result.ok) {
         diproses += 1;
-      } catch (e) {
+      } else {
         gagal.push({
           pegawaiId: p.id,
-          pesan: e instanceof Error ? e.message : String(e),
+          pesan: result.error.message,
         });
       }
     }
-    return { periode, diproses, gagal };
+    return ok({ periode, diproses, gagal });
   }
 }

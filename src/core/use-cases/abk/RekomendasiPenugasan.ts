@@ -4,6 +4,8 @@ import {
   StatusPegawai,
   type PrismaClient,
 } from "@/generated/prisma/client";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface RekomendasiPegawaiInput {
   id: string;
@@ -117,13 +119,13 @@ export class RekomendasiPenugasan {
   async execute(
     formasiJabatanId: string,
     limit = 10
-  ): Promise<RekomendasiPenugasanItem[]> {
+  ): Promise<Result<RekomendasiPenugasanItem[], DomainError>> {
     const formasiRow = await this.prisma.formasiJabatan.findFirst({
       where: { id: formasiJabatanId, deletedAt: null },
     });
 
     if (!formasiRow) {
-      return [];
+      return ok([]);
     }
 
     const formasi = FormasiJabatan.reconstitute(formasiRow);
@@ -153,13 +155,13 @@ export class RekomendasiPenugasan {
       take: Math.max(limit * 4, limit),
     });
 
-    return buildRekomendasiPenugasan(
+    return ok(buildRekomendasiPenugasan(
       formasi,
       pegawai.map((p) => ({
         ...p,
         activeAssignmentCount: p._count.penugasanJabatan,
       })),
       limit
-    );
+    ));
   }
 }

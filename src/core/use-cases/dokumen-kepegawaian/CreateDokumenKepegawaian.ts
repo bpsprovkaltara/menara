@@ -2,6 +2,8 @@ import { randomUUID } from "crypto";
 import { IDokumenKepegawaianRepository, CreateDokumenKepegawaianDTO } from "@/core/repositories/IDokumenKepegawaianRepository";
 import { DokumenKepegawaian } from "@/core/entities/DokumenKepegawaian";
 import { JenisDokumen } from "@/generated/prisma/client";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface CreateDokumenKepegawaianInput {
   pegawaiId: string;
@@ -17,7 +19,7 @@ export interface CreateDokumenKepegawaianInput {
 export class CreateDokumenKepegawaian {
   constructor(private readonly repo: IDokumenKepegawaianRepository) {}
 
-  async execute(input: CreateDokumenKepegawaianInput): Promise<DokumenKepegawaian> {
+  async execute(input: CreateDokumenKepegawaianInput): Promise<Result<DokumenKepegawaian, DomainError>> {
     const dto: CreateDokumenKepegawaianDTO = {
       id: randomUUID(),
       pegawaiId: input.pegawaiId,
@@ -30,6 +32,6 @@ export class CreateDokumenKepegawaian {
       keterangan: input.keterangan ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }

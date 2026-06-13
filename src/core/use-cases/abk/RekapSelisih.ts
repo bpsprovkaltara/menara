@@ -1,5 +1,7 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { countExistingAktualByFormasi } from "./effective-assignment";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface RekapSelisihFilter {
   tahun?: number;
@@ -50,7 +52,7 @@ export interface RekapSelisihResult {
 export class RekapSelisih {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(filter: RekapSelisihFilter = {}): Promise<RekapSelisihResult> {
+  async execute(filter: RekapSelisihFilter = {}): Promise<Result<RekapSelisihResult, DomainError>> {
     const rows = await this.prisma.kebutuhanPegawai.findMany({
       where: {
         ...(filter.tahun ? { tahun: filter.tahun } : {}),
@@ -145,10 +147,10 @@ export class RekapSelisih {
       }
     );
 
-    return {
+    return ok({
       baris,
       tahunTersedia: [...tahunTersedia].sort((a, b) => a - b),
       total,
-    };
+    });
   }
 }

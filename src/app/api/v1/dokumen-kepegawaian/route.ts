@@ -17,6 +17,7 @@ import {
   listDokumenKepegawaianSchema,
   createDokumenKepegawaianSchema,
 } from "@/shared/validations/dokumen-kepegawaian.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const useCase = resolveListDokumenKepegawaianUseCase();
-    const { data, total } = await useCase.execute(parsed.data);
+    const { data, total } = unwrap(await useCase.execute(parsed.data));
 
     return ok(data.map((d) => d.toJSON()), { total });
   });
@@ -52,10 +53,10 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveCreateDokumenKepegawaianUseCase();
-    const dokumen = await useCase.execute({
+    const dokumen = unwrap(await useCase.execute({
       ...parsed.data,
       uploadedById: parsed.data.uploadedById ?? s.user.id,
-    });
+    }));
 
     return created(dokumen.toJSON());
   });

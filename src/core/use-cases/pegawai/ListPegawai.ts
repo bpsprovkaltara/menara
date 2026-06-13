@@ -1,5 +1,7 @@
 import { IPegawaiRepository, PegawaiFilter } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface ListPegawaiResult {
   data: Pegawai[];
@@ -9,11 +11,11 @@ export interface ListPegawaiResult {
 export class ListPegawai {
   constructor(private readonly repo: IPegawaiRepository) {}
 
-  async execute(filter: PegawaiFilter = {}): Promise<ListPegawaiResult> {
-    return this.repo.findAll(filter);
+  async execute(filter: PegawaiFilter = {}): Promise<Result<ListPegawaiResult, DomainError>> {
+    return ok(await this.repo.findAll(filter));
   }
 
-  async executeByIds(ids: string[]): Promise<Pegawai[]> {
-    return this.repo.findByIds(ids);
+  async executeByIds(ids: string[]): Promise<Result<Pegawai[], DomainError>> {
+    return ok(await this.repo.findByIds(ids));
   }
 }

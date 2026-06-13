@@ -5,6 +5,8 @@ import {
 import { IFormasiJabatanRepository } from "@/core/repositories/IFormasiJabatanRepository";
 import { KebutuhanPegawai } from "@/core/entities/KebutuhanPegawai";
 import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface SetKebutuhanTahunanInput {
   formasiJabatanId: string;
@@ -25,25 +27,25 @@ export class SetKebutuhanTahunan {
     private readonly formasiRepo: IFormasiJabatanRepository
   ) {}
 
-  async execute(input: SetKebutuhanTahunanInput): Promise<KebutuhanPegawai> {
+  async execute(input: SetKebutuhanTahunanInput): Promise<Result<KebutuhanPegawai, DomainError>> {
     const formasi = await this.formasiRepo.findById(input.formasiJabatanId);
     if (!formasi) {
-      throw new NotFoundError(`Formasi jabatan dengan id "${input.formasiJabatanId}" tidak ditemukan`
-      );
+      return err(new NotFoundError(`Formasi jabatan dengan id "${input.formasiJabatanId}" tidak ditemukan`
+      ));
     }
 
     const detail = input.detail ?? [];
     const jenjangUnik = new Set(detail.map((d) => d.jenjangJabatanId));
     if (jenjangUnik.size !== detail.length) {
-      throw new ConflictError("Rincian kebutuhan memuat jenjang jabatan ganda");
+      return err(new ConflictError("Rincian kebutuhan memuat jenjang jabatan ganda"));
     }
 
-    return this.repo.upsert({
+    return ok(await this.repo.upsert({
       formasiJabatanId: input.formasiJabatanId,
       tahun: input.tahun,
       kebutuhan: input.kebutuhan,
       existing: input.existing,
       detail,
-    });
+    }));
   }
 }

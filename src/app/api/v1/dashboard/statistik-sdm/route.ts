@@ -8,6 +8,7 @@ import { auth } from "@/infrastructure/auth";
 import { resolveRingkasanStatistikSDMUseCase } from "@/application/composition/dashboard";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Ringkasan statistik SDM untuk dashboard. */
 export async function GET() {
@@ -18,7 +19,7 @@ export async function GET() {
     }
 
     const useCase = resolveRingkasanStatistikSDMUseCase();
-    const data = await useCase.execute();
+    const data = unwrap(await useCase.execute());
 
     return ok(data);
   });

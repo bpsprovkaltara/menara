@@ -9,6 +9,8 @@ import {
 } from "@/shared/utils/skoring";
 import { hitungMasaKerja } from "@/shared/utils/masa-kerja";
 import { NotFoundError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface HitungSkorMutasiInput {
   pegawaiId: string;
@@ -36,14 +38,14 @@ export class HitungSkorMutasi {
     private readonly repo: IPenilaianMutasiRepository
   ) {}
 
-  async execute(input: HitungSkorMutasiInput): Promise<SkorMutasiResult> {
+  async execute(input: HitungSkorMutasiInput): Promise<Result<SkorMutasiResult, DomainError>> {
     const pegawai = await this.prisma.pegawai.findFirst({
       where: { id: input.pegawaiId, deletedAt: null },
       include: { profilPengembangan: true },
     });
     if (!pegawai) {
-      throw new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
-      );
+      return err(new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+      ));
     }
 
     const params = await this.prisma.parameterPoin.findMany({
@@ -70,6 +72,6 @@ export class HitungSkorMutasi {
       pengajuanMutasi: input.pengajuanMutasi ?? null,
     });
 
-    return { penilaian, komponen, total, masaKerjaBulan };
+    return ok({ penilaian, komponen, total, masaKerjaBulan });
   }
 }

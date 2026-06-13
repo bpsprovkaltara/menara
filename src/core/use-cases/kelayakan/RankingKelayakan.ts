@@ -1,4 +1,6 @@
 import { PrismaClient, ModulPoin } from "@/generated/prisma/client";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface RankingBaris {
   rank: number;
@@ -29,7 +31,7 @@ export class RankingKelayakan {
   async execute(
     modul: ModulPoin,
     periode: string
-  ): Promise<RankingKelayakanResult> {
+  ): Promise<Result<RankingKelayakanResult, DomainError>> {
     const includePegawai = {
       pegawai: {
         select: {
@@ -83,6 +85,6 @@ export class RankingKelayakan {
       }));
     }
 
-    return { modul, periode, baris };
+    return ok({ modul, periode, baris });
   }
 }

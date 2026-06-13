@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { hitungUsia } from "@/shared/utils/masa-kerja";
+import type { DomainError } from "@/core/errors/domain-error";
+import { ok, type Result } from "@/shared-kernel/result";
 
 export interface KategoriJumlah {
   kode: string;
@@ -30,7 +32,7 @@ const KELOMPOK_USIA = [
 export class RingkasanStatistikSDM {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(): Promise<StatistikSDM> {
+  async execute(): Promise<Result<StatistikSDM, DomainError>> {
     const where = { deletedAt: null };
 
     const [
@@ -110,7 +112,7 @@ export class RingkasanStatistikSDM {
       if (idx >= 0) perKelompokUsia[idx].jumlah += 1;
     }
 
-    return {
+    return ok({
       totalPegawai,
       totalSatker: satkerList.length,
       perSatker,
@@ -118,6 +120,6 @@ export class RingkasanStatistikSDM {
       perStatusKepegawaian,
       perJenisJabatan,
       perKelompokUsia,
-    };
+    });
   }
 }

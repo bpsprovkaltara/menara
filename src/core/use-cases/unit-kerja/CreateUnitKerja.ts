@@ -2,6 +2,8 @@ import { randomUUID } from "crypto";
 import { IUnitKerjaRepository, CreateUnitKerjaDTO } from "@/core/repositories/IUnitKerjaRepository";
 import { UnitKerja } from "@/core/entities/UnitKerja";
 import { ConflictError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface CreateUnitKerjaInput {
   code: string;
@@ -16,10 +18,10 @@ export interface CreateUnitKerjaInput {
 export class CreateUnitKerja {
   constructor(private readonly repo: IUnitKerjaRepository) {}
 
-  async execute(input: CreateUnitKerjaInput): Promise<UnitKerja> {
+  async execute(input: CreateUnitKerjaInput): Promise<Result<UnitKerja, DomainError>> {
     const existing = await this.repo.findByCode(input.code);
     if (existing) {
-      throw new ConflictError(`Unit kerja dengan kode "${input.code}" sudah ada`);
+      return err(new ConflictError(`Unit kerja dengan kode "${input.code}" sudah ada`));
     }
 
     const dto: CreateUnitKerjaDTO = {
@@ -33,6 +35,6 @@ export class CreateUnitKerja {
       createdById: input.createdById ?? null,
     };
 
-    return this.repo.create(dto);
+    return ok(await this.repo.create(dto));
   }
 }
