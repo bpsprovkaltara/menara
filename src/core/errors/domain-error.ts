@@ -7,6 +7,7 @@
 
 export type DomainErrorCode =
   | "VALIDATION_ERROR"
+  | "AUTHENTICATION_ERROR"
   | "AUTHORIZATION_ERROR"
   | "NOT_FOUND"
   | "CONFLICT"
@@ -28,6 +29,13 @@ export class ValidationError extends DomainError {
   constructor(message = "Validation failed", details?: unknown) {
     super("VALIDATION_ERROR", message, details);
     this.name = "ValidationError";
+  }
+}
+
+export class AuthenticationError extends DomainError {
+  constructor(message = "Unauthorized", details?: unknown) {
+    super("AUTHENTICATION_ERROR", message, details);
+    this.name = "AuthenticationError";
   }
 }
 

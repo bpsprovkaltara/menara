@@ -18,10 +18,7 @@ import {
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
-import {
-  isApiClientError,
-  requireApiClient,
-} from "@/infrastructure/auth/api-client.middleware";
+import { requireApiClient } from "@/infrastructure/auth/api-client.middleware";
 import { validateInternalApiKey } from "@/infrastructure/auth/internal-api.middleware";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
@@ -29,8 +26,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
     if (req.headers.get("Authorization")) {
-      const client = await requireApiClient(req, "pegawai:read");
-      if (isApiClientError(client)) return client;
+      await requireApiClient(req, "pegawai:read");
     } else {
       const legacyError = validateInternalApiKey(req);
       if (legacyError) return legacyError;

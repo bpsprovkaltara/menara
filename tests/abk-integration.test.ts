@@ -242,12 +242,15 @@ describe("create penugasan jabatan guardrails", () => {
 
 describe("rekomendasi penugasan", () => {
   it("suggests only active unassigned employees in the same satker", () => {
-    const formasi = FormasiJabatan.create({
+    const formasi = FormasiJabatan.reconstitute({
       id: "formasi-1",
       satkerId: "satker-1",
       namaJabatan: "Statistisi Ahli Muda",
       jenisJabatan: JenisJabatan.FUNGSIONAL,
       jenjangJabatanId: "jenjang-muda",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
     });
     const pegawai: RekomendasiPegawaiInput[] = [
       {

@@ -3,7 +3,7 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireWrite } from "@/shared/lib/authz";
 import { resolveRescoreSemuaMutasiUntukPeriodeUseCase } from "@/application/composition/mutasi";
 import { ValidationError } from "@/application/errors/ValidationError";
@@ -15,8 +15,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** POST — Rescore semua penilaian mutasi untuk satu periode. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
+    await requireWrite();
 
     const body = await req.json().catch(() => null);
     const parsed = rescoreBatchSchema.safeParse(body);

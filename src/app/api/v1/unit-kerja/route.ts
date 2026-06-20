@@ -3,9 +3,8 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
-import { requireWrite } from "@/shared/lib/authz";
+import { NextRequest } from "next/server";
+import { requireSession, requireWrite } from "@/shared/lib/authz";
 import {
   resolveListUnitKerjaUseCase,
   resolveCreateUnitKerjaUseCase,
@@ -22,10 +21,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    await requireSession();
 
     const { searchParams } = req.nextUrl;
     const parsed = listUnitKerjaSchema.safeParse(Object.fromEntries(searchParams));
@@ -44,7 +40,6 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
     const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
 
     const body = await req.json().catch(() => null);
     const parsed = createUnitKerjaSchema.safeParse(body);

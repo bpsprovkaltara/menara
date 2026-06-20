@@ -19,19 +19,6 @@ export interface DokumenKepegawaianProps {
 export class DokumenKepegawaian {
   private constructor(private readonly props: DokumenKepegawaianProps) {}
 
-  static create(
-    props: Omit<DokumenKepegawaianProps, "uploadedAt" | "createdAt" | "updatedAt" | "deletedAt">
-  ): DokumenKepegawaian {
-    const now = new Date();
-    return new DokumenKepegawaian({
-      ...props,
-      uploadedAt: now,
-      createdAt: now,
-      updatedAt: now,
-      deletedAt: null,
-    });
-  }
-
   static reconstitute(props: DokumenKepegawaianProps): DokumenKepegawaian {
     return new DokumenKepegawaian(props);
   }
@@ -86,26 +73,6 @@ export class DokumenKepegawaian {
 
   get deletedAt(): Date | null {
     return this.props.deletedAt;
-  }
-
-  update(
-    data: Partial<
-      Pick<DokumenKepegawaianProps, "jenis" | "nama" | "fileUrl" | "fileSize" | "mimeType" | "keterangan">
-    >
-  ): DokumenKepegawaian {
-    return new DokumenKepegawaian({
-      ...this.props,
-      ...data,
-      updatedAt: new Date(),
-    });
-  }
-
-  softDelete(): DokumenKepegawaian {
-    return new DokumenKepegawaian({
-      ...this.props,
-      deletedAt: new Date(),
-      updatedAt: new Date(),
-    });
   }
 
   toJSON(): DokumenKepegawaianProps {

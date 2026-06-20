@@ -10,6 +10,14 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+/**
+ * Hash bcrypt konstan (cost 12) untuk path "user tidak ada". Tetap menjalankan
+ * `comparePassword` agar waktu respons login seragam antara email tak terdaftar
+ * dan password salah — menutup user-enumeration via timing.
+ */
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$W1m6JZboBbRZohKC7VEy6uQkQKu4pYmJ0guNwYH8WcmTxvPREIM7u";
+
 export const authConfig: NextAuthConfig = {
   providers: [
     Credentials({
@@ -36,7 +44,11 @@ export const authConfig: NextAuthConfig = {
           },
         });
 
-        if (!user) return null;
+        if (!user) {
+          // Jalankan compare dummy agar waktu respons seragam (anti user-enumeration).
+          await comparePassword(password, DUMMY_PASSWORD_HASH);
+          return null;
+        }
 
         const valid = await comparePassword(password, user.password);
         if (!valid) return null;

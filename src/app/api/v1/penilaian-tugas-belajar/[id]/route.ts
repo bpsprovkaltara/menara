@@ -5,11 +5,12 @@
  * Penilaian tugas belajar dibentuk lewat `HitungSkorTugasBelajar`; DELETE saja.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireWrite } from "@/shared/lib/authz";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { NotFoundError } from "@/application/errors/NotFoundError";
+import { resolveDeletePenilaianTugasBelajarUseCase } from "@/application/composition/tugas-belajar";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { noContent } from "@/interface-adapters/http/api-response";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** DELETE — Menghapus resource. */
 export async function DELETE(
@@ -17,17 +18,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
+    await requireWrite();
 
     const { id } = await params;
-    const existing = await prisma.penilaianTugasBelajar.findUnique({
-      where: { id },
-    });
-    if (!existing) {
-      throw new NotFoundError(`Penilaian tugas belajar dengan id "${id}" tidak ditemukan`);
-    }
-    await prisma.penilaianTugasBelajar.delete({ where: { id } });
-    return NextResponse.json({ success: true });
+    unwrap(await resolveDeletePenilaianTugasBelajarUseCase().execute(id));
+    return noContent();
   });
 }

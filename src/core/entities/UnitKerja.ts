@@ -15,15 +15,6 @@ export interface UnitKerjaProps {
 export class UnitKerja {
   private constructor(private readonly props: UnitKerjaProps) {}
 
-  static create(props: Omit<UnitKerjaProps, "createdAt" | "updatedAt" | "deletedAt">): UnitKerja {
-    return new UnitKerja({
-      ...props,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-    });
-  }
-
   static reconstitute(props: UnitKerjaProps): UnitKerja {
     return new UnitKerja(props);
   }
@@ -70,22 +61,6 @@ export class UnitKerja {
 
   get deletedAt(): Date | null {
     return this.props.deletedAt;
-  }
-
-  update(data: Partial<Pick<UnitKerjaProps, "code" | "name" | "level" | "parentId" | "kepalaId" | "sortOrder">>): UnitKerja {
-    return new UnitKerja({
-      ...this.props,
-      ...data,
-      updatedAt: new Date(),
-    });
-  }
-
-  softDelete(): UnitKerja {
-    return new UnitKerja({
-      ...this.props,
-      deletedAt: new Date(),
-      updatedAt: new Date(),
-    });
   }
 
   toJSON(): UnitKerjaProps {

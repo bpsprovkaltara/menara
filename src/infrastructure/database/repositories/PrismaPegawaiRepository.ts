@@ -5,6 +5,7 @@ import {
   UpdatePegawaiDTO,
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { ChangeAction, Prisma } from "@/generated/prisma/client";
 import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -135,11 +136,13 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   }
 
   async create(dto: CreatePegawaiDTO): Promise<Pegawai> {
-    const raw = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.pegawai.create({ data: { ...dto } });
-      await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
-      return row;
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.$transaction(async (tx) => {
+        const row = await tx.pegawai.create({ data: { ...dto } });
+        await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
+        return row;
+      })
+    );
     return mapToEntity(raw);
   }
 

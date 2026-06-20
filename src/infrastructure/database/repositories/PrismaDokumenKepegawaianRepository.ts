@@ -5,6 +5,7 @@ import {
   UpdateDokumenKepegawaianDTO,
 } from "@/core/repositories/IDokumenKepegawaianRepository";
 import { DokumenKepegawaian } from "@/core/entities/DokumenKepegawaian";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { JenisDokumen, Prisma , type PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
@@ -73,19 +74,21 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
   }
 
   async create(dto: CreateDokumenKepegawaianDTO): Promise<DokumenKepegawaian> {
-    const raw = await this.prisma.dokumenKepegawaian.create({
-      data: {
-        id: dto.id,
-        pegawaiId: dto.pegawaiId,
-        uploadedById: dto.uploadedById ?? null,
-        jenis: dto.jenis,
-        nama: dto.nama,
-        fileUrl: dto.fileUrl,
-        fileSize: dto.fileSize ?? null,
-        mimeType: dto.mimeType ?? null,
-        keterangan: dto.keterangan ?? null,
-      },
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.dokumenKepegawaian.create({
+        data: {
+          id: dto.id,
+          pegawaiId: dto.pegawaiId,
+          uploadedById: dto.uploadedById ?? null,
+          jenis: dto.jenis,
+          nama: dto.nama,
+          fileUrl: dto.fileUrl,
+          fileSize: dto.fileSize ?? null,
+          mimeType: dto.mimeType ?? null,
+          keterangan: dto.keterangan ?? null,
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 

@@ -1,9 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import {
-  isApiClientError,
-  requireApiClient,
-} from "@/infrastructure/auth/api-client.middleware";
+import { requireApiClient } from "@/infrastructure/auth/api-client.middleware";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { buildPegawaiSyncPayload } from "@/core/services/pegawai-change-log";
@@ -20,8 +17,7 @@ const MAX_LIMIT = 1000;
  */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-  const client = await requireApiClient(req, "pegawai:read");
-  if (isApiClientError(client)) return client;
+  await requireApiClient(req, "pegawai:read");
 
   const { searchParams } = req.nextUrl;
   const page = Math.max(Number(searchParams.get("page") ?? 1) || 1, 1);
@@ -30,6 +26,8 @@ export async function GET(req: NextRequest) {
     ? Math.min(Math.max(rawLimit, 1), MAX_LIMIT)
     : DEFAULT_LIMIT;
 
+  // Pengecualian sadar: read-projection snapshot (full export untuk initial
+  // load/recovery), bukan CRUD domain; query Prisma langsung dipertahankan.
   const latestChange = await prisma.pegawaiChangeLog.findFirst({
     orderBy: { id: "desc" },
     select: { id: true },

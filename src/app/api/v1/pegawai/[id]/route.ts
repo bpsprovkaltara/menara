@@ -3,9 +3,8 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
-import { requireWrite, requireRole } from "@/shared/lib/authz";
+import { NextRequest } from "next/server";
+import { requireSession, requireWrite, requireRole } from "@/shared/lib/authz";
 import {
   resolveGetPegawaiUseCase,
   resolveUpdatePegawaiUseCase,
@@ -13,7 +12,7 @@ import {
 } from "@/application/composition/pegawai";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
-import { ok } from "@/interface-adapters/http/api-response";
+import { ok, noContent } from "@/interface-adapters/http/api-response";
 import { updatePegawaiSchema } from "@/shared/validations/pegawai.validation";
 import { AdminRole } from "@/generated/prisma/client";
 import { unwrap } from "@/interface-adapters/http/unwrap";
@@ -23,10 +22,7 @@ type Params = { params: Promise<{ id: string }> };
 /** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    await requireSession();
 
     const { id } = await params;
     const useCase = resolveGetPegawaiUseCase();
@@ -38,8 +34,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 /** PATCH — Memperbarui resource. */
 export async function PATCH(req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
+    await requireWrite();
 
     const { id } = await params;
     const body = await req.json().catch(() => null);
@@ -57,12 +52,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN]);
-    if (s instanceof NextResponse) return s;
+    await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN]);
 
     const { id } = await params;
     const useCase = resolveDeletePegawaiUseCase();
     unwrap(await useCase.execute(id));
-    return NextResponse.json({ success: true });
+    return noContent();
   });
 }

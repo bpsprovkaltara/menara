@@ -5,6 +5,7 @@ import {
   UpdatePenugasanJabatanDTO,
 } from "@/core/repositories/IPenugasanJabatanRepository";
 import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -97,7 +98,9 @@ export class PrismaPenugasanJabatanRepository
   }
 
   async create(dto: CreatePenugasanJabatanDTO): Promise<PenugasanJabatan> {
-    const raw = await this.prisma.penugasanJabatan.create({ data: { ...dto } });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.penugasanJabatan.create({ data: { ...dto } })
+    );
     return mapToEntity(raw);
   }
 

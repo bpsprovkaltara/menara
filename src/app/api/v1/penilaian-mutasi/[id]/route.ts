@@ -5,11 +5,12 @@
  * Penilaian mutasi dibentuk lewat `HitungSkorMutasi`; rute ini hanya DELETE.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireWrite } from "@/shared/lib/authz";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { NotFoundError } from "@/application/errors/NotFoundError";
+import { resolveDeletePenilaianMutasiUseCase } from "@/application/composition/mutasi";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { noContent } from "@/interface-adapters/http/api-response";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** DELETE — Menghapus resource. */
 export async function DELETE(
@@ -17,15 +18,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
+    await requireWrite();
 
     const { id } = await params;
-    const existing = await prisma.penilaianMutasi.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundError(`Penilaian mutasi dengan id "${id}" tidak ditemukan`);
-    }
-    await prisma.penilaianMutasi.delete({ where: { id } });
-    return NextResponse.json({ success: true });
+    unwrap(await resolveDeletePenilaianMutasiUseCase().execute(id));
+    return noContent();
   });
 }

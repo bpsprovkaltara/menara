@@ -5,6 +5,7 @@ import {
   UpdateUnitKerjaDTO,
 } from "@/core/repositories/IUnitKerjaRepository";
 import { UnitKerja } from "@/core/entities/UnitKerja";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -92,18 +93,20 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
   }
 
   async create(dto: CreateUnitKerjaDTO): Promise<UnitKerja> {
-    const raw = await this.prisma.unitKerja.create({
-      data: {
-        id: dto.id,
-        code: dto.code,
-        name: dto.name,
-        level: dto.level,
-        parentId: dto.parentId ?? null,
-        kepalaId: dto.kepalaId ?? null,
-        sortOrder: dto.sortOrder ?? 65535,
-        createdById: dto.createdById ?? null,
-      },
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.unitKerja.create({
+        data: {
+          id: dto.id,
+          code: dto.code,
+          name: dto.name,
+          level: dto.level,
+          parentId: dto.parentId ?? null,
+          kepalaId: dto.kepalaId ?? null,
+          sortOrder: dto.sortOrder ?? 65535,
+          createdById: dto.createdById ?? null,
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 

@@ -3,8 +3,8 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { NextRequest } from "next/server";
+import { requireSession } from "@/shared/lib/authz";
 import { resolveDaftarKenaikanPangkatUseCase } from "@/application/composition/pak";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
@@ -15,10 +15,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar pegawai berpotensi naik pangkat untuk satu tahun. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    await requireSession();
 
     const parsed = tahunQuerySchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams)

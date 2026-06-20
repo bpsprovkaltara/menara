@@ -3,9 +3,8 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
-import { requireWrite } from "@/shared/lib/authz";
+import { NextRequest } from "next/server";
+import { requireSession, requireWrite } from "@/shared/lib/authz";
 import {
   resolveGetProfilPengembanganUseCase,
   resolveSetProfilPengembanganUseCase,
@@ -22,10 +21,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Detail profil pengembangan satu pegawai. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    await requireSession();
 
     const parsed = getProfilPengembanganSchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams)
@@ -44,8 +40,7 @@ export async function GET(req: NextRequest) {
 /** POST — Upsert profil pengembangan satu pegawai. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
+    await requireWrite();
 
     const body = await req.json().catch(() => null);
     const parsed = setProfilPengembanganSchema.safeParse(body);

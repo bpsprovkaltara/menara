@@ -8,6 +8,7 @@ import { PrismaPenilaianMutasiRepository } from "@/infrastructure/database/repos
 import { HitungSkorMutasi } from "@/core/use-cases/mutasi/HitungSkorMutasi";
 import { ListPenilaianMutasi } from "@/core/use-cases/mutasi/ListPenilaianMutasi";
 import { RescoreSemuaMutasiUntukPeriode } from "@/core/use-cases/mutasi/RescoreSemuaUntukPeriode";
+import { DeletePenilaianMutasi } from "@/core/use-cases/mutasi/DeletePenilaianMutasi";
 
 function buildRepository() {
   return new PrismaPenilaianMutasiRepository(prisma);
@@ -23,4 +24,8 @@ export function resolveListPenilaianMutasiUseCase() {
 
 export function resolveRescoreSemuaMutasiUntukPeriodeUseCase() {
   return new RescoreSemuaMutasiUntukPeriode(prisma, buildRepository());
+}
+
+export function resolveDeletePenilaianMutasiUseCase() {
+  return new DeletePenilaianMutasi(buildRepository());
 }

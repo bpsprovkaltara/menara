@@ -1,16 +1,17 @@
 /**
  * Modul: API: /api/v1/skp-tahunan/[id]
- * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tanggung jawab: Route handler REST; auth + use case.
  *
  * SKP tahunan dimutasi lewat upsert (POST `/api/v1/skp-tahunan`); rute ini
  * hanya menyediakan DELETE agar admin dapat membatalkan baris yang keliru.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireWrite } from "@/shared/lib/authz";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { NotFoundError } from "@/application/errors/NotFoundError";
+import { resolveDeleteSkpTahunanUseCase } from "@/application/composition/skp-tahunan";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { noContent } from "@/interface-adapters/http/api-response";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** DELETE — Menghapus resource. */
 export async function DELETE(
@@ -18,15 +19,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();
-    if (s instanceof NextResponse) return s;
+    await requireWrite();
 
     const { id } = await params;
-    const existing = await prisma.skpTahunan.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundError(`SKP tahunan dengan id "${id}" tidak ditemukan`);
-    }
-    await prisma.skpTahunan.delete({ where: { id } });
-    return NextResponse.json({ success: true });
+    unwrap(await resolveDeleteSkpTahunanUseCase().execute(id));
+    return noContent();
   });
 }

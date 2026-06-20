@@ -5,6 +5,7 @@ import {
   UpdatePenetapanPakDTO,
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -58,7 +59,9 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
   }
 
   async create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak> {
-    const raw = await this.prisma.penetapanPak.create({ data: { ...dto } });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.penetapanPak.create({ data: { ...dto } })
+    );
     return mapToEntity(raw);
   }
 

@@ -11,24 +11,8 @@ export interface PenugasanJabatanProps {
   updatedAt: Date;
 }
 
-/** Field yang boleh diubah lewat `update()`. */
-type PenugasanJabatanEditableFields = Pick<
-  PenugasanJabatanProps,
-  "statusPengisian" | "tglMulai" | "tglSelesai"
->;
-
 export class PenugasanJabatan {
   private constructor(private readonly props: PenugasanJabatanProps) {}
-
-  static create(
-    props: Omit<PenugasanJabatanProps, "createdAt" | "updatedAt">
-  ): PenugasanJabatan {
-    return new PenugasanJabatan({
-      ...props,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-  }
 
   static reconstitute(props: PenugasanJabatanProps): PenugasanJabatan {
     return new PenugasanJabatan(props);
@@ -62,14 +46,6 @@ export class PenugasanJabatan {
   /** Penugasan dianggap aktif selama belum punya tanggal selesai. */
   get aktif(): boolean {
     return this.props.tglSelesai === null;
-  }
-
-  update(data: Partial<PenugasanJabatanEditableFields>): PenugasanJabatan {
-    return new PenugasanJabatan({
-      ...this.props,
-      ...data,
-      updatedAt: new Date(),
-    });
   }
 
   toJSON(): PenugasanJabatanProps & { aktif: boolean } {

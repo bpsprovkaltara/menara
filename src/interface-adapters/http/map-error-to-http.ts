@@ -25,6 +25,11 @@ export function mapErrorToHttp(error: unknown): NextResponse<ErrorBody> {
           toBody(error.message, error.code, error.details),
           { status: 400 },
         );
+      case "AUTHENTICATION_ERROR":
+        return NextResponse.json(
+          toBody(error.message, error.code, error.details),
+          { status: 401 },
+        );
       case "AUTHORIZATION_ERROR":
         return NextResponse.json(
           toBody(error.message, error.code, error.details),

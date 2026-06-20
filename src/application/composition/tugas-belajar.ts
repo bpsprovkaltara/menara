@@ -8,6 +8,7 @@ import { PrismaPenilaianTugasBelajarRepository } from "@/infrastructure/database
 import { HitungSkorTugasBelajar } from "@/core/use-cases/tugas-belajar/HitungSkorTugasBelajar";
 import { ListPenilaianTugasBelajar } from "@/core/use-cases/tugas-belajar/ListPenilaianTugasBelajar";
 import { RescoreSemuaTugasBelajarUntukPeriode } from "@/core/use-cases/tugas-belajar/RescoreSemuaUntukPeriode";
+import { DeletePenilaianTugasBelajar } from "@/core/use-cases/tugas-belajar/DeletePenilaianTugasBelajar";
 
 function buildRepository() {
   return new PrismaPenilaianTugasBelajarRepository(prisma);
@@ -23,4 +24,8 @@ export function resolveListPenilaianTugasBelajarUseCase() {
 
 export function resolveRescoreSemuaTugasBelajarUntukPeriodeUseCase() {
   return new RescoreSemuaTugasBelajarUntukPeriode(prisma, buildRepository());
+}
+
+export function resolveDeletePenilaianTugasBelajarUseCase() {
+  return new DeletePenilaianTugasBelajar(buildRepository());
 }

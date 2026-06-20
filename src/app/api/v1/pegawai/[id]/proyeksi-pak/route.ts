@@ -3,8 +3,8 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/infrastructure/auth";
+import { NextRequest } from "next/server";
+import { requireSession } from "@/shared/lib/authz";
 import { resolveHitungProyeksiPAKUseCase } from "@/application/composition/pak";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
@@ -20,10 +20,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireSession();
 
     const { id } = await params;
 

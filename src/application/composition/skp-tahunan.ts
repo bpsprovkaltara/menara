@@ -8,6 +8,7 @@ import { PrismaSkpTahunanRepository } from "@/infrastructure/database/repositori
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { ListSkpTahunan } from "@/core/use-cases/skp-tahunan/ListSkpTahunan";
 import { SetSkpTahunan } from "@/core/use-cases/skp-tahunan/SetSkpTahunan";
+import { DeleteSkpTahunan } from "@/core/use-cases/skp-tahunan/DeleteSkpTahunan";
 
 function buildRepository() {
   return new PrismaSkpTahunanRepository(prisma);
@@ -19,4 +20,8 @@ export function resolveListSkpTahunanUseCase() {
 
 export function resolveSetSkpTahunanUseCase() {
   return new SetSkpTahunan(buildRepository(), new PrismaPegawaiRepository(prisma));
+}
+
+export function resolveDeleteSkpTahunanUseCase() {
+  return new DeleteSkpTahunan(buildRepository());
 }

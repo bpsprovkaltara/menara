@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import {
+  AuthenticationError,
+  AuthorizationError,
+} from "@/core/errors/domain-error";
 
 export type AuthenticatedApiClient = {
   id: string;
@@ -16,21 +20,21 @@ export function hashApiKey(key: string): string {
  * Autentikasi aplikasi konsumen via `Authorization: Bearer <api-key>`.
  * Key dicocokkan dengan SHA-256 hash di tabel `api_clients`.
  *
- * Mengembalikan client bila valid, atau NextResponse 401/403 bila tidak.
+ * Mengembalikan client bila valid; melempar `DomainError` terketik bila tidak
+ * (ditangkap `withErrorMapping` → envelope `{ error, code }` seragam).
  */
 export async function requireApiClient(
   req: NextRequest,
   scope: string
-): Promise<AuthenticatedApiClient | NextResponse> {
+): Promise<AuthenticatedApiClient> {
   const authorization = req.headers.get("Authorization");
   const key = authorization?.startsWith("Bearer ")
     ? authorization.slice("Bearer ".length).trim()
     : null;
 
   if (!key) {
-    return NextResponse.json(
-      { error: "Unauthorized: header Authorization Bearer wajib diisi" },
-      { status: 401 }
+    throw new AuthenticationError(
+      "Unauthorized: header Authorization Bearer wajib diisi"
     );
   }
 
@@ -39,16 +43,12 @@ export async function requireApiClient(
   });
 
   if (!client || !client.isActive) {
-    return NextResponse.json(
-      { error: "Unauthorized: API key tidak valid" },
-      { status: 401 }
-    );
+    throw new AuthenticationError("Unauthorized: API key tidak valid");
   }
 
   if (!client.scopes.includes(scope)) {
-    return NextResponse.json(
-      { error: `Forbidden: scope "${scope}" tidak dimiliki client` },
-      { status: 403 }
+    throw new AuthorizationError(
+      `Forbidden: scope "${scope}" tidak dimiliki client`
     );
   }
 
@@ -58,10 +58,4 @@ export async function requireApiClient(
     .catch(() => {});
 
   return { id: client.id, name: client.name, scopes: client.scopes };
-}
-
-export function isApiClientError(
-  result: AuthenticatedApiClient | NextResponse
-): result is NextResponse {
-  return result instanceof NextResponse;
 }

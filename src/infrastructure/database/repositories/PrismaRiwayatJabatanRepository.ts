@@ -5,6 +5,7 @@ import {
   UpdateRiwayatJabatanDTO,
 } from "@/core/repositories/IRiwayatJabatanRepository";
 import { RiwayatJabatan } from "@/core/entities/RiwayatJabatan";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -66,18 +67,20 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
   }
 
   async create(dto: CreateRiwayatJabatanDTO): Promise<RiwayatJabatan> {
-    const raw = await this.prisma.riwayatJabatan.create({
-      data: {
-        id: dto.id,
-        pegawaiId: dto.pegawaiId,
-        unitKerjaId: dto.unitKerjaId,
-        jabatan: dto.jabatan,
-        golongan: dto.golongan ?? null,
-        tglMulai: dto.tglMulai,
-        tglSelesai: dto.tglSelesai ?? null,
-        keterangan: dto.keterangan ?? null,
-      },
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.riwayatJabatan.create({
+        data: {
+          id: dto.id,
+          pegawaiId: dto.pegawaiId,
+          unitKerjaId: dto.unitKerjaId,
+          jabatan: dto.jabatan,
+          golongan: dto.golongan ?? null,
+          tglMulai: dto.tglMulai,
+          tglSelesai: dto.tglSelesai ?? null,
+          keterangan: dto.keterangan ?? null,
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 

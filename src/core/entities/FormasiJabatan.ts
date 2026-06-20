@@ -11,25 +11,8 @@ export interface FormasiJabatanProps {
   deletedAt: Date | null;
 }
 
-/** Field yang boleh diubah lewat `update()`. */
-type FormasiJabatanEditableFields = Pick<
-  FormasiJabatanProps,
-  "satkerId" | "namaJabatan" | "jenisJabatan" | "jenjangJabatanId"
->;
-
 export class FormasiJabatan {
   private constructor(private readonly props: FormasiJabatanProps) {}
-
-  static create(
-    props: Omit<FormasiJabatanProps, "createdAt" | "updatedAt" | "deletedAt">
-  ): FormasiJabatan {
-    return new FormasiJabatan({
-      ...props,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-    });
-  }
 
   static reconstitute(props: FormasiJabatanProps): FormasiJabatan {
     return new FormasiJabatan(props);
@@ -58,22 +41,6 @@ export class FormasiJabatan {
   }
   get deletedAt(): Date | null {
     return this.props.deletedAt;
-  }
-
-  update(data: Partial<FormasiJabatanEditableFields>): FormasiJabatan {
-    return new FormasiJabatan({
-      ...this.props,
-      ...data,
-      updatedAt: new Date(),
-    });
-  }
-
-  softDelete(): FormasiJabatan {
-    return new FormasiJabatan({
-      ...this.props,
-      deletedAt: new Date(),
-      updatedAt: new Date(),
-    });
   }
 
   toJSON(): FormasiJabatanProps {

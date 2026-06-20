@@ -14,16 +14,6 @@ export interface RiwayatJabatanProps {
 export class RiwayatJabatan {
   private constructor(private readonly props: RiwayatJabatanProps) {}
 
-  static create(
-    props: Omit<RiwayatJabatanProps, "createdAt" | "updatedAt">
-  ): RiwayatJabatan {
-    return new RiwayatJabatan({
-      ...props,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-  }
-
   static reconstitute(props: RiwayatJabatanProps): RiwayatJabatan {
     return new RiwayatJabatan(props);
   }
@@ -66,26 +56,6 @@ export class RiwayatJabatan {
 
   get updatedAt(): Date {
     return this.props.updatedAt;
-  }
-
-  update(
-    data: Partial<
-      Pick<
-        RiwayatJabatanProps,
-        | "unitKerjaId"
-        | "jabatan"
-        | "golongan"
-        | "tglMulai"
-        | "tglSelesai"
-        | "keterangan"
-      >
-    >
-  ): RiwayatJabatan {
-    return new RiwayatJabatan({
-      ...this.props,
-      ...data,
-      updatedAt: new Date(),
-    });
   }
 
   toJSON(): RiwayatJabatanProps {

@@ -3,7 +3,7 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireRole } from "@/shared/lib/authz";
 import {
   resolveRekapSelisihUseCase,
@@ -19,8 +19,7 @@ import { AdminRole } from "@/generated/prisma/client";
 /** GET — Rekap selisih ABK + validasi existing untuk satu tahun. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const s = await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
-    if (s instanceof NextResponse) return s;
+    await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
 
     const { searchParams } = req.nextUrl;
     const parsed = rekapAbkSchema.safeParse(Object.fromEntries(searchParams));

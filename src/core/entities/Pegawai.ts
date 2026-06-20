@@ -45,54 +45,8 @@ export interface PegawaiProps {
   deletedAt: Date | null;
 }
 
-/** Field yang boleh diubah lewat `update()`. */
-type PegawaiEditableFields = Pick<
-  PegawaiProps,
-  | "kinaraUserId"
-  | "unitKerjaId"
-  | "atasanId"
-  | "nipBps"
-  | "namaLengkap"
-  | "email"
-  | "nomorHp"
-  | "username"
-  | "jabatan"
-  | "jabatanPenugasan"
-  | "jenisJabatan"
-  | "jenjangJabatanId"
-  | "golongan"
-  | "golonganId"
-  | "eselon"
-  | "role"
-  | "status"
-  | "statusKepegawaian"
-  | "tempatLahir"
-  | "tanggalLahir"
-  | "jenisKelamin"
-  | "agama"
-  | "alamatAsal"
-  | "pendidikanTerakhir"
-  | "tglIjazah"
-  | "tmtCpns"
-  | "tmtGolongan"
-  | "tmtJabatan"
-  | "tanggalMasuk"
-  | "foto"
->;
-
 export class Pegawai {
   private constructor(private readonly props: PegawaiProps) {}
-
-  static create(
-    props: Omit<PegawaiProps, "createdAt" | "updatedAt" | "deletedAt">
-  ): Pegawai {
-    return new Pegawai({
-      ...props,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-    });
-  }
 
   static reconstitute(props: PegawaiProps): Pegawai {
     return new Pegawai(props);
@@ -202,22 +156,6 @@ export class Pegawai {
   }
   get deletedAt(): Date | null {
     return this.props.deletedAt;
-  }
-
-  update(data: Partial<PegawaiEditableFields>): Pegawai {
-    return new Pegawai({
-      ...this.props,
-      ...data,
-      updatedAt: new Date(),
-    });
-  }
-
-  softDelete(): Pegawai {
-    return new Pegawai({
-      ...this.props,
-      deletedAt: new Date(),
-      updatedAt: new Date(),
-    });
   }
 
   toJSON(): PegawaiProps {

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requireWrite } from "@/shared/lib/authz";
@@ -43,8 +43,7 @@ function validateFile(file: File): string | null {
 /** POST — Sinkronisasi pegawai dari file Excel. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await requireWrite();
-    if (session instanceof NextResponse) return session;
+    await requireWrite();
 
     const formData = await req.formData().catch(() => null);
     const file = formData?.get("file") ?? null;
@@ -59,6 +58,8 @@ export async function POST(req: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
     try {
+      // Pengecualian sadar: bulk import Excel lewat use-case fungsional
+      // `syncPegawaiFromWorkbook` (transaksi multi-tabel), bukan repo CRUD.
       const result = await syncPegawaiFromWorkbook(prisma, buffer);
       revalidatePath("/pegawai");
       return ok(result);
