@@ -118,7 +118,8 @@ export default function LoginPage() {
         <div className="relative z-10 space-y-6 text-center">
           <div className="space-y-3 login-enter login-enter-2">
             <h1 className="font-display text-5xl xl:text-6xl font-semibold text-content-primary leading-[1.05] tracking-tight">
-              Manajemen Terencana Kaltara
+              <span className="italic text-amber-700">Manajemen Terencana</span>{" "}
+              Kaltara
             </h1>
             <p className="text-content-secondary text-base leading-relaxed pt-1">
               Sistem manajemen kepegawaian terintegrasi untuk BPS Provinsi Kalimantan Utara.
