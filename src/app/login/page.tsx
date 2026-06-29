@@ -104,7 +104,7 @@ export default function LoginPage() {
         <div className="absolute inset-0 login-noise-overlay" />
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-3 login-enter login-enter-1">
+        <div className="relative z-10 flex items-center justify-center gap-3 login-enter login-enter-1">
           <div className="w-9 h-9 rounded-xl bg-navy-100 ring-1 ring-navy-200 flex items-center justify-center">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-navy-700">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
@@ -115,7 +115,7 @@ export default function LoginPage() {
         </div>
 
         {/* Headline */}
-        <div className="relative z-10 space-y-6">
+        <div className="relative z-10 space-y-6 text-center">
           <div className="space-y-3 login-enter login-enter-2">
             <h1 className="font-display text-5xl xl:text-6xl font-semibold text-content-primary leading-[1.05] tracking-tight">
               Menara
@@ -123,13 +123,13 @@ export default function LoginPage() {
             <p className="text-content-tertiary text-sm font-medium tracking-widest uppercase">
               Manajemen Terencana Kaltara
             </p>
-            <p className="text-content-secondary text-base leading-relaxed max-w-sm pt-1">
+            <p className="text-content-secondary text-base leading-relaxed pt-1">
               Sistem manajemen kepegawaian terintegrasi untuk BPS Provinsi Kalimantan Utara.
             </p>
           </div>
 
           {/* Stats row */}
-          <div className="flex gap-8 pt-2 login-enter login-enter-3">
+          <div className="flex justify-center gap-8 pt-2 login-enter login-enter-3">
             {[
               { label: "Modul Aktif", value: "5" },
               { label: "Jabatan Fungsional", value: "ABK" },
@@ -144,7 +144,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 text-content-tertiary text-xs login-enter login-enter-3">
+        <div className="relative z-10 text-content-tertiary text-xs text-center login-enter login-enter-3">
           © {new Date().getFullYear()} BPS Provinsi Kalimantan Utara
         </div>
       </div>
