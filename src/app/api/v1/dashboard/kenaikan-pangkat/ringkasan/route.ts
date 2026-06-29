@@ -1,0 +1,34 @@
+/**
+ * Modul: API: /api/v1/dashboard/kenaikan-pangkat/ringkasan
+ * Tanggung jawab: DSS aggregation — hitungan bucket untuk kartu dashboard.
+ */
+
+import { NextRequest } from "next/server";
+import { requireSession } from "@/shared/lib/authz";
+import { resolveRingkasanKenaikanPangkatUseCase } from "@/application/composition/pak";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
+import { tahunQuerySchema } from "@/shared/validations/pak.validation";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+
+/** GET ?tahun → RingkasanKenaikanPangkatResult */
+export async function GET(req: NextRequest) {
+  return withErrorMapping(async () => {
+    await requireSession();
+
+    const parsed = tahunQuerySchema.safeParse(
+      Object.fromEntries(req.nextUrl.searchParams)
+    );
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues);
+    }
+
+    const tahun = parsed.data.tahun ?? new Date().getFullYear();
+    const data = unwrap(
+      await resolveRingkasanKenaikanPangkatUseCase().execute(tahun)
+    );
+
+    return ok(data);
+  });
+}

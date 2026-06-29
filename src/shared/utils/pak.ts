@@ -289,6 +289,33 @@ export function cariPeriodeUsulanTerdekat<T extends { tahun: number; bulan: numb
   return best;
 }
 
+// ─── Klasifikasi bucket AK (F5 DSS) ─────────────────────────────────────────
+
+/** Bucket AK untuk dashboard DSS. */
+export type BucketAk = "MEMENUHI" | "LAYAK_3" | "LAYAK_6" | "BELUM";
+
+/**
+ * Mengklasifikasikan status AK pegawai ke salah satu bucket DSS.
+ * Fungsi murni — tanpa I/O, testable.
+ *
+ * Asumsi proyeksi: `avgAkPerBulan` adalah rata-rata AK bulanan pegawai
+ * (dari AkBulanan aktual); bila 0, diklasifikasikan BELUM.
+ */
+export function klasifikasiAkState(input: {
+  currentAk: number;
+  batasAtas: number;
+  avgAkPerBulan: number;
+}): BucketAk {
+  if (input.currentAk >= input.batasAtas) return "MEMENUHI";
+  if (input.avgAkPerBulan <= 0) return "BELUM";
+  const monthsNeeded = Math.ceil(
+    (input.batasAtas - input.currentAk) / input.avgAkPerBulan
+  );
+  if (monthsNeeded <= 3) return "LAYAK_3";
+  if (monthsNeeded <= 6) return "LAYAK_6";
+  return "BELUM";
+}
+
 export function hitungProyeksiMultiTahun(
   input: HitungProyeksiMultiTahunInput
 ): HitungProyeksiMultiTahunOutput {

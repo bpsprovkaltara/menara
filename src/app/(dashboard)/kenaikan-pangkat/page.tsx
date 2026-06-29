@@ -1,7 +1,19 @@
 import Link from "next/link";
-import { TrendingUp, CircleCheck, CircleAlert } from "lucide-react";
+import {
+  TrendingUp,
+  CircleCheck,
+  CircleAlert,
+  CheckCheck,
+  FileWarning,
+  GraduationCap,
+  Send,
+  BadgeCheck,
+  Clock3,
+  Clock6,
+} from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
+import { RingkasanKenaikanPangkat } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
@@ -49,7 +61,10 @@ export default async function PakPage({
       : tahunSekarang;
   const page = parsePageParam(sp.page);
 
-  const hasil = unwrap(await new DaftarKenaikanPangkat(prisma).execute(tahun));
+  const [hasil, ringkasan] = await Promise.all([
+    new DaftarKenaikanPangkat(prisma).execute(tahun).then(unwrap),
+    new RingkasanKenaikanPangkat(prisma).execute(tahun).then(unwrap),
+  ]);
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
   const pageHref = (target: number) =>
@@ -88,6 +103,7 @@ export default async function PakPage({
         ))}
       </div>
 
+      {/* Kartu proyeksi ringkasan (existing) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard
           title="Diproyeksikan Naik Pangkat"
@@ -111,6 +127,103 @@ export default async function PakPage({
           accent="warning"
         />
       </div>
+
+      {/* Kartu DSS (F5) — keputusan tindak lanjut */}
+      <section aria-label="Ringkasan Keputusan Kenaikan Pangkat">
+        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-content-tertiary">
+          Ringkasan Tindak Lanjut — {tahun}
+        </p>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {/* Memenuhi AK */}
+          <StatCard
+            title="Memenuhi AK"
+            value={String(ringkasan.memenuhiAk)}
+            helper={`dari ${ringkasan.totalJf} JF`}
+            icon={<BadgeCheck />}
+            accent="success"
+          />
+          {/* Layak 3 bulan */}
+          <StatCard
+            title="Layak ≤ 3 Bulan"
+            value={String(ringkasan.layak3Bulan)}
+            helper="proyeksi rata-rata AK bulanan*"
+            icon={<Clock3 />}
+            accent="success"
+          />
+          {/* Layak 6 bulan */}
+          <StatCard
+            title="Layak 4–6 Bulan"
+            value={String(ringkasan.layak6Bulan)}
+            helper="proyeksi rata-rata AK bulanan*"
+            icon={<Clock6 />}
+            accent="info"
+          />
+          {/* Data tidak lengkap */}
+          <StatCard
+            title="Data Jangkar Belum Lengkap"
+            value={String(ringkasan.dataTidakLengkap)}
+            helper="tanpa PAK / golongan"
+            icon={<CircleAlert />}
+            accent="warning"
+          />
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
+          {/* Perlu dokumen */}
+          <Link
+            href={`/kenaikan-pangkat/usulan?statusDokumen=BELUM_LENGKAP&tahun=${tahun}`}
+            className="block"
+          >
+            <StatCard
+              title="Perlu Dokumen"
+              value={String(ringkasan.perluDokumen)}
+              helper="memenuhi AK, dokumen belum lengkap"
+              icon={<FileWarning />}
+              accent="warning"
+            />
+          </Link>
+          {/* Perlu uji kompetensi */}
+          <StatCard
+            title="Perlu Uji Kompetensi"
+            value={String(ringkasan.perluUjiKompetensi)}
+            helper="usulan belum lulus uji kompetensi"
+            icon={<GraduationCap />}
+            accent="accent"
+          />
+          {/* Siap usul */}
+          <Link
+            href={`/kenaikan-pangkat/usulan?statusUsulan=SIAP_USUL`}
+            className="block"
+          >
+            <StatCard
+              title="Siap Diusulkan"
+              value={String(ringkasan.siapUsul)}
+              helper="dokumen lengkap, menunggu pengajuan"
+              icon={<Send />}
+              accent="info"
+            />
+          </Link>
+          {/* Sudah diusulkan */}
+          <Link
+            href={`/kenaikan-pangkat/usulan?statusUsulan=DIUSULKAN`}
+            className="block"
+          >
+            <StatCard
+              title="Sudah Diusulkan"
+              value={String(ringkasan.sudahDiusulkan)}
+              helper="usulan telah dikirimkan"
+              icon={<CheckCheck />}
+              accent="brand"
+            />
+          </Link>
+        </div>
+
+        <p className="mt-2 text-[10px] text-content-tertiary">
+          * Proyeksi menggunakan rata-rata AK bulanan aktual (AkBulanan) yang telah
+          diinput untuk tahun {tahun}. Bila belum ada data, diasumsikan predikat
+          &ldquo;Baik&rdquo; (koefisien jenjang ÷ 12).
+        </p>
+      </section>
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
         <CardHeader>
