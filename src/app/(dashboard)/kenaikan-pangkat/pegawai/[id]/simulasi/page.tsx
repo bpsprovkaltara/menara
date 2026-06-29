@@ -1,0 +1,125 @@
+import { notFound } from "next/navigation";
+import { prisma } from "@/infrastructure/database/prisma/client";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AdminRole } from "@/generated/prisma/client";
+import { NAMA_BULAN } from "@/shared/utils/pak";
+import { DetailHero } from "@/components/ui/detail-hero";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@bpsprovkaltara/design-system";
+import { SkenarioSimulasi } from "./skenario-simulasi";
+
+export default async function SimulasiSkenarioPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  await requirePageRole([
+    AdminRole.SUPER_ADMIN,
+    AdminRole.HR_ADMIN,
+    AdminRole.HR_VIEWER,
+  ]);
+  const { id } = await params;
+
+  const [pegawai, predikat, savedScenarios, akBulananRows] = await Promise.all([
+    prisma.pegawai.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        jenjangJabatan: { select: { nama: true, koefisienTahunan: true } },
+        golonganRef: { select: { kode: true, batasAtas: true } },
+        unitKerja: { select: { name: true } },
+      },
+    }),
+    prisma.predikatSkp.findMany({
+      select: { id: true, nama: true, pengali: true },
+      orderBy: { pengali: "desc" },
+    }),
+    prisma.skenarioProyeksi.findMany({
+      where: { pegawaiId: id },
+      include: {
+        predikatAsumsi: { select: { nama: true } },
+        details: true,
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    // Load 3 years of AkBulanan for AKTUAL_PLUS_PROYEKSI
+    prisma.akBulanan.findMany({
+      where: {
+        pegawaiId: id,
+        tahun: { gte: new Date().getFullYear() - 2 },
+      },
+      select: { tahun: true, bulan: true, akFinal: true },
+      orderBy: [{ tahun: "asc" }, { bulan: "asc" }],
+    }),
+  ]);
+
+  if (!pegawai) notFound();
+
+  const penetapan = await prisma.penetapanPak.findFirst({
+    where: { pegawaiId: id },
+    orderBy: { tanggalPak: "desc" },
+    include: { golongan: { select: { batasAtas: true } } },
+  });
+
+  const nilaiPakAwal = penetapan
+    ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
+    : null;
+  const batasAtas =
+    penetapan?.golongan?.batasAtas ?? pegawai.golonganRef?.batasAtas ?? null;
+
+  const sekarang = new Date();
+  const tahunSekarang = sekarang.getFullYear();
+  const bulanSekarang = sekarang.getMonth() + 1; // 1-12
+
+  return (
+    <div className="space-y-6">
+      <DetailHero
+        backHref={`/kenaikan-pangkat/pegawai/${id}`}
+        backLabel="Detail Pegawai"
+        title={pegawai.namaLengkap}
+        subtitle={pegawai.unitKerja.name}
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Simulasi Skenario Proyeksi</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SkenarioSimulasi
+            pegawaiId={id}
+            namaLengkap={pegawai.namaLengkap}
+            koefisienTahunan={
+              pegawai.jenjangJabatan?.koefisienTahunan ?? null
+            }
+            nilaiPakAwal={nilaiPakAwal}
+            batasAtas={batasAtas}
+            tahunSekarang={tahunSekarang}
+            bulanSekarang={bulanSekarang}
+            predikatOptions={predikat}
+            akBulananData={akBulananRows}
+            savedScenarios={savedScenarios.map((s) => ({
+              id: s.id,
+              nama: s.nama,
+              jenis: s.jenis,
+              tahunMulai: s.tahunMulai,
+              bulanMulai: s.bulanMulai,
+              predikatAsumsiId: s.predikatAsumsiId,
+              predikatAsumsiNama: s.predikatAsumsi?.nama ?? null,
+              catatan: s.catatan,
+              details: s.details.map((d) => ({
+                tahun: d.tahun,
+                bulan: d.bulan,
+                predikatSkpId: d.predikatSkpId,
+                akManual: d.akManual,
+              })),
+            }))}
+            namaBulan={NAMA_BULAN}
+          />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

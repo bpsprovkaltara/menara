@@ -32,6 +32,7 @@ import {
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { BarChart2 } from "lucide-react";
 
 const PAGE_SIZE = 10;
 
@@ -395,6 +396,25 @@ export default async function PakPegawaiDetailPage({
               </Table>
             </>
           )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-sm">Simulasi Skenario</CardTitle>
+          <LinkButton
+            href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
+            size="sm"
+            variant="outline"
+          >
+            <BarChart2 className="mr-1 h-4 w-4" />
+            Buka Simulasi
+          </LinkButton>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Proyeksikan kapan pegawai naik pangkat berdasarkan berbagai asumsi
+            predikat SKP (multi-skenario, lintas tahun).
+          </p>
         </CardContent>
       </Card>
     </div>

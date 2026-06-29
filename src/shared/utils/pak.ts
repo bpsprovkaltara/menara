@@ -157,3 +157,134 @@ export function hitungAkFinal(input: {
     sumberAk: "SKP",
   };
 }
+
+// ─── Multi-tahun proyeksi (F2) ────────────────────────────────────────────────
+
+export interface ProyeksiMultiBulan {
+  tahun: number;
+  /** 1 = Januari … 12 = Desember. */
+  bulan: number;
+  /** Nilai PAK kumulatif sampai akhir bulan tersebut. */
+  nilaiPak: number;
+}
+
+export interface HitungProyeksiMultiTahunInput {
+  /** Nilai PAK awal (dari PenetapanPak terakhir). */
+  nilaiPakAwal: number;
+  /** Batas atas untuk naik pangkat; null = tidak diketahui (iterasi sampai maxTahun). */
+  batasAtas: number | null;
+  /** Hentikan setelah ini banyak tahun meskipun batas belum tercapai. Default 12. */
+  maxTahun?: number;
+  /** Tahun pertama yang akan diproyeksikan. */
+  tahunMulai: number;
+  /** Bulan pertama (1–12) yang akan diproyeksikan. */
+  bulanMulai: number;
+  /**
+   * Callback yang mengembalikan AK bulan tersebut. Dipanggil per iterasi;
+   * boleh menggunakan aktual (AkBulanan) atau formula predikat—terserah pemanggil.
+   */
+  akPerBulan: (tahun: number, bulan: number) => number;
+}
+
+/** Empat jenis skenario proyeksi (sama dengan enum Prisma `JenisSkenario`). */
+export type JenisSkenarioProyeksi =
+  | "FIXED_PREDIKAT"
+  | "CUSTOM_BULANAN"
+  | "MANUAL_AK"
+  | "AKTUAL_PLUS_PROYEKSI";
+
+export interface BuildAkPerBulanInput {
+  jenis: JenisSkenarioProyeksi;
+  koefisienTahunan: number;
+  /** pengali predikat asumsi (FIXED / fallback CUSTOM / future AKTUAL_PLUS_PROYEKSI). */
+  pengaliAsumsi: number;
+  /** key `${tahun}-${bulan}` → baris detail (CUSTOM_BULANAN / MANUAL_AK). */
+  detailByKey?: Map<string, { predikatSkpId?: string | null; akManual?: number | null }>;
+  /** predikatSkpId → pengali (CUSTOM_BULANAN). */
+  pengaliById?: Map<string, number>;
+  /** key `${tahun}-${bulan}` → akFinal aktual (AKTUAL_PLUS_PROYEKSI). */
+  aktualByKey?: Map<string, number>;
+}
+
+/**
+ * Membangun callback `akPerBulan` untuk `hitungProyeksiMultiTahun` sesuai jenis
+ * skenario. Fungsi murni; dipakai bersama oleh use-case server dan simulasi
+ * klien agar rumus AK per bulan punya satu sumber kebenaran.
+ */
+export function buildAkPerBulan(
+  i: BuildAkPerBulanInput
+): (tahun: number, bulan: number) => number {
+  const akDasarBulan = i.koefisienTahunan / 12;
+  return (tahun, bulan) => {
+    const key = `${tahun}-${bulan}`;
+    switch (i.jenis) {
+      case "FIXED_PREDIKAT":
+        return akDasarBulan * i.pengaliAsumsi;
+      case "CUSTOM_BULANAN": {
+        const d = i.detailByKey?.get(key);
+        const pengali = d?.predikatSkpId
+          ? (i.pengaliById?.get(d.predikatSkpId) ?? i.pengaliAsumsi)
+          : i.pengaliAsumsi;
+        return akDasarBulan * pengali;
+      }
+      case "MANUAL_AK":
+        return i.detailByKey?.get(key)?.akManual ?? 0;
+      case "AKTUAL_PLUS_PROYEKSI": {
+        const aktual = i.aktualByKey?.get(key);
+        return aktual !== undefined ? aktual : akDasarBulan * i.pengaliAsumsi;
+      }
+    }
+  };
+}
+
+export interface HitungProyeksiMultiTahunOutput {
+  /** Deret kumulatif bulanan dari (tahunMulai, bulanMulai) hingga naik/batas. */
+  proyeksi: ProyeksiMultiBulan[];
+  /** Bulan + tahun saat `nilaiPak >= batasAtas` pertama kali, atau null. */
+  naik: { tahun: number; bulan: number } | null;
+  /** Jumlah bulan yang telah diiterasi. */
+  totalBulan: number;
+  /** `batasAtas - nilaiPak_terakhir`; null bila `batasAtas` null. */
+  sisaAk: number | null;
+}
+
+/**
+ * Proyeksi kumulatif AK lintas tahun hingga mencapai `batasAtas` (naik pangkat)
+ * atau batas `maxTahun`. Sumber AK per bulan ditentukan oleh callback `akPerBulan`,
+ * sehingga cocok untuk semua jenis skenario (FIXED, CUSTOM, MANUAL, AKTUAL+proyeksi).
+ */
+export function hitungProyeksiMultiTahun(
+  input: HitungProyeksiMultiTahunInput
+): HitungProyeksiMultiTahunOutput {
+  const maxBulan = (input.maxTahun ?? 12) * 12;
+  const proyeksi: ProyeksiMultiBulan[] = [];
+  let kumulatif = input.nilaiPakAwal;
+  let naik: { tahun: number; bulan: number } | null = null;
+
+  for (let offset = 0; offset < maxBulan; offset++) {
+    const tahun =
+      input.tahunMulai +
+      Math.floor((input.bulanMulai - 1 + offset) / 12);
+    const bulan = ((input.bulanMulai - 1 + offset) % 12) + 1;
+
+    kumulatif = bulat(kumulatif + input.akPerBulan(tahun, bulan));
+    proyeksi.push({ tahun, bulan, nilaiPak: kumulatif });
+
+    if (
+      naik === null &&
+      input.batasAtas !== null &&
+      kumulatif >= input.batasAtas
+    ) {
+      naik = { tahun, bulan };
+      break; // berhenti segera setelah mencapai batas
+    }
+  }
+
+  const nilaiAkhir = proyeksi.at(-1)?.nilaiPak ?? input.nilaiPakAwal;
+  return {
+    proyeksi,
+    naik,
+    totalBulan: proyeksi.length,
+    sisaAk: input.batasAtas !== null ? bulat(input.batasAtas - nilaiAkhir) : null,
+  };
+}

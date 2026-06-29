@@ -95,6 +95,13 @@ enum SumberAk {
   KOREKSI
 }
 
+enum JenisSkenario {
+  FIXED_PREDIKAT
+  CUSTOM_BULANAN
+  MANUAL_AK
+  AKTUAL_PLUS_PROYEKSI
+}
+
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
@@ -186,7 +193,9 @@ model PredikatSkp {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  akBulanan AkBulanan[]
+  akBulanan              AkBulanan[]
+  skenarioProyeksi       SkenarioProyeksi[]     @relation("SkenarioPredikatAsumsi")
+  detailSkenarioProyeksi DetailSkenarioProyeksi[] @relation("DetailSkenarioPredikat")
 
   @@map("predikat_skp")
 }
@@ -275,6 +284,7 @@ model Pegawai {
   penugasanJabatan      PenugasanJabatan[]
   penetapanPak          PenetapanPak[]
   akBulanan             AkBulanan[]
+  skenarioProyeksi      SkenarioProyeksi[]
   penilaianMutasi       PenilaianMutasi[]
   penilaianTugasBelajar PenilaianTugasBelajar[]
   userAkun              User?                   @relation("UserPegawai")
@@ -452,6 +462,42 @@ model AkBulanan {
   @@unique([pegawaiId, tahun, bulan])
   @@index([pegawaiId])
   @@map("ak_bulanan")
+}
+
+model SkenarioProyeksi {
+  id               String        @id @default(uuid())
+  pegawaiId        String        @map("pegawai_id")
+  nama             String
+  jenis            JenisSkenario
+  tahunMulai       Int           @map("tahun_mulai")
+  bulanMulai       Int           @map("bulan_mulai") // 1–12
+  predikatAsumsiId String?       @map("predikat_asumsi_id")
+  catatan          String?
+  createdBy        String?       @map("created_by")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  pegawai        Pegawai                  @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  predikatAsumsi PredikatSkp?             @relation("SkenarioPredikatAsumsi", fields: [predikatAsumsiId], references: [id])
+  details        DetailSkenarioProyeksi[]
+
+  @@index([pegawaiId])
+  @@map("skenario_proyeksi")
+}
+
+model DetailSkenarioProyeksi {
+  id            String  @id @default(uuid())
+  skenarioId    String  @map("skenario_id")
+  tahun         Int
+  bulan         Int // 1–12
+  predikatSkpId String? @map("predikat_skp_id")
+  akManual      Float?  @map("ak_manual")
+
+  skenario    SkenarioProyeksi @relation(fields: [skenarioId], references: [id], onDelete: Cascade)
+  predikatSkp PredikatSkp?     @relation("DetailSkenarioPredikat", fields: [predikatSkpId], references: [id])
+
+  @@unique([skenarioId, tahun, bulan])
+  @@map("detail_skenario_proyeksi")
 }
 
 // ─── Modul Mutasi & Tugas Belajar ────────────────────────────────────────────

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { hitungAkFinal, hitungProyeksiBulanan } from "../src/shared/utils/pak";
+import {
+  hitungAkFinal,
+  hitungProyeksiBulanan,
+  hitungProyeksiMultiTahun,
+} from "../src/shared/utils/pak";
 
 describe("hitungProyeksiBulanan", () => {
   it("blueprint §12: Ahli Pertama, PAK awal 100, target 150, predikat campuran → naik dalam tahun", () => {
@@ -63,6 +67,75 @@ describe("hitungProyeksiBulanan", () => {
     const r = hitungProyeksiBulanan({ nilaiPakAwal: 100, akBulanan: [], batasAtas: 150 });
     assert.equal(r.pakAkhirTahun, 100);
     assert.equal(r.bulanKenaikanPangkat, null);
+  });
+});
+
+describe("hitungProyeksiMultiTahun", () => {
+  it("'Baik' konstan 100→150 tercapai ~48 bulan (4 tahun)", () => {
+    // Ahli Pertama koefisien_tahunan = 12.5, pengali Baik = 1.0
+    const baik = 12.5 / 12;
+    const r = hitungProyeksiMultiTahun({
+      nilaiPakAwal: 100,
+      batasAtas: 150,
+      tahunMulai: 2024,
+      bulanMulai: 1,
+      akPerBulan: () => baik,
+    });
+    assert.ok(r.naik !== null, "harus mencapai target");
+    assert.ok(
+      r.totalBulan >= 46 && r.totalBulan <= 50,
+      `diharapkan ~48 bulan, dapat ${r.totalBulan}`
+    );
+    assert.equal(r.naik!.tahun, 2027, "naik di tahun 2027 (mulai 2024)");
+  });
+
+  it("berhenti di maxTahun bila batas tidak tercapai", () => {
+    const r = hitungProyeksiMultiTahun({
+      nilaiPakAwal: 100,
+      batasAtas: 9999,
+      tahunMulai: 2024,
+      bulanMulai: 1,
+      akPerBulan: () => 1,
+      maxTahun: 2,
+    });
+    assert.equal(r.naik, null);
+    assert.equal(r.proyeksi.length, 24, "harus tepat 24 bulan");
+  });
+
+  it("batasAtas null — iterasi sampai maxTahun tanpa berhenti", () => {
+    const r = hitungProyeksiMultiTahun({
+      nilaiPakAwal: 0,
+      batasAtas: null,
+      tahunMulai: 2024,
+      bulanMulai: 6,
+      akPerBulan: () => 1,
+      maxTahun: 1,
+    });
+    assert.equal(r.naik, null);
+    assert.equal(r.sisaAk, null);
+    assert.equal(r.proyeksi.length, 12);
+    // Bulan pertama = Juni 2024, terakhir = Mei 2025
+    assert.equal(r.proyeksi[0].tahun, 2024);
+    assert.equal(r.proyeksi[0].bulan, 6);
+    assert.equal(r.proyeksi[11].tahun, 2025);
+    assert.equal(r.proyeksi[11].bulan, 5);
+  });
+
+  it("sisaAk = batasAtas - nilaiPak terakhir saat belum tercapai", () => {
+    const r = hitungProyeksiMultiTahun({
+      nilaiPakAwal: 100,
+      batasAtas: 150,
+      tahunMulai: 2024,
+      bulanMulai: 1,
+      akPerBulan: () => 1,
+      maxTahun: 1,
+    });
+    assert.equal(r.naik, null);
+    const nilaiAkhir = r.proyeksi[11].nilaiPak;
+    assert.ok(
+      Math.abs((r.sisaAk ?? 0) - (150 - nilaiAkhir)) < 0.001,
+      "sisaAk harus ≈ batasAtas - nilaiAkhir"
+    );
   });
 });
 
