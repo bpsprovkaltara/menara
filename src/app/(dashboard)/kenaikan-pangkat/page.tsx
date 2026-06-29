@@ -65,6 +65,9 @@ export default async function PakPage({
             <LinkButton variant="outline" href="/kenaikan-pangkat/periode">
               Master Periode
             </LinkButton>
+            <LinkButton variant="outline" href="/kenaikan-pangkat/usulan">
+              Usulan KP
+            </LinkButton>
             <LinkButton variant="outline" href="/kenaikan-pangkat/pegawai">
               Data per Pegawai →
             </LinkButton>

@@ -15,6 +15,9 @@ import {
   StatusKepegawaian,
   StatusPegawai,
   StatusPengisian,
+  StatusDokumen,
+  StatusUjiKompetensi,
+  StatusUsulan,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
@@ -102,6 +105,8 @@ const DEMO_IDS = {
   mutasiPranata: "80000000-0000-0000-0000-000000000002",
   tbStatistisi: "90000000-0000-0000-0000-000000000001",
   tbPranata: "90000000-0000-0000-0000-000000000002",
+  usulanStatistisi: "a0000000-0000-0000-0000-000000000001",
+  usulanPranata: "a0000000-0000-0000-0000-000000000002",
 } as const;
 
 const DEMO_NIP = {
@@ -793,11 +798,61 @@ async function seedDemoData(adminId: string) {
     });
   }
 
+  // Demo usulan kenaikan pangkat
+  // ponytail: upsert by id — idempotent re-seeding
+  const golonganIVa = await prisma.golongan.findUnique({ where: { kode: "IV/a" } });
+  const golonganIIIc = await prisma.golongan.findFirst({ where: { kode: "III/c" } });
+  const periodeDemo = await prisma.periodeKenaikanPangkat.findFirst({
+    where: { aktif: true },
+    orderBy: { tanggalEfektif: "asc" },
+  });
+
+  const usulanDemo = [
+    {
+      id: DEMO_IDS.usulanStatistisi,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      periodeId: periodeDemo?.id ?? null,
+      golonganAwalId: golonganIIId.id,
+      golonganTujuanId: golonganIVa?.id ?? null,
+      akSaatUsul: 234.25,
+      statusAk: true,
+      statusDokumen: StatusDokumen.LENGKAP,
+      statusUjiKompetensi: StatusUjiKompetensi.TIDAK_PERLU,
+      statusUsulan: StatusUsulan.SIAP_VERIFIKASI,
+      catatanVerifikator: "Siap diverifikasi admin.",
+      createdBy: null,
+    },
+    {
+      id: DEMO_IDS.usulanPranata,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      periodeId: null,
+      golonganAwalId: golonganIIIb.id,
+      golonganTujuanId: golonganIIIc?.id ?? null,
+      akSaatUsul: 96.75,
+      statusAk: false,
+      statusDokumen: StatusDokumen.BELUM_LENGKAP,
+      statusUjiKompetensi: StatusUjiKompetensi.TIDAK_PERLU,
+      statusUsulan: StatusUsulan.DRAFT,
+      catatanVerifikator: null,
+      createdBy: null,
+    },
+  ];
+
+  for (const u of usulanDemo) {
+    const { id, ...data } = u;
+    await prisma.usulanKenaikanPangkat.upsert({
+      where: { id },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+
   console.log("  ✓ demo pegawai/profil: 3 pegawai, 2 profil");
   console.log("  ✓ demo dokumen/riwayat: 2 dokumen, 3 riwayat");
   console.log("  ✓ demo ABK: 2 penugasan pada formasi Kepka 182");
   console.log("  ✓ demo PAK: 2 penetapan, 3 SKP tahunan");
   console.log("  ✓ demo mutasi/TB: 2 penilaian mutasi, 2 penilaian tugas belajar");
+  console.log("  ✓ demo usulan KP: 2 usulan (1 SIAP_VERIFIKASI, 1 DRAFT)");
 }
 
 async function main() {

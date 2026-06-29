@@ -33,6 +33,16 @@ import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { BarChart2 } from "lucide-react";
+import {
+  BuatUsulanDialog,
+  EditUsulanDialog,
+  UbahStatusDialog,
+  DeleteUsulanButton,
+  statusUsulanVariant,
+  statusUsulanLabel,
+  statusDokumenVariant,
+  statusUjiKompetensiVariant,
+} from "../../usulan/usulan-actions";
 
 const PAGE_SIZE = 10;
 
@@ -77,6 +87,8 @@ export default async function PakPegawaiDetailPage({
     golongan,
     predikat,
     proyeksi,
+    usulanList,
+    periodeAktif,
   ] = await Promise.all([
     prisma.pegawai.findFirst({
       where: { id, deletedAt: null },
@@ -108,6 +120,20 @@ export default async function PakPegawaiDetailPage({
       orderBy: { pengali: "desc" },
     }),
     new HitungProyeksiPAK(prisma).execute(id, tahun, asumsiPredikatId).then(unwrap),
+    prisma.usulanKenaikanPangkat.findMany({
+      where: { pegawaiId: id },
+      include: {
+        golonganAwal: { select: { kode: true } },
+        golonganTujuan: { select: { kode: true } },
+        periode: { select: { nama: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.periodeKenaikanPangkat.findMany({
+      where: { aktif: true },
+      orderBy: { tanggalEfektif: "asc" },
+      select: { id: true, nama: true },
+    }),
   ]);
 
   if (!pegawai) notFound();
@@ -408,6 +434,104 @@ export default async function PakPegawaiDetailPage({
           )}
         </CardContent>
       </Card>
+      {/* Usulan Kenaikan Pangkat */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-sm">Usulan KP</CardTitle>
+          <BuatUsulanDialog
+            pegawaiId={pegawai.id}
+            periodeOptions={periodeAktif}
+            golonganOptions={golongan}
+          />
+        </CardHeader>
+        <CardContent>
+          {usulanList.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Belum ada usulan kenaikan pangkat. Klik &quot;Buat Usulan&quot; untuk memulai.
+            </p>
+          ) : (
+            <Table className="table-polished">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Gol. Awal → Tujuan</TableHead>
+                  <TableHead className="text-right">AK Saat Usul</TableHead>
+                  <TableHead>AK</TableHead>
+                  <TableHead>Dokumen</TableHead>
+                  <TableHead>Uji Kompetensi</TableHead>
+                  <TableHead>Status Usulan</TableHead>
+                  <TableHead>Periode</TableHead>
+                  <TableHead>Catatan</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {usulanList.map((u) => (
+                  <TableRow key={u.id}>
+                    <TableCell className="text-muted-foreground">
+                      {u.golonganAwal?.kode ?? "—"} → {u.golonganTujuan?.kode ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {u.akSaatUsul.toFixed(3)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge variant={u.statusAk ? "approved" : "pending"}>
+                        {u.statusAk ? "Memenuhi" : "Belum"}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge variant={statusDokumenVariant(u.statusDokumen)}>
+                        {u.statusDokumen === "LENGKAP" ? "Lengkap" : "Belum"}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge variant={statusUjiKompetensiVariant(u.statusUjiKompetensi)}>
+                        {u.statusUjiKompetensi === "TIDAK_PERLU"
+                          ? "Tdk Perlu"
+                          : u.statusUjiKompetensi === "PERLU"
+                          ? "Perlu"
+                          : "Lulus"}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge variant={statusUsulanVariant(u.statusUsulan)}>
+                        {statusUsulanLabel(u.statusUsulan)}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {u.periode?.nama ?? "—"}
+                    </TableCell>
+                    <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground">
+                      {u.catatanVerifikator ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-3">
+                        <EditUsulanDialog
+                          id={u.id}
+                          defaultValues={{
+                            periodeId: u.periodeId,
+                            golonganAwalId: u.golonganAwalId,
+                            golonganTujuanId: u.golonganTujuanId,
+                            akSaatUsul: u.akSaatUsul,
+                            statusAk: u.statusAk,
+                            statusDokumen: u.statusDokumen,
+                            statusUjiKompetensi: u.statusUjiKompetensi,
+                            catatanVerifikator: u.catatanVerifikator,
+                          }}
+                          periodeOptions={periodeAktif}
+                          golonganOptions={golongan}
+                        />
+                        <UbahStatusDialog id={u.id} currentStatus={u.statusUsulan} />
+                        <DeleteUsulanButton id={u.id} />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-sm">Simulasi Skenario</CardTitle>

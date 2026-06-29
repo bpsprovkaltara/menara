@@ -102,6 +102,25 @@ enum JenisSkenario {
   AKTUAL_PLUS_PROYEKSI
 }
 
+enum StatusUsulan {
+  DRAFT
+  SIAP_VERIFIKASI
+  SIAP_USUL
+  DIUSULKAN
+  DITOLAK
+}
+
+enum StatusDokumen {
+  BELUM_LENGKAP
+  LENGKAP
+}
+
+enum StatusUjiKompetensi {
+  TIDAK_PERLU
+  PERLU
+  LULUS
+}
+
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
@@ -166,6 +185,8 @@ model Golongan {
 
   pegawai      Pegawai[]
   penetapanPak PenetapanPak[]
+  usulanAwal   UsulanKenaikanPangkat[] @relation("UsulanGolonganAwal")
+  usulanTujuan UsulanKenaikanPangkat[] @relation("UsulanGolonganTujuan")
 
   @@map("golongan")
 }
@@ -283,11 +304,12 @@ model Pegawai {
   profilPengembangan    ProfilPengembangan?
   penugasanJabatan      PenugasanJabatan[]
   penetapanPak          PenetapanPak[]
-  akBulanan             AkBulanan[]
-  skenarioProyeksi      SkenarioProyeksi[]
-  penilaianMutasi       PenilaianMutasi[]
-  penilaianTugasBelajar PenilaianTugasBelajar[]
-  userAkun              User?                   @relation("UserPegawai")
+  akBulanan                AkBulanan[]
+  skenarioProyeksi         SkenarioProyeksi[]
+  penilaianMutasi          PenilaianMutasi[]
+  penilaianTugasBelajar    PenilaianTugasBelajar[]
+  usulanKenaikanPangkat    UsulanKenaikanPangkat[]
+  userAkun                 User?                   @relation("UserPegawai")
 
   @@index([unitKerjaId])
   @@index([status])
@@ -513,9 +535,40 @@ model PeriodeKenaikanPangkat {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
+  usulan UsulanKenaikanPangkat[]
+
   @@unique([tahun, tanggalEfektif])
   @@index([tanggalEfektif])
   @@map("periode_kenaikan_pangkat")
+}
+
+// ─── Modul Kenaikan Pangkat — Usulan ─────────────────────────────────────────
+
+model UsulanKenaikanPangkat {
+  id                  String              @id @default(uuid())
+  pegawaiId           String              @map("pegawai_id")
+  periodeId           String?             @map("periode_id")
+  golonganAwalId      String?             @map("golongan_awal_id")
+  golonganTujuanId    String?             @map("golongan_tujuan_id")
+  akSaatUsul          Float               @map("ak_saat_usul")
+  statusAk            Boolean             @map("status_ak")
+  statusDokumen       StatusDokumen       @default(BELUM_LENGKAP) @map("status_dokumen")
+  statusUjiKompetensi StatusUjiKompetensi @default(TIDAK_PERLU) @map("status_uji_kompetensi")
+  statusUsulan        StatusUsulan        @default(DRAFT) @map("status_usulan")
+  catatanVerifikator  String?             @map("catatan_verifikator")
+  createdBy           String?             @map("created_by")
+  updatedBy           String?             @map("updated_by")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  pegawai       Pegawai                  @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  periode       PeriodeKenaikanPangkat?  @relation(fields: [periodeId], references: [id], onDelete: SetNull)
+  golonganAwal  Golongan?               @relation("UsulanGolonganAwal", fields: [golonganAwalId], references: [id], onDelete: SetNull)
+  golonganTujuan Golongan?              @relation("UsulanGolonganTujuan", fields: [golonganTujuanId], references: [id], onDelete: SetNull)
+
+  @@index([pegawaiId])
+  @@index([statusUsulan])
+  @@map("usulan_kenaikan_pangkat")
 }
 
 // ─── Modul Mutasi & Tugas Belajar ────────────────────────────────────────────
