@@ -272,7 +272,7 @@ export default async function PakPage({
                 <TableRow key={b.pegawaiId}>
                   <TableCell>
                     <Link
-                      href={`/pegawai/${b.pegawaiId}`}
+                      href={`/kenaikan-pangkat/pegawai/${b.pegawaiId}`}
                       className="font-medium text-primary hover:underline"
                     >
                       {b.namaLengkap}
