@@ -89,6 +89,12 @@ enum ChangeAction {
   DELETE
 }
 
+enum SumberAk {
+  SKP
+  MANUAL
+  KOREKSI
+}
+
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
@@ -180,7 +186,7 @@ model PredikatSkp {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  skpTahunan SkpTahunan[]
+  akBulanan AkBulanan[]
 
   @@map("predikat_skp")
 }
@@ -268,7 +274,7 @@ model Pegawai {
   profilPengembangan    ProfilPengembangan?
   penugasanJabatan      PenugasanJabatan[]
   penetapanPak          PenetapanPak[]
-  skpTahunan            SkpTahunan[]
+  akBulanan             AkBulanan[]
   penilaianMutasi       PenilaianMutasi[]
   penilaianTugasBelajar PenilaianTugasBelajar[]
   userAkun              User?                   @relation("UserPegawai")
@@ -426,19 +432,26 @@ model PenetapanPak {
   @@map("penetapan_pak")
 }
 
-model SkpTahunan {
+model AkBulanan {
   id            String   @id @default(uuid())
   pegawaiId     String   @map("pegawai_id")
   tahun         Int
-  predikatSkpId String   @map("predikat_skp_id")
+  bulan         Int // 1–12
+  predikatSkpId String?  @map("predikat_skp_id")
+  akManual      Float?   @map("ak_manual")
+  akFinal       Float    @map("ak_final")
+  sumberAk      SumberAk @map("sumber_ak")
+  catatan       String?
+  createdBy     String?  @map("created_by")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  pegawai     Pegawai     @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
-  predikatSkp PredikatSkp @relation(fields: [predikatSkpId], references: [id])
+  pegawai     Pegawai      @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  predikatSkp PredikatSkp? @relation(fields: [predikatSkpId], references: [id])
 
-  @@unique([pegawaiId, tahun])
-  @@map("skp_tahunan")
+  @@unique([pegawaiId, tahun, bulan])
+  @@index([pegawaiId])
+  @@map("ak_bulanan")
 }
 
 // ─── Modul Mutasi & Tugas Belajar ────────────────────────────────────────────

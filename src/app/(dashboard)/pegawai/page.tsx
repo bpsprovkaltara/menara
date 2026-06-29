@@ -24,7 +24,7 @@ import { ListPagination } from "@/components/ui/list-pagination";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiRowActions } from "./pegawai-row-actions";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
-import type { PegawaiFormOptions } from "./pegawai-form-drawer";
+import type { PegawaiFormOptions } from "./pegawai-form-shared";
 
 const PAGE_SIZE = 20;
 
@@ -183,7 +183,6 @@ export default async function PegawaiPage({
                   <PegawaiRowActions
                     pegawaiId={p.id}
                     nama={p.namaLengkap}
-                    options={formOptions}
                   />
                 </TableCell>
               </TableRow>

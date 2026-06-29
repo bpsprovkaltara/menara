@@ -90,3 +90,70 @@ export function hitungProyeksiPak(
     bulanKenaikanPangkat,
   };
 }
+
+export interface HitungProyeksiBulananInput {
+  /** nilai_pak_lama + nilai_ak_integrasi dari penetapan PAK terakhir. */
+  nilaiPakAwal: number;
+  /** 12 nilai AK final, indeks 0 = Januari … indeks 11 = Desember. */
+  akBulanan: number[];
+  /** golongan.batas_atas — ambang kenaikan pangkat; null bila tak diketahui. */
+  batasAtas: number | null;
+}
+
+export interface HitungProyeksiBulananOutput {
+  /** 12 entri PAK kumulatif, satu per bulan. */
+  proyeksi: ProyeksiBulanan[];
+  pakAkhirTahun: number;
+  bulanKenaikanPangkat: number | null;
+}
+
+/**
+ * Proyeksi kumulatif dari capaian AK per bulan (Mode 2 — aktual). Berbeda dari
+ * `hitungProyeksiPak` yang menerapkan pengali rata; di sini tiap bulan boleh
+ * punya AK berbeda. Mengakumulasi `akBulanan[i]` ke `nilaiPakAwal`.
+ */
+export function hitungProyeksiBulanan(
+  input: HitungProyeksiBulananInput
+): HitungProyeksiBulananOutput {
+  const proyeksi: ProyeksiBulanan[] = [];
+  let kumulatif = input.nilaiPakAwal;
+  let bulanKenaikanPangkat: number | null = null;
+
+  for (let i = 0; i < 12; i++) {
+    kumulatif = bulat(kumulatif + (input.akBulanan[i] ?? 0));
+    const bulan = i + 1;
+    proyeksi.push({ bulan, nilaiPak: kumulatif });
+    if (
+      bulanKenaikanPangkat === null &&
+      input.batasAtas !== null &&
+      kumulatif >= input.batasAtas
+    ) {
+      bulanKenaikanPangkat = bulan;
+    }
+  }
+
+  return {
+    proyeksi,
+    pakAkhirTahun: proyeksi[11].nilaiPak,
+    bulanKenaikanPangkat,
+  };
+}
+
+/**
+ * Menentukan AK final + sumbernya untuk satu bulan. Prioritas: input manual
+ * (sumber MANUAL) mengalahkan turunan predikat SKP (sumber SKP = koef/12 ×
+ * pengali). Dipakai saat upsert `AkBulanan`.
+ */
+export function hitungAkFinal(input: {
+  akManual: number | null | undefined;
+  koefisienTahunan: number;
+  pengali: number;
+}): { akFinal: number; sumberAk: "MANUAL" | "SKP" } {
+  if (input.akManual != null) {
+    return { akFinal: bulat(input.akManual), sumberAk: "MANUAL" };
+  }
+  return {
+    akFinal: bulat((input.koefisienTahunan / 12) * input.pengali),
+    sumberAk: "SKP",
+  };
+}

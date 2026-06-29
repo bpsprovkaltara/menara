@@ -1,0 +1,103 @@
+import { PrismaClient } from "@/generated/prisma/client";
+import {
+  IAkBulananRepository,
+} from "@/core/repositories/IAkBulananRepository";
+import { AkBulanan } from "@/core/entities/AkBulanan";
+import { hitungAkFinal } from "@/shared/utils/pak";
+import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
+import type { DomainError } from "@/core/errors/domain-error";
+import { err, ok, type Result } from "@/shared-kernel/result";
+
+export interface UpsertAkBulananInput {
+  pegawaiId: string;
+  tahun: number;
+  bulan: number;
+  predikatSkpId?: string | null;
+  akManual?: number | null;
+  catatan?: string | null;
+  createdBy?: string | null;
+}
+
+/**
+ * Upsert capaian AK satu pegawai untuk satu bulan. Menghitung `akFinal`/`sumberAk`
+ * via `hitungAkFinal` (prioritas manual → MANUAL, else predikat SKP → SKP).
+ *
+ * Memakai PrismaClient langsung (bukan IPegawaiRepository) karena butuh
+ * `jenjangJabatan.koefisienTahunan` + `predikatSkp.pengali` dalam satu kueri —
+ * pola sama dengan HitungProyeksiPAK.
+ */
+export class UpsertAkBulanan {
+  constructor(
+    private readonly repo: IAkBulananRepository,
+    private readonly prisma: PrismaClient
+  ) {}
+
+  async execute(
+    input: UpsertAkBulananInput
+  ): Promise<Result<AkBulanan, DomainError>> {
+    if (input.akManual == null && !input.predikatSkpId) {
+      return err(
+        new ValidationError(
+          "Isi salah satu: predikat SKP atau AK manual untuk bulan ini."
+        )
+      );
+    }
+
+    const pegawai = await this.prisma.pegawai.findFirst({
+      where: { id: input.pegawaiId, deletedAt: null },
+      include: { jenjangJabatan: { select: { koefisienTahunan: true } } },
+    });
+    if (!pegawai) {
+      return err(
+        new NotFoundError(
+          `Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
+        )
+      );
+    }
+
+    // Path SKP butuh koefisien jenjang + pengali predikat.
+    let pengali = 0;
+    const koefisienTahunan = pegawai.jenjangJabatan?.koefisienTahunan ?? null;
+    if (input.akManual == null) {
+      if (koefisienTahunan == null) {
+        return err(
+          new ValidationError(
+            "Jenjang jabatan pegawai belum diisi; pakai AK manual atau lengkapi jenjang."
+          )
+        );
+      }
+      const predikat = await this.prisma.predikatSkp.findUnique({
+        where: { id: input.predikatSkpId! },
+        select: { pengali: true },
+      });
+      if (!predikat) {
+        return err(
+          new NotFoundError(
+            `Predikat SKP dengan id "${input.predikatSkpId}" tidak ditemukan`
+          )
+        );
+      }
+      pengali = predikat.pengali;
+    }
+
+    const { akFinal, sumberAk } = hitungAkFinal({
+      akManual: input.akManual,
+      koefisienTahunan: koefisienTahunan ?? 0,
+      pengali,
+    });
+
+    return ok(
+      await this.repo.upsert({
+        pegawaiId: input.pegawaiId,
+        tahun: input.tahun,
+        bulan: input.bulan,
+        predikatSkpId: input.akManual == null ? input.predikatSkpId ?? null : null,
+        akManual: input.akManual ?? null,
+        akFinal,
+        sumberAk,
+        catatan: input.catatan ?? null,
+        createdBy: input.createdBy ?? null,
+      })
+    );
+  }
+}

@@ -630,32 +630,58 @@ async function seedDemoData(adminId: string) {
     });
   }
 
-  const skpDemo = [
+  // Capaian AK bulanan demo: 12 baris per (pegawai, tahun), sumber SKP,
+  // akFinal = koefisien_tahunan/12 × pengali (koef dari jenjang pegawai).
+  const akDemo = [
     {
       pegawaiId: DEMO_IDS.statistisiMuda,
       tahun: 2024,
       predikatSkpId: skpBaik.id,
+      pengali: skpBaik.pengali,
     },
     {
       pegawaiId: DEMO_IDS.statistisiMuda,
       tahun: 2025,
       predikatSkpId: skpSangatBaik.id,
+      pengali: skpSangatBaik.pengali,
     },
     {
       pegawaiId: DEMO_IDS.pranataKomputer,
       tahun: 2025,
       predikatSkpId: skpBaik.id,
+      pengali: skpBaik.pengali,
     },
   ];
 
-  for (const skp of skpDemo) {
-    await prisma.skpTahunan.upsert({
-      where: {
-        pegawaiId_tahun: { pegawaiId: skp.pegawaiId, tahun: skp.tahun },
-      },
-      update: { predikatSkpId: skp.predikatSkpId },
-      create: skp,
+  for (const ak of akDemo) {
+    const peg = await prisma.pegawai.findUnique({
+      where: { id: ak.pegawaiId },
+      include: { jenjangJabatan: { select: { koefisienTahunan: true } } },
     });
+    const koef = peg?.jenjangJabatan?.koefisienTahunan;
+    if (koef == null) continue;
+    const akFinal = Math.round((koef / 12) * ak.pengali * 1e4) / 1e4;
+
+    for (let bulan = 1; bulan <= 12; bulan++) {
+      await prisma.akBulanan.upsert({
+        where: {
+          pegawaiId_tahun_bulan: {
+            pegawaiId: ak.pegawaiId,
+            tahun: ak.tahun,
+            bulan,
+          },
+        },
+        update: { predikatSkpId: ak.predikatSkpId, akFinal, sumberAk: "SKP" },
+        create: {
+          pegawaiId: ak.pegawaiId,
+          tahun: ak.tahun,
+          bulan,
+          predikatSkpId: ak.predikatSkpId,
+          akFinal,
+          sumberAk: "SKP",
+        },
+      });
+    }
   }
 
   const pegawaiDenganProfil = await prisma.pegawai.findMany({

@@ -38,15 +38,15 @@ export function DeletePenetapanButton({
   );
 }
 
-export function DeleteSkpButton({ skpId }: { skpId: string }) {
+export function DeleteAkBulananButton({ akBulananId }: { akBulananId: string }) {
   const { submit, status } = useApiSubmit<Record<string, never>>({
-    url: `/api/v1/skp-tahunan/${skpId}`,
+    url: `/api/v1/ak-bulanan/${akBulananId}`,
     method: "DELETE",
     refresh: true,
   });
   return (
     <ConfirmDeleteDialog
-      title="Hapus predikat SKP ini?"
+      title="Hapus capaian AK bulan ini?"
       loading={status === "loading"}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}

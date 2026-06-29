@@ -53,15 +53,15 @@ export default async function PakPage({
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
   const pageHref = (target: number) =>
-    buildPageHref("/pak", { ...sp, tahun: String(tahun) }, "page", target);
+    buildPageHref("/kenaikan-pangkat", { ...sp, tahun: String(tahun) }, "page", target);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Proyeksi Angka Kredit (PAK)"
-        description="Proyeksi PAK bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
+        title="Kenaikan Pangkat"
+        description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
         action={
-          <LinkButton variant="outline" href="/pak/pegawai">Data per Pegawai →</LinkButton>
+          <LinkButton variant="outline" href="/kenaikan-pangkat/pegawai">Data per Pegawai →</LinkButton>
         }
       />
 
@@ -71,7 +71,7 @@ export default async function PakPage({
           <LinkButton
             key={t}
             variant={t === tahun ? "default" : "outline"}
-            href={`/pak?tahun=${t}`}
+            href={`/kenaikan-pangkat?tahun=${t}`}
           >
             {t}
           </LinkButton>
@@ -96,7 +96,7 @@ export default async function PakPage({
         <StatCard
           title="Data Belum Lengkap"
           value={String(hasil.totalDataTidakLengkap)}
-          helper="penetapan PAK / SKP / jenjang"
+          helper="penetapan PAK / capaian AK bulanan"
           icon={<CircleAlert />}
           accent="warning"
         />
@@ -121,8 +121,8 @@ export default async function PakPage({
             <p className="mt-1 text-sm text-muted-foreground">
               Tambahkan penetapan PAK lewat{" "}
               <code className="text-foreground">POST /api/v1/penetapan-pak</code>{" "}
-              dan predikat SKP lewat{" "}
-              <code className="text-foreground">POST /api/v1/skp-tahunan</code>.
+              dan capaian AK bulanan lewat{" "}
+              <code className="text-foreground">POST /api/v1/ak-bulanan</code>.
             </p>
           </div>
         ) : hasil.baris.length === 0 ? (
@@ -136,9 +136,8 @@ export default async function PakPage({
                 <TableHead>Pegawai</TableHead>
                 <TableHead>Jenjang</TableHead>
                 <TableHead>Gol.</TableHead>
-                <TableHead>Predikat SKP</TableHead>
                 <TableHead className="text-right">PAK Awal</TableHead>
-                <TableHead className="text-right">AK/Bulan</TableHead>
+                <TableHead className="text-right">Total AK {tahun}</TableHead>
                 <TableHead className="text-right">Batas Atas</TableHead>
                 <TableHead>Bulan Naik</TableHead>
                 <TableHead className="text-right">PAK Akhir</TableHead>
@@ -160,14 +159,11 @@ export default async function PakPage({
                   <TableCell className="text-muted-foreground">
                     {b.golonganKode ?? "-"}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {b.predikatSkp ?? "-"}
-                  </TableCell>
                   <TableCell className="text-right text-muted-foreground">
                     {b.nilaiPakAwal.toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">
-                    {b.akSatuBulan.toFixed(3)}
+                    {b.totalAkTahun.toFixed(3)}
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">
                     {b.batasAtas.toFixed(2)}

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { DeletePenilaianMutasi } from "../src/core/use-cases/mutasi/DeletePenilaianMutasi";
-import { DeleteSkpTahunan } from "../src/core/use-cases/skp-tahunan/DeleteSkpTahunan";
+import { DeleteAkBulanan } from "../src/core/use-cases/ak-bulanan/DeleteAkBulanan";
 import { DeletePenilaianTugasBelajar } from "../src/core/use-cases/tugas-belajar/DeletePenilaianTugasBelajar";
 import type { IPenilaianMutasiRepository } from "../src/core/repositories/IPenilaianMutasiRepository";
-import type { ISkpTahunanRepository } from "../src/core/repositories/ISkpTahunanRepository";
+import type { IAkBulananRepository } from "../src/core/repositories/IAkBulananRepository";
 import type { IPenilaianTugasBelajarRepository } from "../src/core/repositories/IPenilaianTugasBelajarRepository";
 
 /**
@@ -46,18 +46,18 @@ describe("Delete use-cases", () => {
     assert.deepEqual(deleted, []);
   });
 
-  it("DeleteSkpTahunan menghapus saat resource ada", async () => {
+  it("DeleteAkBulanan menghapus saat resource ada", async () => {
     const deleted: string[] = [];
-    const repo = deletableRepo<ISkpTahunanRepository>(true, deleted);
-    const result = await new DeleteSkpTahunan(repo).execute("s1");
+    const repo = deletableRepo<IAkBulananRepository>(true, deleted);
+    const result = await new DeleteAkBulanan(repo).execute("s1");
     assert.equal(result.ok, true);
     assert.deepEqual(deleted, ["s1"]);
   });
 
-  it("DeleteSkpTahunan mengembalikan NotFound saat resource tidak ada", async () => {
+  it("DeleteAkBulanan mengembalikan NotFound saat resource tidak ada", async () => {
     const deleted: string[] = [];
-    const repo = deletableRepo<ISkpTahunanRepository>(false, deleted);
-    const result = await new DeleteSkpTahunan(repo).execute("s1");
+    const repo = deletableRepo<IAkBulananRepository>(false, deleted);
+    const result = await new DeleteAkBulanan(repo).execute("s1");
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, "NOT_FOUND");
     assert.deepEqual(deleted, []);

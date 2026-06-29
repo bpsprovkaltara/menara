@@ -9,10 +9,10 @@ import {
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
-import { SkpTahunanDialog } from "./skp-tahunan-form";
+import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
-import { DeletePenetapanButton, DeleteSkpButton } from "./pak-actions";
+import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
 import {
   Alert,
   AlertDescription,
@@ -64,74 +64,70 @@ export default async function PakPegawaiDetailPage({
     Number.isInteger(rawTahun) && rawTahun >= 2000 && rawTahun <= 2100
       ? rawTahun
       : tahunSekarang;
+  const asumsiPredikatId =
+    typeof sp.asumsiPredikatId === "string" ? sp.asumsiPredikatId : undefined;
   const penetapanPage = parsePageParam(sp.penetapanPage);
-  const skpPage = parsePageParam(sp.skpPage);
 
   const [
     pegawai,
     penetapan,
     totalPenetapan,
-    skp,
-    totalSkp,
+    akBulanan,
     golongan,
     predikat,
     proyeksi,
-  ] =
-    await Promise.all([
-      prisma.pegawai.findFirst({
-        where: { id, deletedAt: null },
-        include: {
-          jenjangJabatan: { select: { nama: true } },
-          golonganRef: { select: { kode: true } },
-          unitKerja: { select: { name: true } },
-        },
-      }),
-      prisma.penetapanPak.findMany({
-        where: { pegawaiId: id },
-        include: { golongan: { select: { kode: true } } },
-        orderBy: { tanggalPak: "desc" },
-        skip: getPageSkip(penetapanPage, PAGE_SIZE),
-        take: PAGE_SIZE,
-      }),
-      prisma.penetapanPak.count({ where: { pegawaiId: id } }),
-      prisma.skpTahunan.findMany({
-        where: { pegawaiId: id },
-        include: { predikatSkp: { select: { nama: true, pengali: true } } },
-        orderBy: { tahun: "desc" },
-        skip: getPageSkip(skpPage, PAGE_SIZE),
-        take: PAGE_SIZE,
-      }),
-      prisma.skpTahunan.count({ where: { pegawaiId: id } }),
-      prisma.golongan.findMany({
-        select: { id: true, kode: true },
-        orderBy: { batasAtas: "asc" },
-      }),
-      prisma.predikatSkp.findMany({
-        select: { id: true, nama: true },
-        orderBy: { pengali: "desc" },
-      }),
-      new HitungProyeksiPAK(prisma).execute(id, tahun).then(unwrap),
-    ]);
+  ] = await Promise.all([
+    prisma.pegawai.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        jenjangJabatan: { select: { nama: true } },
+        golonganRef: { select: { kode: true } },
+        unitKerja: { select: { name: true } },
+      },
+    }),
+    prisma.penetapanPak.findMany({
+      where: { pegawaiId: id },
+      include: { golongan: { select: { kode: true } } },
+      orderBy: { tanggalPak: "desc" },
+      skip: getPageSkip(penetapanPage, PAGE_SIZE),
+      take: PAGE_SIZE,
+    }),
+    prisma.penetapanPak.count({ where: { pegawaiId: id } }),
+    prisma.akBulanan.findMany({
+      where: { pegawaiId: id, tahun },
+      include: { predikatSkp: { select: { nama: true } } },
+      orderBy: { bulan: "asc" },
+    }),
+    prisma.golongan.findMany({
+      select: { id: true, kode: true },
+      orderBy: { batasAtas: "asc" },
+    }),
+    prisma.predikatSkp.findMany({
+      select: { id: true, nama: true },
+      orderBy: { pengali: "desc" },
+    }),
+    new HitungProyeksiPAK(prisma).execute(id, tahun, asumsiPredikatId).then(unwrap),
+  ]);
 
   if (!pegawai) notFound();
 
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(
-      `/pak/pegawai/${pegawai.id}`,
-      {
-        tahun: String(tahun),
-        penetapanPage: String(penetapanPage),
-        skpPage: String(skpPage),
-      },
+      `/kenaikan-pangkat/pegawai/${pegawai.id}`,
+      { tahun: String(tahun), penetapanPage: String(penetapanPage) },
       pageParam,
       target
     );
+  const proyeksiHref = (extra: Record<string, string>) => {
+    const p = new URLSearchParams({ tahun: String(tahun), ...extra });
+    return `/kenaikan-pangkat/pegawai/${pegawai.id}?${p.toString()}`;
+  };
 
   return (
     <div className="space-y-6">
       <DetailHero
-        backHref="/pak/pegawai"
+        backHref="/kenaikan-pangkat/pegawai"
         backLabel="Daftar Pegawai (PAK)"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
@@ -154,10 +150,7 @@ export default async function PakPegawaiDetailPage({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-sm">Penetapan PAK</CardTitle>
-          <PenetapanPakDialog
-            pegawaiId={pegawai.id}
-            golonganOptions={golongan}
-          />
+          <PenetapanPakDialog pegawaiId={pegawai.id} golonganOptions={golongan} />
         </CardHeader>
         <CardContent>
           {totalPenetapan === 0 ? (
@@ -215,67 +208,110 @@ export default async function PakPegawaiDetailPage({
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Predikat SKP Tahunan</CardTitle>
-          <SkpTahunanDialog
+          <CardTitle className="text-sm">Capaian AK Bulanan — {tahun}</CardTitle>
+          <AkBulananDialog
             pegawaiId={pegawai.id}
+            tahun={tahun}
             predikatOptions={predikat}
           />
         </CardHeader>
         <CardContent>
-          {totalSkp === 0 ? (
+          {akBulanan.length === 0 ? (
             <p className="mb-4 text-sm text-muted-foreground">
-              Belum ada predikat SKP.
+              Belum ada capaian AK bulanan untuk {tahun}.
             </p>
           ) : (
             <Table className="table-polished">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Tahun</TableHead>
-                  <TableHead>Predikat</TableHead>
-                  <TableHead className="text-right">Pengali</TableHead>
+                  <TableHead>Bulan</TableHead>
+                  <TableHead>Sumber</TableHead>
+                  <TableHead>Predikat / Manual</TableHead>
+                  <TableHead className="text-right">AK Final</TableHead>
                   <TableHead className="text-right" />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {skp.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-medium">{s.tahun}</TableCell>
-                    <TableCell>{s.predikatSkp.nama}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {s.predikatSkp.pengali}
+                {akBulanan.map((a) => (
+                  <TableRow key={a.id}>
+                    <TableCell className="font-medium">
+                      {NAMA_BULAN[a.bulan]}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        variant={a.sumberAk === "MANUAL" ? "outline" : "secondary"}
+                      >
+                        {a.sumberAk}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {a.akManual != null
+                        ? `Manual ${a.akManual}`
+                        : a.predikatSkp?.nama ?? "-"}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {a.akFinal.toFixed(3)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <DeleteSkpButton skpId={s.id} />
+                      <DeleteAkBulananButton akBulananId={a.id} />
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-          <ListPagination
-            page={skpPage}
-            total={totalSkp}
-            pageSize={PAGE_SIZE}
-            hrefForPage={(target) => pageHref("skpPage", target)}
-          />
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Proyeksi Bulanan</CardTitle>
-          <div className="flex items-center gap-1.5">
-            <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
-            {pilihanTahun.map((t) => (
-              <LinkButton
-                key={t}
-                size="xs"
-                variant={t === tahun ? "default" : "outline"}
-                href={`/pak/pegawai/${pegawai.id}?tahun=${t}`}
+        <CardHeader className="flex flex-col gap-3">
+          <div className="flex flex-row items-center justify-between">
+            <CardTitle className="text-sm">
+              Proyeksi Bulanan
+              <StatusBadge
+                variant={proyeksi.mode === "ASUMSI" ? "outline" : "approved"}
+                className="ml-2"
               >
-                {t}
+                {proyeksi.mode === "ASUMSI"
+                  ? `Asumsi: ${proyeksi.predikatSkp ?? "?"}`
+                  : "Capaian Aktual"}
+              </StatusBadge>
+            </CardTitle>
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
+              {pilihanTahun.map((t) => (
+                <LinkButton
+                  key={t}
+                  size="xs"
+                  variant={t === tahun ? "default" : "outline"}
+                  href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
+                >
+                  {t}
+                </LinkButton>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs text-muted-foreground">
+              Proyeksi cepat:
+            </span>
+            {predikat.map((p) => (
+              <LinkButton
+                key={p.id}
+                size="xs"
+                variant={asumsiPredikatId === p.id ? "default" : "outline"}
+                href={proyeksiHref({ asumsiPredikatId: p.id })}
+              >
+                {p.nama}
               </LinkButton>
             ))}
+            <LinkButton
+              size="xs"
+              variant={asumsiPredikatId ? "outline" : "default"}
+              href={proyeksiHref({})}
+            >
+              Data aktual
+            </LinkButton>
           </div>
         </CardHeader>
         <CardContent>
@@ -294,12 +330,20 @@ export default async function PakPegawaiDetailPage({
             <>
               <div className="mb-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                 <div>
-                  <p className="text-xs text-muted-foreground">AK 1 Tahun</p>
-                  <p className="font-medium">{proyeksi.akSatuTahun?.toFixed(3)}</p>
+                  <p className="text-xs text-muted-foreground">PAK Awal</p>
+                  <p className="font-medium">
+                    {proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">AK 1 Bulan</p>
-                  <p className="font-medium">{proyeksi.akSatuBulan?.toFixed(3)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {proyeksi.mode === "ASUMSI" ? "AK 1 Bulan" : "PAK Akhir"}
+                  </p>
+                  <p className="font-medium">
+                    {proyeksi.mode === "ASUMSI"
+                      ? proyeksi.akSatuBulan?.toFixed(3) ?? "-"
+                      : proyeksi.pakAkhirTahun?.toFixed(2) ?? "-"}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Batas Atas</p>

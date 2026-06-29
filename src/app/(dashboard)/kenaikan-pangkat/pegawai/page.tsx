@@ -55,10 +55,8 @@ export default async function PakPegawaiListPage({
           take: 1,
           select: { nilaiPakLama: true, nilaiAkIntegrasi: true, tanggalPak: true },
         },
-        skpTahunan: {
-          where: { tahun },
-          select: { predikatSkp: { select: { nama: true } } },
-          take: 1,
+        _count: {
+          select: { akBulanan: { where: { tahun } } },
         },
       },
       orderBy: { namaLengkap: "asc" },
@@ -78,14 +76,14 @@ export default async function PakPegawaiListPage({
     if (search) params.set("search", search);
     if (satkerId) params.set("satkerId", satkerId);
     params.set("page", String(target));
-    return `/pak/pegawai?${params.toString()}`;
+    return `/kenaikan-pangkat/pegawai?${params.toString()}`;
   };
 
   return (
     <div>
       <div className="mb-2">
         <Link
-          href="/pak"
+          href="/kenaikan-pangkat"
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Proyeksi PAK
@@ -93,7 +91,7 @@ export default async function PakPegawaiListPage({
       </div>
       <PageHeader
         title="Data PAK per Pegawai"
-        description={`${total} pegawai · nilai PAK terakhir & predikat SKP ${tahun}.`}
+        description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
         className="mb-6"
       />
 
@@ -109,7 +107,7 @@ export default async function PakPegawaiListPage({
               <TableHead>Jenjang</TableHead>
               <TableHead>Gol.</TableHead>
               <TableHead className="text-right">PAK Terakhir</TableHead>
-              <TableHead>Predikat SKP {tahun}</TableHead>
+              <TableHead>Capaian AK {tahun}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -125,13 +123,13 @@ export default async function PakPegawaiListPage({
             )}
             {rows.map((p) => {
               const pak = p.penetapanPak[0];
-              const skp = p.skpTahunan[0];
+              const jumlahAk = p._count.akBulanan;
               const nilai = pak ? pak.nilaiPakLama + pak.nilaiAkIntegrasi : null;
               return (
                 <TableRow key={p.id}>
                   <TableCell>
                     <Link
-                      href={`/pak/pegawai/${p.id}`}
+                      href={`/kenaikan-pangkat/pegawai/${p.id}`}
                       className="font-medium text-primary hover:underline"
                     >
                       {p.namaLengkap}
@@ -152,9 +150,9 @@ export default async function PakPegawaiListPage({
                     )}
                   </TableCell>
                   <TableCell>
-                    {skp ? (
+                    {jumlahAk > 0 ? (
                       <StatusBadge variant="secondary">
-                        {skp.predikatSkp.nama}
+                        {jumlahAk} bulan terisi
                       </StatusBadge>
                     ) : (
                       <span className="text-xs text-muted-foreground">

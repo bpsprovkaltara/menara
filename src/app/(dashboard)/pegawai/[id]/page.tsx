@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { auth } from "@/infrastructure/auth";
+import { AdminRole } from "@/generated/prisma/client";
 import {
   JENIS_JABATAN_LABELS,
   JENIS_KELAMIN_LABELS,
@@ -26,6 +28,7 @@ import {
 import { SectionCard } from "@/components/ui/section-card";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { PegawaiDetailActions } from "../pegawai-detail-actions";
 
 const PAGE_SIZE = 10;
 
@@ -75,6 +78,10 @@ export default async function PegawaiDetailPage({
   const { id } = await params;
   const sp = await searchParams;
   const riwayatPage = parsePageParam(sp.riwayatPage);
+  const session = await auth();
+  const canWrite =
+    session?.user.role === AdminRole.SUPER_ADMIN ||
+    session?.user.role === AdminRole.HR_ADMIN;
 
   const [p, riwayatJabatan, totalRiwayatJabatan] = await Promise.all([
     prisma.pegawai.findFirst({
@@ -128,6 +135,7 @@ export default async function PegawaiDetailPage({
             </StatusBadge>
           </>
         }
+        actions={canWrite ? <PegawaiDetailActions pegawaiId={id} /> : undefined}
       />
 
       <Section title="Identitas">

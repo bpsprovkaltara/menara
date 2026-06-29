@@ -21,7 +21,7 @@ export function PakPegawaiFilterBar({
       else params.delete(k);
     }
     params.delete("page");
-    router.push(`/pak/pegawai?${params.toString()}`);
+    router.push(`/kenaikan-pangkat/pegawai?${params.toString()}`);
   }
 
   const hasFilter = !!sp.get("search") || !!sp.get("satkerId");
@@ -60,7 +60,7 @@ export function PakPegawaiFilterBar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => router.push("/pak/pegawai")}
+          onClick={() => router.push("/kenaikan-pangkat/pegawai")}
         >
           Reset
         </Button>

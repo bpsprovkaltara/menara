@@ -1,5 +1,9 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { hitungProyeksiPak, ProyeksiBulanan } from "@/shared/utils/pak";
+import {
+  hitungProyeksiBulanan,
+  hitungProyeksiPak,
+  ProyeksiBulanan,
+} from "@/shared/utils/pak";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
@@ -8,17 +12,22 @@ export interface ProyeksiPAKResult {
   pegawaiId: string;
   namaLengkap: string;
   tahun: number;
+  /** "ASUMSI" = proyeksi cepat konstan (Mode 1); "AKTUAL" = capaian bulanan (Mode 2). */
+  mode: "ASUMSI" | "AKTUAL";
   /** true bila seluruh data jangkar tersedia dan proyeksi dapat dihitung. */
   lengkap: boolean;
   /** Daftar data jangkar yang belum lengkap (kosong bila `lengkap`). */
   keterangan: string[];
   jenjangNama: string | null;
   golonganKode: string | null;
+  /** Predikat asumsi (Mode 1) atau null (Mode 2, predikat bervariasi per bulan). */
   predikatSkp: string | null;
   koefisienTahunan: number | null;
+  /** Pengali asumsi (Mode 1) atau null (Mode 2). */
   pengali: number | null;
   nilaiPakAwal: number | null;
   batasAtas: number | null;
+  /** Hanya terisi pada Mode 1 (konstan); null pada Mode 2. */
   akSatuTahun: number | null;
   akSatuBulan: number | null;
   proyeksi: ProyeksiBulanan[];
@@ -29,37 +38,40 @@ export interface ProyeksiPAKResult {
 /**
  * Menghitung proyeksi PAK bulanan satu pegawai untuk satu tahun.
  *
- * Data jangkar diambil dari: penetapan PAK terakhir (`tanggal_pak` paling baru),
- * predikat SKP tahun bersangkutan, dan koefisien jenjang jabatan pegawai.
- * Bila ada yang kurang, mengembalikan `lengkap: false` dengan alasannya — bukan
- * melempar error — agar UI bisa menampilkan keadaan data.
+ * Dua mode:
+ * - **Mode 1 (asumsiPredikatId diberikan)** — proyeksi cepat konstan: 12 bulan
+ *   uniform dari pengali satu predikat (tidak baca AkBulanan). Pakai
+ *   `hitungProyeksiPak`.
+ * - **Mode 2 (default)** — capaian aktual: baca 12 baris `AkBulanan` tahun
+ *   bersangkutan, akumulasi via `hitungProyeksiBulanan`.
+ *
+ * Data jangkar kurang → `lengkap: false` dengan alasannya (bukan throw).
  */
 export class HitungProyeksiPAK {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(pegawaiId: string, tahun: number): Promise<Result<ProyeksiPAKResult, DomainError>> {
+  async execute(
+    pegawaiId: string,
+    tahun: number,
+    asumsiPredikatId?: string
+  ): Promise<Result<ProyeksiPAKResult, DomainError>> {
     const pegawai = await this.prisma.pegawai.findFirst({
       where: { id: pegawaiId, deletedAt: null },
       include: { jenjangJabatan: true, golonganRef: true },
     });
     if (!pegawai) {
-      return err(new NotFoundError(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`));
+      return err(
+        new NotFoundError(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`)
+      );
     }
 
-    const [penetapan, skp] = await Promise.all([
-      this.prisma.penetapanPak.findFirst({
-        where: { pegawaiId },
-        orderBy: { tanggalPak: "desc" },
-        include: { golongan: true },
-      }),
-      this.prisma.skpTahunan.findUnique({
-        where: { pegawaiId_tahun: { pegawaiId, tahun } },
-        include: { predikatSkp: true },
-      }),
-    ]);
+    const penetapan = await this.prisma.penetapanPak.findFirst({
+      where: { pegawaiId },
+      orderBy: { tanggalPak: "desc" },
+      include: { golongan: true },
+    });
 
     const koefisienTahunan = pegawai.jenjangJabatan?.koefisienTahunan ?? null;
-    const pengali = skp?.predikatSkp.pengali ?? null;
     const nilaiPakAwal = penetapan
       ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
       : null;
@@ -67,28 +79,86 @@ export class HitungProyeksiPAK {
     const golongan = penetapan?.golongan ?? pegawai.golonganRef;
     const batasAtas = golongan?.batasAtas ?? null;
 
-    const keterangan: string[] = [];
-    if (koefisienTahunan == null)
-      keterangan.push("Jenjang jabatan pegawai belum diisi");
-    if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
-    if (skp == null) keterangan.push(`Predikat SKP tahun ${tahun} belum ada`);
+    const mode: "ASUMSI" | "AKTUAL" = asumsiPredikatId ? "ASUMSI" : "AKTUAL";
 
     const dasar = {
       pegawaiId,
       namaLengkap: pegawai.namaLengkap,
       tahun,
+      mode,
       jenjangNama: pegawai.jenjangJabatan?.nama ?? null,
       golonganKode: golongan?.kode ?? null,
-      predikatSkp: skp?.predikatSkp.nama ?? null,
+    };
+
+    // ── Mode 1: proyeksi cepat konstan ───────────────────────────────────────
+    if (asumsiPredikatId) {
+      const predikat = await this.prisma.predikatSkp.findUnique({
+        where: { id: asumsiPredikatId },
+      });
+      const pengali = predikat?.pengali ?? null;
+
+      const keterangan: string[] = [];
+      if (koefisienTahunan == null)
+        keterangan.push("Jenjang jabatan pegawai belum diisi");
+      if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
+      if (predikat == null) keterangan.push("Predikat asumsi tidak ditemukan");
+
+      const base1 = {
+        ...dasar,
+        predikatSkp: predikat?.nama ?? null,
+        koefisienTahunan,
+        pengali,
+        nilaiPakAwal,
+        batasAtas,
+      };
+
+      if (koefisienTahunan == null || pengali == null || nilaiPakAwal == null) {
+        return ok({
+          ...base1,
+          lengkap: false,
+          keterangan,
+          akSatuTahun: null,
+          akSatuBulan: null,
+          proyeksi: [],
+          pakAkhirTahun: null,
+          bulanKenaikanPangkat: null,
+        });
+      }
+
+      const hasil = hitungProyeksiPak({
+        nilaiPakAwal,
+        koefisienTahunan,
+        pengali,
+        batasAtas,
+      });
+      return ok({ ...base1, lengkap: true, keterangan: [], ...hasil });
+    }
+
+    // ── Mode 2: capaian aktual per bulan ──────────────────────────────────────
+    const akRows = await this.prisma.akBulanan.findMany({
+      where: { pegawaiId, tahun },
+      select: { bulan: true, akFinal: true },
+    });
+    const akBulanan = Array(12).fill(0) as number[];
+    for (const r of akRows) akBulanan[r.bulan - 1] = r.akFinal;
+
+    const keterangan: string[] = [];
+    if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
+    if (akRows.length === 0)
+      keterangan.push(`Capaian AK bulanan tahun ${tahun} belum ada`);
+
+    const base2 = {
+      ...dasar,
+      predikatSkp: null,
       koefisienTahunan,
-      pengali,
+      pengali: null,
       nilaiPakAwal,
       batasAtas,
     };
 
-    if (koefisienTahunan == null || pengali == null || nilaiPakAwal == null) {
+    if (nilaiPakAwal == null || akRows.length === 0) {
       return ok({
-        ...dasar,
+        ...base2,
         lengkap: false,
         keterangan,
         akSatuTahun: null,
@@ -99,13 +169,14 @@ export class HitungProyeksiPAK {
       });
     }
 
-    const hasil = hitungProyeksiPak({
-      nilaiPakAwal,
-      koefisienTahunan,
-      pengali,
-      batasAtas,
+    const hasil = hitungProyeksiBulanan({ nilaiPakAwal, akBulanan, batasAtas });
+    return ok({
+      ...base2,
+      lengkap: true,
+      keterangan: [],
+      akSatuTahun: null,
+      akSatuBulan: null,
+      ...hasil,
     });
-
-    return ok({ ...dasar, lengkap: true, keterangan: [], ...hasil });
   }
 }

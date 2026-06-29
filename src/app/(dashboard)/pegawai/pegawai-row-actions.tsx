@@ -1,13 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
-import {
-  PegawaiFormDrawer,
-  type PegawaiFormOptions,
-} from "./pegawai-form-drawer";
 
 const iconBtn =
   "flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary";
@@ -15,11 +11,9 @@ const iconBtn =
 export function PegawaiRowActions({
   pegawaiId,
   nama,
-  options,
 }: {
   pegawaiId: string;
   nama: string;
-  options: PegawaiFormOptions;
 }) {
   const { submit, status } = useApiSubmit({
     url: `/api/v1/pegawai/${pegawaiId}`,
@@ -37,17 +31,6 @@ export function PegawaiRowActions({
       >
         <Eye className="h-4 w-4" />
       </Link>
-
-      <PegawaiFormDrawer
-        mode="edit"
-        pegawaiId={pegawaiId}
-        options={options}
-        trigger={
-          <button type="button" aria-label="Edit" title="Edit" className={iconBtn}>
-            <Pencil className="h-4 w-4" />
-          </button>
-        }
-      />
 
       <ConfirmDeleteDialog
         title="Hapus pegawai ini?"

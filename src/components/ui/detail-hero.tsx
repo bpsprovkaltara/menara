@@ -15,6 +15,7 @@ export function DetailHero({
   subtitle,
   badges,
   icon,
+  actions,
   className,
 }: {
   backHref: string;
@@ -24,6 +25,8 @@ export function DetailHero({
   badges?: ReactNode;
   /** Custom leading visual; defaults to the title's first initial. */
   icon?: ReactNode;
+  /** Optional action buttons rendered beside the title. */
+  actions?: ReactNode;
   className?: string;
 }) {
   return (
@@ -40,20 +43,23 @@ export function DetailHero({
         <div className="relative">
           {/* Brand gradient strip */}
           <div className="h-16 bg-gradient-to-r from-brand-primary to-brand-accent" />
-          <div className="flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:items-end">
-            <div className="-mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-card text-2xl font-semibold uppercase text-brand-primary shadow-elevation-2 ring-1 ring-border-subtle [&_svg]:h-7 [&_svg]:w-7">
-              {icon ?? title.charAt(0)}
+          <div className="flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="-mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-card text-2xl font-semibold uppercase text-brand-primary shadow-elevation-2 ring-1 ring-border-subtle [&_svg]:h-7 [&_svg]:w-7">
+                {icon ?? title.charAt(0)}
+              </div>
+              <div className="min-w-0 flex-1 pt-1">
+                <h1 className="font-display truncate text-2xl font-semibold text-content-primary">
+                  {title}
+                </h1>
+                {subtitle && (
+                  <p className="mt-0.5 truncate text-sm text-content-secondary">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="min-w-0 flex-1 pt-1">
-              <h1 className="font-display truncate text-2xl font-semibold text-content-primary">
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="mt-0.5 truncate text-sm text-content-secondary">
-                  {subtitle}
-                </p>
-              )}
-            </div>
+            {actions && <div className="shrink-0">{actions}</div>}
           </div>
           {badges && (
             <div className="flex flex-wrap gap-2 px-5 pb-5">{badges}</div>

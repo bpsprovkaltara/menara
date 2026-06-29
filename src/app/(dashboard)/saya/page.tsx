@@ -16,7 +16,6 @@ import {
   CardTitle,
   KpiCard,
   PageHeader,
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -80,7 +79,6 @@ export default async function DataSayaPage({
     dokumen,
     penetapan,
     totalPenetapan,
-    skp,
     proyeksi,
   ] =
     await Promise.all([
@@ -112,11 +110,6 @@ export default async function DataSayaPage({
         take: PAGE_SIZE,
       }),
       prisma.penetapanPak.count({ where: { pegawaiId } }),
-      prisma.skpTahunan.findMany({
-        where: { pegawaiId },
-        include: { predikatSkp: { select: { nama: true } } },
-        orderBy: { tahun: "desc" },
-      }),
       new HitungProyeksiPAK(prisma)
         .execute(pegawaiId, tahunSekarang)
         .then(unwrap)
@@ -247,7 +240,11 @@ export default async function DataSayaPage({
               />
               <KpiCard
                 title="Perolehan/Tahun"
-                value={proyeksi.akSatuTahun?.toFixed(2) ?? "-"}
+                value={
+                  proyeksi.pakAkhirTahun != null && proyeksi.nilaiPakAwal != null
+                    ? (proyeksi.pakAkhirTahun - proyeksi.nilaiPakAwal).toFixed(2)
+                    : "-"
+                }
               />
               <KpiCard
                 title="PAK Akhir Tahun"
@@ -256,9 +253,7 @@ export default async function DataSayaPage({
               {proyeksi.bulanKenaikanPangkat !== null && (
                 <KpiCard
                   title="Est. Kenaikan Pangkat"
-                  value={
-                    NAMA_BULAN[(proyeksi.bulanKenaikanPangkat ?? 1) - 1] ?? "-"
-                  }
+                  value={NAMA_BULAN[proyeksi.bulanKenaikanPangkat ?? 1] ?? "-"}
                 />
               )}
             </div>
@@ -305,24 +300,6 @@ export default async function DataSayaPage({
               pageSize={PAGE_SIZE}
               hrefForPage={(target) => pageHref("penetapanPage", target)}
             />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* SKP Tahunan */}
-      {skp.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">SKP Tahunan</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-3">
-              {skp.map((s) => (
-                <StatusBadge key={s.id} variant="secondary">
-                  {s.tahun} · {s.predikatSkp.nama}
-                </StatusBadge>
-              ))}
-            </div>
           </CardContent>
         </Card>
       )}
