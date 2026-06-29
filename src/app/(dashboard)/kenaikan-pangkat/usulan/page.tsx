@@ -20,6 +20,8 @@ import {
   statusUsulanLabel,
   statusDokumenVariant,
   statusUjiKompetensiVariant,
+} from "./status-variants";
+import {
   DeleteUsulanButton,
   EditUsulanDialog,
   UbahStatusDialog,

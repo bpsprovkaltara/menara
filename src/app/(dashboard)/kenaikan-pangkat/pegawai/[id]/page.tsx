@@ -38,11 +38,13 @@ import {
   EditUsulanDialog,
   UbahStatusDialog,
   DeleteUsulanButton,
+} from "../../usulan/usulan-actions";
+import {
   statusUsulanVariant,
   statusUsulanLabel,
   statusDokumenVariant,
   statusUjiKompetensiVariant,
-} from "../../usulan/usulan-actions";
+} from "../../usulan/status-variants";
 
 const PAGE_SIZE = 10;
 
