@@ -2,7 +2,9 @@ import type { PrismaClient, JenisSkenario } from "@/generated/prisma/client";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,
+  cariPeriodeUsulanTerdekat,
   type ProyeksiMultiBulan,
+  type PeriodeUsulanInfo,
 } from "@/shared/utils/pak";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -35,6 +37,8 @@ export interface SkenarioHasilProyeksi {
   koefisienTahunan: number | null;
   predikatAsumsiNama: string | null;
   naik: { tahun: number; bulan: number } | null;
+  /** Periode usulan KP terdekat setelah/pada bulan naik; null bila belum naik atau belum ada periode. */
+  periodeUsulanTerdekat: PeriodeUsulanInfo | null;
   totalBulan: number;
   sisaAk: number | null;
   proyeksi: ProyeksiMultiBulan[];
@@ -59,6 +63,7 @@ function emptyResult(
     koefisienTahunan,
     predikatAsumsiNama,
     naik: null,
+    periodeUsulanTerdekat: null,
     totalBulan: 0,
     sisaAk: null,
     proyeksi: [],
@@ -196,6 +201,22 @@ export class HitungSkenarioProyeksi {
       }),
     });
 
+    // Load active periods and resolve nearest usulan period
+    const periodeRows = await this.prisma.periodeKenaikanPangkat.findMany({
+      where: { aktif: true },
+      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
+    });
+    const periodeItems: PeriodeUsulanInfo[] = periodeRows.map((r) => ({
+      id: r.id,
+      nama: r.nama,
+      tahun: r.tahun,
+      bulan: r.tanggalEfektif.getMonth() + 1,
+      tanggalEfektif: r.tanggalEfektif,
+    }));
+    const periodeUsulanTerdekat = hasil.naik
+      ? cariPeriodeUsulanTerdekat(hasil.naik, periodeItems)
+      : null;
+
     return ok({
       namaLengkap: pegawai.namaLengkap,
       jenis: input.jenis,
@@ -204,6 +225,7 @@ export class HitungSkenarioProyeksi {
       koefisienTahunan,
       predikatAsumsiNama,
       naik: hasil.naik,
+      periodeUsulanTerdekat,
       totalBulan: hasil.totalBulan,
       sisaAk: hasil.sisaAk,
       proyeksi: hasil.proyeksi,

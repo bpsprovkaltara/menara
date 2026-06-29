@@ -329,7 +329,7 @@ export default async function PakPegawaiDetailPage({
             </Alert>
           ) : (
             <>
-              <div className="mb-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+              <div className="mb-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
                 <div>
                   <p className="text-xs text-muted-foreground">PAK Awal</p>
                   <p className="font-medium">
@@ -359,6 +359,16 @@ export default async function PakPegawaiDetailPage({
                   <p className="font-medium">
                     {proyeksi.bulanKenaikanPangkat
                       ? NAMA_BULAN[proyeksi.bulanKenaikanPangkat]
+                      : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Periode Usulan Terdekat
+                  </p>
+                  <p className="font-medium">
+                    {proyeksi.periodeUsulanTerdekat
+                      ? `${NAMA_BULAN[proyeksi.periodeUsulanTerdekat.bulan]} ${proyeksi.periodeUsulanTerdekat.tahun}`
                       : "—"}
                   </p>
                 </div>

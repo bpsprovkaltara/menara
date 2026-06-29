@@ -500,6 +500,24 @@ model DetailSkenarioProyeksi {
   @@map("detail_skenario_proyeksi")
 }
 
+// ─── Modul Kenaikan Pangkat — Master Periode ─────────────────────────────────
+
+model PeriodeKenaikanPangkat {
+  id             String   @id @default(uuid())
+  tahun          Int
+  nama           String
+  tanggalEfektif DateTime @db.Date @map("tanggal_efektif")
+  aktif          Boolean  @default(true)
+  catatan        String?
+  createdBy      String?  @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([tahun, tanggalEfektif])
+  @@index([tanggalEfektif])
+  @@map("periode_kenaikan_pangkat")
+}
+
 // ─── Modul Mutasi & Tugas Belajar ────────────────────────────────────────────
 
 model PenilaianMutasi {

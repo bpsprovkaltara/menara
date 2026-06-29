@@ -1,5 +1,9 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { hitungProyeksiBulanan } from "@/shared/utils/pak";
+import {
+  hitungProyeksiBulanan,
+  cariPeriodeUsulanTerdekat,
+  type PeriodeUsulanInfo,
+} from "@/shared/utils/pak";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
@@ -17,6 +21,8 @@ export interface KenaikanPangkatBaris {
   pakAkhirTahun: number;
   /** Bulan (1–12) tercapainya `batasAtas`. */
   bulanKenaikanPangkat: number;
+  /** Periode usulan KP terdekat setelah bulan naik; null bila belum ada periode terkonfigurasi. */
+  periodeUsulanTerdekat: PeriodeUsulanInfo | null;
 }
 
 export interface DaftarKenaikanPangkatResult {
@@ -40,6 +46,19 @@ export class DaftarKenaikanPangkat {
   async execute(
     tahun: number
   ): Promise<Result<DaftarKenaikanPangkatResult, DomainError>> {
+    // Load active KP periods once for all rows
+    const periodeRows = await this.prisma.periodeKenaikanPangkat.findMany({
+      where: { aktif: true },
+      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
+    });
+    const periodeItems: PeriodeUsulanInfo[] = periodeRows.map((r) => ({
+      id: r.id,
+      nama: r.nama,
+      tahun: r.tahun,
+      bulan: r.tanggalEfektif.getMonth() + 1,
+      tanggalEfektif: r.tanggalEfektif,
+    }));
+
     const pegawaiList = await this.prisma.pegawai.findMany({
       where: { deletedAt: null },
       include: {
@@ -84,6 +103,10 @@ export class DaftarKenaikanPangkat {
       const hasil = hitungProyeksiBulanan({ nilaiPakAwal, akBulanan, batasAtas });
 
       if (hasil.bulanKenaikanPangkat !== null && batasAtas !== null) {
+        const periodeUsulanTerdekat = cariPeriodeUsulanTerdekat(
+          { tahun, bulan: hasil.bulanKenaikanPangkat },
+          periodeItems
+        );
         baris.push({
           pegawaiId: pegawai.id,
           namaLengkap: pegawai.namaLengkap,
@@ -95,6 +118,7 @@ export class DaftarKenaikanPangkat {
           batasAtas,
           pakAkhirTahun: hasil.pakAkhirTahun,
           bulanKenaikanPangkat: hasil.bulanKenaikanPangkat,
+          periodeUsulanTerdekat,
         });
       }
     }

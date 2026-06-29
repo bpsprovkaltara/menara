@@ -61,7 +61,14 @@ export default async function PakPage({
         title="Kenaikan Pangkat"
         description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
         action={
-          <LinkButton variant="outline" href="/kenaikan-pangkat/pegawai">Data per Pegawai →</LinkButton>
+          <div className="flex items-center gap-2">
+            <LinkButton variant="outline" href="/kenaikan-pangkat/periode">
+              Master Periode
+            </LinkButton>
+            <LinkButton variant="outline" href="/kenaikan-pangkat/pegawai">
+              Data per Pegawai →
+            </LinkButton>
+          </div>
         }
       />
 
@@ -140,6 +147,7 @@ export default async function PakPage({
                 <TableHead className="text-right">Total AK {tahun}</TableHead>
                 <TableHead className="text-right">Batas Atas</TableHead>
                 <TableHead>Bulan Naik</TableHead>
+                <TableHead>Periode Usulan</TableHead>
                 <TableHead className="text-right">PAK Akhir</TableHead>
               </TableRow>
             </TableHeader>
@@ -172,6 +180,16 @@ export default async function PakPage({
                     <StatusBadge variant="approved">
                       {NAMA_BULAN[b.bulanKenaikanPangkat]}
                     </StatusBadge>
+                  </TableCell>
+                  <TableCell>
+                    {b.periodeUsulanTerdekat ? (
+                      <StatusBadge variant="secondary">
+                        {NAMA_BULAN[b.periodeUsulanTerdekat.bulan]}{" "}
+                        {b.periodeUsulanTerdekat.tahun}
+                      </StatusBadge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right font-medium">
                     {b.pakAkhirTahun.toFixed(2)}

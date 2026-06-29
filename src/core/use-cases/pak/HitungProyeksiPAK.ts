@@ -2,7 +2,9 @@ import { PrismaClient } from "@/generated/prisma/client";
 import {
   hitungProyeksiBulanan,
   hitungProyeksiPak,
-  ProyeksiBulanan,
+  cariPeriodeUsulanTerdekat,
+  type ProyeksiBulanan,
+  type PeriodeUsulanInfo,
 } from "@/shared/utils/pak";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -33,6 +35,8 @@ export interface ProyeksiPAKResult {
   proyeksi: ProyeksiBulanan[];
   pakAkhirTahun: number | null;
   bulanKenaikanPangkat: number | null;
+  /** Periode usulan KP terdekat setelah bulan naik; null bila tidak ada. */
+  periodeUsulanTerdekat: PeriodeUsulanInfo | null;
 }
 
 /**
@@ -90,6 +94,19 @@ export class HitungProyeksiPAK {
       golonganKode: golongan?.kode ?? null,
     };
 
+    // Load active KP periods once for recommendation
+    const periodeRows = await this.prisma.periodeKenaikanPangkat.findMany({
+      where: { aktif: true },
+      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
+    });
+    const periodeItems: PeriodeUsulanInfo[] = periodeRows.map((r) => ({
+      id: r.id,
+      nama: r.nama,
+      tahun: r.tahun,
+      bulan: r.tanggalEfektif.getMonth() + 1,
+      tanggalEfektif: r.tanggalEfektif,
+    }));
+
     // ── Mode 1: proyeksi cepat konstan ───────────────────────────────────────
     if (asumsiPredikatId) {
       const predikat = await this.prisma.predikatSkp.findUnique({
@@ -122,6 +139,7 @@ export class HitungProyeksiPAK {
           proyeksi: [],
           pakAkhirTahun: null,
           bulanKenaikanPangkat: null,
+          periodeUsulanTerdekat: null,
         });
       }
 
@@ -131,7 +149,16 @@ export class HitungProyeksiPAK {
         pengali,
         batasAtas,
       });
-      return ok({ ...base1, lengkap: true, keterangan: [], ...hasil });
+      const periodeUsulanTerdekat1 = hasil.bulanKenaikanPangkat
+        ? cariPeriodeUsulanTerdekat({ tahun, bulan: hasil.bulanKenaikanPangkat }, periodeItems)
+        : null;
+      return ok({
+        ...base1,
+        lengkap: true,
+        keterangan: [],
+        ...hasil,
+        periodeUsulanTerdekat: periodeUsulanTerdekat1,
+      });
     }
 
     // ── Mode 2: capaian aktual per bulan ──────────────────────────────────────
@@ -166,10 +193,14 @@ export class HitungProyeksiPAK {
         proyeksi: [],
         pakAkhirTahun: null,
         bulanKenaikanPangkat: null,
+        periodeUsulanTerdekat: null,
       });
     }
 
     const hasil = hitungProyeksiBulanan({ nilaiPakAwal, akBulanan, batasAtas });
+    const periodeUsulanTerdekat2 = hasil.bulanKenaikanPangkat
+      ? cariPeriodeUsulanTerdekat({ tahun, bulan: hasil.bulanKenaikanPangkat }, periodeItems)
+      : null;
     return ok({
       ...base2,
       lengkap: true,
@@ -177,6 +208,7 @@ export class HitungProyeksiPAK {
       akSatuTahun: null,
       akSatuBulan: null,
       ...hasil,
+      periodeUsulanTerdekat: periodeUsulanTerdekat2,
     });
   }
 }

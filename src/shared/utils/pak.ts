@@ -253,6 +253,42 @@ export interface HitungProyeksiMultiTahunOutput {
  * atau batas `maxTahun`. Sumber AK per bulan ditentukan oleh callback `akPerBulan`,
  * sehingga cocok untuk semua jenis skenario (FIXED, CUSTOM, MANUAL, AKTUAL+proyeksi).
  */
+// ─── Periode usulan terdekat (F3) ────────────────────────────────────────────
+
+export interface PeriodeUsulanInfo {
+  id: string;
+  nama: string;
+  tahun: number;
+  /** 1–12; diturunkan dari tanggalEfektif di pemanggil. */
+  bulan: number;
+  tanggalEfektif: Date;
+}
+
+/**
+ * Mencari periode kenaikan pangkat terdekat yang jatuh pada atau setelah
+ * bulan kenaikan pangkat. Murni — tidak ada I/O.
+ *
+ * @param naik - bulan memenuhi syarat AK (tahun + bulan 1-12)
+ * @param periodes - daftar periode aktif (urutan bebas); T wajib punya tahun+bulan
+ * @returns periode paling awal dengan score ≥ naik, atau null bila tidak ada
+ */
+export function cariPeriodeUsulanTerdekat<T extends { tahun: number; bulan: number }>(
+  naik: { tahun: number; bulan: number },
+  periodes: T[]
+): T | null {
+  const naikScore = naik.tahun * 12 + naik.bulan;
+  let best: T | null = null;
+  let bestScore = Infinity;
+  for (const p of periodes) {
+    const score = p.tahun * 12 + p.bulan;
+    if (score >= naikScore && score < bestScore) {
+      best = p;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 export function hitungProyeksiMultiTahun(
   input: HitungProyeksiMultiTahunInput
 ): HitungProyeksiMultiTahunOutput {

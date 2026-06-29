@@ -4,6 +4,7 @@ import {
   hitungAkFinal,
   hitungProyeksiBulanan,
   hitungProyeksiMultiTahun,
+  cariPeriodeUsulanTerdekat,
 } from "../src/shared/utils/pak";
 
 describe("hitungProyeksiBulanan", () => {
@@ -156,5 +157,43 @@ describe("hitungAkFinal", () => {
     const r = hitungAkFinal({ akManual: 0, koefisienTahunan: 12, pengali: 1.0 });
     assert.equal(r.akFinal, 0);
     assert.equal(r.sumberAk, "MANUAL");
+  });
+});
+
+describe("cariPeriodeUsulanTerdekat", () => {
+  const periodes = [
+    { id: "1", nama: "Periode Januari", tahun: 2026, bulan: 1 },
+    { id: "2", nama: "Periode April",   tahun: 2026, bulan: 4 },
+    { id: "3", nama: "Periode Juli",    tahun: 2026, bulan: 7 },
+    { id: "4", nama: "Periode Oktober", tahun: 2026, bulan: 10 },
+  ];
+
+  it("naik Mei 2026 → picks Juli 2026 (pertama ≥ Mei)", () => {
+    const r = cariPeriodeUsulanTerdekat({ tahun: 2026, bulan: 5 }, periodes);
+    assert.ok(r !== null);
+    assert.equal(r.id, "3");
+  });
+
+  it("naik tepat di April 2026 → picks April 2026 (on-month inclusive)", () => {
+    const r = cariPeriodeUsulanTerdekat({ tahun: 2026, bulan: 4 }, periodes);
+    assert.ok(r !== null);
+    assert.equal(r.id, "2");
+  });
+
+  it("naik November 2026 → null (tidak ada periode ≥ November 2026)", () => {
+    const r = cariPeriodeUsulanTerdekat({ tahun: 2026, bulan: 11 }, periodes);
+    assert.equal(r, null);
+  });
+
+  it("daftar kosong → null", () => {
+    const r = cariPeriodeUsulanTerdekat({ tahun: 2026, bulan: 1 }, []);
+    assert.equal(r, null);
+  });
+
+  it("order-agnostic — periode tidak harus terurut", () => {
+    const shuffled = [periodes[3], periodes[1], periodes[0], periodes[2]];
+    const r = cariPeriodeUsulanTerdekat({ tahun: 2026, bulan: 5 }, shuffled);
+    assert.ok(r !== null);
+    assert.equal(r.id, "3"); // Juli tetap dipilih
   });
 });

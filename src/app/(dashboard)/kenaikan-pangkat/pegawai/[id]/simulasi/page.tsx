@@ -24,7 +24,7 @@ export default async function SimulasiSkenarioPage({
   ]);
   const { id } = await params;
 
-  const [pegawai, predikat, savedScenarios, akBulananRows] = await Promise.all([
+  const [pegawai, predikat, savedScenarios, akBulananRows, periodeRows] = await Promise.all([
     prisma.pegawai.findFirst({
       where: { id, deletedAt: null },
       include: {
@@ -53,6 +53,12 @@ export default async function SimulasiSkenarioPage({
       },
       select: { tahun: true, bulan: true, akFinal: true },
       orderBy: [{ tahun: "asc" }, { bulan: "asc" }],
+    }),
+    // Active KP periods for recommendation
+    prisma.periodeKenaikanPangkat.findMany({
+      where: { aktif: true },
+      select: { tahun: true, tanggalEfektif: true, nama: true },
+      orderBy: { tanggalEfektif: "asc" },
     }),
   ]);
 
@@ -100,6 +106,11 @@ export default async function SimulasiSkenarioPage({
             bulanSekarang={bulanSekarang}
             predikatOptions={predikat}
             akBulananData={akBulananRows}
+            periodes={periodeRows.map((r) => ({
+              tahun: r.tahun,
+              bulan: r.tanggalEfektif.getMonth() + 1,
+              nama: r.nama,
+            }))}
             savedScenarios={savedScenarios.map((s) => ({
               id: s.id,
               nama: s.nama,

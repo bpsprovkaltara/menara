@@ -25,6 +25,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,
+  cariPeriodeUsulanTerdekat,
   type ProyeksiMultiBulan,
 } from "@/shared/utils/pak";
 import type { JenisSkenario } from "@/generated/prisma/client";
@@ -60,6 +61,12 @@ interface SavedScenario {
   details: DetailItem[];
 }
 
+interface PeriodeSimple {
+  tahun: number;
+  bulan: number;
+  nama: string;
+}
+
 interface Props {
   pegawaiId: string;
   namaLengkap: string;
@@ -70,6 +77,7 @@ interface Props {
   bulanSekarang: number;
   predikatOptions: PredikatOption[];
   akBulananData: AkBulananRow[];
+  periodes: PeriodeSimple[];
   savedScenarios: SavedScenario[];
   namaBulan: readonly string[];
 }
@@ -139,6 +147,7 @@ export function SkenarioSimulasi({
   bulanSekarang,
   predikatOptions,
   akBulananData,
+  periodes,
   savedScenarios: initialScenarios,
   namaBulan,
 }: Props) {
@@ -401,7 +410,7 @@ export function SkenarioSimulasi({
         </Alert>
       ) : hasil ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
             <div>
               <p className="text-xs text-muted-foreground">PAK Awal</p>
               <p className="font-medium">{nilaiPakAwal.toFixed(2)}</p>
@@ -416,6 +425,16 @@ export function SkenarioSimulasi({
                 {hasil.naik
                   ? `${namaBulan[hasil.naik.bulan]} ${hasil.naik.tahun}`
                   : "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Periode Usulan</p>
+              <p className="font-medium">
+                {(() => {
+                  if (!hasil.naik) return "—";
+                  const p = cariPeriodeUsulanTerdekat(hasil.naik, periodes);
+                  return p ? `${namaBulan[p.bulan]} ${p.tahun}` : "—";
+                })()}
               </p>
             </div>
             <div>

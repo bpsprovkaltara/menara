@@ -892,6 +892,33 @@ async function main() {
   const abkYear = getDefaultAbkYear(abkSeed);
   await seedDefaultAbk(abkYear);
 
+  // 8b. Master periode kenaikan pangkat (demo + regulatif sesuai PerBKN 4/2025)
+  // ponytail: upsert by unique(tahun, tanggalEfektif) — safe to re-run
+  const demoPeriodes: Array<{
+    tahun: number;
+    nama: string;
+    tanggalEfektif: Date;
+    aktif: boolean;
+  }> = [
+    { tahun: 2025, nama: "Periode April 2025",    tanggalEfektif: new Date("2025-04-01"), aktif: true },
+    { tahun: 2025, nama: "Periode Juli 2025",     tanggalEfektif: new Date("2025-07-01"), aktif: true },
+    { tahun: 2025, nama: "Periode Oktober 2025",  tanggalEfektif: new Date("2025-10-01"), aktif: true },
+    { tahun: 2026, nama: "Periode Januari 2026",  tanggalEfektif: new Date("2026-01-01"), aktif: true },
+    { tahun: 2026, nama: "Periode April 2026",    tanggalEfektif: new Date("2026-04-01"), aktif: true },
+    { tahun: 2026, nama: "Periode Juli 2026",     tanggalEfektif: new Date("2026-07-01"), aktif: true },
+    { tahun: 2026, nama: "Periode Oktober 2026",  tanggalEfektif: new Date("2026-10-01"), aktif: true },
+    { tahun: 2027, nama: "Periode Januari 2027",  tanggalEfektif: new Date("2027-01-01"), aktif: true },
+    { tahun: 2027, nama: "Periode April 2027",    tanggalEfektif: new Date("2027-04-01"), aktif: true },
+  ];
+  for (const p of demoPeriodes) {
+    await prisma.periodeKenaikanPangkat.upsert({
+      where: { tahun_tanggalEfektif: { tahun: p.tahun, tanggalEfektif: p.tanggalEfektif } },
+      update: { nama: p.nama, aktif: p.aktif },
+      create: p,
+    });
+  }
+  console.log(`  ✓ periode_kenaikan_pangkat: ${demoPeriodes.length}`);
+
   if (shouldSeedDemoData()) {
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
     await seedDemoData(admin.id);
