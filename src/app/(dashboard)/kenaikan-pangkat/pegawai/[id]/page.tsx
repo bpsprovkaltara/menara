@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NAMA_BULAN } from "@/shared/utils/pak";
@@ -17,6 +18,12 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
   Card,
   CardContent,
   CardHeader,
@@ -45,6 +52,7 @@ import {
   statusDokumenVariant,
   statusUjiKompetensiVariant,
 } from "../../usulan/status-variants";
+import { DetailTabs } from "./detail-tabs";
 
 const PAGE_SIZE = 10;
 
@@ -153,8 +161,32 @@ export default async function PakPegawaiDetailPage({
     return `/kenaikan-pangkat/pegawai/${pegawai.id}?${p.toString()}`;
   };
 
+  // Detect which anchoring data is missing for contextual CTAs in the alert.
+  const needsPak = proyeksi.keterangan.some((k) => k.includes("Penetapan PAK"));
+  const needsAk = proyeksi.keterangan.some((k) => k.includes("Capaian AK bulanan"));
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/kenaikan-pangkat">Kenaikan Pangkat</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/kenaikan-pangkat/pegawai">Data per Pegawai</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{pegawai.namaLengkap}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
       <DetailHero
         backHref="/kenaikan-pangkat/pegawai"
         backLabel="Daftar Pegawai (PAK)"
@@ -176,383 +208,466 @@ export default async function PakPegawaiDetailPage({
         }
       />
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Penetapan PAK</CardTitle>
-          <PenetapanPakDialog pegawaiId={pegawai.id} golonganOptions={golongan} />
-        </CardHeader>
-        <CardContent>
-          {totalPenetapan === 0 ? (
-            <p className="mb-4 text-sm text-muted-foreground">
-              Belum ada penetapan PAK.
-            </p>
-          ) : (
-            <Table className="table-polished">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead>Gol. (PAK)</TableHead>
-                  <TableHead className="text-right">PAK Lama</TableHead>
-                  <TableHead className="text-right">AK Integrasi</TableHead>
-                  <TableHead className="text-right">PAK Awal</TableHead>
-                  <TableHead>Bahan</TableHead>
-                  <TableHead className="text-right" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {penetapan.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {p.golongan?.kode ?? "-"}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {p.nilaiPakLama.toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {p.nilaiAkIntegrasi.toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {(p.nilaiPakLama + p.nilaiAkIntegrasi).toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {p.bahanDinilai ?? "-"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DeletePenetapanButton penetapanId={p.id} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-          <ListPagination
-            page={penetapanPage}
-            total={totalPenetapan}
-            pageSize={PAGE_SIZE}
-            hrefForPage={(target) => pageHref("penetapanPage", target)}
-          />
-        </CardContent>
-      </Card>
+      <DetailTabs
+        ringkasan={
+          <>
+            {/* ── Penetapan PAK ── */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-sm">Penetapan PAK</CardTitle>
+                <PenetapanPakDialog
+                  pegawaiId={pegawai.id}
+                  golonganOptions={golongan}
+                />
+              </CardHeader>
+              <CardContent>
+                {totalPenetapan === 0 ? (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      Belum ada penetapan PAK. Tambahkan penetapan pertama untuk
+                      mengaktifkan proyeksi.
+                    </p>
+                    <div>
+                      <PenetapanPakDialog
+                        pegawaiId={pegawai.id}
+                        golonganOptions={golongan}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <Table className="table-polished">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Tanggal</TableHead>
+                        <TableHead>Gol. (PAK)</TableHead>
+                        <TableHead className="text-right">PAK Lama</TableHead>
+                        <TableHead className="text-right">AK Integrasi</TableHead>
+                        <TableHead className="text-right">PAK Awal</TableHead>
+                        <TableHead>Bahan</TableHead>
+                        <TableHead className="text-right" />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {penetapan.map((p) => (
+                        <TableRow key={p.id}>
+                          <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {p.golongan?.kode ?? "-"}
+                          </TableCell>
+                          <TableCell className="tabular-nums text-right text-muted-foreground">
+                            {p.nilaiPakLama.toFixed(2)}
+                          </TableCell>
+                          <TableCell className="tabular-nums text-right text-muted-foreground">
+                            {p.nilaiAkIntegrasi.toFixed(2)}
+                          </TableCell>
+                          <TableCell className="tabular-nums text-right font-medium">
+                            {(p.nilaiPakLama + p.nilaiAkIntegrasi).toFixed(2)}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {p.bahanDinilai ?? "-"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DeletePenetapanButton penetapanId={p.id} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+                <ListPagination
+                  page={penetapanPage}
+                  total={totalPenetapan}
+                  pageSize={PAGE_SIZE}
+                  hrefForPage={(target) => pageHref("penetapanPage", target)}
+                />
+              </CardContent>
+            </Card>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Capaian AK Bulanan — {tahun}</CardTitle>
-          <AkBulananDialog
-            pegawaiId={pegawai.id}
-            tahun={tahun}
-            predikatOptions={predikat}
-          />
-        </CardHeader>
-        <CardContent>
-          {akBulanan.length === 0 ? (
-            <p className="mb-4 text-sm text-muted-foreground">
-              Belum ada capaian AK bulanan untuk {tahun}.
-            </p>
-          ) : (
-            <Table className="table-polished">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Bulan</TableHead>
-                  <TableHead>Sumber</TableHead>
-                  <TableHead>Predikat / Manual</TableHead>
-                  <TableHead className="text-right">AK Final</TableHead>
-                  <TableHead className="text-right" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {akBulanan.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="font-medium">
-                      {NAMA_BULAN[a.bulan]}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        variant={a.sumberAk === "MANUAL" ? "outline" : "secondary"}
+            {/* ── Proyeksi Bulanan ── */}
+            <Card>
+              <CardHeader className="flex flex-col gap-3">
+                <div className="flex flex-row items-center justify-between">
+                  <CardTitle className="text-sm">
+                    Proyeksi Bulanan
+                    <StatusBadge
+                      variant={proyeksi.mode === "ASUMSI" ? "outline" : "approved"}
+                      className="ml-2"
+                    >
+                      {proyeksi.mode === "ASUMSI"
+                        ? `Asumsi: ${proyeksi.predikatSkp ?? "?"}`
+                        : "Capaian Aktual"}
+                    </StatusBadge>
+                  </CardTitle>
+                  <div className="flex items-center gap-1.5">
+                    <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
+                    {pilihanTahun.map((t) => (
+                      <LinkButton
+                        key={t}
+                        size="xs"
+                        variant={t === tahun ? "default" : "outline"}
+                        href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
                       >
-                        {a.sumberAk}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {a.akManual != null
-                        ? `Manual ${a.akManual}`
-                        : a.predikatSkp?.nama ?? "-"}
-                    </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {a.akFinal.toFixed(3)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DeleteAkBulananButton akBulananId={a.id} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-col gap-3">
-          <div className="flex flex-row items-center justify-between">
-            <CardTitle className="text-sm">
-              Proyeksi Bulanan
-              <StatusBadge
-                variant={proyeksi.mode === "ASUMSI" ? "outline" : "approved"}
-                className="ml-2"
-              >
-                {proyeksi.mode === "ASUMSI"
-                  ? `Asumsi: ${proyeksi.predikatSkp ?? "?"}`
-                  : "Capaian Aktual"}
-              </StatusBadge>
-            </CardTitle>
-            <div className="flex items-center gap-1.5">
-              <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
-              {pilihanTahun.map((t) => (
-                <LinkButton
-                  key={t}
-                  size="xs"
-                  variant={t === tahun ? "default" : "outline"}
-                  href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
-                >
-                  {t}
-                </LinkButton>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs text-muted-foreground">
-              Proyeksi cepat:
-            </span>
-            {predikat.map((p) => (
-              <LinkButton
-                key={p.id}
-                size="xs"
-                variant={asumsiPredikatId === p.id ? "default" : "outline"}
-                href={proyeksiHref({ asumsiPredikatId: p.id })}
-              >
-                {p.nama}
-              </LinkButton>
-            ))}
-            <LinkButton
-              size="xs"
-              variant={asumsiPredikatId ? "outline" : "default"}
-              href={proyeksiHref({})}
-            >
-              Data aktual
-            </LinkButton>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {!proyeksi.lengkap ? (
-            <Alert variant="warning">
-              <AlertTitle>Proyeksi tidak dapat dihitung.</AlertTitle>
-              <AlertDescription>
-                <ul className="ml-5 list-disc space-y-0.5 text-xs">
-                  {proyeksi.keterangan.map((k, i) => (
-                    <li key={i}>{k}</li>
+                        {t}
+                      </LinkButton>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-xs text-muted-foreground">
+                    Proyeksi cepat:
+                  </span>
+                  {predikat.map((p) => (
+                    <LinkButton
+                      key={p.id}
+                      size="xs"
+                      variant={asumsiPredikatId === p.id ? "default" : "outline"}
+                      href={proyeksiHref({ asumsiPredikatId: p.id })}
+                    >
+                      {p.nama}
+                    </LinkButton>
                   ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <>
-              <div className="mb-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
-                <div>
-                  <p className="text-xs text-muted-foreground">PAK Awal</p>
-                  <p className="font-medium">
-                    {proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
-                  </p>
+                  <LinkButton
+                    size="xs"
+                    variant={asumsiPredikatId ? "outline" : "default"}
+                    href={proyeksiHref({})}
+                  >
+                    Data aktual
+                  </LinkButton>
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    {proyeksi.mode === "ASUMSI" ? "AK 1 Bulan" : "PAK Akhir"}
-                  </p>
-                  <p className="font-medium">
-                    {proyeksi.mode === "ASUMSI"
-                      ? proyeksi.akSatuBulan?.toFixed(3) ?? "-"
-                      : proyeksi.pakAkhirTahun?.toFixed(2) ?? "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Batas Atas</p>
-                  <p className="font-medium">
-                    {proyeksi.batasAtas?.toFixed(2) ?? "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    Bulan Naik Pangkat
-                  </p>
-                  <p className="font-medium">
-                    {proyeksi.bulanKenaikanPangkat
-                      ? NAMA_BULAN[proyeksi.bulanKenaikanPangkat]
-                      : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    Periode Usulan Terdekat
-                  </p>
-                  <p className="font-medium">
-                    {proyeksi.periodeUsulanTerdekat
-                      ? `${NAMA_BULAN[proyeksi.periodeUsulanTerdekat.bulan]} ${proyeksi.periodeUsulanTerdekat.tahun}`
-                      : "—"}
-                  </p>
-                </div>
-              </div>
-              <Table className="table-polished">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Bulan</TableHead>
-                    <TableHead className="text-right">Nilai PAK</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {proyeksi.proyeksi.map((b) => {
-                    const naik = b.bulan === proyeksi.bulanKenaikanPangkat;
-                    return (
-                      <TableRow
-                        key={b.bulan}
-                        className={naik ? "bg-success/10" : ""}
-                      >
-                        <TableCell>
-                          {NAMA_BULAN[b.bulan]}
-                          {naik && (
-                            <StatusBadge variant="approved" className="ml-2">
-                              Naik pangkat
-                            </StatusBadge>
+              </CardHeader>
+              <CardContent>
+                {!proyeksi.lengkap ? (
+                  <Alert variant="warning">
+                    <AlertTitle>Proyeksi tidak dapat dihitung.</AlertTitle>
+                    <AlertDescription>
+                      <ul className="ml-5 list-disc space-y-0.5 text-xs">
+                        {proyeksi.keterangan.map((k, i) => (
+                          <li key={i}>{k}</li>
+                        ))}
+                      </ul>
+                      {(needsPak || needsAk) && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {needsPak && (
+                            <PenetapanPakDialog
+                              pegawaiId={pegawai.id}
+                              golonganOptions={golongan}
+                            />
                           )}
+                          {needsAk && (
+                            <AkBulananDialog
+                              pegawaiId={pegawai.id}
+                              tahun={tahun}
+                              predikatOptions={predikat}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <>
+                    <div className="mb-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+                      <div>
+                        <p className="text-xs text-muted-foreground">PAK Awal</p>
+                        <p className="tabular-nums font-medium">
+                          {proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          {proyeksi.mode === "ASUMSI" ? "AK 1 Bulan" : "PAK Akhir"}
+                        </p>
+                        <p className="tabular-nums font-medium">
+                          {proyeksi.mode === "ASUMSI"
+                            ? (proyeksi.akSatuBulan?.toFixed(3) ?? "-")
+                            : (proyeksi.pakAkhirTahun?.toFixed(2) ?? "-")}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Batas Atas</p>
+                        <p className="tabular-nums font-medium">
+                          {proyeksi.batasAtas?.toFixed(2) ?? "-"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          Bulan Naik Pangkat
+                        </p>
+                        <p className="font-medium">
+                          {proyeksi.bulanKenaikanPangkat
+                            ? NAMA_BULAN[proyeksi.bulanKenaikanPangkat]
+                            : "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          Periode Usulan Terdekat
+                        </p>
+                        <p className="font-medium">
+                          {proyeksi.periodeUsulanTerdekat
+                            ? `${NAMA_BULAN[proyeksi.periodeUsulanTerdekat.bulan]} ${proyeksi.periodeUsulanTerdekat.tahun}`
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+                    <Table className="table-polished">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Bulan</TableHead>
+                          <TableHead className="text-right">Nilai PAK</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {proyeksi.proyeksi.map((b) => {
+                          const naik = b.bulan === proyeksi.bulanKenaikanPangkat;
+                          return (
+                            <TableRow
+                              key={b.bulan}
+                              className={naik ? "bg-success/10" : ""}
+                            >
+                              <TableCell>
+                                {NAMA_BULAN[b.bulan]}
+                                {naik && (
+                                  <StatusBadge variant="approved" className="ml-2">
+                                    Naik pangkat
+                                  </StatusBadge>
+                                )}
+                              </TableCell>
+                              <TableCell className="tabular-nums text-right font-medium">
+                                {b.nilaiPak.toFixed(3)}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        }
+        capaianAk={
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-sm">
+                Capaian AK Bulanan — {tahun}
+              </CardTitle>
+              <div className="flex items-center gap-1.5">
+                {pilihanTahun.map((t) => (
+                  <LinkButton
+                    key={t}
+                    size="xs"
+                    variant={t === tahun ? "default" : "outline"}
+                    href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
+                  >
+                    {t}
+                  </LinkButton>
+                ))}
+                <AkBulananDialog
+                  pegawaiId={pegawai.id}
+                  tahun={tahun}
+                  predikatOptions={predikat}
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {akBulanan.length === 0 ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    Belum ada capaian AK bulanan untuk {tahun}.
+                  </p>
+                  <div>
+                    <AkBulananDialog
+                      pegawaiId={pegawai.id}
+                      tahun={tahun}
+                      predikatOptions={predikat}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <Table className="table-polished">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Bulan</TableHead>
+                      <TableHead>Sumber</TableHead>
+                      <TableHead>Predikat / Manual</TableHead>
+                      <TableHead className="text-right">AK Final</TableHead>
+                      <TableHead className="text-right" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {akBulanan.map((a) => (
+                      <TableRow key={a.id}>
+                        <TableCell className="font-medium">
+                          {NAMA_BULAN[a.bulan]}
                         </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {b.nilaiPak.toFixed(3)}
+                        <TableCell>
+                          <StatusBadge
+                            variant={
+                              a.sumberAk === "MANUAL" ? "outline" : "secondary"
+                            }
+                          >
+                            {a.sumberAk}
+                          </StatusBadge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {a.akManual != null
+                            ? `Manual ${a.akManual}`
+                            : (a.predikatSkp?.nama ?? "-")}
+                        </TableCell>
+                        <TableCell className="tabular-nums text-right font-medium">
+                          {a.akFinal.toFixed(3)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DeleteAkBulananButton akBulananId={a.id} />
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </>
-          )}
-        </CardContent>
-      </Card>
-      {/* Usulan Kenaikan Pangkat */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Usulan KP</CardTitle>
-          <BuatUsulanDialog
-            pegawaiId={pegawai.id}
-            periodeOptions={periodeAktif}
-            golonganOptions={golongan}
-          />
-        </CardHeader>
-        <CardContent>
-          {usulanList.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada usulan kenaikan pangkat. Klik &quot;Buat Usulan&quot; untuk memulai.
-            </p>
-          ) : (
-            <Table className="table-polished">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Gol. Awal → Tujuan</TableHead>
-                  <TableHead className="text-right">AK Saat Usul</TableHead>
-                  <TableHead>AK</TableHead>
-                  <TableHead>Dokumen</TableHead>
-                  <TableHead>Uji Kompetensi</TableHead>
-                  <TableHead>Status Usulan</TableHead>
-                  <TableHead>Periode</TableHead>
-                  <TableHead>Catatan</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {usulanList.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className="text-muted-foreground">
-                      {u.golonganAwal?.kode ?? "—"} → {u.golonganTujuan?.kode ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {u.akSaatUsul.toFixed(3)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge variant={u.statusAk ? "approved" : "pending"}>
-                        {u.statusAk ? "Memenuhi" : "Belum"}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge variant={statusDokumenVariant(u.statusDokumen)}>
-                        {u.statusDokumen === "LENGKAP" ? "Lengkap" : "Belum"}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge variant={statusUjiKompetensiVariant(u.statusUjiKompetensi)}>
-                        {u.statusUjiKompetensi === "TIDAK_PERLU"
-                          ? "Tdk Perlu"
-                          : u.statusUjiKompetensi === "PERLU"
-                          ? "Perlu"
-                          : "Lulus"}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge variant={statusUsulanVariant(u.statusUsulan)}>
-                        {statusUsulanLabel(u.statusUsulan)}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {u.periode?.nama ?? "—"}
-                    </TableCell>
-                    <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground">
-                      {u.catatanVerifikator ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-3">
-                        <EditUsulanDialog
-                          id={u.id}
-                          defaultValues={{
-                            periodeId: u.periodeId,
-                            golonganAwalId: u.golonganAwalId,
-                            golonganTujuanId: u.golonganTujuanId,
-                            akSaatUsul: u.akSaatUsul,
-                            statusAk: u.statusAk,
-                            statusDokumen: u.statusDokumen,
-                            statusUjiKompetensi: u.statusUjiKompetensi,
-                            catatanVerifikator: u.catatanVerifikator,
-                          }}
-                          periodeOptions={periodeAktif}
-                          golonganOptions={golongan}
-                        />
-                        <UbahStatusDialog id={u.id} currentStatus={u.statusUsulan} />
-                        <DeleteUsulanButton id={u.id} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        }
+        usulanSimulasi={
+          <>
+            {/* ── Usulan KP ── */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-sm">Usulan KP</CardTitle>
+                <BuatUsulanDialog
+                  pegawaiId={pegawai.id}
+                  periodeOptions={periodeAktif}
+                  golonganOptions={golongan}
+                />
+              </CardHeader>
+              <CardContent>
+                {usulanList.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Belum ada usulan kenaikan pangkat. Klik &quot;Buat Usulan&quot;
+                    untuk memulai.
+                  </p>
+                ) : (
+                  <Table className="table-polished">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Gol. Awal → Tujuan</TableHead>
+                        <TableHead className="text-right">AK Saat Usul</TableHead>
+                        <TableHead>AK</TableHead>
+                        <TableHead>Dokumen</TableHead>
+                        <TableHead>Uji Kompetensi</TableHead>
+                        <TableHead>Status Usulan</TableHead>
+                        <TableHead>Periode</TableHead>
+                        <TableHead>Catatan</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {usulanList.map((u) => (
+                        <TableRow key={u.id}>
+                          <TableCell className="text-muted-foreground">
+                            {u.golonganAwal?.kode ?? "—"} →{" "}
+                            {u.golonganTujuan?.kode ?? "—"}
+                          </TableCell>
+                          <TableCell className="tabular-nums text-right font-medium">
+                            {u.akSaatUsul.toFixed(3)}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              variant={u.statusAk ? "approved" : "pending"}
+                            >
+                              {u.statusAk ? "Memenuhi" : "Belum"}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              variant={statusDokumenVariant(u.statusDokumen)}
+                            >
+                              {u.statusDokumen === "LENGKAP" ? "Lengkap" : "Belum"}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              variant={statusUjiKompetensiVariant(
+                                u.statusUjiKompetensi
+                              )}
+                            >
+                              {u.statusUjiKompetensi === "TIDAK_PERLU"
+                                ? "Tdk Perlu"
+                                : u.statusUjiKompetensi === "PERLU"
+                                  ? "Perlu"
+                                  : "Lulus"}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              variant={statusUsulanVariant(u.statusUsulan)}
+                            >
+                              {statusUsulanLabel(u.statusUsulan)}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {u.periode?.nama ?? "—"}
+                          </TableCell>
+                          <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground">
+                            {u.catatanVerifikator ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-3">
+                              <EditUsulanDialog
+                                id={u.id}
+                                defaultValues={{
+                                  periodeId: u.periodeId,
+                                  golonganAwalId: u.golonganAwalId,
+                                  golonganTujuanId: u.golonganTujuanId,
+                                  akSaatUsul: u.akSaatUsul,
+                                  statusAk: u.statusAk,
+                                  statusDokumen: u.statusDokumen,
+                                  statusUjiKompetensi: u.statusUjiKompetensi,
+                                  catatanVerifikator: u.catatanVerifikator,
+                                }}
+                                periodeOptions={periodeAktif}
+                                golonganOptions={golongan}
+                              />
+                              <UbahStatusDialog
+                                id={u.id}
+                                currentStatus={u.statusUsulan}
+                              />
+                              <DeleteUsulanButton id={u.id} />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Simulasi Skenario</CardTitle>
-          <LinkButton
-            href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
-            size="sm"
-            variant="outline"
-          >
-            <BarChart2 className="mr-1 h-4 w-4" />
-            Buka Simulasi
-          </LinkButton>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Proyeksikan kapan pegawai naik pangkat berdasarkan berbagai asumsi
-            predikat SKP (multi-skenario, lintas tahun).
-          </p>
-        </CardContent>
-      </Card>
+            {/* ── Simulasi Skenario ── */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-sm">Simulasi Skenario</CardTitle>
+                <LinkButton
+                  href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
+                  size="sm"
+                  variant="outline"
+                >
+                  <BarChart2 className="mr-1 h-4 w-4" />
+                  Buka Simulasi
+                </LinkButton>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Proyeksikan kapan pegawai naik pangkat berdasarkan berbagai
+                  asumsi predikat SKP (multi-skenario, lintas tahun).
+                </p>
+              </CardContent>
+            </Card>
+          </>
+        }
+      />
     </div>
   );
 }

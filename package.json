@@ -21,7 +21,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@bpsprovkaltara/design-system": "^4.1.0",
+    "@bpsprovkaltara/design-system": "^4.3.0",
     "@e965/xlsx": "^0.20.3",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/adapter-pg": "^7.8.0",

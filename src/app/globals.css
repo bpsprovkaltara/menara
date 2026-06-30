@@ -288,3 +288,7 @@ select {
 .table-polished tbody [data-slot="table-row"]:hover {
   background-color: hsl(var(--surface-sunken) / 0.55);
 }
+/* Tabular figures so numeric columns (PAK/AK/batas) align and don't shift. */
+.table-polished [data-slot="table-cell"] {
+  font-variant-numeric: tabular-nums;
+}

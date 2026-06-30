@@ -36,6 +36,19 @@ export function AkBulananForm({
   const [semuaBulan, setSemuaBulan] = useState(false);
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  // Per-group inline error for the SKP / AK-manual mutual-exclusive rule.
+  const [groupError, setGroupError] = useState<string | null>(null);
+
+  function validateGroup() {
+    if (!predikatSkpId && akManual === "") {
+      setGroupError(
+        "Wajib isi salah satu: pilih Predikat SKP dari daftar atau masukkan nilai AK Manual."
+      );
+      return false;
+    }
+    setGroupError(null);
+    return true;
+  }
 
   async function upsertSatu(b: number): Promise<void> {
     const res = await fetch("/api/v1/ak-bulanan", {
@@ -63,11 +76,7 @@ export function AkBulananForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!predikatSkpId && akManual === "") {
-      setStatus("error");
-      setError("Isi salah satu: predikat SKP atau AK manual.");
-      return;
-    }
+    if (!validateGroup()) return;
     setStatus("loading");
     setError(null);
     try {
@@ -76,6 +85,7 @@ export function AkBulananForm({
         : [bulan];
       for (const b of target) await upsertSatu(b);
       setStatus("success");
+      setGroupError(null);
       setPredikatSkpId("");
       setAkManual("");
       setSemuaBulan(false);
@@ -89,6 +99,8 @@ export function AkBulananForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      {/* Network / server errors and success shown in banner; role="alert" is
+          already set inside the Alert component from the design system. */}
       <StatusBanner
         status={status}
         error={error}
@@ -109,34 +121,61 @@ export function AkBulananForm({
             ))}
           </SelectInput>
         </FormField>
-        <FormField label="Predikat SKP">
-          <SelectInput
-            value={predikatSkpId}
-            onChange={(e) => setPredikatSkpId(e.target.value)}
-          >
-            <option value="">— pilih predikat —</option>
-            {predikatOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nama}
-              </option>
-            ))}
-          </SelectInput>
-        </FormField>
-        <FormField label="AK Manual (opsional)">
-          <NumberInput
-            step="0.001"
-            min={0}
-            value={akManual}
-            onChange={(e) => setAkManual(e.target.value)}
-            placeholder="mis. 1.25"
-          />
-        </FormField>
-      </div>
 
-      <p className="text-xs text-muted-foreground">
-        AK manual mengalahkan predikat SKP. Predikat SKP dihitung otomatis
-        (koefisien jenjang ÷ 12 × pengali).
-      </p>
+        {/* ── Capaian AK group: exactly one of predikat or manual is required ── */}
+        <div className="md:col-span-2 space-y-2">
+          <p className="text-sm font-medium text-foreground">
+            Capaian AK{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+          </p>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <FormField label="Predikat SKP">
+              <SelectInput
+                value={predikatSkpId}
+                onChange={(e) => {
+                  setPredikatSkpId(e.target.value);
+                  if (e.target.value) setGroupError(null);
+                }}
+                onBlur={validateGroup}
+              >
+                <option value="">— pilih predikat —</option>
+                {predikatOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nama}
+                  </option>
+                ))}
+              </SelectInput>
+            </FormField>
+            <FormField label="AK Manual">
+              <NumberInput
+                step="0.001"
+                min={0}
+                value={akManual}
+                onChange={(e) => {
+                  setAkManual(e.target.value);
+                  if (e.target.value) setGroupError(null);
+                }}
+                onBlur={validateGroup}
+                placeholder="mis. 1.25"
+              />
+            </FormField>
+          </div>
+          {/* Persistent helper — always visible, replaced by error when invalid */}
+          {!groupError && (
+            <p className="text-xs text-muted-foreground">
+              Isi salah satu: Predikat SKP atau AK Manual. AK Manual menggantikan
+              predikat jika keduanya diisi.
+            </p>
+          )}
+          {groupError && (
+            <p role="alert" className="text-xs text-destructive">
+              {groupError}
+            </p>
+          )}
+        </div>
+      </div>
 
       <Checkbox
         checked={semuaBulan}
