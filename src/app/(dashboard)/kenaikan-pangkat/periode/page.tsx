@@ -6,7 +6,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  PageHeader,
   StatusBadge,
   Table,
   TableBody,
@@ -15,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
 import {
   TambahPeriodeDialog,

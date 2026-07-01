@@ -22,5 +22,5 @@ export function resolveUpsertAkBulananUseCase() {
 }
 
 export function resolveDeleteAkBulananUseCase() {
-  return new DeleteAkBulanan(buildRepository());
+  return new DeleteAkBulanan(buildRepository(), prisma);
 }

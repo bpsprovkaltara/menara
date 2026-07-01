@@ -49,7 +49,15 @@ describe("Delete use-cases", () => {
   it("DeleteAkBulanan menghapus saat resource ada", async () => {
     const deleted: string[] = [];
     const repo = deletableRepo<IAkBulananRepository>(true, deleted);
-    const result = await new DeleteAkBulanan(repo).execute("s1");
+    // A4: prisma stub — delete + audit terjadi di dalam $transaction
+    const fakePrisma = {
+      $transaction: async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb({
+          akBulanan: { delete: async (a: { where: { id: string } }) => { deleted.push(a.where.id); } },
+          auditLog: { create: async () => ({}) },
+        }),
+    };
+    const result = await new DeleteAkBulanan(repo, fakePrisma as unknown as import("../src/generated/prisma/client").PrismaClient).execute("s1");
     assert.equal(result.ok, true);
     assert.deepEqual(deleted, ["s1"]);
   });
@@ -57,7 +65,7 @@ describe("Delete use-cases", () => {
   it("DeleteAkBulanan mengembalikan NotFound saat resource tidak ada", async () => {
     const deleted: string[] = [];
     const repo = deletableRepo<IAkBulananRepository>(false, deleted);
-    const result = await new DeleteAkBulanan(repo).execute("s1");
+    const result = await new DeleteAkBulanan(repo, {} as unknown as import("../src/generated/prisma/client").PrismaClient).execute("s1");
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, "NOT_FOUND");
     assert.deepEqual(deleted, []);

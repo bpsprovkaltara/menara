@@ -15,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
   KpiCard,
-  PageHeader,
   Table,
   TableBody,
   TableCell,
@@ -23,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
 
 const PAGE_SIZE = 10;

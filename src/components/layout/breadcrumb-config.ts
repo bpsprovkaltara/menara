@@ -1,0 +1,71 @@
+import type { NavItem } from "./nav-config";
+
+/** Label untuk segmen URL yang bukan item navigasi utama. */
+const SEGMENT_LABELS: Record<string, string> = {
+  pegawai: "Data per Pegawai",
+  usulan: "Usulan",
+  periode: "Periode",
+  formasi: "Formasi",
+  baru: "Baru",
+  edit: "Edit",
+  kebutuhan: "Kebutuhan",
+  penugasan: "Penugasan",
+  simulasi: "Simulasi",
+  dashboard: "Dashboard",
+  saya: "Data Saya",
+};
+
+/** Pola ID: cuid (c…), uuid, atau numerik murni. */
+const ID_RE = /^[0-9]+$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$|^c[0-9a-z]{20,}$/i;
+
+export type Crumb = { href: string; label: string; isLast: boolean };
+
+/**
+ * Bangun daftar breadcrumb dari pathname saat ini.
+ *
+ * @param pathname  — hasil usePathname(), mis. "/kenaikan-pangkat/pegawai/abc"
+ * @param navItems  — item navigasi dari shell (top-level label canonical)
+ * @param overrides — map pathname→label dari BreadcrumbLabelContext (override dinamis)
+ */
+export function buildCrumbs(
+  pathname: string,
+  navItems: NavItem[],
+  overrides: Record<string, string>,
+): Crumb[] {
+  // Indeks navItems by href untuk lookup O(1)
+  const navMap = new Map(navItems.map((n) => [n.href, n.label]));
+
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 0) return [];
+
+  const crumbs: Crumb[] = [];
+  let accumulated = "";
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    accumulated = `${accumulated}/${seg}`;
+
+    // Label resolusi: nav > static map > override dinamis > "Detail" untuk ID-like
+    const fromNav = navMap.get(accumulated);
+    const fromStatic = SEGMENT_LABELS[seg];
+    const fromOverride = overrides[pathname]; // override hanya untuk leaf (pathname penuh)
+    const isIdLike = ID_RE.test(seg);
+
+    let label: string;
+    if (fromNav) {
+      label = fromNav;
+    } else if (fromStatic) {
+      label = fromStatic;
+    } else if (isIdLike) {
+      // Segmen ID: gunakan override dinamis (nama pegawai, dll.) bila ada, else "Detail"
+      label = fromOverride ?? "Detail";
+    } else {
+      // Segmen tak dikenal: kapitalkan saja
+      label = seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, " ");
+    }
+
+    crumbs.push({ href: accumulated, label, isLast: i === segments.length - 1 });
+  }
+
+  return crumbs;
+}

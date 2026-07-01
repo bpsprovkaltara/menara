@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { KebutuhanForm } from "./kebutuhan-form";
-import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function KebutuhanPage({
   params,

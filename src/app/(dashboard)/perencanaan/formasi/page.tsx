@@ -9,7 +9,6 @@ import { AdminRole } from "@/generated/prisma/client";
 import {
   Button,
   Card,
-  PageHeader,
   Table,
   TableBody,
   TableCell,
@@ -17,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiRowActions } from "./formasi-row-actions";

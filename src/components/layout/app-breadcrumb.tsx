@@ -1,0 +1,54 @@
+"use client";
+
+import { Fragment } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@bpsprovkaltara/design-system";
+import { buildCrumbs } from "./breadcrumb-config";
+import { useBreadcrumbOverrides } from "./breadcrumb-context";
+import type { NavItem } from "./nav-config";
+
+export function AppBreadcrumb({ navItems }: { navItems: NavItem[] }) {
+  const pathname = usePathname();
+  const overrides = useBreadcrumbOverrides();
+  const crumbs = buildCrumbs(pathname, navItems, overrides);
+
+  if (crumbs.length === 0) return null;
+
+  return (
+    <Breadcrumb>
+      <BreadcrumbList>
+        {crumbs.map((crumb) => (
+          // Separator adalah sibling <li> dari item (pola DS), bukan anak — hindari li-dalam-li
+          <Fragment key={crumb.href}>
+            <BreadcrumbItem>
+              {crumb.isLast ? (
+                // Label terakhir — potong di mobile agar tidak overflow
+                <BreadcrumbPage className="max-w-[160px] truncate sm:max-w-none">
+                  {crumb.label}
+                </BreadcrumbPage>
+              ) : (
+                <BreadcrumbLink asChild>
+                  <Link
+                    href={crumb.href}
+                    className="max-w-[120px] truncate sm:max-w-none"
+                  >
+                    {crumb.label}
+                  </Link>
+                </BreadcrumbLink>
+              )}
+            </BreadcrumbItem>
+            {!crumb.isLast && <BreadcrumbSeparator />}
+          </Fragment>
+        ))}
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}

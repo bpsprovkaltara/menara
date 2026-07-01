@@ -174,10 +174,12 @@ describe("cariPeriodeUsulanTerdekat", () => {
     assert.equal(r.id, "3");
   });
 
-  it("naik tepat di April 2026 → picks April 2026 (on-month inclusive)", () => {
+  it("naik tepat di April 2026 → picks Juli 2026 (strictly-after; same-month is before achievement date)", () => {
+    // A2: score > naikScore, bukan >=. Pencapaian AK di bulan-X berarti periode bulan-X
+    // sendiri belum bisa dipakai (KP berlaku dari tanggal efektif di bulan itu).
     const r = cariPeriodeUsulanTerdekat({ tahun: 2026, bulan: 4 }, periodes);
     assert.ok(r !== null);
-    assert.equal(r.id, "2");
+    assert.equal(r.id, "3"); // Juli, bukan April
   });
 
   it("naik November 2026 → null (tidak ada periode ≥ November 2026)", () => {

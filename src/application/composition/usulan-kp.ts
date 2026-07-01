@@ -24,7 +24,7 @@ export function resolveBuatUsulanUseCase() {
 }
 
 export function resolveUpdateUsulanUseCase() {
-  return new UpdateUsulan(buildRepository());
+  return new UpdateUsulan(buildRepository(), prisma);
 }
 
 export function resolveUbahStatusUsulanUseCase() {

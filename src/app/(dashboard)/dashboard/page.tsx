@@ -10,7 +10,7 @@ import {
   JENIS_KELAMIN_LABELS,
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { unwrap } from "@/interface-adapters/http/unwrap";

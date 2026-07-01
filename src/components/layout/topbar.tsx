@@ -8,20 +8,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@bpsprovkaltara/design-system";
+import { AppBreadcrumb } from "./app-breadcrumb";
+import type { NavItem } from "./nav-config";
 
 /**
  * Desktop top navbar. Hidden on mobile.
- * Features a search bar and a notification button at the far right.
+ * Left slot: breadcrumb (AppBreadcrumb). Right: search + notification.
  */
-export function Topbar() {
+export function Topbar({ navItems }: { navItems: NavItem[] }) {
   return (
     <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-border bg-card/90 px-6 backdrop-blur-md lg:flex">
-      {/* Left — placeholder for breadcrumb or page context */}
-      <div className="flex items-center gap-2">
-        <span className="h-4 w-px bg-border" />
-        <span className="text-xs text-content-tertiary tracking-wide uppercase font-medium select-none">
-          Manajemen Terencana Kaltara
-        </span>
+      {/* Left — breadcrumb wayfinding */}
+      <div className="flex min-w-0 items-center gap-2">
+        <AppBreadcrumb navItems={navItems} />
       </div>
 
       {/* Right — Search and Notification */}

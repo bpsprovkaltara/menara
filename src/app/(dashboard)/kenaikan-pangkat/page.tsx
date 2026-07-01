@@ -21,7 +21,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  PageHeader,
   StatusBadge,
   Table,
   TableBody,
@@ -30,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatCard } from "@/components/ui/stat-card";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -39,6 +39,7 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { TahunChips } from "./tahun-chips";
 
 const PAGE_SIZE = 20;
 
@@ -61,6 +62,8 @@ export default async function PakPage({
       : tahunSekarang;
   const page = parsePageParam(sp.page);
 
+  // ponytail: dua findMany JF-pegawai paralel — acceptable at hundreds of rows.
+  // Gabungkan jadi satu use-case jika profiling menunjukkan bottleneck nyata.
   const [hasil, ringkasan] = await Promise.all([
     new DaftarKenaikanPangkat(prisma).execute(tahun).then(unwrap),
     new RingkasanKenaikanPangkat(prisma).execute(tahun).then(unwrap),
@@ -90,18 +93,7 @@ export default async function PakPage({
         }
       />
 
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Tahun proyeksi:</span>
-        {pilihanTahun.map((t) => (
-          <LinkButton
-            key={t}
-            variant={t === tahun ? "default" : "outline"}
-            href={`/kenaikan-pangkat?tahun=${t}`}
-          >
-            {t}
-          </LinkButton>
-        ))}
-      </div>
+      <TahunChips pilihanTahun={pilihanTahun} tahunAktif={tahun} />
 
       {/* Kartu proyeksi ringkasan (existing) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">

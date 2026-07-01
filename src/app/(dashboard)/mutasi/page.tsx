@@ -13,7 +13,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  PageHeader,
   StatusBadge,
   Table,
   TableBody,
@@ -22,7 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { PeriodeChips } from "./periode-chips";
 import { ListPagination } from "@/components/ui/list-pagination";
 import {
   buildPageHref,
@@ -201,18 +202,7 @@ export default async function MutasiPage({
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Periode:</span>
-        {periodes.map((p) => (
-          <LinkButton
-            key={p}
-            variant={p === periode ? "default" : "outline"}
-            href={`/mutasi?periode=${encodeURIComponent(p)}`}
-          >
-            {p}
-          </LinkButton>
-        ))}
-      </div>
+      <PeriodeChips periodes={periodes} periodeAktif={periode} />
 
       <BulkRescoreButtons periode={periode} />
 

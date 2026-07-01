@@ -18,9 +18,9 @@ import { signOutAction } from "@/app/actions/auth";
 const EXPANDED_WIDTH = 260;
 const COLLAPSED_WIDTH = 80;
 // Navbar height = 64px (h-16). Toggle button diameter = 24px.
-// top = (64 - 24) / 2 = 20px  → button is vertically centered in the navbar.
+// top = 64 − 12 = 52px → button sits on the bottom border of the topbar (sudut L).
 // left = sidebarWidth - 12px  → button straddles the sidebar right edge.
-const TOGGLE_TOP = 20;
+const TOGGLE_TOP = 52;
 const TOGGLE_HALF = 12; // half of 24px button
 const STORAGE_KEY = "sidebarExpanded";
 

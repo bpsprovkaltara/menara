@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PenugasanForm } from "./penugasan-form";
 import { StatusPegawai } from "@/generated/prisma/enums";
-import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function PenugasanPage({
   params,

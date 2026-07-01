@@ -19,10 +19,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    await requireWrite();
+    const session = await requireWrite();
 
     const { id } = await params;
-    unwrap(await resolveDeleteAkBulananUseCase().execute(id));
+    unwrap(await resolveDeleteAkBulananUseCase().execute(id, session.user.id));
     return noContent();
   });
 }

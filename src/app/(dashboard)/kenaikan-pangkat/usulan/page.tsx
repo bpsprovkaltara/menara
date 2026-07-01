@@ -5,7 +5,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  PageHeader,
   StatusBadge,
   Table,
   TableBody,
@@ -14,7 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { StatusChips } from "./status-chips";
 import {
   statusUsulanVariant,
   statusUsulanLabel,
@@ -37,14 +38,6 @@ function fmtDate(d: Date): string {
   }).format(d);
 }
 
-const STATUS_FILTER_OPTIONS = [
-  { value: "", label: "Semua Status" },
-  { value: "DRAFT", label: "Draft" },
-  { value: "SIAP_VERIFIKASI", label: "Siap Verifikasi" },
-  { value: "SIAP_USUL", label: "Siap Usul" },
-  { value: "DIUSULKAN", label: "Diusulkan" },
-  { value: "DITOLAK", label: "Ditolak" },
-];
 
 export default async function UsulanKenaikanPangkatPage({
   searchParams,
@@ -93,19 +86,7 @@ export default async function UsulanKenaikanPangkatPage({
         }
       />
 
-      {/* Status filter tabs */}
-      <div className="flex flex-wrap gap-2">
-        {STATUS_FILTER_OPTIONS.map((opt) => (
-          <LinkButton
-            key={opt.value}
-            variant={statusFilter === (opt.value || undefined) ? "default" : "outline"}
-            href={opt.value ? `/kenaikan-pangkat/usulan?status=${opt.value}` : "/kenaikan-pangkat/usulan"}
-            size="sm"
-          >
-            {opt.label}
-          </LinkButton>
-        ))}
-      </div>
+      <StatusChips statusAktif={statusFilter} />
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
         <CardHeader>

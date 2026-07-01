@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { PrismaClient } from "@/generated/prisma/client";
 import {
   IAkBulananRepository,
@@ -7,6 +8,7 @@ import { hitungAkFinal } from "@/shared/utils/pak";
 import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
+import { recordAuditLog } from "@/core/services/audit-log";
 
 export interface UpsertAkBulananInput {
   pegawaiId: string;
@@ -22,9 +24,8 @@ export interface UpsertAkBulananInput {
  * Upsert capaian AK satu pegawai untuk satu bulan. Menghitung `akFinal`/`sumberAk`
  * via `hitungAkFinal` (prioritas manual → MANUAL, else predikat SKP → SKP).
  *
- * Memakai PrismaClient langsung (bukan IPegawaiRepository) karena butuh
- * `jenjangJabatan.koefisienTahunan` + `predikatSkp.pengali` dalam satu kueri —
- * pola sama dengan HitungProyeksiPAK.
+ * A4: mutasi dan audit log ditulis dalam satu `$transaction`.
+ * ponytail: bypasses repo.upsert di jalur tx untuk menjamin atomisitas dengan audit.
  */
 export class UpsertAkBulanan {
   constructor(
@@ -86,17 +87,71 @@ export class UpsertAkBulanan {
       pengali,
     });
 
+    // Snapshot before untuk audit
+    const before = await this.prisma.akBulanan.findFirst({
+      where: { pegawaiId: input.pegawaiId, tahun: input.tahun, bulan: input.bulan },
+    });
+
+    const predikatSkpId =
+      input.akManual == null ? (input.predikatSkpId ?? null) : null;
+
+    // A4: upsert + audit dalam satu transaksi
+    const raw = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.akBulanan.upsert({
+        where: {
+          pegawaiId_tahun_bulan: {
+            pegawaiId: input.pegawaiId,
+            tahun: input.tahun,
+            bulan: input.bulan,
+          },
+        },
+        create: {
+          id: before?.id ?? randomUUID(),
+          pegawaiId: input.pegawaiId,
+          tahun: input.tahun,
+          bulan: input.bulan,
+          predikatSkpId,
+          akManual: input.akManual ?? null,
+          akFinal,
+          sumberAk,
+          catatan: input.catatan ?? null,
+          createdBy: input.createdBy ?? null,
+        },
+        update: {
+          predikatSkpId,
+          akManual: input.akManual ?? null,
+          akFinal,
+          sumberAk,
+          catatan: input.catatan ?? null,
+        },
+      });
+      await recordAuditLog(tx, {
+        entity: "ak_bulanan",
+        entityId: result.id,
+        action: before ? "UPDATE" : "CREATE",
+        actorId: input.createdBy ?? null,
+        before: before
+          ? { akFinal: before.akFinal, sumberAk: before.sumberAk, akManual: before.akManual }
+          : null,
+        after: { akFinal, sumberAk, akManual: input.akManual ?? null },
+      });
+      return result;
+    });
+
     return ok(
-      await this.repo.upsert({
-        pegawaiId: input.pegawaiId,
-        tahun: input.tahun,
-        bulan: input.bulan,
-        predikatSkpId: input.akManual == null ? input.predikatSkpId ?? null : null,
-        akManual: input.akManual ?? null,
-        akFinal,
-        sumberAk,
-        catatan: input.catatan ?? null,
-        createdBy: input.createdBy ?? null,
+      AkBulanan.reconstitute({
+        id: raw.id,
+        pegawaiId: raw.pegawaiId,
+        tahun: raw.tahun,
+        bulan: raw.bulan,
+        predikatSkpId: raw.predikatSkpId,
+        akManual: raw.akManual,
+        akFinal: raw.akFinal,
+        sumberAk: raw.sumberAk,
+        catatan: raw.catatan,
+        createdBy: raw.createdBy,
+        createdAt: raw.createdAt,
+        updatedAt: raw.updatedAt,
       })
     );
   }

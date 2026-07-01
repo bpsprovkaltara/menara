@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
-import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
 import type { PegawaiFormOptions } from "../../pegawai-form-shared";
 

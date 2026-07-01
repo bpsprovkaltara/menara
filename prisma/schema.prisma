@@ -604,6 +604,30 @@ model PenilaianTugasBelajar {
   @@map("penilaian_tugas_belajar")
 }
 
+// ─── Audit Trail (A4) ────────────────────────────────────────────────────────
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  STATUS
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  entity     String      // "ak_bulanan" | "usulan_kp"
+  entityId   String      @map("entity_id")
+  action     AuditAction
+  actorId    String?     @map("actor_id")
+  before     Json?
+  after      Json?
+  catatan    String?
+  occurredAt DateTime    @default(now()) @map("occurred_at")
+
+  @@index([entity, entityId])
+  @@map("audit_log")
+}
+
 // ─── Sinkronisasi ke Aplikasi Eksternal ──────────────────────────────────────
 
 // Outbox transaksional: setiap mutasi pegawai mencatat snapshot penuh di sini.

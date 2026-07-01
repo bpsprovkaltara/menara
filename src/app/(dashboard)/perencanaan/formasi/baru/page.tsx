@@ -3,7 +3,8 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { FormasiCreateForm } from "./formasi-create-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
-import { Card, CardContent, PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function FormasiBaruPage() {
   await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);

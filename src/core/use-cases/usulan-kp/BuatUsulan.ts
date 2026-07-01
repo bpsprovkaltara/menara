@@ -6,6 +6,7 @@ import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, err, type Result } from "@/shared-kernel/result";
 import { cariPeriodeUsulanTerdekat } from "@/shared/utils/pak";
+import { hitungAkUsulan } from "./hitung-ak-usulan";
 
 export interface BuatUsulanInput {
   pegawaiId: string;
@@ -51,40 +52,44 @@ export class BuatUsulan {
       );
     }
 
-    // Auto-compute akSaatUsul if not provided
-    let akSaatUsul = input.akSaatUsul ?? null;
-    if (akSaatUsul == null) {
-      const latestPak = await this.prisma.penetapanPak.findFirst({
-        where: { pegawaiId: input.pegawaiId },
-        orderBy: { tanggalPak: "desc" },
-      });
-      const nilaiPakAwal = latestPak
-        ? latestPak.nilaiPakLama + latestPak.nilaiAkIntegrasi
-        : 0;
-
-      const tahunSekarang = new Date().getFullYear();
-      const akBulananRows = await this.prisma.akBulanan.findMany({
-        where: { pegawaiId: input.pegawaiId, tahun: tahunSekarang },
-        select: { akFinal: true },
-      });
-      const totalAkTahun = akBulananRows.reduce((s, r) => s + r.akFinal, 0);
-      akSaatUsul = Math.round((nilaiPakAwal + totalAkTahun) * 1e4) / 1e4;
-    }
-
     // Resolve golonganAwal
     const golonganAwalId = input.golonganAwalId ?? pegawai.golonganId ?? null;
-    const golonganAwal = golonganAwalId
-      ? await this.prisma.golongan.findUnique({ where: { id: golonganAwalId } })
-      : null;
 
-    // Auto-compute statusAk
-    const statusAk = golonganAwal != null ? akSaatUsul >= golonganAwal.batasAtas : false;
+    // Auto-compute akSaatUsul + statusAk — admin override respected
+    let akSaatUsul: number;
+    let statusAk: boolean;
+    let golonganAwalMeta: { id: string; kode: string; batasAtas: number } | null = null;
+
+    if (input.akSaatUsul != null) {
+      akSaatUsul = input.akSaatUsul;
+      const golongan = golonganAwalId
+        ? await this.prisma.golongan.findUnique({
+            where: { id: golonganAwalId },
+            select: { id: true, kode: true, batasAtas: true },
+          })
+        : null;
+      golonganAwalMeta = golongan;
+      statusAk = golongan != null ? akSaatUsul >= golongan.batasAtas : false;
+    } else {
+      // A1: shared helper; fetches PAK, AkBulanan, and golongan in one pass
+      const computed = await hitungAkUsulan(
+        this.prisma,
+        input.pegawaiId,
+        golonganAwalId
+      );
+      akSaatUsul = computed.akSaatUsul;
+      statusAk = computed.statusAk;
+      golonganAwalMeta = computed.golonganAwal;
+    }
 
     // Auto-compute golonganTujuanId (next golongan by batasBawah ordering)
     let golonganTujuanId = input.golonganTujuanId ?? null;
-    if (golonganTujuanId == null && golonganAwal != null) {
+    if (golonganTujuanId == null && golonganAwalMeta != null) {
       const next = await this.prisma.golongan.findFirst({
-        where: { batasBawah: { gte: golonganAwal.batasAtas }, id: { not: golonganAwal.id } },
+        where: {
+          batasBawah: { gte: golonganAwalMeta.batasAtas },
+          id: { not: golonganAwalMeta.id },
+        },
         orderBy: { batasBawah: "asc" },
       });
       golonganTujuanId = next?.id ?? null;
@@ -93,14 +98,14 @@ export class BuatUsulan {
     // Auto-compute statusUjiKompetensi (PERLU if crossing jenjang)
     let statusUjiKompetensi: "TIDAK_PERLU" | "PERLU" | "LULUS" =
       input.statusUjiKompetensi ?? "TIDAK_PERLU";
-    if (input.statusUjiKompetensi == null && golonganAwal && golonganTujuanId) {
+    if (input.statusUjiKompetensi == null && golonganAwalMeta && golonganTujuanId) {
       const golonganTujuan = await this.prisma.golongan.findUnique({
         where: { id: golonganTujuanId },
       });
       if (golonganTujuan) {
         const [akfAwal, akfTujuan] = await Promise.all([
           this.prisma.akFungsional.findFirst({
-            where: { golongan: golonganAwal.kode },
+            where: { golongan: golonganAwalMeta.kode },
             select: { jenjang: true },
           }),
           this.prisma.akFungsional.findFirst({

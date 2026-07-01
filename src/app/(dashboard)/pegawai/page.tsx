@@ -11,7 +11,6 @@ import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
 import {
   Card,
-  PageHeader,
   StatusBadge,
   Table,
   TableBody,
@@ -20,10 +19,9 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiRowActions } from "./pegawai-row-actions";
-import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";
 
 const PAGE_SIZE = 20;
@@ -119,18 +117,12 @@ export default async function PegawaiPage({
         title="Pegawai"
         description={`${total} pegawai terdaftar`}
         className="mb-6"
-        action={
-          canWrite ? (
-            <div className="flex flex-wrap justify-end gap-2">
-              <PegawaiSyncButton />
-              <PegawaiCreateButton options={formOptions} />
-            </div>
-          ) : null
-        }
       />
 
       <PegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+        canWrite={canWrite}
+        formOptions={formOptions}
       />
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">

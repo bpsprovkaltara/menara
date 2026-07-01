@@ -265,12 +265,14 @@ export interface PeriodeUsulanInfo {
 }
 
 /**
- * Mencari periode kenaikan pangkat terdekat yang jatuh pada atau setelah
- * bulan kenaikan pangkat. Murni — tidak ada I/O.
+ * Mencari periode kenaikan pangkat terdekat yang jatuh **sesudah** bulan
+ * kenaikan pangkat (strictly-after, A2). Periode di bulan yang sama dengan
+ * bulan pencapaian AK tidak direkomendasikan karena KP berlaku mulai tanggal
+ * tertentu dalam bulan, sedangkan pencapaian bisa di tengah bulan.
  *
  * @param naik - bulan memenuhi syarat AK (tahun + bulan 1-12)
  * @param periodes - daftar periode aktif (urutan bebas); T wajib punya tahun+bulan
- * @returns periode paling awal dengan score ≥ naik, atau null bila tidak ada
+ * @returns periode paling awal dengan score > naik, atau null bila tidak ada
  */
 export function cariPeriodeUsulanTerdekat<T extends { tahun: number; bulan: number }>(
   naik: { tahun: number; bulan: number },
@@ -281,7 +283,7 @@ export function cariPeriodeUsulanTerdekat<T extends { tahun: number; bulan: numb
   let bestScore = Infinity;
   for (const p of periodes) {
     const score = p.tahun * 12 + p.bulan;
-    if (score >= naikScore && score < bestScore) {
+    if (score > naikScore && score < bestScore) {
       best = p;
       bestScore = score;
     }

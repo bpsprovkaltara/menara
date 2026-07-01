@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NAMA_BULAN } from "@/shared/utils/pak";
@@ -18,12 +17,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
   Card,
   CardContent,
   CardHeader,
@@ -36,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
+import { SetBreadcrumbLabel } from "./set-breadcrumb-label";
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -148,6 +142,17 @@ export default async function PakPegawaiDetailPage({
 
   if (!pegawai) notFound();
 
+  // A4: riwayat perubahan AK bulanan — query after main load (IDs needed first)
+  const akBulananIds = akBulanan.map((a) => a.id);
+  const riwayatAk =
+    akBulananIds.length > 0
+      ? await prisma.auditLog.findMany({
+          where: { entity: "ak_bulanan", entityId: { in: akBulananIds } },
+          orderBy: { occurredAt: "desc" },
+          take: 20,
+        })
+      : [];
+
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(
@@ -167,25 +172,8 @@ export default async function PakPegawaiDetailPage({
 
   return (
     <div className="space-y-4">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link href="/kenaikan-pangkat">Kenaikan Pangkat</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link href="/kenaikan-pangkat/pegawai">Data per Pegawai</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{pegawai.namaLengkap}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      {/* Override label leaf breadcrumb dengan nama pegawai (topbar breadcrumb) */}
+      <SetBreadcrumbLabel label={pegawai.namaLengkap} />
 
       <DetailHero
         backHref="/kenaikan-pangkat/pegawai"
@@ -448,6 +436,7 @@ export default async function PakPegawaiDetailPage({
           </>
         }
         capaianAk={
+          <>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-sm">
@@ -529,6 +518,58 @@ export default async function PakPegawaiDetailPage({
               )}
             </CardContent>
           </Card>
+
+            {/* A4: Riwayat Perubahan AK — audit trail untuk capaian AK bulan ini */}
+            {riwayatAk.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm">Riwayat Perubahan AK</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table className="table-polished">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Waktu</TableHead>
+                        <TableHead>Aksi</TableHead>
+                        <TableHead>Entitas</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {riwayatAk.map((r) => (
+                        <TableRow key={r.id}>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {new Intl.DateTimeFormat("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            }).format(r.occurredAt)}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              variant={
+                                r.action === "DELETE"
+                                  ? "destructive"
+                                  : r.action === "CREATE"
+                                    ? "approved"
+                                    : "secondary"
+                              }
+                            >
+                              {r.action}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {r.entityId.slice(0, 8)}…
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            )}
+          </>
         }
         usulanSimulasi={
           <>
