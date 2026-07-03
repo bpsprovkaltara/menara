@@ -104,44 +104,45 @@ export default function LoginPage() {
         <div className="absolute inset-0 login-noise-overlay" />
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-3 login-enter login-enter-1">
-          <div className="w-9 h-9 rounded-xl bg-white/15 ring-1 ring-white/20 flex items-center justify-center backdrop-blur-sm">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
+        <div className="relative z-10 flex items-center justify-center gap-3 login-enter login-enter-1">
+          <div className="w-9 h-9 rounded-xl bg-navy-100 ring-1 ring-navy-200 flex items-center justify-center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-navy-700">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
           </div>
-          <span className="text-white/90 font-semibold text-sm tracking-wide">BPS Kalimantan Utara</span>
+          <span className="text-content-secondary font-semibold text-sm tracking-wide">BPS Kalimantan Utara</span>
         </div>
 
         {/* Headline */}
-        <div className="relative z-10 space-y-6">
+        <div className="relative z-10 space-y-6 text-center">
           <div className="space-y-3 login-enter login-enter-2">
-            <h1 className="font-display text-5xl xl:text-6xl font-semibold text-white leading-[1.05] tracking-tight">
-              Menara HR
+            <h1 className="font-display text-5xl xl:text-6xl font-semibold text-content-primary leading-[1.05] tracking-tight">
+              <span className="italic text-amber-500">Manajemen Terencana</span>{" "}
+              Kaltara
             </h1>
-            <p className="text-white/70 text-lg leading-relaxed max-w-sm">
+            <p className="text-content-secondary text-base leading-relaxed pt-1">
               Sistem manajemen kepegawaian terintegrasi untuk BPS Provinsi Kalimantan Utara.
             </p>
           </div>
 
           {/* Stats row */}
-          <div className="flex gap-8 pt-2 login-enter login-enter-3">
+          <div className="flex justify-center gap-8 pt-2 login-enter login-enter-3">
             {[
               { label: "Modul Aktif", value: "5" },
               { label: "Jabatan Fungsional", value: "ABK" },
               { label: "Basis Regulasi", value: "Perban" },
             ].map((stat) => (
-              <div key={stat.label} className="border-l border-white/15 pl-4 first:border-0 first:pl-0">
-                <div className="text-white font-semibold text-xl">{stat.value}</div>
-                <div className="text-white/50 text-xs mt-0.5">{stat.label}</div>
+              <div key={stat.label} className="border-l border-border-subtle pl-4 first:border-0 first:pl-0">
+                <div className="text-content-primary font-semibold text-xl">{stat.value}</div>
+                <div className="text-content-tertiary text-xs mt-0.5">{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 text-white/40 text-xs login-enter login-enter-3">
+        <div className="relative z-10 text-content-tertiary text-xs text-center login-enter login-enter-3">
           © {new Date().getFullYear()} BPS Provinsi Kalimantan Utara
         </div>
       </div>
@@ -154,24 +155,21 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px] space-y-8 relative login-enter login-enter-1">
           {/* Mobile logo */}
           <div className="lg:hidden text-center space-y-1">
-            <h1 className="font-display text-3xl font-semibold text-content-primary">Menara HR</h1>
+            <h1 className="font-display text-3xl font-semibold text-content-primary">Menara</h1>
             <p className="text-content-tertiary text-sm">BPS Kalimantan Utara</p>
           </div>
 
           {/* Form header */}
           <div className="space-y-1">
-            <h2 className="text-2xl font-semibold text-content-primary tracking-tight">Selamat datang</h2>
+            <h2 className="font-display text-3xl font-semibold text-content-primary tracking-tight">Selamat datang</h2>
             <p className="text-content-tertiary text-sm">Masuk menggunakan akun portal Anda</p>
           </div>
 
-          {/* Glassmorphic form card */}
-          <div className="login-glass-card rounded-2xl p-6 sm:p-7">
-            <Suspense
-              fallback={<div className="h-48 animate-pulse rounded-lg bg-muted" />}
-            >
-              <LoginForm />
-            </Suspense>
-          </div>
+          <Suspense
+            fallback={<div className="h-48 animate-pulse rounded-lg bg-muted" />}
+          >
+            <LoginForm />
+          </Suspense>
 
           <p className="text-center text-xs text-content-tertiary">
             Butuh bantuan? Hubungi administrator sistem.
