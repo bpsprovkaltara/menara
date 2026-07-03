@@ -2,19 +2,19 @@
 
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
-import { BarChart, TreemapChart } from "echarts/charts";
+import { BarChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { ComposeOption } from "echarts/core";
-import type { BarSeriesOption, TreemapSeriesOption } from "echarts/charts";
+import type { BarSeriesOption } from "echarts/charts";
 import type { GridComponentOption, TooltipComponentOption } from "echarts/components";
 
-// Modul minimal saja (bukan echarts/all) — bar + treemap + grid + tooltip +
-// canvas, jauh di bawah bundle penuh.
-echarts.use([BarChart, TreemapChart, GridComponent, TooltipComponent, CanvasRenderer]);
+// Modul minimal saja (bukan echarts/all) — bar + grid + tooltip + canvas,
+// jauh di bawah bundle penuh.
+echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 export type EChartOption = ComposeOption<
-  BarSeriesOption | TreemapSeriesOption | GridComponentOption | TooltipComponentOption
+  BarSeriesOption | GridComponentOption | TooltipComponentOption
 >;
 
 /** Baca token warna CSS (mis. "--chart-1") saat mount → triplet HSL mentah ("H S% L%"). */

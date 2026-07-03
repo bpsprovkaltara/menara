@@ -1,9 +1,9 @@
 "use client";
 
 import { SectionCard } from "@/components/ui/section-card";
-import { ColumnChart } from "@/components/charts/column-chart";
+import { GolonganStackedChart } from "@/components/charts/golongan-stacked-chart";
 import { PyramidChart } from "@/components/charts/pyramid-chart";
-import { FungsionalTreemap } from "@/components/charts/fungsional-treemap";
+import { FungsionalRincian } from "@/components/charts/fungsional-rincian";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import type { SatkerAgregat } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
 
@@ -11,17 +11,11 @@ import type { SatkerAgregat } from "@/core/use-cases/dashboard/RingkasanStatisti
  * "Seperti apa strukturnya?" — komposisi dari slice `agregat` (total Kaltara
  * atau satker terpilih, di-lift dari dashboard-client.tsx). Kelompok Usia +
  * Jenis Kelamin digabung jadi population pyramid (hemat 1 kartu); Jenis
- * Jabatan diganti treemap Rumpun → Jenjang (rumpun jabatan tak ada di skema,
+ * Jabatan diganti rincian Rumpun → Jenjang (rumpun jabatan tak ada di skema,
  * diparse dari prefix `Pegawai.jabatan` — lihat shared/utils/jabatan.ts).
  * Status Kepegawaian pindah ke hero.
  */
 export function KomposisiPanels({ agregat }: { agregat: SatkerAgregat }) {
-  const golonganData = agregat.perGolongan.map((g) => ({
-    kode: g.kode,
-    label: g.kode,
-    jumlah: g.jumlah,
-  }));
-
   const nonFungsional = agregat.perJenisJabatan
     .filter((j) => j.kode !== "FUNGSIONAL" && j.jumlah > 0)
     .map(
@@ -33,10 +27,10 @@ export function KomposisiPanels({ agregat }: { agregat: SatkerAgregat }) {
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Komposisi Golongan">
-          {golonganData.every((g) => g.jumlah === 0) ? (
+          {agregat.golonganDetail.length === 0 ? (
             <p className="text-sm text-content-tertiary">Tidak ada data.</p>
           ) : (
-            <ColumnChart data={golonganData} />
+            <GolonganStackedChart data={agregat.golonganDetail} />
           )}
         </SectionCard>
         <SectionCard title="Piramida Usia">
@@ -53,7 +47,7 @@ export function KomposisiPanels({ agregat }: { agregat: SatkerAgregat }) {
           <p className="text-sm text-content-tertiary">Tidak ada data.</p>
         ) : (
           <>
-            <FungsionalTreemap data={agregat.rumpunJenjang} />
+            <FungsionalRincian data={agregat.rumpunJenjang} />
             {nonFungsional.length > 0 && (
               <p className="mt-3 text-xs text-content-tertiary">
                 Non-fungsional: {nonFungsional.join(" · ")}

@@ -22,10 +22,17 @@ export interface UsiaGenderJumlah {
   pr: number;
 }
 
-/** Rumpun (parsed dari prefix jabatan) → jenjang → jumlah — dipakai treemap. */
+/** Rumpun (parsed dari prefix jabatan) → jenjang → jumlah — dipakai rincian. */
 export interface RumpunJenjangJumlah {
   rumpun: string;
   jenjang: string;
+  jumlah: number;
+}
+
+/** Golongan utama (I–IV) → sub-level (a–e) → jumlah — dipakai stacked bar. */
+export interface GolonganSubJumlah {
+  utama: string;
+  sub: string;
   jumlah: number;
 }
 
@@ -33,11 +40,12 @@ export interface RumpunJenjangJumlah {
 export interface SatkerAgregat {
   total: number;
   perJenisKelamin: KategoriJumlah[];
-  perGolongan: KategoriJumlah[];
+  /** Flat — di-nest utama → sub di client (lihat golongan-stacked-chart.tsx). */
+  golonganDetail: GolonganSubJumlah[];
   perUsiaGender: UsiaGenderJumlah[];
   perJenisJabatan: KategoriJumlah[];
   perStatusKepegawaian: KategoriJumlah[];
-  /** Flat — di-nest rumpun → jenjang di client (lihat fungsional-treemap.tsx). */
+  /** Flat — di-nest rumpun → jenjang di client (lihat fungsional-rincian.tsx). */
   rumpunJenjang: RumpunJenjangJumlah[];
 }
 
@@ -63,6 +71,11 @@ export function kelompokGolongan(golongan: string): string {
   return golongan.split("/")[0]?.trim().toUpperCase() ?? golongan;
 }
 
+/** Ambil sub-level dari string mentah "III/a" → "a"; hilang → "-". */
+function subGolongan(golongan: string): string {
+  return golongan.split("/")[1]?.trim().toLowerCase() || "-";
+}
+
 interface PegawaiRow {
   unitKerjaId: string;
   jenisKelamin: string | null;
@@ -78,7 +91,7 @@ interface PegawaiRow {
 interface Akumulator {
   total: number;
   jenisKelamin: Map<string, number>;
-  golongan: number[]; // sejajar indeks dengan KELOMPOK_GOLONGAN
+  golonganDetail: Map<string, Map<string, number>>; // utama -> sub -> jumlah
   usiaLk: number[]; // sejajar indeks dengan KELOMPOK_USIA
   usiaPr: number[]; // sejajar indeks dengan KELOMPOK_USIA
   jenisJabatan: Map<string, number>;
@@ -90,7 +103,7 @@ function akumulatorBaru(): Akumulator {
   return {
     total: 0,
     jenisKelamin: new Map(),
-    golongan: KELOMPOK_GOLONGAN.map(() => 0),
+    golonganDetail: new Map(),
     usiaLk: KELOMPOK_USIA.map(() => 0),
     usiaPr: KELOMPOK_USIA.map(() => 0),
     jenisJabatan: new Map(),
@@ -109,8 +122,13 @@ function tambah(acc: Akumulator, p: PegawaiRow, now: Date) {
   tambahKePeta(acc.jenisJabatan, p.jenisJabatan);
   tambahKePeta(acc.statusKepegawaian, p.statusKepegawaian ?? "Tidak diisi");
 
-  const golIdx = KELOMPOK_GOLONGAN.indexOf(kelompokGolongan(p.golongan));
-  if (golIdx >= 0) acc.golongan[golIdx] += 1;
+  const utama = kelompokGolongan(p.golongan);
+  if (KELOMPOK_GOLONGAN.includes(utama)) {
+    const sub = subGolongan(p.golongan);
+    const perSub = acc.golonganDetail.get(utama) ?? new Map<string, number>();
+    perSub.set(sub, (perSub.get(sub) ?? 0) + 1);
+    acc.golonganDetail.set(utama, perSub);
+  }
 
   const usia = hitungUsia(p.tanggalLahir, now);
   if (usia != null) {
@@ -135,10 +153,13 @@ function finalize(acc: Akumulator): SatkerAgregat {
   return {
     total: acc.total,
     perJenisKelamin: [...acc.jenisKelamin].map(([kode, jumlah]) => ({ kode, jumlah })),
-    perGolongan: KELOMPOK_GOLONGAN.map((kode, i) => ({
-      kode,
-      jumlah: acc.golongan[i],
-    })),
+    golonganDetail: KELOMPOK_GOLONGAN.flatMap((utama) => {
+      const perSub = acc.golonganDetail.get(utama);
+      if (!perSub) return [];
+      return [...perSub]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([sub, jumlah]) => ({ utama, sub, jumlah }));
+    }),
     perUsiaGender: KELOMPOK_USIA.map((b, i) => ({
       kelompok: b.kelompok,
       lk: acc.usiaLk[i],
