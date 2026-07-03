@@ -23,6 +23,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { TableEmpty } from "@/components/ui/table-empty";
 import { PeriodeChips } from "./periode-chips";
 import { ListPagination } from "@/components/ui/list-pagination";
 import {
@@ -55,12 +56,7 @@ function RankingTable({
         <CardTitle className="text-sm">{judul}</CardTitle>
         <p className="mt-0.5 text-xs text-muted-foreground">{keterangan}</p>
       </CardHeader>
-      {hasil.baris.length === 0 ? (
-        <div className="p-8 text-center text-muted-foreground">
-          Belum ada penilaian untuk periode ini.
-        </div>
-      ) : (
-        <Table className="table-polished">
+      <Table className="table-polished">
           <TableHeader>
             <TableRow>
               <TableHead className="w-12">#</TableHead>
@@ -71,6 +67,13 @@ function RankingTable({
             </TableRow>
           </TableHeader>
           <TableBody>
+            {hasil.baris.length === 0 && (
+              <TableEmpty
+                colSpan={5}
+                title="Belum ada penilaian untuk periode ini"
+                description="Hitung ulang skor atau pilih periode lain."
+              />
+            )}
             {rows.map((b) => (
               <TableRow key={b.pegawaiId}>
                 <TableCell className="font-medium text-muted-foreground">
@@ -99,8 +102,7 @@ function RankingTable({
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-      )}
+      </Table>
       <ListPagination
         page={page}
         total={hasil.baris.length}

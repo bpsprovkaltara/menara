@@ -4,14 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { EChart, hslUntukECharts, readChartColorVar, type EChartOption } from "./echart";
 import type { UsiaGenderJumlah } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
 
+const TINGGI = 220;
+
 /**
- * Population pyramid: LK kiri, PR kanan, label kelompok usia di celah
- * tengah. Dua grid berdampingan berbagi kategori yAxis — yAxis grid kiri
- * disembunyikan total, yAxis grid kanan (position: "left") menampilkan label
- * kategori sehingga jatuh persis di celah tengah antar grid. xAxis kiri
- * pakai `inverse: true` (bukan nilai negatif) supaya bar tumbuh dari tengah
- * ke kiri TANPA perlu formatter Math.abs — angka data tetap positif apa
- * adanya.
+ * Population pyramid: LK kiri, PR kanan, label kelompok usia di celah tengah.
+ * Dua canvas ECharts terpisah + kolom label HTML di tengah — deterministik di
+ * semua lebar (pendekatan satu-canvas dua-grid membuat label axis menempel ke
+ * grid dan tertabrak bar). Kedua sisi berbagi `max` yang sama supaya skala
+ * batang sebanding. Nilai ditulis di ujung batang (direct labeling), sumbu
+ * angka disembunyikan.
  */
 export function PyramidChart({ data }: { data: UsiaGenderJumlah[] }) {
   const [colors, setColors] = useState<{ lk: string; pr: string } | null>(null);
@@ -26,83 +27,91 @@ export function PyramidChart({ data }: { data: UsiaGenderJumlah[] }) {
     });
   }, []);
 
-  const option = useMemo<EChartOption | null>(() => {
-    if (!colors) return null;
+  const max = Math.max(1, ...data.map((d) => Math.max(d.lk, d.pr)));
 
-    const kelompok = data.map((d) => d.kelompok);
-    const max = Math.max(1, ...data.map((d) => Math.max(d.lk, d.pr)));
-
-    return {
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow" },
-        formatter: (params) => {
-          const items = Array.isArray(params) ? params : [params];
-          const label = items[0]?.name ?? "";
-          const lines = items.map((p) => `${p.seriesName}: ${p.value}`);
-          return [label, ...lines].join("<br/>");
+  const buatOption = (sisi: "lk" | "pr"): EChartOption => ({
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      formatter: (params) => {
+        const items = Array.isArray(params) ? params : [params];
+        const label = items[0]?.name ?? "";
+        return `${label}<br/>${items[0]?.seriesName}: ${items[0]?.value}`;
+      },
+    },
+    grid:
+      sisi === "lk"
+        ? { left: 30, right: 0, top: 4, bottom: 4 }
+        : { left: 0, right: 30, top: 4, bottom: 4 },
+    xAxis: { type: "value", min: 0, max, inverse: sisi === "lk", show: false },
+    yAxis: {
+      type: "category",
+      data: data.map((d) => d.kelompok),
+      axisLabel: { show: false },
+      axisTick: { show: false },
+      axisLine: { show: false },
+    },
+    series: [
+      {
+        name: sisi === "lk" ? "Laki-laki" : "Perempuan",
+        type: "bar",
+        data: data.map((d) => d[sisi]),
+        itemStyle: {
+          color: sisi === "lk" ? colors!.lk : colors!.pr,
+          borderRadius: sisi === "lk" ? [4, 0, 0, 4] : [0, 4, 4, 0],
+        },
+        barMaxWidth: 22,
+        label: {
+          show: true,
+          position: sisi === "lk" ? "left" : "right",
+          fontSize: 11,
         },
       },
-      grid: [
-        { left: 8, width: "38%", top: 8, bottom: 8 },
-        { right: 8, width: "38%", top: 8, bottom: 8 },
-      ],
-      xAxis: [
-        { type: "value", gridIndex: 0, inverse: true, min: 0, max, splitLine: { show: false } },
-        { type: "value", gridIndex: 1, min: 0, max, splitLine: { show: false } },
-      ],
-      yAxis: [
-        {
-          type: "category",
-          gridIndex: 0,
-          data: kelompok,
-          position: "right",
-          axisLabel: { show: false },
-          axisTick: { show: false },
-          axisLine: { show: false },
-        },
-        {
-          type: "category",
-          gridIndex: 1,
-          data: kelompok,
-          position: "left",
-          axisLabel: { show: true, fontSize: 11, align: "center" },
-          axisTick: { show: false },
-          axisLine: { show: false },
-        },
-      ],
-      series: [
-        {
-          name: "LK",
-          type: "bar",
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          data: data.map((d) => d.lk),
-          itemStyle: { color: colors.lk },
-          barMaxWidth: 22,
-        },
-        {
-          name: "PR",
-          type: "bar",
-          xAxisIndex: 1,
-          yAxisIndex: 1,
-          data: data.map((d) => d.pr),
-          itemStyle: { color: colors.pr },
-          barMaxWidth: 22,
-        },
-      ],
-    };
-  }, [data, colors]);
+    ],
+  });
 
-  if (!option) return <div style={{ height: 220 }} />;
+  const optionLk = useMemo(() => (colors ? buatOption("lk") : null), [data, colors]); // eslint-disable-line react-hooks/exhaustive-deps
+  const optionPr = useMemo(() => (colors ? buatOption("pr") : null), [data, colors]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!optionLk || !optionPr) return <div style={{ height: TINGGI + 24 }} />;
 
   return (
     <div>
       <div className="mb-1 flex justify-between px-1 text-[11px] font-medium text-content-tertiary">
-        <span>LK</span>
-        <span>PR</span>
+        <span className="flex items-center gap-1.5">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: "hsl(var(--chart-1))" }}
+          />
+          Laki-laki
+        </span>
+        <span className="flex items-center gap-1.5">
+          Perempuan
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: "hsl(var(--chart-2))" }}
+          />
+        </span>
       </div>
-      <EChart option={option} style={{ height: 220, width: "100%" }} />
+      <div className="flex items-stretch">
+        <EChart option={optionLk} className="min-w-0 flex-1" style={{ height: TINGGI }} />
+        {/* Kolom label tengah: flex-col-reverse meniru urutan kategori ECharts
+            (indeks 0 di bawah); tiap label flex-1 center = tengah band bar. */}
+        <div
+          className="flex w-24 shrink-0 flex-col-reverse"
+          style={{ height: TINGGI, paddingTop: 4, paddingBottom: 4 }}
+        >
+          {data.map((d) => (
+            <span
+              key={d.kelompok}
+              className="flex flex-1 items-center justify-center whitespace-nowrap text-[11px] text-content-secondary"
+            >
+              {d.kelompok}
+            </span>
+          ))}
+        </div>
+        <EChart option={optionPr} className="min-w-0 flex-1" style={{ height: TINGGI }} />
+      </div>
     </div>
   );
 }

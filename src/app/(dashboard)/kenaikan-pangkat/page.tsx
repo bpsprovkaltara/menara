@@ -10,6 +10,7 @@ import {
   BadgeCheck,
   Clock3,
   Clock6,
+  SearchX,
 } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
@@ -33,6 +34,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatCard } from "@/components/ui/stat-card";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { TableEmpty } from "@/components/ui/table-empty";
 import {
   buildPageHref,
   getPageSlice,
@@ -228,24 +230,7 @@ export default async function PakPage({
           </p>
         </CardHeader>
 
-        {hasil.totalDiproyeksikan === 0 ? (
-          <div className="p-8 text-center">
-            <p className="font-medium text-foreground">
-              Belum ada data PAK yang dapat diproyeksikan.
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Tambahkan penetapan PAK lewat{" "}
-              <code className="text-foreground">POST /api/v1/penetapan-pak</code>{" "}
-              dan capaian AK bulanan lewat{" "}
-              <code className="text-foreground">POST /api/v1/ak-bulanan</code>.
-            </p>
-          </div>
-        ) : hasil.baris.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground">
-            Tidak ada pegawai yang diproyeksikan naik pangkat pada {tahun}.
-          </div>
-        ) : (
-          <Table className="table-polished">
+        <Table className="table-polished">
             <TableHeader>
               <TableRow>
                 <TableHead>Pegawai</TableHead>
@@ -260,6 +245,26 @@ export default async function PakPage({
               </TableRow>
             </TableHeader>
             <TableBody>
+              {hasil.totalDiproyeksikan === 0 ? (
+                <TableEmpty
+                  colSpan={9}
+                  title="Belum ada data PAK yang dapat diproyeksikan"
+                  description={
+                    <>
+                      Tambahkan penetapan PAK lewat{" "}
+                      <code className="text-foreground">POST /api/v1/penetapan-pak</code>{" "}
+                      dan capaian AK bulanan lewat{" "}
+                      <code className="text-foreground">POST /api/v1/ak-bulanan</code>.
+                    </>
+                  }
+                />
+              ) : hasil.baris.length === 0 ? (
+                <TableEmpty
+                  colSpan={9}
+                  icon={SearchX}
+                  title={`Tidak ada pegawai yang diproyeksikan naik pangkat pada ${tahun}`}
+                />
+              ) : null}
               {rows.map((b) => (
                 <TableRow key={b.pegawaiId}>
                   <TableCell>
@@ -305,8 +310,7 @@ export default async function PakPage({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        )}
+        </Table>
         <ListPagination
           page={page}
           total={hasil.baris.length}

@@ -3,8 +3,6 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AdminRole } from "@/generated/prisma/client";
 import {
   Card,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -15,6 +13,8 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { TableEmpty } from "@/components/ui/table-empty";
+import { SearchX } from "lucide-react";
 import { StatusChips } from "./status-chips";
 import {
   statusUsulanVariant,
@@ -76,7 +76,7 @@ export default async function UsulanKenaikanPangkatPage({
     <div className="space-y-6">
       <PageHeader
         title="Usulan Kenaikan Pangkat"
-        description="Kelola workflow usulan kenaikan pangkat pegawai dari draft hingga diusulkan."
+        description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${usulan.length} usulan.`}
         action={
           <div className="flex items-center gap-2">
             <LinkButton variant="outline" href="/kenaikan-pangkat">
@@ -89,18 +89,7 @@ export default async function UsulanKenaikanPangkatPage({
       <StatusChips statusAktif={statusFilter} />
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
-        <CardHeader>
-          <CardTitle className="text-sm">
-            Daftar Usulan ({usulan.length})
-          </CardTitle>
-        </CardHeader>
-
-        {usulan.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground">
-            Belum ada usulan{statusFilter ? ` dengan status ${statusFilter}` : ""}.
-          </div>
-        ) : (
-          <Table className="table-polished">
+        <Table className="table-polished">
             <TableHeader>
               <TableRow>
                 <TableHead>Pegawai</TableHead>
@@ -116,6 +105,18 @@ export default async function UsulanKenaikanPangkatPage({
               </TableRow>
             </TableHeader>
             <TableBody>
+              {usulan.length === 0 && (
+                <TableEmpty
+                  colSpan={10}
+                  icon={statusFilter ? SearchX : undefined}
+                  title="Belum ada usulan"
+                  description={
+                    statusFilter
+                      ? `Tidak ada usulan dengan status ${statusUsulanLabel(statusFilter as never)}. Coba status lain atau reset filter.`
+                      : "Buat usulan dari halaman PAK pegawai yang sudah memenuhi syarat."
+                  }
+                />
+              )}
               {usulan.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell>
@@ -182,8 +183,7 @@ export default async function UsulanKenaikanPangkatPage({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        )}
+        </Table>
       </Card>
     </div>
   );

@@ -16,6 +16,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { TableEmpty } from "@/components/ui/table-empty";
 import {
   TambahPeriodeDialog,
   EditPeriodeDialog,
@@ -59,12 +60,7 @@ export default async function PeriodeKenaikanPangkatPage() {
           </CardTitle>
         </CardHeader>
 
-        {periodes.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground">
-            Belum ada periode. Tambah periode pertama melalui tombol di atas.
-          </div>
-        ) : (
-          <Table className="table-polished">
+        <Table className="table-polished">
             <TableHeader>
               <TableRow>
                 <TableHead>Tahun</TableHead>
@@ -77,6 +73,13 @@ export default async function PeriodeKenaikanPangkatPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {periodes.length === 0 && (
+                <TableEmpty
+                  colSpan={7}
+                  title="Belum ada periode"
+                  description="Tambah periode pertama melalui tombol di atas."
+                />
+              )}
               {periodes.map((p) => {
                 const bulan = p.tanggalEfektif.getMonth() + 1;
                 // tanggalEfektif is a Date object; format for the form default value
@@ -116,8 +119,7 @@ export default async function PeriodeKenaikanPangkatPage() {
                 );
               })}
             </TableBody>
-          </Table>
-        )}
+        </Table>
       </Card>
     </div>
   );

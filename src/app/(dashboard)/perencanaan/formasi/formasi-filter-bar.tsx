@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
-import { TextInput, SelectInput } from "@/components/forms/inputs";
+import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
 import { FilterToolbar } from "@/components/ui/filter-toolbar";
 
@@ -18,21 +18,12 @@ export function FormasiFilterBar({
 
   return (
     <FilterToolbar hasFilter={filterActive} onReset={reset}>
-      <FilterToolbar.Field label="Cari">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate({ search });
-          }}
-        >
-          <TextInput
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama jabatan…"
-            className="w-64"
-          />
-        </form>
-      </FilterToolbar.Field>
+      <FilterToolbar.Search
+        value={search}
+        onChange={setSearch}
+        onSubmit={() => navigate({ search })}
+        placeholder="Cari nama jabatan…"
+      />
 
       <FilterToolbar.Field label="Satker">
         <SelectInput

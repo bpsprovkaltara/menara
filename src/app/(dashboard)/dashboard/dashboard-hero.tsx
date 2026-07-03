@@ -44,7 +44,11 @@ export function DashboardHero({
     <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[hsl(var(--warm-950))] via-[hsl(var(--warm-900))] to-[hsl(var(--warm-800))] p-6 text-[hsl(var(--warm-fg))] shadow-elevation-2 sm:p-8">
       <div>
         <p className="text-sm text-[hsl(var(--warm-fg-muted))]">{sapaan},</p>
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">{namaUser}</h1>
+        {/* Warna eksplisit: base rule DS `:where(h1..h6){color:content-primary}`
+            mengalahkan inheritance dari parent, bukan cuma mewarisi. */}
+        <h1 className="font-display text-2xl font-semibold text-[hsl(var(--warm-fg))] sm:text-3xl">
+          {namaUser}
+        </h1>
       </div>
 
       {/* Chips satker — bukan dropdown, semua opsi terlihat, satu klik. */}

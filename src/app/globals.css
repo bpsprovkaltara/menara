@@ -291,14 +291,23 @@ select {
   font-size: 0.6875rem;
   font-weight: 600;
   color: hsl(var(--content-tertiary));
+  height: 2.75rem;
+  padding-inline: 1rem;
 }
 .table-polished tbody [data-slot="table-row"] {
+  border-color: hsl(var(--border-subtle));
   transition: background-color 150ms ease;
 }
 .table-polished tbody [data-slot="table-row"]:hover {
   background-color: hsl(var(--surface-sunken) / 0.55);
 }
-/* Tabular figures so numeric columns (PAK/AK/batas) align and don't shift. */
+/* Empty-state row (TableEmpty) tidak perlu hover highlight. */
+.table-polished tbody [data-slot="table-row"][data-empty]:hover {
+  background-color: transparent;
+}
+/* Tabular figures so numeric columns (PAK/AK/batas) align and don't shift.
+   Padding disamakan dengan padding horizontal head agar kolom sejajar. */
 .table-polished [data-slot="table-cell"] {
   font-variant-numeric: tabular-nums;
+  padding: 0.75rem 1rem;
 }

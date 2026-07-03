@@ -18,6 +18,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { TableEmpty } from "@/components/ui/table-empty";
 import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiRowActions } from "./formasi-row-actions";
 
@@ -142,14 +143,11 @@ export default async function FormasiListPage({
           </TableHeader>
           <TableBody>
             {rows.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  Belum ada formasi jabatan.
-                </TableCell>
-              </TableRow>
+              <TableEmpty
+                colSpan={7}
+                title="Belum ada formasi jabatan"
+                description="Tambah formasi melalui tombol di atas, atau reset filter."
+              />
             )}
             {rows.map((f) => (
               <TableRow key={f.id}>

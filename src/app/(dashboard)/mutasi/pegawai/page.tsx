@@ -16,6 +16,8 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { TableEmpty } from "@/components/ui/table-empty";
+import { SearchX } from "lucide-react";
 
 const PAGE_SIZE = 20;
 
@@ -108,14 +110,12 @@ export default async function MutasiPegawaiListPage({
           </TableHeader>
           <TableBody>
             {rows.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  Tidak ada pegawai yang cocok.
-                </TableCell>
-              </TableRow>
+              <TableEmpty
+                colSpan={6}
+                icon={SearchX}
+                title="Tidak ada pegawai yang cocok"
+                description="Coba kata kunci lain atau reset filter."
+              />
             )}
             {rows.map((p) => (
               <TableRow key={p.id}>

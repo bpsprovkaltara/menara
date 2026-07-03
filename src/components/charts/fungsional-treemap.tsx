@@ -47,7 +47,12 @@ export function FungsionalTreemap({ data }: { data: RumpunJenjangJumlah[] }) {
       const base = colors[i % colors.length];
       return {
         name: rumpun,
-        itemStyle: { color: hslUntukECharts(base) },
+        // Strip nama rumpun (area upperLabel) & celah antar anak dirender
+        // dengan borderColor node induk — ikut warna rumpun, bukan putih.
+        itemStyle: {
+          color: hslUntukECharts(base),
+          borderColor: hslUntukECharts(base),
+        },
         upperLabel: { color: teksKontras(base) },
         children: children.map((c, j) => {
           const alpha = Math.max(0.4, 1 - j * 0.15);
@@ -71,16 +76,22 @@ export function FungsionalTreemap({ data }: { data: RumpunJenjangJumlah[] }) {
         {
           type: "treemap",
           data: treeData,
+          // Isi penuh kontainer — default ECharts menyisakan ±20% whitespace
+          // di sekeliling treemap.
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
           roam: false,
           nodeClick: false,
           breadcrumb: { show: false },
           // Guard label minim: node terlalu kecil tak menampilkan label sama
           // sekali (bukan teks terpotong tak terbaca).
           visibleMin: 24,
-          itemStyle: { borderColor: "#fff", borderWidth: 1, gapWidth: 1 },
+          itemStyle: { borderWidth: 1, gapWidth: 2 },
           upperLabel: {
             show: true,
-            height: 22,
+            height: 24,
             fontSize: 12,
             fontWeight: 600,
             color: "#fff",

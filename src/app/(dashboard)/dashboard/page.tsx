@@ -57,7 +57,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ActivityTimeline items={aktivitas} />
 
-        <SectionCard title="Quick Actions">
+        <SectionCard title="Aksi Cepat">
           <div className="grid grid-cols-2 gap-3">
             {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
               <Link

@@ -31,14 +31,14 @@ export function AppBreadcrumb({ navItems }: { navItems: NavItem[] }) {
             <BreadcrumbItem>
               {crumb.isLast ? (
                 // Label terakhir — potong di mobile agar tidak overflow
-                <BreadcrumbPage className="max-w-[160px] truncate sm:max-w-none">
+                <BreadcrumbPage className="max-w-[160px] truncate font-medium text-foreground sm:max-w-none">
                   {crumb.label}
                 </BreadcrumbPage>
               ) : (
                 <BreadcrumbLink asChild>
                   <Link
                     href={crumb.href}
-                    className="max-w-[120px] truncate sm:max-w-none"
+                    className="max-w-[120px] truncate text-content-tertiary transition-colors hover:text-foreground sm:max-w-none"
                   >
                     {crumb.label}
                   </Link>

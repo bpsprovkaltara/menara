@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@bpsprovkaltara/design-system";
 import { SelectInput } from "@/components/forms/inputs";
 import {
   JENIS_JABATAN_LABELS,
@@ -45,21 +44,12 @@ export function PegawaiFilterBar({
         ) : null
       }
     >
-      <FilterToolbar.Field label="Cari">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate({ search });
-          }}
-        >
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama / NIP / jabatan..."
-            className="w-64"
-          />
-        </form>
-      </FilterToolbar.Field>
+      <FilterToolbar.Search
+        value={search}
+        onChange={setSearch}
+        onSubmit={() => navigate({ search })}
+        placeholder="Cari nama / NIP / jabatan…"
+      />
 
       <FilterToolbar.Field label="Satker">
         <SelectInput

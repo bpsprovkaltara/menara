@@ -35,7 +35,12 @@ export function ColumnChart({
               className="w-full rounded-t-lg transition-[height] duration-500 ease-out"
               style={{
                 height: heightPx,
-                backgroundColor: `hsl(var(${d.highlight ? "--chart-2" : "--chart-1"}))`,
+                // Kategori kosong dirender abu netral, bukan warna data —
+                // batang 0 tidak boleh terbaca seolah bernilai.
+                backgroundColor:
+                  d.jumlah === 0
+                    ? "hsl(var(--border-default))"
+                    : `hsl(var(${d.highlight ? "--chart-2" : "--chart-1"}))`,
               }}
             />
             <span className="truncate text-[11px] text-content-tertiary">
