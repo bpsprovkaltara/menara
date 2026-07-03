@@ -23,7 +23,9 @@ function PegawaiCreateForm({
 }) {
   const {
     register,
+    control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<PegawaiFormValues>({ defaultValues: EMPTY });
 
@@ -38,11 +40,17 @@ function PegawaiCreateForm({
 
   return (
     <form
-      onSubmit={handleSubmit((v) => submit(buildPayload(v, false)))}
+      onSubmit={handleSubmit((v) => submit(buildPayload(v, false, options)))}
       className="space-y-6"
     >
       <StatusBanner status={status} error={error} />
-      <PegawaiCreateFields register={register} errors={errors} options={options} />
+      <PegawaiCreateFields
+        register={register}
+        control={control}
+        setValue={setValue}
+        errors={errors}
+        options={options}
+      />
       <div className="flex justify-end gap-2 border-t border-border pt-4">
         <SubmitButton isSubmitting={status === "loading"}>
           Tambah Pegawai

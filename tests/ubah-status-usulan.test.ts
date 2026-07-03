@@ -5,7 +5,10 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { validateGateSiapUsul } from "../src/shared/lib/usulan-gate";
+import {
+  validateGateSiapUsul,
+  validateUsulanStatusTransition,
+} from "../src/shared/lib/usulan-gate";
 
 const passingUsulan = {
   statusAk: true,
@@ -69,5 +72,28 @@ describe("validateGateSiapUsul", () => {
   it("tolak: periodeId null", () => {
     const result = validateGateSiapUsul({ ...passingUsulan, periodeId: null }, true);
     assert.ok(result?.includes("Periode"));
+  });
+});
+
+describe("validateUsulanStatusTransition", () => {
+  it("mengizinkan alur normal DRAFT -> SIAP_VERIFIKASI -> SIAP_USUL -> DIUSULKAN", () => {
+    assert.equal(validateUsulanStatusTransition("DRAFT", "SIAP_VERIFIKASI"), null);
+    assert.equal(validateUsulanStatusTransition("SIAP_VERIFIKASI", "SIAP_USUL"), null);
+    assert.equal(validateUsulanStatusTransition("SIAP_USUL", "DIUSULKAN"), null);
+  });
+
+  it("menolak loncatan status yang melewati gate verifikasi", () => {
+    assert.match(
+      validateUsulanStatusTransition("DRAFT", "DIUSULKAN") ?? "",
+      /transisi status/i
+    );
+  });
+
+  it("membuat DIUSULKAN terminal selain self-transition", () => {
+    assert.equal(validateUsulanStatusTransition("DIUSULKAN", "DIUSULKAN"), null);
+    assert.match(
+      validateUsulanStatusTransition("DIUSULKAN", "DITOLAK") ?? "",
+      /transisi status/i
+    );
   });
 });

@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AdminRole, StatusPegawai } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
-import type { PegawaiFormOptions } from "../../pegawai-form-shared";
+import {
+  mapApiToFormValues,
+  type PegawaiFormOptions,
+} from "../../pegawai-form-shared";
 
 export default async function PegawaiEditPage({
   params,
@@ -17,10 +20,9 @@ export default async function PegawaiEditPage({
 
   const { id } = await params;
 
-  const [pegawai, satker, jenjang, golongan] = await Promise.all([
+  const [pegawai, satker, jenjang, golongan, atasan] = await Promise.all([
     prisma.pegawai.findFirst({
       where: { id, deletedAt: null },
-      select: { id: true, namaLengkap: true },
     }),
     prisma.unitKerja.findMany({
       where: { deletedAt: null, kodeBps: { not: null } },
@@ -32,8 +34,17 @@ export default async function PegawaiEditPage({
       orderBy: { nama: "asc" },
     }),
     prisma.golongan.findMany({
-      select: { kode: true },
+      select: { id: true, kode: true },
       orderBy: { batasAtas: "asc" },
+    }),
+    prisma.pegawai.findMany({
+      where: {
+        id: { not: id },
+        deletedAt: null,
+        status: StatusPegawai.AKTIF,
+      },
+      select: { id: true, namaLengkap: true },
+      orderBy: { namaLengkap: "asc" },
     }),
   ]);
 
@@ -42,8 +53,10 @@ export default async function PegawaiEditPage({
   const formOptions: PegawaiFormOptions = {
     unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
     jenjang: jenjang.map((j) => ({ id: j.id, nama: j.nama })),
-    golongan: golongan.map((g) => ({ kode: g.kode })),
+    golongan: golongan.map((g) => ({ id: g.id, kode: g.kode })),
+    atasan: atasan.map((a) => ({ id: a.id, nama: a.namaLengkap })),
   };
+  const initialValues = mapApiToFormValues(pegawai);
 
   return (
     <div className="space-y-4">
@@ -63,7 +76,11 @@ export default async function PegawaiEditPage({
 
       <Card className="rounded-2xl border-border-subtle shadow-elevation-1">
         <CardContent className="pt-6">
-          <PegawaiEditForm pegawaiId={id} options={formOptions} />
+          <PegawaiEditForm
+            pegawaiId={id}
+            initialValues={initialValues}
+            options={formOptions}
+          />
         </CardContent>
       </Card>
     </div>

@@ -1,0 +1,53 @@
+import { History } from "lucide-react";
+import { EmptyState } from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/components/ui/section-card";
+import type { AktivitasItem } from "@/core/use-cases/dashboard/AktivitasTerakhir";
+
+const formatWaktu = (d: Date) =>
+  new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(d);
+
+/**
+ * "Apa yang baru terjadi?" — 8 aktivitas AuditLog terbaru, garis waktu
+ * vertikal (dot + garis) custom.
+ */
+export function ActivityTimeline({ items }: { items: AktivitasItem[] }) {
+  return (
+    <SectionCard title="Aktivitas Terakhir" icon={<History className="h-4 w-4" />}>
+      {items.length === 0 ? (
+        <EmptyState
+          illustration="empty"
+          title="Belum ada aktivitas"
+          description="Perubahan AK Bulanan dan Usulan KP akan muncul di sini."
+          compact
+        />
+      ) : (
+        <ol className="space-y-0">
+          {items.map((item, i) => (
+            <li key={i} className="relative flex gap-3 pb-5 last:pb-0">
+              {i < items.length - 1 && (
+                <span
+                  className="absolute left-[5px] top-3 h-full w-px bg-border-subtle"
+                  aria-hidden
+                />
+              )}
+              <span className="relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-brand-primary" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-content-primary">
+                  <span className="font-medium">{item.nama}</span> — {item.aksi.toLowerCase()}
+                  {" "}
+                  <span className="text-content-tertiary">({item.entitas})</span>
+                </p>
+                <p className="mt-0.5 text-xs text-content-tertiary">
+                  {formatWaktu(item.waktu)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </SectionCard>
+  );
+}

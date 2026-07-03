@@ -5,6 +5,7 @@ import {
   AdminRole,
   Prisma,
   JenisJabatan,
+  StatusPegawai,
   StatusKepegawaian,
 } from "@/generated/prisma/client";
 import { PegawaiFilterBar } from "./filter-bar";
@@ -70,7 +71,7 @@ export default async function PegawaiPage({
   if (jenisJabatan) where.jenisJabatan = jenisJabatan;
   if (statusKepegawaian) where.statusKepegawaian = statusKepegawaian;
 
-  const [rows, total, satker, jenjang, golongan] = await Promise.all([
+  const [rows, total, satker, jenjang, golongan, atasan] = await Promise.all([
     prisma.pegawai.findMany({
       where,
       include: { unitKerja: { select: { name: true } } },
@@ -89,8 +90,13 @@ export default async function PegawaiPage({
       orderBy: { nama: "asc" },
     }),
     prisma.golongan.findMany({
-      select: { kode: true },
+      select: { id: true, kode: true },
       orderBy: { batasAtas: "asc" },
+    }),
+    prisma.pegawai.findMany({
+      where: { deletedAt: null, status: StatusPegawai.AKTIF },
+      select: { id: true, namaLengkap: true },
+      orderBy: { namaLengkap: "asc" },
     }),
   ]);
 
@@ -98,7 +104,8 @@ export default async function PegawaiPage({
   const formOptions: PegawaiFormOptions = {
     unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
     jenjang: jenjang.map((j) => ({ id: j.id, nama: j.nama })),
-    golongan: golongan.map((g) => ({ kode: g.kode })),
+    golongan: golongan.map((g) => ({ id: g.id, kode: g.kode })),
+    atasan: atasan.map((a) => ({ id: a.id, nama: a.namaLengkap })),
   };
 
   const pageHref = (target: number) => {

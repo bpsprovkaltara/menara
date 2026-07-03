@@ -54,3 +54,23 @@ export function formatDurasi(durasi: Durasi | null): string {
   if (!durasi) return "-";
   return `${durasi.tahun} tahun ${durasi.bulan} bulan`;
 }
+
+/**
+ * Batas Usia Pensiun (BUP) dalam tahun, dari jenis jabatan.
+ * ponytail: 58 default / 60 JPT — aturan riil punya jenjang lebih rinci
+ * (mis. fungsional ahli utama 65 tahun). Naikkan ke tabel BUP per jenjang
+ * jabatan bila dashboard Agenda Kepegawaian butuh akurasi itu.
+ */
+export function bupTahun(jenisJabatan: string): number {
+  return jenisJabatan === "JPT" ? 60 : 58;
+}
+
+/** Tanggal pensiun (ulang tahun ke-BUP) dari tanggal lahir + jenis jabatan. */
+export function hitungTanggalPensiun(
+  tanggalLahir: Date,
+  jenisJabatan: string
+): Date {
+  const tgl = new Date(tanggalLahir);
+  tgl.setFullYear(tgl.getFullYear() + bupTahun(jenisJabatan));
+  return tgl;
+}

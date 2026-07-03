@@ -83,6 +83,16 @@
   --chart-4: 12 76% 61%;
   --chart-5: 197 37% 24%;
 
+  /* --- Warm Hero Scale (Dashboard v2) — espresso→terracotta gradient +
+     accessible text tokens (cream on warm-900 ≈ 11:1, AA/AAA). --- */
+  --warm-950:     21 92% 14%;  /* #451A03 — ujung gradient gelap */
+  --warm-900:     22 78% 26%;  /* #78350F — tengah gradient (russet) */
+  --warm-800:     15 79% 34%;  /* #9A3412 — ujung gradient (terracotta) */
+  --warm-accent:  43 96% 56%;  /* #FBBF24 — chip aktif, donut LK */
+  --warm-fg:      48 100% 96%; /* #FFFBEB — teks utama (cream) */
+  --warm-fg-muted: 48 97% 77%; /* #FDE68A — teks sekunder/label */
+  --warm-cream:   33 100% 96%; /* #FFF7ED — donut PR, kontras dgn gold LK */
+
   /* --- Sidebar (Kinara) --- */
   --sidebar-bg:         210 54% 10%;
   --sidebar-foreground: 210 20% 85%;

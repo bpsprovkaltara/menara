@@ -31,3 +31,24 @@ export function validateGateSiapUsul(
   if (!usulan.periodeId) return "Periode kenaikan pangkat belum dipilih.";
   return null;
 }
+
+const ALLOWED_USULAN_TRANSITIONS = {
+  DRAFT: ["DRAFT", "SIAP_VERIFIKASI", "DITOLAK"],
+  SIAP_VERIFIKASI: ["SIAP_VERIFIKASI", "DRAFT", "SIAP_USUL", "DITOLAK"],
+  SIAP_USUL: ["SIAP_USUL", "SIAP_VERIFIKASI", "DIUSULKAN", "DITOLAK"],
+  DIUSULKAN: ["DIUSULKAN"],
+  DITOLAK: ["DITOLAK", "DRAFT"],
+} as const;
+
+type UsulanWorkflowStatus = keyof typeof ALLOWED_USULAN_TRANSITIONS;
+
+export function validateUsulanStatusTransition(
+  from: UsulanWorkflowStatus,
+  to: UsulanWorkflowStatus
+): string | null {
+  if (ALLOWED_USULAN_TRANSITIONS[from].includes(to as never)) {
+    return null;
+  }
+
+  return `Transisi status usulan dari ${from} ke ${to} tidak diizinkan.`;
+}

@@ -15,6 +15,14 @@ export interface UsulanKenaikanPangkatProps {
   statusDokumen: StatusDokumen;
   statusUjiKompetensi: StatusUjiKompetensi;
   statusUsulan: StatusUsulan;
+  pegawaiNipSnapshot: string;
+  pegawaiNamaSnapshot: string;
+  golonganAwalKodeSnapshot: string | null;
+  golonganTujuanKodeSnapshot: string | null;
+  periodeNamaSnapshot: string | null;
+  periodeTanggalEfektifSnapshot: Date | null;
+  akFormulaVersion: string;
+  computedAt: Date;
   catatanVerifikator: string | null;
   createdBy: string | null;
   updatedBy: string | null;
@@ -45,6 +53,14 @@ export class UsulanKenaikanPangkat {
   get statusDokumen(): StatusDokumen { return this.props.statusDokumen; }
   get statusUjiKompetensi(): StatusUjiKompetensi { return this.props.statusUjiKompetensi; }
   get statusUsulan(): StatusUsulan { return this.props.statusUsulan; }
+  get pegawaiNipSnapshot(): string { return this.props.pegawaiNipSnapshot; }
+  get pegawaiNamaSnapshot(): string { return this.props.pegawaiNamaSnapshot; }
+  get golonganAwalKodeSnapshot(): string | null { return this.props.golonganAwalKodeSnapshot; }
+  get golonganTujuanKodeSnapshot(): string | null { return this.props.golonganTujuanKodeSnapshot; }
+  get periodeNamaSnapshot(): string | null { return this.props.periodeNamaSnapshot; }
+  get periodeTanggalEfektifSnapshot(): Date | null { return this.props.periodeTanggalEfektifSnapshot; }
+  get akFormulaVersion(): string { return this.props.akFormulaVersion; }
+  get computedAt(): Date { return this.props.computedAt; }
   get catatanVerifikator(): string | null { return this.props.catatanVerifikator; }
   get createdBy(): string | null { return this.props.createdBy; }
   get updatedBy(): string | null { return this.props.updatedBy; }

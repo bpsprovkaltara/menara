@@ -5,7 +5,10 @@ import type { StatusUsulan } from "@/generated/prisma/client";
 import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, err, type Result } from "@/shared-kernel/result";
-import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
+import {
+  validateGateSiapUsul,
+  validateUsulanStatusTransition,
+} from "@/shared/lib/usulan-gate";
 import { hitungAkUsulan } from "./hitung-ak-usulan";
 import { recordAuditLog } from "@/core/services/audit-log";
 
@@ -28,6 +31,14 @@ export class UbahStatusUsulan {
     const usulan = await this.repo.findById(input.id);
     if (!usulan) {
       return err(new NotFoundError(`Usulan "${input.id}" tidak ditemukan.`));
+    }
+
+    const transitionBlocker = validateUsulanStatusTransition(
+      usulan.statusUsulan,
+      input.statusUsulan
+    );
+    if (transitionBlocker) {
+      return err(new ConflictError(transitionBlocker));
     }
 
     // A1: recompute akSaatUsul + statusAk live before gating SIAP_USUL/DIUSULKAN
@@ -80,6 +91,17 @@ export class UbahStatusUsulan {
           updatedBy: input.updatedBy ?? null,
         },
       });
+      if (before.statusUsulan !== input.statusUsulan) {
+        await tx.usulanStatusHistory.create({
+          data: {
+            usulanId: input.id,
+            fromStatus: before.statusUsulan,
+            toStatus: input.statusUsulan,
+            actorId: input.updatedBy ?? null,
+            catatan: input.catatanVerifikator ?? null,
+          },
+        });
+      }
       await recordAuditLog(tx, {
         entity: "usulan_kp",
         entityId: input.id,

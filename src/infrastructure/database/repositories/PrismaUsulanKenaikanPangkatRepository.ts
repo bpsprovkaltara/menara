@@ -25,6 +25,14 @@ function mapToEntity(raw: {
   statusDokumen: import("@/generated/prisma/client").StatusDokumen;
   statusUjiKompetensi: import("@/generated/prisma/client").StatusUjiKompetensi;
   statusUsulan: import("@/generated/prisma/client").StatusUsulan;
+  pegawaiNipSnapshot: string;
+  pegawaiNamaSnapshot: string;
+  golonganAwalKodeSnapshot: string | null;
+  golonganTujuanKodeSnapshot: string | null;
+  periodeNamaSnapshot: string | null;
+  periodeTanggalEfektifSnapshot: Date | null;
+  akFormulaVersion: string;
+  computedAt: Date;
   catatanVerifikator: string | null;
   createdBy: string | null;
   updatedBy: string | null;
@@ -46,16 +54,24 @@ function mapToEntity(raw: {
     statusDokumen: raw.statusDokumen,
     statusUjiKompetensi: raw.statusUjiKompetensi,
     statusUsulan: raw.statusUsulan,
+    pegawaiNipSnapshot: raw.pegawaiNipSnapshot,
+    pegawaiNamaSnapshot: raw.pegawaiNamaSnapshot,
+    golonganAwalKodeSnapshot: raw.golonganAwalKodeSnapshot,
+    golonganTujuanKodeSnapshot: raw.golonganTujuanKodeSnapshot,
+    periodeNamaSnapshot: raw.periodeNamaSnapshot,
+    periodeTanggalEfektifSnapshot: raw.periodeTanggalEfektifSnapshot,
+    akFormulaVersion: raw.akFormulaVersion,
+    computedAt: raw.computedAt,
     catatanVerifikator: raw.catatanVerifikator,
     createdBy: raw.createdBy,
     updatedBy: raw.updatedBy,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
-    golonganAwalKode: raw.golonganAwal?.kode ?? null,
-    golonganTujuanKode: raw.golonganTujuan?.kode ?? null,
-    periodeNama: raw.periode?.nama ?? null,
-    pegawaiNama: raw.pegawai?.namaLengkap ?? null,
-    pegawaiNip: raw.pegawai?.nip ?? null,
+    golonganAwalKode: raw.golonganAwalKodeSnapshot ?? raw.golonganAwal?.kode ?? null,
+    golonganTujuanKode: raw.golonganTujuanKodeSnapshot ?? raw.golonganTujuan?.kode ?? null,
+    periodeNama: raw.periodeNamaSnapshot ?? raw.periode?.nama ?? null,
+    pegawaiNama: raw.pegawaiNamaSnapshot ?? raw.pegawai?.namaLengkap ?? null,
+    pegawaiNip: raw.pegawaiNipSnapshot ?? raw.pegawai?.nip ?? null,
   });
 }
 
@@ -106,6 +122,14 @@ export class PrismaUsulanKenaikanPangkatRepository
         statusDokumen: dto.statusDokumen,
         statusUjiKompetensi: dto.statusUjiKompetensi,
         statusUsulan: dto.statusUsulan,
+        pegawaiNipSnapshot: dto.pegawaiNipSnapshot,
+        pegawaiNamaSnapshot: dto.pegawaiNamaSnapshot,
+        golonganAwalKodeSnapshot: dto.golonganAwalKodeSnapshot,
+        golonganTujuanKodeSnapshot: dto.golonganTujuanKodeSnapshot,
+        periodeNamaSnapshot: dto.periodeNamaSnapshot,
+        periodeTanggalEfektifSnapshot: dto.periodeTanggalEfektifSnapshot,
+        akFormulaVersion: dto.akFormulaVersion,
+        computedAt: dto.computedAt,
         catatanVerifikator: dto.catatanVerifikator,
         createdBy: dto.createdBy,
       },

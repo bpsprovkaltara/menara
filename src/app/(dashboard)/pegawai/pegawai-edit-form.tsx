@@ -1,24 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Button, Skeleton } from "@bpsprovkaltara/design-system";
+import { Button } from "@bpsprovkaltara/design-system";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { FormStepper } from "@/components/ui/form-stepper";
 import {
   IdentitasStep,
+  PendidikanStep,
   PenempatanStep,
   StatusStep,
 } from "./pegawai-form-step-fields";
 import {
   buildPayload,
   EDIT_STEPS,
-  EMPTY,
-  mapApiToFormValues,
   STEP_FIELDS,
   type PegawaiFormOptions,
   type PegawaiFormValues,
@@ -26,23 +25,25 @@ import {
 
 export function PegawaiEditForm({
   pegawaiId,
+  initialValues,
   options,
 }: {
   pegawaiId: string;
+  initialValues: PegawaiFormValues;
   options: PegawaiFormOptions;
 }) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [maxVisitedStep, setMaxVisitedStep] = useState(0);
 
   const {
     register,
+    control,
     handleSubmit,
-    reset,
+    setValue,
     trigger,
     formState: { errors },
-  } = useForm<PegawaiFormValues>({ defaultValues: EMPTY });
+  } = useForm<PegawaiFormValues>({ defaultValues: initialValues });
 
   const { submit, status, error } = useApiSubmit<
     ReturnType<typeof buildPayload>
@@ -54,23 +55,6 @@ export function PegawaiEditForm({
       router.refresh();
     },
   });
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch(`/api/v1/pegawai/${pegawaiId}`);
-        const json = (await res.json()) as { data?: Record<string, unknown> };
-        if (!active || !json.data) return;
-        reset(mapApiToFormValues(json.data));
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [pegawaiId, reset]);
 
   const stepId = EDIT_STEPS[currentStep].id;
   const isLastStep = currentStep === EDIT_STEPS.length - 1;
@@ -105,19 +89,11 @@ export function PegawaiEditForm({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    );
-  }
+  const stepProps = { register, control, setValue, errors, options };
 
   return (
     <form
-      onSubmit={handleSubmit((v) => submit(buildPayload(v, true)))}
+      onSubmit={handleSubmit((v) => submit(buildPayload(v, true, options)))}
       className="space-y-6"
     >
       <FormStepper
@@ -130,17 +106,18 @@ export function PegawaiEditForm({
 
       {stepId === "identitas" && (
         <IdentitasStep
-          register={register}
-          errors={errors}
-          options={options}
+          {...stepProps}
           isEdit
         />
       )}
       {stepId === "penempatan" && (
-        <PenempatanStep register={register} errors={errors} options={options} />
+        <PenempatanStep {...stepProps} />
       )}
       {stepId === "status" && (
-        <StatusStep register={register} errors={errors} options={options} />
+        <StatusStep {...stepProps} />
+      )}
+      {stepId === "pendidikan" && (
+        <PendidikanStep {...stepProps} />
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">

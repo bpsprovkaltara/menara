@@ -24,6 +24,14 @@ export interface CreateUsulanDTO {
   statusDokumen: StatusDokumen;
   statusUjiKompetensi: StatusUjiKompetensi;
   statusUsulan: StatusUsulan;
+  pegawaiNipSnapshot: string;
+  pegawaiNamaSnapshot: string;
+  golonganAwalKodeSnapshot: string | null;
+  golonganTujuanKodeSnapshot: string | null;
+  periodeNamaSnapshot: string | null;
+  periodeTanggalEfektifSnapshot: Date | null;
+  akFormulaVersion: string;
+  computedAt: Date;
   catatanVerifikator: string | null;
   createdBy: string | null;
 }

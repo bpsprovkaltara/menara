@@ -242,11 +242,6 @@ describe("BuatUsulan", () => {
         return UsulanKenaikanPangkat.reconstitute({
           ...dto,
           updatedBy: null,
-          golonganAwalKode: null,
-          golonganTujuanKode: null,
-          periodeNama: null,
-          pegawaiNama: null,
-          pegawaiNip: null,
           createdAt: new Date(),
           updatedAt: new Date(),
         });
@@ -257,6 +252,8 @@ describe("BuatUsulan", () => {
       pegawai: {
         findUnique: async () => ({
           id: "p1",
+          nip: "198001012006041001",
+          namaLengkap: "Ayu Pratama",
           golonganId: "gol-a",
           golongan: "III/a",
           deletedAt: null,
@@ -272,11 +269,11 @@ describe("BuatUsulan", () => {
       },
       golongan: {
         findUnique: async (args: { where: { id: string } }) => {
-          if (args.where.id === "gol-a") return { id: "gol-a", batasAtas: 120 };
-          if (args.where.id === "gol-b") return { id: "gol-b", kode: "III/b" };
+          if (args.where.id === "gol-a") return { id: "gol-a", kode: "III/a", batasAtas: 120 };
+          if (args.where.id === "gol-b") return { id: "gol-b", kode: "III/b", batasAtas: 140 };
           return null;
         },
-        findFirst: async () => ({ id: "gol-b" }), // next golongan
+        findFirst: async () => ({ id: "gol-b", kode: "III/b" }), // next golongan
       },
       akFungsional: {
         findFirst: async () => ({ jenjang: "Ahli Pertama" }), // same jenjang → TIDAK_PERLU
@@ -305,6 +302,14 @@ describe("BuatUsulan", () => {
     assert.equal(dto.statusUjiKompetensi, "TIDAK_PERLU");
     assert.equal(dto.periodeId, null, "periodeId null karena statusAk false");
     assert.equal(dto.statusUsulan, "DRAFT");
+    assert.equal(dto.pegawaiNipSnapshot, "198001012006041001");
+    assert.equal(dto.pegawaiNamaSnapshot, "Ayu Pratama");
+    assert.equal(dto.golonganAwalKodeSnapshot, "III/a");
+    assert.equal(dto.golonganTujuanKodeSnapshot, "III/b");
+    assert.equal(dto.periodeNamaSnapshot, null);
+    assert.equal(dto.periodeTanggalEfektifSnapshot, null);
+    assert.equal(dto.akFormulaVersion, "AK_USULAN_V1");
+    assert.ok(dto.computedAt instanceof Date);
   });
 });
 
@@ -329,11 +334,14 @@ describe("UbahStatusUsulan", () => {
       updatedBy: null,
       createdAt: new Date(),
       updatedAt: new Date(),
-      golonganAwalKode: null,
-      golonganTujuanKode: null,
-      periodeNama: null,
-      pegawaiNama: null,
-      pegawaiNip: null,
+      pegawaiNipSnapshot: "198001012006041001",
+      pegawaiNamaSnapshot: "Ayu Pratama",
+      golonganAwalKodeSnapshot: "III/a",
+      golonganTujuanKodeSnapshot: "III/b",
+      periodeNamaSnapshot: "April 2026",
+      periodeTanggalEfektifSnapshot: new Date("2026-04-01"),
+      akFormulaVersion: "AK_USULAN_V1",
+      computedAt: new Date(),
     });
 
     const fakeRepo = fakeUsulanRepo({
@@ -390,11 +398,14 @@ describe("UbahStatusUsulan", () => {
       updatedBy: null,
       createdAt: new Date(),
       updatedAt: new Date(),
-      golonganAwalKode: null,
-      golonganTujuanKode: null,
-      periodeNama: null,
-      pegawaiNama: null,
-      pegawaiNip: null,
+      pegawaiNipSnapshot: "198001012006041001",
+      pegawaiNamaSnapshot: "Ayu Pratama",
+      golonganAwalKodeSnapshot: "III/a",
+      golonganTujuanKodeSnapshot: null,
+      periodeNamaSnapshot: null,
+      periodeTanggalEfektifSnapshot: null,
+      akFormulaVersion: "AK_USULAN_V1",
+      computedAt: new Date(),
     });
 
     const updatedUsulan = UsulanKenaikanPangkat.reconstitute({
@@ -404,10 +415,15 @@ describe("UbahStatusUsulan", () => {
 
     const fakeRepo = fakeUsulanRepo({
       async findById(id) {
-        // First call: before; second call: after re-fetch
-        return id === "u2" ? updatedUsulan : null;
+        if (id !== "u2") return null;
+        if (findByIdCalls === 0) {
+          findByIdCalls++;
+          return storedUsulan;
+        }
+        return updatedUsulan;
       },
     });
+    let findByIdCalls = 0;
 
     // prisma.$transaction dikonfigurasi untuk sukses; tidak memanggil penetapanPak
     let penetapanCalled = false;
@@ -419,6 +435,7 @@ describe("UbahStatusUsulan", () => {
       $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
         return cb({
           usulanKenaikanPangkat: { update: async () => ({}) },
+          usulanStatusHistory: { create: async () => ({}) },
           auditLog: { create: async () => ({}) },
         });
       },

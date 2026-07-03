@@ -10,6 +10,7 @@ import {
   type PrismaClient,
 } from "@/generated/prisma/client";
 import { recordPegawaiChanges } from "@/core/services/pegawai-change-log";
+import { deriveJenjang } from "@/shared/utils/jabatan";
 
 const WILAYAH_KE_KODE_BPS: Record<string, string> = {
   "Prov. Kalimantan Utara": "6500",
@@ -41,17 +42,6 @@ const HEADER_ALIASES = {
   agama: ["agama"],
   username: ["username"],
 } as const;
-
-const JENJANG_KEYWORDS = [
-  "Ahli Pertama",
-  "Ahli Muda",
-  "Ahli Madya",
-  "Ahli Utama",
-  "Penyelia",
-  "Mahir",
-  "Terampil",
-  "Pemula",
-];
 
 type PegawaiUpsertData = {
   unitKerjaId: string;
@@ -235,10 +225,6 @@ function parseStatusKepegawaian(value: string | null): StatusKepegawaian | null 
   if (upper.includes("TB")) return StatusKepegawaian.PNS_TB;
   if (upper.includes("PNS")) return StatusKepegawaian.PNS;
   return null;
-}
-
-function deriveJenjang(jabatan: string): string | null {
-  return JENJANG_KEYWORDS.find((keyword) => jabatan.includes(keyword)) ?? null;
 }
 
 function deriveJenisJabatan(jabatan: string, jenjang: string | null): JenisJabatan {
