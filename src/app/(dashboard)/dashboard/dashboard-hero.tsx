@@ -82,7 +82,7 @@ export function DashboardHero({
         ))}
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+      <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
             Total Pegawai
@@ -92,59 +92,61 @@ export function DashboardHero({
           </p>
         </div>
 
-        <div className="flex items-center gap-5">
-          <DonutChart
-            segments={[
-              { kode: "LK", jumlah: lk, colorVar: "--warm-accent" },
-              { kode: "PR", jumlah: pr, colorVar: "--warm-cream" },
-            ]}
-            trackColor="hsl(0 0% 100% / 0.12)"
-            center={
-              <>
-                <span className="font-display text-xl font-semibold tabular-nums">
-                  {totalDisplay}
+        <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:gap-10">
+          <div className="flex items-center gap-5">
+            <DonutChart
+              segments={[
+                { kode: "LK", jumlah: lk, colorVar: "--warm-accent" },
+                { kode: "PR", jumlah: pr, colorVar: "--warm-cream" },
+              ]}
+              trackColor="hsl(0 0% 100% / 0.12)"
+              center={
+                <>
+                  <span className="font-display text-xl font-semibold tabular-nums">
+                    {totalDisplay}
+                  </span>
+                  <span className="text-[10px] text-[hsl(var(--warm-fg-muted))]">pegawai</span>
+                </>
+              }
+            />
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: "hsl(var(--warm-accent))" }}
+                />
+                <span className="tabular-nums">
+                  LK {lk} · {Math.round((lk / totalGender) * 100)}%
                 </span>
-                <span className="text-[10px] text-[hsl(var(--warm-fg-muted))]">pegawai</span>
-              </>
-            }
-          />
-          <div className="space-y-2 text-sm">
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: "hsl(var(--warm-accent))" }}
-              />
-              <span className="tabular-nums">
-                LK {lk} · {Math.round((lk / totalGender) * 100)}%
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: "hsl(var(--warm-cream))" }}
-              />
-              <span className="tabular-nums">
-                PR {pr} · {Math.round((pr / totalGender) * 100)}%
-              </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: "hsl(var(--warm-cream))" }}
+                />
+                <span className="tabular-nums">
+                  PR {pr} · {Math.round((pr / totalGender) * 100)}%
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
-            Status Kepegawaian
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
-            {STATUS_ORDER.map((kode) => (
-              <div key={kode}>
-                <p className="text-[11px] text-[hsl(var(--warm-fg-muted))]">
-                  {STATUS_KEPEGAWAIAN_LABELS[kode]}
-                </p>
-                <p className="font-display text-lg font-semibold tabular-nums">
-                  {statusByKode.get(kode) ?? 0}
-                </p>
-              </div>
-            ))}
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
+              Status Kepegawaian
+            </p>
+            <div className="mt-2 grid w-fit grid-cols-2 gap-x-6 gap-y-3">
+              {STATUS_ORDER.map((kode) => (
+                <div key={kode}>
+                  <p className="whitespace-nowrap text-[11px] text-[hsl(var(--warm-fg-muted))]">
+                    {STATUS_KEPEGAWAIAN_LABELS[kode]}
+                  </p>
+                  <p className="font-display text-lg font-semibold tabular-nums">
+                    {statusByKode.get(kode) ?? 0}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

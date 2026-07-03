@@ -55,7 +55,7 @@ export function FungsionalRincian({ data }: { data: RumpunJenjangJumlah[] }) {
           </span>
         ))}
       </div>
-      <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         {groups.map((g) => (
           <div key={g.rumpun}>
             <p className="mb-1 text-xs font-semibold text-content-secondary">{g.rumpun}</p>

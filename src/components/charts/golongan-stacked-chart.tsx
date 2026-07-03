@@ -42,20 +42,20 @@ export function GolonganStackedChart({ data }: { data: GolonganSubJumlah[] }) {
           const items = Array.isArray(params) ? params : [params];
           return items
             .filter((p) => Number(p.value) > 0)
-            .map((p) => `${p.name}/${p.seriesName}: ${p.value}`)
+            .map((p) => `${p.name}${p.seriesName}: ${p.value}`)
             .join("<br/>");
         },
       },
       grid: { left: 28, right: 8, top: 8, bottom: 24 },
       xAxis: {
         type: "category",
-        data: KELOMPOK_GOLONGAN,
+        data: KELOMPOK_GOLONGAN.map((g) => `Gol. ${g}`),
         axisTick: { show: false },
         axisLine: { lineStyle: { color: "hsl(var(--border-default))" } },
       },
       yAxis: { type: "value", show: false },
       series: subs.map((sub, i) => ({
-        name: sub,
+        name: `/${sub}`,
         type: "bar",
         stack: "golongan",
         barMaxWidth: 48,
@@ -76,7 +76,7 @@ export function GolonganStackedChart({ data }: { data: GolonganSubJumlah[] }) {
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: `hsl(var(${SUB_COLOR_VARS[i % SUB_COLOR_VARS.length]}))` }}
             />
-            {sub}
+            /{sub}
           </span>
         ))}
       </div>
