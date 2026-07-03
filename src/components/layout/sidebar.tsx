@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, startTransition } from "react";
-import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, ShieldCheck } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -13,7 +13,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { SidebarNav } from "./sidebar-nav";
 import type { NavItem } from "./nav-config";
-import { signOutAction } from "@/app/actions/auth";
+import { signOutAction, switchRoleAction } from "@/app/actions/auth";
 
 const EXPANDED_WIDTH = 260;
 const COLLAPSED_WIDTH = 80;
@@ -27,7 +27,70 @@ const STORAGE_KEY = "sidebarExpanded";
 export type SidebarUser = {
   name: string;
   role: string;
+  roles: string[];
 };
+
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: "Superadmin",
+  ADMIN: "Admin",
+  KEPALA: "Kepala",
+  PEGAWAI: "Pegawai",
+};
+
+function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed: boolean }) {
+  if (user.roles.length <= 1) return null;
+
+  if (collapsed) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-active/10 text-sidebar-active ring-1 ring-sidebar-active/30">
+            <ShieldCheck className="h-4 w-4" />
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold">Profil aktif</p>
+            <p className="text-[11px] text-sidebar-muted">
+              {ROLE_LABELS[user.role] ?? user.role}
+            </p>
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <div className="rounded-xl bg-white/5 p-2 ring-1 ring-white/10">
+      <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-wide text-sidebar-muted/80">
+        <ShieldCheck className="h-3.5 w-3.5" />
+        Profil
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        {user.roles.map((role) => {
+          const active = role === user.role;
+          return (
+            <form key={role} action={switchRoleAction}>
+              <input type="hidden" name="role" value={role} />
+              <button
+                type="submit"
+                disabled={active}
+                className={cn(
+                  "h-8 w-full rounded-lg px-2 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-sidebar-active text-white"
+                    : "text-sidebar-muted hover:bg-white/10 hover:text-white"
+                )}
+              >
+                {ROLE_LABELS[role] ?? role}
+              </button>
+            </form>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function SidebarContent({
   user,
@@ -94,6 +157,8 @@ export function SidebarContent({
           collapsed && "items-center",
         )}
       >
+        <RoleSwitcher user={user} collapsed={collapsed} />
+
         {/* User info and Logout */}
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">

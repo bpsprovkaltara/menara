@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole, StatusPegawai } from "@/generated/prisma/client";
+import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
@@ -16,7 +16,7 @@ export default async function PegawaiEditPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN]);
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
   const { id } = await params;
 

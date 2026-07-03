@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { auth } from "@/infrastructure/auth";
-import { AdminRole } from "@/generated/prisma/client";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AppRole } from "@/generated/prisma/client";
+import { APP_ROLE_LABELS, canManageRole } from "@/shared/lib/roles";
 import {
   JENIS_JABATAN_LABELS,
   JENIS_KELAMIN_LABELS,
@@ -29,6 +30,10 @@ import { SectionCard } from "@/components/ui/section-card";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
+import {
+  createPegawaiAccountAction,
+  updatePegawaiAccountRolesAction,
+} from "./account-actions";
 
 const PAGE_SIZE = 10;
 
@@ -68,6 +73,149 @@ function Section({
   );
 }
 
+const ROLE_OPTIONS = [
+  AppRole.SUPER_ADMIN,
+  AppRole.ADMIN,
+  AppRole.KEPALA,
+  AppRole.PEGAWAI,
+];
+
+type AccountInfo = {
+  id: string;
+  email: string;
+  name: string;
+  isActive: boolean;
+  activeRole: AppRole;
+  roles: { role: AppRole }[];
+} | null;
+
+function AccountAccessPanel({
+  pegawaiId,
+  defaultName,
+  defaultEmail,
+  account,
+  actorRole,
+}: {
+  pegawaiId: string;
+  defaultName: string;
+  defaultEmail: string;
+  account: AccountInfo;
+  actorRole: AppRole;
+}) {
+  const visibleRoles = ROLE_OPTIONS.filter((role) => canManageRole(actorRole, role));
+  const ownedRoles = new Set(account?.roles.map((row) => row.role) ?? [AppRole.PEGAWAI]);
+
+  return (
+    <SectionCard title="Akses Akun">
+      {account ? (
+        <div className="space-y-4">
+          <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <Field label="Nama Akun" value={account.name} />
+            <Field label="Email Login" value={account.email} />
+            <Field
+              label="Status"
+              value={account.isActive ? "Aktif" : "Nonaktif"}
+            />
+            <Field
+              label="Profil Aktif"
+              value={APP_ROLE_LABELS[account.activeRole]}
+            />
+          </dl>
+
+          <form action={updatePegawaiAccountRolesAction} className="space-y-3">
+            <input type="hidden" name="pegawaiId" value={pegawaiId} />
+            <input type="hidden" name="userId" value={account.id} />
+            <div className="flex flex-wrap gap-3">
+              {visibleRoles.map((role) => (
+                <label
+                  key={role}
+                  className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-raised px-3 py-2 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    name="roles"
+                    value={role}
+                    defaultChecked={ownedRoles.has(role)}
+                    className="h-4 w-4"
+                  />
+                  {APP_ROLE_LABELS[role]}
+                </label>
+              ))}
+            </div>
+            <button
+              type="submit"
+              className="rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary/90"
+            >
+              Simpan Role
+            </button>
+          </form>
+        </div>
+      ) : (
+        <form action={createPegawaiAccountAction} className="grid gap-3 md:grid-cols-2">
+          <input type="hidden" name="pegawaiId" value={pegawaiId} />
+          <label className="space-y-1 text-sm">
+            <span className="text-content-secondary">Nama Akun</span>
+            <input
+              name="name"
+              defaultValue={defaultName}
+              required
+              className="h-10 w-full rounded-lg border border-border bg-surface-raised px-3"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="text-content-secondary">Email Login</span>
+            <input
+              name="email"
+              type="email"
+              defaultValue={defaultEmail}
+              required
+              className="h-10 w-full rounded-lg border border-border bg-surface-raised px-3"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="text-content-secondary">Password Awal</span>
+            <input
+              name="password"
+              type="password"
+              minLength={8}
+              required
+              className="h-10 w-full rounded-lg border border-border bg-surface-raised px-3"
+            />
+          </label>
+          <div className="space-y-1 text-sm">
+            <span className="text-content-secondary">Role</span>
+            <div className="flex flex-wrap gap-3">
+              {visibleRoles.map((role) => (
+                <label
+                  key={role}
+                  className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-raised px-3 py-2"
+                >
+                  <input
+                    type="checkbox"
+                    name="roles"
+                    value={role}
+                    defaultChecked={role === AppRole.PEGAWAI}
+                    className="h-4 w-4"
+                  />
+                  {APP_ROLE_LABELS[role]}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="md:col-span-2">
+            <button
+              type="submit"
+              className="rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary/90"
+            >
+              Buat Akun
+            </button>
+          </div>
+        </form>
+      )}
+    </SectionCard>
+  );
+}
+
 export default async function PegawaiDetailPage({
   params,
   searchParams,
@@ -78,10 +226,10 @@ export default async function PegawaiDetailPage({
   const { id } = await params;
   const sp = await searchParams;
   const riwayatPage = parsePageParam(sp.riwayatPage);
-  const session = await auth();
+  const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const canWrite =
-    session?.user.role === AdminRole.SUPER_ADMIN ||
-    session?.user.role === AdminRole.HR_ADMIN;
+    session?.user.role === AppRole.SUPER_ADMIN ||
+    session?.user.role === AppRole.ADMIN;
 
   const [p, riwayatJabatan, totalRiwayatJabatan] = await Promise.all([
     prisma.pegawai.findFirst({
@@ -90,6 +238,16 @@ export default async function PegawaiDetailPage({
         unitKerja: { select: { name: true } },
         jenjangJabatan: { select: { nama: true } },
         atasan: { select: { id: true, namaLengkap: true } },
+        userAkun: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            isActive: true,
+            activeRole: true,
+            roles: { select: { role: true } },
+          },
+        },
       },
     }),
     prisma.riwayatJabatan.findMany({
@@ -203,6 +361,14 @@ export default async function PegawaiDetailPage({
         <Field label="Pendidikan Terakhir" value={p.pendidikanTerakhir} />
         <Field label="Tanggal Ijazah" value={fmtDate(p.tglIjazah)} />
       </Section>
+
+      <AccountAccessPanel
+        pegawaiId={id}
+        defaultName={p.namaLengkap}
+        defaultEmail={p.email}
+        account={p.userAkun}
+        actorRole={session.user.role}
+      />
 
       <SectionCard title="Riwayat Jabatan">
         {riwayatJabatan.length === 0 ? (

@@ -11,7 +11,7 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { tahunQuerySchema } from "@/shared/validations/pak.validation";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Proyeksi PAK satu pegawai untuk satu tahun. */
@@ -24,9 +24,9 @@ export async function GET(
 
     const { id } = await params;
 
-    // EMPLOYEE hanya boleh melihat proyeksi PAK miliknya sendiri
+    // PEGAWAI hanya boleh melihat proyeksi PAK miliknya sendiri.
     if (
-      session.user.role === AdminRole.EMPLOYEE &&
+      session.user.role === AppRole.PEGAWAI &&
       id !== session.user.pegawaiId
     ) {
       throw new AuthorizationError("Forbidden");

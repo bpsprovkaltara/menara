@@ -8,7 +8,7 @@ import {
 } from "@/shared/utils/pagination";
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { HitungMutasiDialog, HitungTugasBelajarDialog } from "./score-forms";
 import {
   DeletePenilaianMutasiButton,
@@ -40,9 +40,8 @@ export default async function MutasiPegawaiDetailPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
-    AdminRole.SUPER_ADMIN,
-    AdminRole.HR_ADMIN,
-    AdminRole.HR_VIEWER,
+    AppRole.SUPER_ADMIN,
+    AppRole.ADMIN,
   ]);
   const { id } = await params;
   const sp = await searchParams;

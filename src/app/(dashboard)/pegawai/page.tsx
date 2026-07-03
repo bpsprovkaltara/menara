@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { auth } from "@/infrastructure/auth";
+import { requirePageRole } from "@/shared/lib/authz";
 import {
-  AdminRole,
+  AppRole,
   Prisma,
   JenisJabatan,
   StatusPegawai,
@@ -56,10 +56,10 @@ export default async function PegawaiPage({
     pickStr(sp.statusKepegawaian)
   );
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
-  const session = await auth();
+  const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const canWrite =
-    session?.user.role === AdminRole.SUPER_ADMIN ||
-    session?.user.role === AdminRole.HR_ADMIN;
+    session?.user.role === AppRole.SUPER_ADMIN ||
+    session?.user.role === AppRole.ADMIN;
 
   const where: Prisma.PegawaiWhereInput = { deletedAt: null };
   if (search) {

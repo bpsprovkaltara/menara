@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession } from "@/shared/lib/authz";
+import { requireDashboardRead } from "@/shared/lib/authz";
 import { resolveRingkasanKenaikanPangkatUseCase } from "@/application/composition/pak";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
@@ -15,7 +15,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET ?tahun → RingkasanKenaikanPangkatResult */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireDashboardRead();
 
     const parsed = tahunQuerySchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams)

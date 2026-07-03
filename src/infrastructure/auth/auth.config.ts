@@ -2,7 +2,12 @@ import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { comparePassword } from "@/shared/utils/password";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
+import {
+  defaultActiveRole,
+  isAppRole,
+  normalizeOwnedRoles,
+} from "@/shared/lib/roles";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -38,9 +43,12 @@ export const authConfig: NextAuthConfig = {
             id: true,
             email: true,
             name: true,
-            role: true,
+            activeRole: true,
             password: true,
             pegawaiId: true,
+            roles: {
+              select: { role: true },
+            },
           },
         });
 
@@ -53,29 +61,46 @@ export const authConfig: NextAuthConfig = {
         const valid = await comparePassword(password, user.password);
         if (!valid) return null;
 
+        const roles = normalizeOwnedRoles(
+          user.roles.map((row) => row.role),
+          user.pegawaiId != null
+        );
+        const activeRole = defaultActiveRole(roles, user.activeRole);
+
         return {
           id: user.id,
           email: user.email,
           name: user.name,
-          role: user.role,
+          role: activeRole,
+          roles,
           pegawaiId: user.pegawaiId,
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id as string;
-        token.role = (user as { role: AdminRole }).role;
+        token.role = (user as { role: AppRole }).role;
+        token.roles = (user as { roles?: AppRole[] }).roles ?? [];
         token.pegawaiId = (user as { pegawaiId?: string | null }).pegawaiId ?? null;
+      }
+      if (trigger === "update") {
+        const requestedRole = (session as { user?: { role?: unknown }; role?: unknown })
+          ?.user?.role ?? (session as { role?: unknown })?.role;
+        const roles = Array.isArray(token.roles) ? (token.roles as AppRole[]) : [];
+        if (isAppRole(requestedRole) && roles.includes(requestedRole)) {
+          token.role = requestedRole;
+        }
       }
       return token;
     },
     async session({ session, token }) {
       if (token) {
         session.user.id = token.id as string;
-        session.user.role = token.role as AdminRole;
+        session.user.role = token.role as AppRole;
+        session.user.roles = (token.roles as AppRole[] | undefined) ?? [];
         session.user.pegawaiId = (token.pegawaiId as string | null) ?? null;
       }
       return session;

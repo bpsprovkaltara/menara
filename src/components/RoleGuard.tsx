@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import type { Session } from "next-auth";
 
 export function RoleGuard({
@@ -7,7 +7,7 @@ export function RoleGuard({
   session,
   children,
 }: {
-  allow: AdminRole[];
+  allow: AppRole[];
   session: Session;
   children: ReactNode;
 }) {

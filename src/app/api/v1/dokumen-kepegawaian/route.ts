@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireHrRead, requireWrite } from "@/shared/lib/authz";
 import {
   resolveListDokumenKepegawaianUseCase,
   resolveCreateDokumenKepegawaianUseCase,
@@ -21,7 +21,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
 
     const { searchParams } = req.nextUrl;
     const parsed = listDokumenKepegawaianSchema.safeParse(Object.fromEntries(searchParams));

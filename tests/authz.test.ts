@@ -12,15 +12,15 @@ import {
   requireWrite,
   requireRole,
 } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { DomainError } from "@/core/errors/domain-error";
 
 // `auth` adalah fungsi ber-overload (juga middleware wrapper); persempit ke
 // signature pemanggilan tanpa argumen agar `mockResolvedValue` terketik benar.
 const mockedAuth = auth as unknown as Mock<() => Promise<Session | null>>;
 
-function sessionWithRole(role: AdminRole): Session {
-  return { user: { id: "u1", role, pegawaiId: null } } as unknown as Session;
+function sessionWithRole(role: AppRole): Session {
+  return { user: { id: "u1", role, roles: [role], pegawaiId: null } } as unknown as Session;
 }
 
 async function expectCode(p: Promise<unknown>, code: string) {
@@ -42,18 +42,18 @@ describe("authz guards", () => {
   });
 
   it("requireSession mengembalikan sesi bila ada", async () => {
-    const session = sessionWithRole(AdminRole.HR_VIEWER);
+    const session = sessionWithRole(AppRole.KEPALA);
     mockedAuth.mockResolvedValue(session);
     assert.equal(await requireSession(), session);
   });
 
   it("requireWrite melempar AuthorizationError untuk role non-write", async () => {
-    mockedAuth.mockResolvedValue(sessionWithRole(AdminRole.HR_VIEWER));
+    mockedAuth.mockResolvedValue(sessionWithRole(AppRole.KEPALA));
     await expectCode(requireWrite(), "AUTHORIZATION_ERROR");
   });
 
   it("requireWrite meloloskan role write", async () => {
-    const session = sessionWithRole(AdminRole.HR_ADMIN);
+    const session = sessionWithRole(AppRole.ADMIN);
     mockedAuth.mockResolvedValue(session);
     assert.equal(await requireWrite(), session);
   });
@@ -64,13 +64,13 @@ describe("authz guards", () => {
   });
 
   it("requireRole melempar AuthorizationError bila role di luar daftar", async () => {
-    mockedAuth.mockResolvedValue(sessionWithRole(AdminRole.HR_ADMIN));
-    await expectCode(requireRole([AdminRole.SUPER_ADMIN]), "AUTHORIZATION_ERROR");
+    mockedAuth.mockResolvedValue(sessionWithRole(AppRole.ADMIN));
+    await expectCode(requireRole([AppRole.SUPER_ADMIN]), "AUTHORIZATION_ERROR");
   });
 
   it("requireRole meloloskan role yang diizinkan", async () => {
-    const session = sessionWithRole(AdminRole.SUPER_ADMIN);
+    const session = sessionWithRole(AppRole.SUPER_ADMIN);
     mockedAuth.mockResolvedValue(session);
-    assert.equal(await requireRole([AdminRole.SUPER_ADMIN]), session);
+    assert.equal(await requireRole([AppRole.SUPER_ADMIN]), session);
   });
 });

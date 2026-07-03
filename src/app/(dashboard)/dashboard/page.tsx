@@ -1,12 +1,16 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { UserPlus, Send, ClipboardList, ArrowLeftRight, type LucideIcon } from "lucide-react";
 import { auth } from "@/infrastructure/auth";
+import { prisma } from "@/infrastructure/database/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   resolveRingkasanStatistikSDMUseCase,
   resolveAgendaKepegawaianUseCase,
   resolveAktivitasTerakhirUseCase,
 } from "@/application/composition/dashboard";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
 import { SectionCard } from "@/components/ui/section-card";
 import { DashboardClient } from "./dashboard-client";
 import { AgendaSection } from "./agenda-card";
@@ -31,11 +35,24 @@ const QUICK_ACTIONS: { label: string; href: string; icon: LucideIcon }[] = [
 
 export default async function DashboardPage() {
   const session = await auth();
+  if (!session) redirect("/login");
+  if (session.user.role === AppRole.PEGAWAI) redirect("/saya");
+
+  const scopedUnitIds =
+    session.user.role === AppRole.KEPALA
+      ? await resolveKepalaUnitScope(prisma, session.user.pegawaiId)
+      : undefined;
 
   const [stats, agenda, aktivitas] = await Promise.all([
-    resolveRingkasanStatistikSDMUseCase().execute().then(unwrap),
-    resolveAgendaKepegawaianUseCase().execute().then(unwrap),
-    resolveAktivitasTerakhirUseCase().execute().then(unwrap),
+    resolveRingkasanStatistikSDMUseCase()
+      .execute({ unitKerjaIds: scopedUnitIds })
+      .then(unwrap),
+    resolveAgendaKepegawaianUseCase()
+      .execute({ unitKerjaIds: scopedUnitIds })
+      .then(unwrap),
+    session.user.role === AppRole.KEPALA
+      ? Promise.resolve([])
+      : resolveAktivitasTerakhirUseCase().execute().then(unwrap),
   ]);
 
   return (
@@ -57,24 +74,26 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ActivityTimeline items={aktivitas} />
 
-        <SectionCard title="Aksi Cepat">
-          <div className="grid grid-cols-2 gap-3">
-            {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className="flex flex-col items-start gap-2.5 rounded-xl border border-border-subtle bg-surface-raised p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-sunken"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-medium text-content-primary">
-                  {label}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </SectionCard>
+        {session.user.role !== AppRole.KEPALA && (
+          <SectionCard title="Aksi Cepat">
+            <div className="grid grid-cols-2 gap-3">
+              {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex flex-col items-start gap-2.5 rounded-xl border border-border-subtle bg-surface-raised p-4 transition-colors duration-200 hover:border-border-strong hover:bg-surface-sunken"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-medium text-content-primary">
+                    {label}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </SectionCard>
+        )}
       </div>
     </div>
   );

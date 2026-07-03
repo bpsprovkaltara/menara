@@ -3,7 +3,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
 import { PakPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   Card,
   StatusBadge,
@@ -30,7 +30,7 @@ export default async function PakPegawaiListPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const sp = await searchParams;
   const search = pickStr(sp.search);
   const satkerId = pickStr(sp.satkerId);

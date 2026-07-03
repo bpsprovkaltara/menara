@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite, requireRole } from "@/shared/lib/authz";
+import { requireWrite, requireRole } from "@/shared/lib/authz";
 import {
   resolveGetPegawaiUseCase,
   resolveUpdatePegawaiUseCase,
@@ -14,7 +14,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok, noContent } from "@/interface-adapters/http/api-response";
 import { updatePegawaiSchema } from "@/shared/validations/pegawai.validation";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 type Params = { params: Promise<{ id: string }> };
@@ -22,7 +22,7 @@ type Params = { params: Promise<{ id: string }> };
 /** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
     const { id } = await params;
     const useCase = resolveGetPegawaiUseCase();
@@ -52,7 +52,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN]);
+    await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
     const { id } = await params;
     const useCase = resolveDeletePegawaiUseCase();

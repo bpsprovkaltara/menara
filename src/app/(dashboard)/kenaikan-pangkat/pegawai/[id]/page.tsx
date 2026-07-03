@@ -11,7 +11,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
 import {
   Alert,
@@ -67,9 +67,8 @@ export default async function PakPegawaiDetailPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
-    AdminRole.SUPER_ADMIN,
-    AdminRole.HR_ADMIN,
-    AdminRole.HR_VIEWER,
+    AppRole.SUPER_ADMIN,
+    AppRole.ADMIN,
   ]);
   const { id } = await params;
   const sp = await searchParams;

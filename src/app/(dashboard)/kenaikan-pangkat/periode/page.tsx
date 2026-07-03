@@ -1,6 +1,6 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import {
   Card,
@@ -32,7 +32,7 @@ function fmtDate(d: Date): string {
 }
 
 export default async function PeriodeKenaikanPangkatPage() {
-  await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN]);
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
   const periodes = await prisma.periodeKenaikanPangkat.findMany({
     orderBy: [{ tahun: "asc" }, { tanggalEfektif: "asc" }],

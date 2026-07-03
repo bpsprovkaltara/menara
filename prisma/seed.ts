@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   PrismaClient,
   AdminRole,
+  AppRole,
   JenisSatker,
   KategoriJenjang,
   ModulPoin,
@@ -877,15 +878,26 @@ async function main() {
   // 1. Super Admin (akun dashboard)
   const admin = await prisma.user.upsert({
     where: { email: "admin@menara.dev" },
-    update: {},
+    update: {
+      legacyRole: AdminRole.SUPER_ADMIN,
+      activeRole: AppRole.SUPER_ADMIN,
+    },
     create: {
       id: "00000000-0000-0000-0000-000000000001",
       email: "admin@menara.dev",
       password: await bcrypt.hash("Admin123!", 12),
       name: "Super Admin",
-      role: AdminRole.SUPER_ADMIN,
+      legacyRole: AdminRole.SUPER_ADMIN,
+      activeRole: AppRole.SUPER_ADMIN,
       isActive: true,
     },
+  });
+  await prisma.userRole.upsert({
+    where: {
+      userId_role: { userId: admin.id, role: AppRole.SUPER_ADMIN },
+    },
+    update: {},
+    create: { userId: admin.id, role: AppRole.SUPER_ADMIN },
   });
   console.log(`  ✓ admin: ${admin.email}`);
 
@@ -1004,7 +1016,8 @@ async function main() {
         where: { email: "pegawai@menara.dev" },
         update: {
           name: demoPegawai.namaLengkap,
-          role: AdminRole.EMPLOYEE,
+          legacyRole: AdminRole.EMPLOYEE,
+          activeRole: AppRole.PEGAWAI,
           isActive: true,
           pegawaiId: demoPegawai.id,
         },
@@ -1013,10 +1026,18 @@ async function main() {
           email: "pegawai@menara.dev",
           password: await bcrypt.hash("Pegawai123!", 12),
           name: demoPegawai.namaLengkap,
-          role: AdminRole.EMPLOYEE,
+          legacyRole: AdminRole.EMPLOYEE,
+          activeRole: AppRole.PEGAWAI,
           isActive: true,
           pegawaiId: demoPegawai.id,
         },
+      });
+      await prisma.userRole.upsert({
+        where: {
+          userId_role: { userId: emp.id, role: AppRole.PEGAWAI },
+        },
+        update: {},
+        create: { userId: emp.id, role: AppRole.PEGAWAI },
       });
       console.log(`  ✓ employee: ${emp.email} → ${demoPegawai.namaLengkap}`);
     } else {

@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireRole, requireWrite } from "@/shared/lib/authz";
 import {
   resolveListPegawaiUseCase,
   resolveCreatePegawaiUseCase,
@@ -16,12 +16,13 @@ import {
   listPegawaiSchema,
   createPegawaiSchema,
 } from "@/shared/validations/pegawai.validation";
+import { AppRole } from "@/generated/prisma/client";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
     const { searchParams } = req.nextUrl;
     const parsed = listPegawaiSchema.safeParse(Object.fromEntries(searchParams));

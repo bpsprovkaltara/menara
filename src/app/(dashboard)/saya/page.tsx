@@ -8,7 +8,7 @@ import {
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   Card,
   CardContent,
@@ -50,7 +50,7 @@ export default async function DataSayaPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await requirePageRole([AdminRole.EMPLOYEE]);
+  const session = await requirePageRole([AppRole.PEGAWAI]);
   const sp = await searchParams;
   const riwayatPage = parsePageParam(sp.riwayatPage);
   const penetapanPage = parsePageParam(sp.penetapanPage);

@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireHrRead, requireWrite } from "@/shared/lib/authz";
 import {
   resolveListPeriodeKenaikanPangkatUseCase,
   resolveUpsertPeriodeKenaikanPangkatUseCase,
@@ -21,7 +21,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar periode kenaikan pangkat. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
 
     const parsed = listPeriodeKenaikanPangkatSchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams)

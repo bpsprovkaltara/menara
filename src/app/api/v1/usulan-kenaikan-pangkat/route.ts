@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireHrRead, requireWrite } from "@/shared/lib/authz";
 import {
   resolveListUsulanUseCase,
   resolveBuatUsulanUseCase,
@@ -21,7 +21,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar usulan kenaikan pangkat (filter opsional). */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
 
     const parsed = listUsulanSchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams)

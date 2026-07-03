@@ -17,7 +17,7 @@ import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangka
 import { RingkasanKenaikanPangkat } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   Card,
   CardHeader,
@@ -51,9 +51,8 @@ export default async function PakPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
-    AdminRole.SUPER_ADMIN,
-    AdminRole.HR_ADMIN,
-    AdminRole.HR_VIEWER,
+    AppRole.SUPER_ADMIN,
+    AppRole.ADMIN,
   ]);
   const sp = await searchParams;
   const tahunSekarang = new Date().getFullYear();

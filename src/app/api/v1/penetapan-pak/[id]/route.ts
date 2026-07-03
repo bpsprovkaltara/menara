@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireHrRead, requireWrite } from "@/shared/lib/authz";
 import {
   resolveGetPenetapanPakUseCase,
   resolveUpdatePenetapanPakUseCase,
@@ -21,7 +21,7 @@ type Params = { params: Promise<{ id: string }> };
 /** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
 
     const { id } = await params;
     const useCase = resolveGetPenetapanPakUseCase();

@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireHrRead, requireWrite } from "@/shared/lib/authz";
 import {
   resolveUsulanKenaikanPangkatRepository,
   resolveUpdateUsulanUseCase,
@@ -27,7 +27,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
     const { id } = await params;
     const usulan = await resolveUsulanKenaikanPangkatRepository().findById(id);
     if (!usulan) throw new NotFoundError(`Usulan "${id}" tidak ditemukan.`);

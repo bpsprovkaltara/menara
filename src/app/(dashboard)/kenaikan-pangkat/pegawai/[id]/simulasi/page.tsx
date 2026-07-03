@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { DetailHero } from "@/components/ui/detail-hero";
 import {
@@ -18,9 +18,8 @@ export default async function SimulasiSkenarioPage({
   params: Promise<{ id: string }>;
 }) {
   await requirePageRole([
-    AdminRole.SUPER_ADMIN,
-    AdminRole.HR_ADMIN,
-    AdminRole.HR_VIEWER,
+    AppRole.SUPER_ADMIN,
+    AppRole.ADMIN,
   ]);
   const { id } = await params;
 

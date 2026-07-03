@@ -1,25 +1,26 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import type { NavItem, NavIconKey } from "@/components/layout/nav-config";
 
-const HR_ROLES = [AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER];
+const HR_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN];
+const DASHBOARD_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA];
 
 type NavDef = {
   href: string;
   label: string;
   icon: NavIconKey;
-  roles: AdminRole[] | null;
+  roles: AppRole[] | null;
 };
 
 const NAV_DEFS: NavDef[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard", roles: null },
-  { href: "/pegawai", label: "Pegawai", icon: "pegawai", roles: null },
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard", roles: DASHBOARD_ROLES },
+  { href: "/pegawai", label: "Pegawai", icon: "pegawai", roles: HR_ROLES },
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", roles: HR_ROLES },
   { href: "/mutasi", label: "Mutasi", icon: "mutasi", roles: HR_ROLES },
-  { href: "/saya", label: "Data Saya", icon: "saya", roles: [AdminRole.EMPLOYEE] },
+  { href: "/saya", label: "Data Saya", icon: "saya", roles: [AppRole.PEGAWAI] },
 ];
 
 export default async function DashboardLayout({
@@ -44,7 +45,11 @@ export default async function DashboardLayout({
 
   return (
     <DashboardShell
-      user={{ name: session.user.name ?? "Pengguna", role }}
+      user={{
+        name: session.user.name ?? "Pengguna",
+        role,
+        roles: session.user.roles,
+      }}
       navItems={navItems}
     >
       {children}

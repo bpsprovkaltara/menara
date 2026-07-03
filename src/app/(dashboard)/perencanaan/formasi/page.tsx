@@ -5,7 +5,7 @@ import { Prisma, JenisJabatan } from "@/generated/prisma/client";
 import { FormasiFilterBar } from "./formasi-filter-bar";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   Button,
   Card,
@@ -43,9 +43,8 @@ export default async function FormasiListPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
-    AdminRole.SUPER_ADMIN,
-    AdminRole.HR_ADMIN,
-    AdminRole.HR_VIEWER,
+    AppRole.SUPER_ADMIN,
+    AppRole.ADMIN,
   ]);
   const sp = await searchParams;
   const search = pickStr(sp.search);

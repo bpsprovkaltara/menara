@@ -12,7 +12,7 @@ import {
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok, created } from "@/interface-adapters/http/api-response";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   listPenetapanPakSchema,
   createPenetapanPakSchema,
@@ -22,7 +22,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar/filter resource. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+    await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
     const { searchParams } = req.nextUrl;
     const parsed = listPenetapanPakSchema.safeParse(

@@ -17,6 +17,13 @@ enum AdminRole {
   EMPLOYEE
 }
 
+enum AppRole {
+  SUPER_ADMIN
+  ADMIN
+  KEPALA
+  PEGAWAI
+}
+
 enum OrganizationRole {
   PPK
   ADMIN_HR
@@ -125,22 +132,36 @@ enum StatusUjiKompetensi {
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
-  id        String    @id @default(uuid())
-  email     String    @unique(where: { deletedAt: null })
-  password  String
-  name      String
-  role      AdminRole @default(HR_VIEWER)
-  isActive  Boolean   @default(true) @map("is_active")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  pegawaiId String?   @unique(where: { deletedAt: null }) @map("pegawai_id")
+  id         String    @id @default(uuid())
+  email      String    @unique(where: { deletedAt: null })
+  password   String
+  name       String
+  legacyRole AdminRole @default(HR_VIEWER) @map("role")
+  activeRole AppRole   @default(PEGAWAI) @map("active_role")
+  isActive   Boolean   @default(true) @map("is_active")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+  pegawaiId  String?   @unique(where: { deletedAt: null }) @map("pegawai_id")
 
   pegawai          Pegawai?             @relation("UserPegawai", fields: [pegawaiId], references: [id])
+  roles            UserRole[]           @relation("UserRoles")
   unitKerjaCreated UnitKerja[]          @relation("UnitKerjaCreatedBy")
   dokumen          DokumenKepegawaian[] @relation("DokumenUploadedBy")
 
   @@map("users")
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  role      AppRole
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@map("user_roles")
 }
 
 model UnitKerja {

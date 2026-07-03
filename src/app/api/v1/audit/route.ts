@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession } from "@/shared/lib/authz";
+import { requireHrRead } from "@/shared/lib/authz";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
@@ -12,7 +12,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
 
     const { searchParams } = new URL(req.url);
     const entity = searchParams.get("entity");

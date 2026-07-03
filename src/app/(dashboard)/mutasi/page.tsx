@@ -7,7 +7,7 @@ import {
 import { ModulPoin } from "@/generated/prisma/client";
 import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   Card,
   CardContent,
@@ -120,9 +120,8 @@ export default async function MutasiPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requirePageRole([
-    AdminRole.SUPER_ADMIN,
-    AdminRole.HR_ADMIN,
-    AdminRole.HR_VIEWER,
+    AppRole.SUPER_ADMIN,
+    AppRole.ADMIN,
   ]);
   const sp = await searchParams;
 

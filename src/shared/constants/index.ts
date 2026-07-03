@@ -36,9 +36,10 @@ export const JENIS_DOKUMEN_LABELS = {
 } as const;
 
 export const ADMIN_ROLE_LABELS = {
-  SUPER_ADMIN: "Super Admin",
-  HR_ADMIN: "HR Admin",
-  HR_VIEWER: "HR Viewer",
+  SUPER_ADMIN: "Superadmin",
+  ADMIN: "Admin",
+  KEPALA: "Kepala",
+  PEGAWAI: "Pegawai",
 } as const;
 
 export const JENIS_KELAMIN_LABELS = {

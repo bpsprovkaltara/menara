@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireSession, requireWrite } from "@/shared/lib/authz";
+import { requireHrRead, requireWrite } from "@/shared/lib/authz";
 import {
   resolvePeriodeKenaikanPangkatRepository,
   resolveUpsertPeriodeKenaikanPangkatUseCase,
@@ -23,7 +23,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    await requireSession();
+    await requireHrRead();
     const { id } = await params;
     const periode = await resolvePeriodeKenaikanPangkatRepository().findById(id);
     if (!periode) throw new NotFoundError(`Periode "${id}" tidak ditemukan`);

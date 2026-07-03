@@ -1,4 +1,4 @@
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import "next-auth";
 
 declare module "next-auth" {
@@ -7,14 +7,16 @@ declare module "next-auth" {
       id: string;
       email: string;
       name: string;
-      role: AdminRole;
+      role: AppRole;
+      roles: AppRole[];
       pegawaiId: string | null;
     };
   }
 
   interface User {
     id?: string;
-    role?: AdminRole;
+    role?: AppRole;
+    roles?: AppRole[];
     pegawaiId?: string | null;
   }
 }
@@ -22,7 +24,8 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
-    role?: AdminRole;
+    role?: AppRole;
+    roles?: AppRole[];
     pegawaiId?: string | null;
   }
 }

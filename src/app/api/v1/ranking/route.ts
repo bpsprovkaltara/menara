@@ -10,13 +10,13 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { rankingKelayakanSchema } from "@/shared/validations/kelayakan.validation";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Ranking kelayakan per modul + periode. */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+    await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
     const parsed = rankingKelayakanSchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams)

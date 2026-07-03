@@ -1,6 +1,6 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AdminRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import {
   Card,
   StatusBadge,
@@ -44,7 +44,7 @@ export default async function UsulanKenaikanPangkatPage({
 }: {
   searchParams: SearchParams;
 }) {
-  await requirePageRole([AdminRole.SUPER_ADMIN, AdminRole.HR_ADMIN, AdminRole.HR_VIEWER]);
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
   const sp = await searchParams;
   const statusFilter =

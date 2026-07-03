@@ -25,10 +25,11 @@ export interface AgendaKepegawaianResult {
 export class AgendaKepegawaian {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(): Promise<Result<AgendaKepegawaianResult, DomainError>> {
+  async execute(opts: { unitKerjaIds?: string[] } = {}): Promise<Result<AgendaKepegawaianResult, DomainError>> {
     const now = new Date();
     const batas6Bulan = new Date(now);
     batas6Bulan.setMonth(batas6Bulan.getMonth() + 6);
+    const scopedUnitIds = opts.unitKerjaIds;
 
     // Reuse bucket LAYAK_3 dari RingkasanKenaikanPangkat (F5) alih-alih
     // menduplikasi query + klasifikasi AK.
@@ -41,7 +42,10 @@ export class AgendaKepegawaian {
     const [kpNamaRows, pegawaiPensiun] = await Promise.all([
       layak3BulanIds.length
         ? this.prisma.pegawai.findMany({
-            where: { id: { in: layak3BulanIds.slice(0, 3) } },
+            where: {
+              id: { in: layak3BulanIds },
+              ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
+            },
             select: { namaLengkap: true },
           })
         : Promise.resolve([]),
@@ -52,6 +56,7 @@ export class AgendaKepegawaian {
           deletedAt: null,
           tanggalLahir: { not: null },
           status: { in: ["AKTIF", "CUTI"] },
+          ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
         },
         select: { namaLengkap: true, tanggalLahir: true, jenisJabatan: true },
       }),
@@ -67,8 +72,8 @@ export class AgendaKepegawaian {
 
     return ok({
       kenaikanPangkat: {
-        count: layak3Bulan,
-        namaTeratas: kpNamaRows.map((r) => r.namaLengkap),
+        count: scopedUnitIds ? kpNamaRows.length : layak3Bulan,
+        namaTeratas: kpNamaRows.slice(0, 3).map((r) => r.namaLengkap),
       },
       pensiun: {
         count: pensiunTerdekat.length,
