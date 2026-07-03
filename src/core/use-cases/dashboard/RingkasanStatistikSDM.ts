@@ -71,9 +71,18 @@ export function kelompokGolongan(golongan: string): string {
   return golongan.split("/")[0]?.trim().toUpperCase() ?? golongan;
 }
 
-/** Ambil sub-level dari string mentah "III/a" → "a"; hilang → "-". */
+const SUB_GOLONGAN_VALID = ["a", "b", "c", "d", "e"];
+
+/**
+ * Ambil sub-level dari string mentah "III/a" → "a"; hilang/tak dikenal → "-".
+ * Divalidasi terhadap allowlist (bukan sekadar lowercase) — `golongan` adalah
+ * teks bebas hasil impor Excel yang lolos apa adanya jadi nama series chart
+ * (lihat golongan-stacked-chart.tsx), jadi nilai tak dikenal harus dibuang di
+ * sini alih-alih ikut mengalir ke tooltip HTML ECharts.
+ */
 function subGolongan(golongan: string): string {
-  return golongan.split("/")[1]?.trim().toLowerCase() || "-";
+  const sub = golongan.split("/")[1]?.trim().toLowerCase();
+  return sub && SUB_GOLONGAN_VALID.includes(sub) ? sub : "-";
 }
 
 interface PegawaiRow {
@@ -185,15 +194,23 @@ function finalize(acc: Akumulator): SatkerAgregat {
 export class RingkasanStatistikSDM {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(): Promise<Result<StatistikSDM, DomainError>> {
+  async execute(opts: { unitKerjaIds?: string[] } = {}): Promise<Result<StatistikSDM, DomainError>> {
+    const scopedUnitIds = opts.unitKerjaIds;
     const [satkerList, pegawaiList] = await Promise.all([
       this.prisma.unitKerja.findMany({
-        where: { deletedAt: null, kodeBps: { not: null } },
+        where: {
+          deletedAt: null,
+          kodeBps: { not: null },
+          ...(scopedUnitIds ? { id: { in: scopedUnitIds } } : {}),
+        },
         select: { id: true, name: true, kodeBps: true },
         orderBy: { kodeBps: "asc" },
       }),
       this.prisma.pegawai.findMany({
-        where: { deletedAt: null },
+        where: {
+          deletedAt: null,
+          ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
+        },
         select: {
           unitKerjaId: true,
           jenisKelamin: true,
