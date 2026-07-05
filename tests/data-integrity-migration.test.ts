@@ -16,11 +16,11 @@ describe("data integrity hardening migration", () => {
   it("adds partial unique indexes for active soft-delete rows", () => {
     const sql = migrationSql();
 
-    assert.match(sql, /CREATE UNIQUE INDEX "pegawai_nip_active_key"/);
+    assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "pegawai_nip_active_key"/);
     assert.match(sql, /WHERE "deleted_at" IS NULL/);
-    assert.match(sql, /CREATE UNIQUE INDEX "formasi_jabatan_active_natural_key"/);
-    assert.match(sql, /CREATE UNIQUE INDEX "penugasan_jabatan_one_active_per_pegawai_key"/);
-    assert.match(sql, /CREATE UNIQUE INDEX "usulan_kenaikan_pangkat_one_active_per_pegawai_key"/);
+    assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "formasi_jabatan_active_natural_key"/);
+    assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "penugasan_jabatan_one_active_per_pegawai_key"/);
+    assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "usulan_kenaikan_pangkat_one_active_per_pegawai_key"/);
   });
 
   it("adds database check constraints for bounded domain values", () => {
@@ -37,7 +37,7 @@ describe("data integrity hardening migration", () => {
 
     assert.match(sql, /"pegawai_nip_snapshot"/);
     assert.match(sql, /"periode_tanggal_efektif_snapshot"/);
-    assert.match(sql, /CREATE TABLE "usulan_status_history"/);
+    assert.match(sql, /CREATE TABLE IF NOT EXISTS "usulan_status_history"/);
     assert.match(sql, /"usulan_status_history_usulan_id_fkey"/);
   });
 
