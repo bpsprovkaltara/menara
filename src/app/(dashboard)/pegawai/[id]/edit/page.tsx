@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
 import {
   mapApiToFormValues,
@@ -59,13 +61,15 @@ export default async function PegawaiEditPage({
   const initialValues = mapApiToFormValues(pegawai);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
+      <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <div>
         <Link
           href={`/pegawai/${id}`}
-          className="text-sm text-content-tertiary transition-colors hover:text-content-primary"
+          className="inline-flex items-center gap-1.5 text-sm text-content-tertiary transition-colors hover:text-content-primary"
         >
-          ? Kembali ke detail pegawai
+          <ArrowLeft className="h-4 w-4" />
+          Kembali ke detail pegawai
         </Link>
       </div>
 

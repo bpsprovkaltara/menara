@@ -2,7 +2,7 @@ import type { NavItem } from "./nav-config";
 
 /** Label untuk segmen URL yang bukan item navigasi utama. */
 const SEGMENT_LABELS: Record<string, string> = {
-  pegawai: "Data per Pegawai",
+  pegawai: "Pegawai",
   usulan: "Usulan",
   periode: "Periode",
   formasi: "Formasi",
@@ -60,8 +60,11 @@ export function buildCrumbs(
       // Segmen ID: gunakan override dinamis (nama pegawai, dll.) bila ada, else "Detail"
       label = fromOverride ?? "Detail";
     } else {
-      // Segmen tak dikenal: kapitalkan saja
-      label = seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, " ");
+      // Segmen tak dikenal: title-case tiap kata (mis. "surat-tugas" → "Surat Tugas")
+      label = seg
+        .split("-")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
     }
 
     crumbs.push({ href: accumulated, label, isLast: i === segments.length - 1 });

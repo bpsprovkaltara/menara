@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -42,7 +42,7 @@ export function PegawaiEditForm({
     handleSubmit,
     setValue,
     trigger,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<PegawaiFormValues>({ defaultValues: initialValues });
 
   const { submit, status, error } = useApiSubmit<
@@ -56,8 +56,25 @@ export function PegawaiEditForm({
     },
   });
 
+  const isUnsaved = isDirty && status !== "success";
+
+  // Guard perubahan belum tersimpan saat menutup/refresh tab. Native API, tanpa dep.
+  useEffect(() => {
+    if (!isUnsaved) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isUnsaved]);
+
   const stepId = EDIT_STEPS[currentStep].id;
+  const currentStepMeta = EDIT_STEPS[currentStep];
   const isLastStep = currentStep === EDIT_STEPS.length - 1;
+  const stepErrors = EDIT_STEPS.map((s) =>
+    STEP_FIELDS[s.id].some((f) => errors[f])
+  );
 
   const goToStep = async (target: number) => {
     if (target < currentStep) {
@@ -91,6 +108,12 @@ export function PegawaiEditForm({
 
   const stepProps = { register, control, setValue, errors, options };
 
+  const handleCancelClick = (e: React.MouseEvent) => {
+    if (isUnsaved && !window.confirm("Perubahan belum disimpan akan hilang. Batalkan?")) {
+      e.preventDefault();
+    }
+  };
+
   return (
     <form
       onSubmit={handleSubmit((v) => submit(buildPayload(v, true, options)))}
@@ -100,9 +123,21 @@ export function PegawaiEditForm({
         steps={[...EDIT_STEPS]}
         currentStep={currentStep}
         onStepClick={handleStepClick}
+        stepErrors={stepErrors}
       />
 
       <StatusBanner status={status} error={error} />
+
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-content-primary">
+          {currentStepMeta.label}
+        </h2>
+        {currentStepMeta.description && (
+          <p className="text-sm text-content-tertiary">
+            {currentStepMeta.description}
+          </p>
+        )}
+      </div>
 
       {stepId === "identitas" && (
         <IdentitasStep
@@ -120,11 +155,16 @@ export function PegawaiEditForm({
         <PendidikanStep {...stepProps} />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+      <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 px-6 py-4 backdrop-blur">
         <Button variant="outline" asChild>
-          <Link href={`/pegawai/${pegawaiId}`}>Batal</Link>
+          <Link href={`/pegawai/${pegawaiId}`} onClick={handleCancelClick}>
+            Batal
+          </Link>
         </Button>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-3">
+          <span className="hidden text-sm text-content-tertiary sm:inline">
+            Langkah {currentStep + 1}/{EDIT_STEPS.length}
+          </span>
           {currentStep > 0 && (
             <Button
               type="button"

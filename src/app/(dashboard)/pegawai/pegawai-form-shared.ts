@@ -69,10 +69,26 @@ export const EMPTY: PegawaiFormValues = {
 };
 
 export const EDIT_STEPS = [
-  { id: "identitas", label: "Identitas" },
-  { id: "penempatan", label: "Penempatan & Jabatan" },
-  { id: "status", label: "Status & Masa Kerja" },
-  { id: "pendidikan", label: "Pendidikan" },
+  {
+    id: "identitas",
+    label: "Identitas",
+    description: "Data pribadi dan kontak",
+  },
+  {
+    id: "penempatan",
+    label: "Penempatan & Jabatan",
+    description: "Unit kerja, jabatan, golongan",
+  },
+  {
+    id: "status",
+    label: "Status & Masa Kerja",
+    description: "Status kepegawaian dan TMT",
+  },
+  {
+    id: "pendidikan",
+    label: "Pendidikan",
+    description: "Pendidikan terakhir",
+  },
 ] as const;
 
 export const STEP_FIELDS: Record<

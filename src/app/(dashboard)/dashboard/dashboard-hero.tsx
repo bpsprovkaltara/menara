@@ -52,7 +52,7 @@ export function DashboardHero({
       </div>
 
       {/* Chips satker — bukan dropdown, semua opsi terlihat, satu klik. */}
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mt-5 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => onSelectSatker(null)}
