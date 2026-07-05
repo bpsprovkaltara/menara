@@ -4,6 +4,7 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import {
   Card,
   CardContent,
@@ -81,6 +82,7 @@ export default async function SimulasiSkenarioPage({
 
   return (
     <div className="space-y-6">
+      <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <DetailHero
         backHref={`/kenaikan-pangkat/pegawai/${id}`}
         backLabel="Detail Pegawai"

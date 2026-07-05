@@ -5,6 +5,7 @@ import { PenugasanForm } from "./penugasan-form";
 import { StatusPegawai } from "@/generated/prisma/enums";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 
 export default async function PenugasanPage({
   params,
@@ -37,6 +38,7 @@ export default async function PenugasanPage({
 
   return (
     <div className="space-y-4">
+      <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <div>
         <Link
           href={`/perencanaan/formasi/${id}`}

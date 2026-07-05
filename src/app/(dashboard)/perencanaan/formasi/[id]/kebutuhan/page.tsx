@@ -4,6 +4,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { KebutuhanForm } from "./kebutuhan-form";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 
 export default async function KebutuhanPage({
   params,
@@ -43,6 +44,7 @@ export default async function KebutuhanPage({
 
   return (
     <div className="space-y-4">
+      <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <div>
         <Link
           href={`/perencanaan/formasi/${id}`}
