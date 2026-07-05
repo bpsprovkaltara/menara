@@ -9,17 +9,17 @@ import {
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
+import { canWrite } from "@/shared/lib/roles";
 import { HitungMutasiDialog, HitungTugasBelajarDialog } from "./score-forms";
 import {
   DeletePenilaianMutasiButton,
   DeletePenilaianTbButton,
 } from "./score-actions";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { SectionCard } from "@/components/ui/section-card";
+import { TableEmpty } from "@/components/ui/table-empty";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -39,10 +39,11 @@ export default async function MutasiPegawaiDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([
+  const session = await requirePageRole([
     AppRole.SUPER_ADMIN,
     AppRole.ADMIN,
   ]);
+  const writable = canWrite(session.user.role);
   const { id } = await params;
   const sp = await searchParams;
   const mutasiPage = parsePageParam(sp.mutasiPage);
@@ -106,6 +107,7 @@ export default async function MutasiPegawaiDetailPage({
 
   return (
     <div className="space-y-6">
+      <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <DetailHero
         backHref="/mutasi/pegawai"
         backLabel="Daftar Pegawai (Mutasi)"
@@ -120,17 +122,13 @@ export default async function MutasiPegawaiDetailPage({
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Profil Pengembangan</CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Masukan untuk skoring Mutasi dan Tugas Belajar. Penyimpanan ulang
-            menimpa nilai sebelumnya.
-          </p>
-        </CardHeader>
-        <CardContent>
+      <SectionCard
+        title="Profil Pengembangan"
+        description="Masukan untuk skoring Mutasi dan Tugas Belajar. Penyimpanan ulang menimpa nilai sebelumnya."
+      >
           <ProfilPengembanganForm
             pegawaiId={pegawai.id}
+            readOnly={!writable}
             defaults={{
               statusPasangan: profil?.statusPasangan ?? null,
               statusOrangTua: profil?.statusOrangTua ?? null,
@@ -147,21 +145,15 @@ export default async function MutasiPegawaiDetailPage({
               ist: labelsFor(ModulPoin.TBIB, "IST Propinsi/Kabupaten"),
             }}
           />
-        </CardContent>
-      </Card>
+      </SectionCard>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Penilaian Mutasi</CardTitle>
-          <HitungMutasiDialog pegawaiId={pegawai.id} />
-        </CardHeader>
-        <CardContent>
-          {totalMutasi === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada penilaian mutasi.
-            </p>
-          ) : (
-            <Table className="table-polished">
+      <SectionCard
+        title="Penilaian Mutasi"
+        action={writable && <HitungMutasiDialog pegawaiId={pegawai.id} />}
+        noPadding
+      >
+          <div className="overflow-x-auto">
+          <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Periode</TableHead>
@@ -171,6 +163,13 @@ export default async function MutasiPegawaiDetailPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {totalMutasi === 0 && (
+                  <TableEmpty
+                    colSpan={4}
+                    title="Belum ada penilaian mutasi"
+                    action={writable && <HitungMutasiDialog pegawaiId={pegawai.id} />}
+                  />
+                )}
                 {mutasiList.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.periode}</TableCell>
@@ -183,34 +182,29 @@ export default async function MutasiPegawaiDetailPage({
                       </StatusBadge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <DeletePenilaianMutasiButton id={p.id} />
+                      {writable && <DeletePenilaianMutasiButton id={p.id} />}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
-          )}
+          </Table>
+          </div>
           <ListPagination
             page={mutasiPage}
             total={totalMutasi}
             pageSize={PAGE_SIZE}
             hrefForPage={(target) => pageHref("mutasiPage", target)}
+            className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
           />
-        </CardContent>
-      </Card>
+      </SectionCard>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Penilaian Tugas Belajar</CardTitle>
-          <HitungTugasBelajarDialog pegawaiId={pegawai.id} />
-        </CardHeader>
-        <CardContent>
-          {totalTb === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada penilaian tugas belajar.
-            </p>
-          ) : (
-            <Table className="table-polished">
+      <SectionCard
+        title="Penilaian Tugas Belajar"
+        action={writable && <HitungTugasBelajarDialog pegawaiId={pegawai.id} />}
+        noPadding
+      >
+          <div className="overflow-x-auto">
+          <Table className="table-polished">
               <TableHeader>
                 <TableRow>
                   <TableHead>Periode</TableHead>
@@ -220,6 +214,13 @@ export default async function MutasiPegawaiDetailPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {totalTb === 0 && (
+                  <TableEmpty
+                    colSpan={4}
+                    title="Belum ada penilaian tugas belajar"
+                    action={writable && <HitungTugasBelajarDialog pegawaiId={pegawai.id} />}
+                  />
+                )}
                 {tbList.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.periode}</TableCell>
@@ -232,21 +233,21 @@ export default async function MutasiPegawaiDetailPage({
                       </StatusBadge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <DeletePenilaianTbButton id={p.id} />
+                      {writable && <DeletePenilaianTbButton id={p.id} />}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
-          )}
+          </Table>
+          </div>
           <ListPagination
             page={tbPage}
             total={totalTb}
             pageSize={PAGE_SIZE}
             hrefForPage={(target) => pageHref("tbPage", target)}
+            className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
           />
-        </CardContent>
-      </Card>
+      </SectionCard>
     </div>
   );
 }

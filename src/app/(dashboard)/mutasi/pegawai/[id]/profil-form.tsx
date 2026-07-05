@@ -19,6 +19,7 @@ export function ProfilPengembanganForm({
   pegawaiId,
   defaults,
   options,
+  readOnly = false,
 }: {
   pegawaiId: string;
   defaults: {
@@ -36,6 +37,8 @@ export function ProfilPengembanganForm({
     agenPerubahan: string[];
     ist: string[];
   };
+  /** Sembunyikan submit dan nonaktifkan semua input (viewer read-only). */
+  readOnly?: boolean;
 }) {
   const {
     register,
@@ -76,6 +79,7 @@ export function ProfilPengembanganForm({
       />
       <input type="hidden" {...register("pegawaiId")} />
 
+      <fieldset disabled={readOnly} className="contents">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField
           label="Status Pasangan"
@@ -157,10 +161,13 @@ export function ProfilPengembanganForm({
           label="Pernah Pengelola Anggaran"
         />
       </div>
+      </fieldset>
 
-      <SubmitButton isSubmitting={status === "loading"}>
-        Simpan Profil
-      </SubmitButton>
+      {!readOnly && (
+        <SubmitButton isSubmitting={status === "loading"}>
+          Simpan Profil
+        </SubmitButton>
+      )}
     </form>
   );
 }

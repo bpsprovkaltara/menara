@@ -22,10 +22,6 @@ import {
   TutupPenugasanButton,
 } from "./inline-buttons";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -36,6 +32,9 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { SectionCard } from "@/components/ui/section-card";
+import { TableEmpty } from "@/components/ui/table-empty";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
 import { unwrap } from "@/interface-adapters/http/unwrap";
@@ -149,6 +148,7 @@ export default async function FormasiDetailPage({
 
   return (
     <div className="space-y-6">
+      <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <DetailHero
         backHref="/perencanaan/formasi"
         backLabel="Daftar Formasi"
@@ -172,9 +172,9 @@ export default async function FormasiDetailPage({
         }
       />
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">Informasi Formasi</CardTitle>
+      <SectionCard
+        title="Informasi Formasi"
+        action={
           <FormasiEditDialog
             formasiId={formasi.id}
             satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
@@ -186,23 +186,18 @@ export default async function FormasiDetailPage({
               jenjangJabatanId: formasi.jenjangJabatanId,
             }}
           />
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Ubah nama jabatan, satuan kerja, jenis, atau jenjang melalui tombol
-            Edit.
-          </p>
-        </CardContent>
-      </Card>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          Ubah nama jabatan, satuan kerja, jenis, atau jenjang melalui tombol
+          Edit.
+        </p>
+      </SectionCard>
 
-      <Card className="p-0">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm">Kebutuhan per Tahun</CardTitle>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Selisih aktual = kebutuhan − pegawai aktif efektif tahun itu.
-            </p>
-          </div>
+      <SectionCard
+        title="Kebutuhan per Tahun"
+        description="Selisih aktual = kebutuhan − pegawai aktif efektif tahun itu."
+        action={
           <LinkButton
             variant="ghost"
             iconLeft={<Plus className="h-4 w-4" />}
@@ -210,12 +205,10 @@ export default async function FormasiDetailPage({
           >
             Set Kebutuhan
           </LinkButton>
-        </CardHeader>
-        {totalKebutuhan === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">
-            Belum ada angka kebutuhan tahunan.
-          </p>
-        ) : (
+        }
+        noPadding
+      >
+        <div className="overflow-x-auto">
           <Table className="table-polished">
             <TableHeader>
               <TableRow>
@@ -229,6 +222,21 @@ export default async function FormasiDetailPage({
               </TableRow>
             </TableHeader>
             <TableBody>
+              {totalKebutuhan === 0 && (
+                <TableEmpty
+                  colSpan={7}
+                  title="Belum ada angka kebutuhan tahunan"
+                  description="Tetapkan kebutuhan lewat tombol Set Kebutuhan di atas."
+                  action={
+                    <LinkButton
+                      size="sm"
+                      href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
+                    >
+                      Set Kebutuhan
+                    </LinkButton>
+                  }
+                />
+              )}
               {kebutuhan.map((k) => {
                 const existingAktual =
                   countExistingAktualByFormasi(
@@ -289,7 +297,7 @@ export default async function FormasiDetailPage({
               })}
             </TableBody>
           </Table>
-        )}
+        </div>
         <ListPagination
           page={kebutuhanPage}
           total={totalKebutuhan}
@@ -297,32 +305,22 @@ export default async function FormasiDetailPage({
           hrefForPage={(target) => pageHref("kebutuhanPage", target)}
           className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
         />
-      </Card>
+      </SectionCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Rekonsiliasi Pegawai</CardTitle>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Kandidat aktif di satuan kerja yang sama dan belum punya penugasan
-            aktif.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <RekonsiliasiPegawaiPanel
-            formasiId={formasi.id}
-            candidates={rekomendasi}
-          />
-        </CardContent>
-      </Card>
+      <SectionCard
+        title="Rekonsiliasi Pegawai"
+        description="Kandidat aktif di satuan kerja yang sama dan belum punya penugasan aktif."
+      >
+        <RekonsiliasiPegawaiPanel
+          formasiId={formasi.id}
+          candidates={rekomendasi}
+        />
+      </SectionCard>
 
-      <Card className="p-0">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm">Penugasan Jabatan</CardTitle>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Pegawai yang menempati formasi ini.
-            </p>
-          </div>
+      <SectionCard
+        title="Penugasan Jabatan"
+        description="Pegawai yang menempati formasi ini."
+        action={
           <LinkButton
             variant="ghost"
             iconLeft={<Plus className="h-4 w-4" />}
@@ -330,12 +328,10 @@ export default async function FormasiDetailPage({
           >
             Tambah Penugasan
           </LinkButton>
-        </CardHeader>
-        {totalPenugasan === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">
-            Belum ada penugasan.
-          </p>
-        ) : (
+        }
+        noPadding
+      >
+        <div className="overflow-x-auto">
           <Table className="table-polished">
             <TableHeader>
               <TableRow>
@@ -347,6 +343,21 @@ export default async function FormasiDetailPage({
               </TableRow>
             </TableHeader>
             <TableBody>
+              {totalPenugasan === 0 && (
+                <TableEmpty
+                  colSpan={5}
+                  title="Belum ada penugasan"
+                  description="Tambahkan penugasan lewat tombol di atas."
+                  action={
+                    <LinkButton
+                      size="sm"
+                      href={`/perencanaan/formasi/${formasi.id}/penugasan`}
+                    >
+                      Tambah Penugasan
+                    </LinkButton>
+                  }
+                />
+              )}
               {penugasan.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
@@ -385,7 +396,7 @@ export default async function FormasiDetailPage({
               ))}
             </TableBody>
           </Table>
-        )}
+        </div>
         <ListPagination
           page={penugasanPage}
           total={totalPenugasan}
@@ -393,22 +404,18 @@ export default async function FormasiDetailPage({
           hrefForPage={(target) => pageHref("penugasanPage", target)}
           className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
         />
-      </Card>
+      </SectionCard>
 
-      <Card className="border-destructive/40">
-        <CardHeader>
-          <CardTitle className="text-sm text-destructive">
-            Zona Berbahaya
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="mb-3 text-xs text-muted-foreground">
-            Menghapus formasi akan menonaktifkannya. Baris kebutuhan dan
-            penugasan terkait juga ikut hilang dari laporan.
-          </p>
-          <DeleteFormasiButton formasiId={formasi.id} />
-        </CardContent>
-      </Card>
+      <SectionCard
+        title={<span className="text-destructive">Zona Berbahaya</span>}
+        className="border-destructive/40"
+      >
+        <p className="mb-3 text-xs text-muted-foreground">
+          Menghapus formasi akan menonaktifkannya. Baris kebutuhan dan
+          penugasan terkait juga ikut hilang dari laporan.
+        </p>
+        <DeleteFormasiButton formasiId={formasi.id} />
+      </SectionCard>
     </div>
   );
 }

@@ -5,10 +5,7 @@ import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  EmptyState,
   Table,
   TableBody,
   TableCell,
@@ -18,6 +15,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { StatCard } from "@/components/ui/stat-card";
 import { ListPagination } from "@/components/ui/list-pagination";
 import {
@@ -105,20 +103,22 @@ export default async function PerencanaanPage({
       />
 
       {rekap.baris.length === 0 ? (
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium text-foreground">Belum ada data ABK.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Tambahkan jabatan lewat{" "}
-              <code className="text-foreground">POST /api/v1/formasi-jabatan</code>{" "}
-              lalu tetapkan angka tahunan lewat{" "}
-              <code className="text-foreground">
-                POST /api/v1/kebutuhan-pegawai
-              </code>
-              .
-            </p>
-          </CardContent>
-        </Card>
+        <SectionCard>
+          <EmptyState
+            illustration="empty"
+            title="Belum ada data ABK"
+            description="Tambahkan formasi jabatan lalu tetapkan angka kebutuhan tahunan untuk mulai menganalisis beban kerja."
+            compact
+          />
+          <div className="flex flex-wrap justify-center gap-2 pb-2">
+            <LinkButton href="/perencanaan/formasi/baru">
+              Tambah Formasi
+            </LinkButton>
+            <LinkButton variant="outline" href="/perencanaan/formasi">
+              Lihat Daftar Formasi
+            </LinkButton>
+          </div>
+        </SectionCard>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -160,16 +160,12 @@ export default async function PerencanaanPage({
             />
           </div>
 
-          <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
-            <CardHeader>
-              <CardTitle className="text-sm">
-                Matriks Selisih per Satuan Kerja
-              </CardTitle>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Tiap sel: selisih aktual (kebutuhan − pegawai aktif efektif
-                tahun itu). Positif = kekurangan.
-              </p>
-            </CardHeader>
+          <SectionCard
+            title="Matriks Selisih per Satuan Kerja"
+            description="Tiap sel: selisih aktual (kebutuhan − pegawai aktif efektif tahun itu). Positif = kekurangan."
+            noPadding
+          >
+            <div className="overflow-x-auto">
             <Table className="table-polished">
               <TableHeader>
                 <TableRow>
@@ -230,6 +226,7 @@ export default async function PerencanaanPage({
                 ))}
               </TableBody>
             </Table>
+            </div>
             <ListPagination
               page={abkPage}
               total={satkers.length}
@@ -237,25 +234,22 @@ export default async function PerencanaanPage({
               hrefForPage={(target) => pageHref("abkPage", target)}
               className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
             />
-          </Card>
+          </SectionCard>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">
+          <SectionCard
+            title={
+              <>
                 Validasi Existing
                 {validasi.tahun != null && (
-                  <span className="font-normal text-muted-foreground">
+                  <span className="font-normal text-content-tertiary">
                     {" "}
                     — tahun {validasi.tahun}
                   </span>
                 )}
-              </CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Membandingkan angka <em>existing</em> dengan jumlah penugasan
-                jabatan efektif pada tahun terkait.
-              </p>
-            </CardHeader>
-            <CardContent>
+              </>
+            }
+            description="Membandingkan angka existing dengan jumlah penugasan jabatan efektif pada tahun terkait."
+          >
               {validasi.cocok ? (
                 <p className="text-sm text-success">
                   Semua angka existing manual cocok dengan existing aktual.
@@ -302,8 +296,7 @@ export default async function PerencanaanPage({
                   hrefForPage={(target) => pageHref("validasiPage", target)}
                 />
               )}
-            </CardContent>
-          </Card>
+          </SectionCard>
         </>
       )}
     </div>

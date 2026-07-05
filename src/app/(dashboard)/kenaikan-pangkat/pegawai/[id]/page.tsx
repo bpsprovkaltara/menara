@@ -12,15 +12,12 @@ import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
+import { canWrite } from "@/shared/lib/roles";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -29,9 +26,11 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { SetBreadcrumbLabel } from "./set-breadcrumb-label";
+import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { SectionCard } from "@/components/ui/section-card";
+import { TableEmpty } from "@/components/ui/table-empty";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { BarChart2 } from "lucide-react";
 import {
@@ -66,10 +65,11 @@ export default async function PakPegawaiDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([
+  const session = await requirePageRole([
     AppRole.SUPER_ADMIN,
     AppRole.ADMIN,
   ]);
+  const writable = canWrite(session.user.role);
   const { id } = await params;
   const sp = await searchParams;
   const tahunSekarang = new Date().getFullYear();
@@ -199,30 +199,18 @@ export default async function PakPegawaiDetailPage({
         ringkasan={
           <>
             {/* ── Penetapan PAK ── */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-sm">Penetapan PAK</CardTitle>
-                <PenetapanPakDialog
-                  pegawaiId={pegawai.id}
-                  golonganOptions={golongan}
-                />
-              </CardHeader>
-              <CardContent>
-                {totalPenetapan === 0 ? (
-                  <div className="flex flex-col gap-3">
-                    <p className="text-sm text-muted-foreground">
-                      Belum ada penetapan PAK. Tambahkan penetapan pertama untuk
-                      mengaktifkan proyeksi.
-                    </p>
-                    <div>
-                      <PenetapanPakDialog
-                        pegawaiId={pegawai.id}
-                        golonganOptions={golongan}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <Table className="table-polished">
+            <SectionCard
+              title="Penetapan PAK"
+              action={
+                writable && (
+                  <PenetapanPakDialog
+                    pegawaiId={pegawai.id}
+                    golonganOptions={golongan}
+                  />
+                )
+              }
+            >
+                <Table className="table-polished">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Tanggal</TableHead>
@@ -235,6 +223,21 @@ export default async function PakPegawaiDetailPage({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
+                      {totalPenetapan === 0 && (
+                        <TableEmpty
+                          colSpan={7}
+                          title="Belum ada penetapan PAK"
+                          description="Tambahkan penetapan pertama untuk mengaktifkan proyeksi."
+                          action={
+                            writable && (
+                              <PenetapanPakDialog
+                                pegawaiId={pegawai.id}
+                                golonganOptions={golongan}
+                              />
+                            )
+                          }
+                        />
+                      )}
                       {penetapan.map((p) => (
                         <TableRow key={p.id}>
                           <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
@@ -254,52 +257,54 @@ export default async function PakPegawaiDetailPage({
                             {p.bahanDinilai ?? "-"}
                           </TableCell>
                           <TableCell className="text-right">
-                            <DeletePenetapanButton penetapanId={p.id} />
+                            {writable && (
+                              <DeletePenetapanButton penetapanId={p.id} />
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
-                  </Table>
-                )}
+                </Table>
                 <ListPagination
                   page={penetapanPage}
                   total={totalPenetapan}
                   pageSize={PAGE_SIZE}
                   hrefForPage={(target) => pageHref("penetapanPage", target)}
                 />
-              </CardContent>
-            </Card>
+            </SectionCard>
 
             {/* ── Proyeksi Bulanan ── */}
-            <Card>
-              <CardHeader className="flex flex-col gap-3">
-                <div className="flex flex-row items-center justify-between">
-                  <CardTitle className="text-sm">
-                    Proyeksi Bulanan
-                    <StatusBadge
-                      variant={proyeksi.mode === "ASUMSI" ? "outline" : "approved"}
-                      className="ml-2"
+            <SectionCard
+              title={
+                <>
+                  Proyeksi Bulanan
+                  <StatusBadge
+                    variant={proyeksi.mode === "ASUMSI" ? "outline" : "approved"}
+                    className="ml-2"
+                  >
+                    {proyeksi.mode === "ASUMSI"
+                      ? `Asumsi: ${proyeksi.predikatSkp ?? "?"}`
+                      : "Capaian Aktual"}
+                  </StatusBadge>
+                </>
+              }
+              action={
+                <div className="flex items-center gap-1.5">
+                  <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
+                  {pilihanTahun.map((t) => (
+                    <LinkButton
+                      key={t}
+                      size="xs"
+                      variant={t === tahun ? "default" : "outline"}
+                      href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
                     >
-                      {proyeksi.mode === "ASUMSI"
-                        ? `Asumsi: ${proyeksi.predikatSkp ?? "?"}`
-                        : "Capaian Aktual"}
-                    </StatusBadge>
-                  </CardTitle>
-                  <div className="flex items-center gap-1.5">
-                    <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
-                    {pilihanTahun.map((t) => (
-                      <LinkButton
-                        key={t}
-                        size="xs"
-                        variant={t === tahun ? "default" : "outline"}
-                        href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
-                      >
-                        {t}
-                      </LinkButton>
-                    ))}
-                  </div>
+                      {t}
+                    </LinkButton>
+                  ))}
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+              }
+            >
+                <div className="mb-4 flex flex-wrap items-center gap-1.5">
                   <span className="mr-1 text-xs text-muted-foreground">
                     Proyeksi cepat:
                   </span>
@@ -321,8 +326,6 @@ export default async function PakPegawaiDetailPage({
                     Data aktual
                   </LinkButton>
                 </div>
-              </CardHeader>
-              <CardContent>
                 {!proyeksi.lengkap ? (
                   <Alert variant="warning">
                     <AlertTitle>Proyeksi tidak dapat dihitung.</AlertTitle>
@@ -332,7 +335,7 @@ export default async function PakPegawaiDetailPage({
                           <li key={i}>{k}</li>
                         ))}
                       </ul>
-                      {(needsPak || needsAk) && (
+                      {writable && (needsPak || needsAk) && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           {needsPak && (
                             <PenetapanPakDialog
@@ -430,17 +433,14 @@ export default async function PakPegawaiDetailPage({
                     </Table>
                   </>
                 )}
-              </CardContent>
-            </Card>
+            </SectionCard>
           </>
         }
         capaianAk={
           <>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-sm">
-                Capaian AK Bulanan — {tahun}
-              </CardTitle>
+          <SectionCard
+            title={`Capaian AK Bulanan — ${tahun}`}
+            action={
               <div className="flex items-center gap-1.5">
                 {pilihanTahun.map((t) => (
                   <LinkButton
@@ -452,27 +452,34 @@ export default async function PakPegawaiDetailPage({
                     {t}
                   </LinkButton>
                 ))}
-                <AkBulananDialog
-                  pegawaiId={pegawai.id}
-                  tahun={tahun}
-                  predikatOptions={predikat}
-                />
+                {writable && (
+                  <AkBulananDialog
+                    pegawaiId={pegawai.id}
+                    tahun={tahun}
+                    predikatOptions={predikat}
+                  />
+                )}
               </div>
-            </CardHeader>
-            <CardContent>
+            }
+          >
               {akBulanan.length === 0 ? (
-                <div className="flex flex-col gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    Belum ada capaian AK bulanan untuk {tahun}.
-                  </p>
-                  <div>
-                    <AkBulananDialog
-                      pegawaiId={pegawai.id}
-                      tahun={tahun}
-                      predikatOptions={predikat}
+                <Table className="table-polished">
+                  <TableBody>
+                    <TableEmpty
+                      colSpan={5}
+                      title={`Belum ada capaian AK bulanan untuk ${tahun}`}
+                      action={
+                        writable && (
+                          <AkBulananDialog
+                            pegawaiId={pegawai.id}
+                            tahun={tahun}
+                            predikatOptions={predikat}
+                          />
+                        )
+                      }
                     />
-                  </div>
-                </div>
+                  </TableBody>
+                </Table>
               ) : (
                 <Table className="table-polished">
                   <TableHeader>
@@ -508,23 +515,20 @@ export default async function PakPegawaiDetailPage({
                           {a.akFinal.toFixed(3)}
                         </TableCell>
                         <TableCell className="text-right">
-                          <DeleteAkBulananButton akBulananId={a.id} />
+                          {writable && (
+                            <DeleteAkBulananButton akBulananId={a.id} />
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               )}
-            </CardContent>
-          </Card>
+          </SectionCard>
 
             {/* A4: Riwayat Perubahan AK — audit trail untuk capaian AK bulan ini */}
             {riwayatAk.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Riwayat Perubahan AK</CardTitle>
-                </CardHeader>
-                <CardContent>
+              <SectionCard title="Riwayat Perubahan AK">
                   <Table className="table-polished">
                     <TableHeader>
                       <TableRow>
@@ -565,30 +569,27 @@ export default async function PakPegawaiDetailPage({
                       ))}
                     </TableBody>
                   </Table>
-                </CardContent>
-              </Card>
+              </SectionCard>
             )}
           </>
         }
         usulanSimulasi={
           <>
             {/* ── Usulan KP ── */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-sm">Usulan KP</CardTitle>
-                <BuatUsulanDialog
-                  pegawaiId={pegawai.id}
-                  periodeOptions={periodeAktif}
-                  golonganOptions={golongan}
-                />
-              </CardHeader>
-              <CardContent>
-                {usulanList.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    Belum ada usulan kenaikan pangkat. Klik &quot;Buat Usulan&quot;
-                    untuk memulai.
-                  </p>
-                ) : (
+            <SectionCard
+              title="Usulan KP"
+              action={
+                writable && (
+                  <BuatUsulanDialog
+                    pegawaiId={pegawai.id}
+                    periodeOptions={periodeAktif}
+                    golonganOptions={golongan}
+                  />
+                )
+              }
+              noPadding
+            >
+                  <div className="overflow-x-auto">
                   <Table className="table-polished">
                     <TableHeader>
                       <TableRow>
@@ -604,6 +605,22 @@ export default async function PakPegawaiDetailPage({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
+                      {usulanList.length === 0 && (
+                        <TableEmpty
+                          colSpan={9}
+                          title="Belum ada usulan kenaikan pangkat"
+                          description='Klik "Buat Usulan" untuk memulai.'
+                          action={
+                            writable && (
+                              <BuatUsulanDialog
+                                pegawaiId={pegawai.id}
+                                periodeOptions={periodeAktif}
+                                golonganOptions={golongan}
+                              />
+                            )
+                          }
+                        />
+                      )}
                       {usulanList.map((u) => (
                         <TableRow key={u.id}>
                           <TableCell className="text-muted-foreground">
@@ -654,41 +671,42 @@ export default async function PakPegawaiDetailPage({
                             {u.catatanVerifikator ?? "—"}
                           </TableCell>
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-3">
-                              <EditUsulanDialog
-                                id={u.id}
-                                defaultValues={{
-                                  periodeId: u.periodeId,
-                                  golonganAwalId: u.golonganAwalId,
-                                  golonganTujuanId: u.golonganTujuanId,
-                                  akSaatUsul: u.akSaatUsul,
-                                  statusAk: u.statusAk,
-                                  statusDokumen: u.statusDokumen,
-                                  statusUjiKompetensi: u.statusUjiKompetensi,
-                                  catatanVerifikator: u.catatanVerifikator,
-                                }}
-                                periodeOptions={periodeAktif}
-                                golonganOptions={golongan}
-                              />
-                              <UbahStatusDialog
-                                id={u.id}
-                                currentStatus={u.statusUsulan}
-                              />
-                              <DeleteUsulanButton id={u.id} />
-                            </div>
+                            {writable && (
+                              <div className="flex items-center justify-end gap-3">
+                                <EditUsulanDialog
+                                  id={u.id}
+                                  defaultValues={{
+                                    periodeId: u.periodeId,
+                                    golonganAwalId: u.golonganAwalId,
+                                    golonganTujuanId: u.golonganTujuanId,
+                                    akSaatUsul: u.akSaatUsul,
+                                    statusAk: u.statusAk,
+                                    statusDokumen: u.statusDokumen,
+                                    statusUjiKompetensi: u.statusUjiKompetensi,
+                                    catatanVerifikator: u.catatanVerifikator,
+                                  }}
+                                  periodeOptions={periodeAktif}
+                                  golonganOptions={golongan}
+                                />
+                                <UbahStatusDialog
+                                  id={u.id}
+                                  currentStatus={u.statusUsulan}
+                                />
+                                <DeleteUsulanButton id={u.id} />
+                              </div>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                )}
-              </CardContent>
-            </Card>
+                  </div>
+            </SectionCard>
 
             {/* ── Simulasi Skenario ── */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-sm">Simulasi Skenario</CardTitle>
+            <SectionCard
+              title="Simulasi Skenario"
+              action={
                 <LinkButton
                   href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
                   size="sm"
@@ -697,14 +715,13 @@ export default async function PakPegawaiDetailPage({
                   <BarChart2 className="mr-1 h-4 w-4" />
                   Buka Simulasi
                 </LinkButton>
-              </CardHeader>
-              <CardContent>
+              }
+            >
                 <p className="text-sm text-muted-foreground">
                   Proyeksikan kapan pegawai naik pangkat berdasarkan berbagai
                   asumsi predikat SKP (multi-skenario, lintas tahun).
                 </p>
-              </CardContent>
-            </Card>
+            </SectionCard>
           </>
         }
       />

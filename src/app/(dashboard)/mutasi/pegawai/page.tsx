@@ -15,9 +15,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/ui/back-link";
+import { StatCard } from "@/components/ui/stat-card";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { TableEmpty } from "@/components/ui/table-empty";
-import { SearchX } from "lucide-react";
+import { SearchX, Users, ClipboardCheck, ClipboardX } from "lucide-react";
 
 const PAGE_SIZE = 20;
 
@@ -45,28 +47,36 @@ export default async function MutasiPegawaiListPage({
   }
   if (satkerId) where.unitKerjaId = satkerId;
 
-  const [rows, total, satker] = await Promise.all([
-    prisma.pegawai.findMany({
-      where,
-      include: {
-        jenjangJabatan: { select: { nama: true } },
-        unitKerja: { select: { name: true } },
-        profilPengembangan: { select: { id: true } },
-        _count: {
-          select: { penilaianMutasi: true, penilaianTugasBelajar: true },
+  const [rows, total, satker, totalProfilTerisi, totalPegawaiAktif] =
+    await Promise.all([
+      prisma.pegawai.findMany({
+        where,
+        include: {
+          jenjangJabatan: { select: { nama: true } },
+          unitKerja: { select: { name: true } },
+          profilPengembangan: { select: { id: true } },
+          _count: {
+            select: { penilaianMutasi: true, penilaianTugasBelajar: true },
+          },
         },
-      },
-      orderBy: { namaLengkap: "asc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.pegawai.count({ where }),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
-  ]);
+        orderBy: { namaLengkap: "asc" },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      prisma.pegawai.count({ where }),
+      prisma.unitKerja.findMany({
+        where: { deletedAt: null, kodeBps: { not: null } },
+        select: { id: true, name: true },
+        orderBy: { kodeBps: "asc" },
+      }),
+      prisma.profilPengembangan.count(),
+      prisma.pegawai.count({ where: { deletedAt: null } }),
+    ]);
+  const persenTerisi =
+    totalPegawaiAktif > 0
+      ? Math.round((totalProfilTerisi / totalPegawaiAktif) * 100)
+      : 0;
+  const totalBelumProfil = Math.max(0, totalPegawaiAktif - totalProfilTerisi);
 
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
@@ -79,18 +89,36 @@ export default async function MutasiPegawaiListPage({
   return (
     <div>
       <div className="mb-2">
-        <Link
-          href="/mutasi"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Mutasi & Tugas Belajar
-        </Link>
+        <BackLink href="/mutasi" label="Mutasi & Tugas Belajar" />
       </div>
       <PageHeader
         title="Profil & Penilaian per Pegawai"
         description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
         className="mb-6"
       />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatCard
+          title="Total Pegawai"
+          value={String(totalPegawaiAktif)}
+          icon={<Users />}
+          accent="brand"
+        />
+        <StatCard
+          title="Profil Terisi"
+          value={String(totalProfilTerisi)}
+          helper={`${persenTerisi}% dari total pegawai`}
+          icon={<ClipboardCheck />}
+          accent="success"
+        />
+        <StatCard
+          title="Belum Ada Profil"
+          value={String(totalBelumProfil)}
+          helper="Prasyarat skoring mutasi & TBIB"
+          icon={<ClipboardX />}
+          accent="warning"
+        />
+      </div>
 
       <MutasiPegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}

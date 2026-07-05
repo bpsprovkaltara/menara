@@ -7,9 +7,11 @@ import { LinkButton } from "@/components/ui/link-button";
 export function PeriodeChips({
   periodes,
   periodeAktif,
+  modul,
 }: {
   periodes: string[];
   periodeAktif: string;
+  modul: string;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -18,7 +20,7 @@ export function PeriodeChips({
         <LinkButton
           key={p}
           variant={p === periodeAktif ? "default" : "outline"}
-          href={`/mutasi?periode=${encodeURIComponent(p)}`}
+          href={`/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`}
         >
           {p}
         </LinkButton>

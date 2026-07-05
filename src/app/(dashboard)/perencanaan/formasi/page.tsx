@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Briefcase, GraduationCap, HardHat, Building2 } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma, JenisJabatan } from "@/generated/prisma/client";
 import { FormasiFilterBar } from "./formasi-filter-bar";
@@ -17,6 +17,8 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/ui/back-link";
+import { StatCard } from "@/components/ui/stat-card";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { TableEmpty } from "@/components/ui/table-empty";
 import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
@@ -57,7 +59,7 @@ export default async function FormasiListPage({
   if (satkerId) where.satkerId = satkerId;
   if (jenisJabatan) where.jenisJabatan = jenisJabatan;
 
-  const [rows, total, satker, jenjang] = await Promise.all([
+  const [rows, total, satker, jenjang, jenisCount] = await Promise.all([
     prisma.formasiJabatan.findMany({
       where,
       include: {
@@ -79,7 +81,22 @@ export default async function FormasiListPage({
       select: { id: true, nama: true },
       orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
     }),
+    prisma.formasiJabatan.groupBy({
+      by: ["jenisJabatan"],
+      where: { deletedAt: null },
+      _count: true,
+    }),
   ]);
+
+  const countFor = (jenis: JenisJabatan) =>
+    jenisCount.find((j) => j.jenisJabatan === jenis)?._count ?? 0;
+  const totalFormasiAktif = jenisCount.reduce((sum, j) => sum + j._count, 0);
+  const totalFungsional = countFor(JenisJabatan.FUNGSIONAL);
+  const totalPelaksana = countFor(JenisJabatan.PELAKSANA);
+  const totalStruktural =
+    countFor(JenisJabatan.JPT) +
+    countFor(JenisJabatan.ADMINISTRATOR) +
+    countFor(JenisJabatan.PENGAWAS);
 
   const satkerOptions = satker.map((s) => ({ id: s.id, nama: s.name }));
   const jenjangOptions = jenjang.map((j) => ({ id: j.id, nama: j.nama }));
@@ -101,12 +118,7 @@ export default async function FormasiListPage({
   return (
     <div>
       <div className="mb-2">
-        <Link
-          href="/perencanaan"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Perencanaan
-        </Link>
+        <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
         title="Formasi Jabatan"
@@ -124,6 +136,33 @@ export default async function FormasiListPage({
           />
         }
       />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          title="Total Formasi"
+          value={String(totalFormasiAktif)}
+          icon={<Briefcase />}
+          accent="brand"
+        />
+        <StatCard
+          title="Fungsional"
+          value={String(totalFungsional)}
+          icon={<GraduationCap />}
+          accent="info"
+        />
+        <StatCard
+          title="Pelaksana"
+          value={String(totalPelaksana)}
+          icon={<HardHat />}
+          accent="success"
+        />
+        <StatCard
+          title="Struktural"
+          value={String(totalStruktural)}
+          icon={<Building2 />}
+          accent="warning"
+        />
+      </div>
 
       <FormasiFilterBar satkerOptions={satkerOptions} />
 

@@ -15,7 +15,17 @@ const STATUS_FILTER_OPTIONS = [
  * Bahasa visual pill mengikuti chips dashboard hero; dibungkus card
  * agar sejajar dengan FilterToolbar di halaman list lain.
  */
-export function StatusChips({ statusAktif }: { statusAktif: string | undefined }) {
+export function StatusChips({
+  statusAktif,
+  counts,
+}: {
+  statusAktif: string | undefined;
+  counts?: { statusUsulan: string; _count: number }[];
+}) {
+  const countFor = (value: string) =>
+    counts?.find((c) => c.statusUsulan === value)?._count;
+  const totalCount = counts?.reduce((sum, c) => sum + c._count, 0);
+
   return (
     <div className="mb-4 rounded-2xl border border-border-subtle bg-card px-4 py-3.5 shadow-elevation-1">
       <span className="mb-2.5 block text-xs font-semibold uppercase tracking-wide text-content-tertiary">
@@ -24,6 +34,7 @@ export function StatusChips({ statusAktif }: { statusAktif: string | undefined }
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTER_OPTIONS.map((opt) => {
           const aktif = statusAktif === (opt.value || undefined);
+          const n = opt.value ? countFor(opt.value) : totalCount;
           return (
             <Link
               key={opt.value}
@@ -41,6 +52,7 @@ export function StatusChips({ statusAktif }: { statusAktif: string | undefined }
               )}
             >
               {opt.label}
+              {n != null && ` (${n})`}
             </Link>
           );
         })}

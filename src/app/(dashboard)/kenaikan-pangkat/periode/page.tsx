@@ -3,9 +3,6 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import {
-  Card,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -16,12 +13,21 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { TableEmpty } from "@/components/ui/table-empty";
+import { ListPagination } from "@/components/ui/list-pagination";
+import {
+  buildPageHref,
+  getPageSkip,
+  parsePageParam,
+} from "@/shared/utils/pagination";
 import {
   TambahPeriodeDialog,
   EditPeriodeDialog,
   DeletePeriodeButton,
 } from "./periode-actions";
+
+const PAGE_SIZE = 20;
 
 function fmtDate(d: Date): string {
   return new Intl.DateTimeFormat("id-ID", {
@@ -31,12 +37,26 @@ function fmtDate(d: Date): string {
   }).format(d);
 }
 
-export default async function PeriodeKenaikanPangkatPage() {
+export default async function PeriodeKenaikanPangkatPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
-  const periodes = await prisma.periodeKenaikanPangkat.findMany({
-    orderBy: [{ tahun: "asc" }, { tanggalEfektif: "asc" }],
-  });
+  const sp = await searchParams;
+  const page = parsePageParam(sp.page);
+
+  const [periodes, total] = await Promise.all([
+    prisma.periodeKenaikanPangkat.findMany({
+      orderBy: [{ tahun: "asc" }, { tanggalEfektif: "asc" }],
+      skip: getPageSkip(page, PAGE_SIZE),
+      take: PAGE_SIZE,
+    }),
+    prisma.periodeKenaikanPangkat.count(),
+  ]);
+  const pageHref = (target: number) =>
+    buildPageHref("/kenaikan-pangkat/periode", { page: String(page) }, "page", target);
 
   return (
     <div className="space-y-6">
@@ -53,13 +73,8 @@ export default async function PeriodeKenaikanPangkatPage() {
         }
       />
 
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
-        <CardHeader>
-          <CardTitle className="text-sm">
-            Daftar Periode ({periodes.length})
-          </CardTitle>
-        </CardHeader>
-
+      <SectionCard title={`Daftar Periode (${total})`} noPadding>
+        <div className="overflow-x-auto">
         <Table className="table-polished">
             <TableHeader>
               <TableRow>
@@ -120,7 +135,15 @@ export default async function PeriodeKenaikanPangkatPage() {
               })}
             </TableBody>
         </Table>
-      </Card>
+        </div>
+        <ListPagination
+          page={page}
+          total={total}
+          pageSize={PAGE_SIZE}
+          hrefForPage={pageHref}
+          className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
+        />
+      </SectionCard>
     </div>
   );
 }

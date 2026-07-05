@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Card, cn } from "@bpsprovkaltara/design-system";
+import { BackLink } from "./back-link";
 
 /**
  * Hero header for detail pages: a back link, an avatar/initial (or icon) chip,
@@ -31,13 +30,7 @@ export function DetailHero({
 }) {
   return (
     <div className={cn("space-y-3", className)}>
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1.5 text-sm text-content-tertiary transition-colors hover:text-content-primary"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {backLabel}
-      </Link>
+      <BackLink href={backHref} label={backLabel} />
 
       <Card className="overflow-hidden rounded-2xl border-border-subtle shadow-elevation-1">
         <div className="relative">

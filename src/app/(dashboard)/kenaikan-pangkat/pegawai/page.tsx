@@ -15,9 +15,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/ui/back-link";
+import { StatCard } from "@/components/ui/stat-card";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { TableEmpty } from "@/components/ui/table-empty";
-import { SearchX } from "lucide-react";
+import { SearchX, Users, Award, CalendarCheck } from "lucide-react";
 
 const PAGE_SIZE = 20;
 
@@ -46,32 +48,38 @@ export default async function PakPegawaiListPage({
   }
   if (satkerId) where.unitKerjaId = satkerId;
 
-  const [rows, total, satker] = await Promise.all([
-    prisma.pegawai.findMany({
-      where,
-      include: {
-        jenjangJabatan: { select: { nama: true } },
-        golonganRef: { select: { kode: true } },
-        penetapanPak: {
-          orderBy: { tanggalPak: "desc" },
-          take: 1,
-          select: { nilaiPakLama: true, nilaiAkIntegrasi: true, tanggalPak: true },
+  const [rows, total, satker, totalPegawaiAktif, totalPunyaPak, totalAkTahunIni] =
+    await Promise.all([
+      prisma.pegawai.findMany({
+        where,
+        include: {
+          jenjangJabatan: { select: { nama: true } },
+          golonganRef: { select: { kode: true } },
+          penetapanPak: {
+            orderBy: { tanggalPak: "desc" },
+            take: 1,
+            select: { nilaiPakLama: true, nilaiAkIntegrasi: true, tanggalPak: true },
+          },
+          _count: {
+            select: { akBulanan: { where: { tahun } } },
+          },
         },
-        _count: {
-          select: { akBulanan: { where: { tahun } } },
-        },
-      },
-      orderBy: { namaLengkap: "asc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.pegawai.count({ where }),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
-  ]);
+        orderBy: { namaLengkap: "asc" },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      prisma.pegawai.count({ where }),
+      prisma.unitKerja.findMany({
+        where: { deletedAt: null, kodeBps: { not: null } },
+        select: { id: true, name: true },
+        orderBy: { kodeBps: "asc" },
+      }),
+      prisma.pegawai.count({ where: { deletedAt: null } }),
+      prisma.pegawai.count({
+        where: { deletedAt: null, penetapanPak: { some: {} } },
+      }),
+      prisma.akBulanan.count({ where: { tahun } }),
+    ]);
 
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
@@ -84,18 +92,34 @@ export default async function PakPegawaiListPage({
   return (
     <div>
       <div className="mb-2">
-        <Link
-          href="/kenaikan-pangkat"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Proyeksi PAK
-        </Link>
+        <BackLink href="/kenaikan-pangkat" label="Proyeksi PAK" />
       </div>
       <PageHeader
         title="Data PAK per Pegawai"
         description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
         className="mb-6"
       />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatCard
+          title="Total Pegawai"
+          value={String(totalPegawaiAktif)}
+          icon={<Users />}
+          accent="brand"
+        />
+        <StatCard
+          title="Punya Penetapan PAK"
+          value={String(totalPunyaPak)}
+          icon={<Award />}
+          accent="info"
+        />
+        <StatCard
+          title={`AK Bulanan Terisi ${tahun}`}
+          value={String(totalAkTahunIni)}
+          icon={<CalendarCheck />}
+          accent="success"
+        />
+      </div>
 
       <PakPegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}

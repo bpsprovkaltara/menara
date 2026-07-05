@@ -50,7 +50,13 @@ function useBulkRescore(endpoint: string, periode: string) {
   return { run, status, pesan };
 }
 
-export function BulkRescoreButtons({ periode }: { periode: string }) {
+export function BulkRescoreButtons({
+  periode,
+  modul,
+}: {
+  periode: string;
+  modul: "mutasi" | "tugas-belajar";
+}) {
   const mutasi = useBulkRescore(
     "/api/v1/penilaian-mutasi/rescore-batch",
     periode
@@ -62,61 +68,65 @@ export function BulkRescoreButtons({ periode }: { periode: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ConfirmDeleteDialog
-        title="Skor ulang Mutasi?"
-        description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
-        confirmLabel="Skor ulang"
-        loading={mutasi.status === "loading"}
-        onConfirm={mutasi.run}
-        trigger={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            loading={mutasi.status === "loading"}
-            iconLeft={<RotateCw className="h-4 w-4" />}
-          >
-            Skor ulang Mutasi
-          </Button>
-        }
-      />
-      <ConfirmDeleteDialog
-        title="Skor ulang TBIB?"
-        description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
-        confirmLabel="Skor ulang"
-        loading={tb.status === "loading"}
-        onConfirm={tb.run}
-        trigger={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            loading={tb.status === "loading"}
-            iconLeft={<RotateCw className="h-4 w-4" />}
-          >
-            Skor ulang TBIB
-          </Button>
-        }
-      />
-      {(mutasi.pesan || tb.pesan) && (
+      {modul === "mutasi" && (
+        <ConfirmDeleteDialog
+          title="Skor ulang Mutasi?"
+          description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
+          confirmLabel="Skor ulang"
+          loading={mutasi.status === "loading"}
+          onConfirm={mutasi.run}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={mutasi.status === "loading"}
+              iconLeft={<RotateCw className="h-4 w-4" />}
+            >
+              Skor ulang Mutasi
+            </Button>
+          }
+        />
+      )}
+      {modul === "tugas-belajar" && (
+        <ConfirmDeleteDialog
+          title="Skor ulang TBIB?"
+          description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
+          confirmLabel="Skor ulang"
+          loading={tb.status === "loading"}
+          onConfirm={tb.run}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={tb.status === "loading"}
+              iconLeft={<RotateCw className="h-4 w-4" />}
+            >
+              Skor ulang TBIB
+            </Button>
+          }
+        />
+      )}
+      {((modul === "mutasi" && mutasi.pesan) ||
+        (modul === "tugas-belajar" && tb.pesan)) && (
         <div className="text-xs text-muted-foreground">
-          {mutasi.pesan && (
+          {modul === "mutasi" && mutasi.pesan && (
             <span
               className={
                 mutasi.status === "err" ? "text-destructive" : "text-success"
               }
             >
-              Mutasi: {mutasi.pesan}
+              {mutasi.pesan}
             </span>
           )}
-          {mutasi.pesan && tb.pesan && <span className="mx-1.5">·</span>}
-          {tb.pesan && (
+          {modul === "tugas-belajar" && tb.pesan && (
             <span
               className={
                 tb.status === "err" ? "text-destructive" : "text-success"
               }
             >
-              TBIB: {tb.pesan}
+              {tb.pesan}
             </span>
           )}
         </div>

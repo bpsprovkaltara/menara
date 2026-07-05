@@ -19,7 +19,7 @@ const NAV_DEFS: NavDef[] = [
   { href: "/pegawai", label: "Pegawai", icon: "pegawai", roles: HR_ROLES },
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", roles: HR_ROLES },
-  { href: "/mutasi", label: "Mutasi", icon: "mutasi", roles: HR_ROLES },
+  { href: "/mutasi", label: "Mutasi & Tugas Belajar", icon: "mutasi", roles: HR_ROLES },
   { href: "/saya", label: "Data Saya", icon: "saya", roles: [AppRole.PEGAWAI] },
 ];
 

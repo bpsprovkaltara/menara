@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Users, Trophy, TrendingUp, CalendarRange } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   RankingKelayakan,
@@ -9,10 +10,7 @@ import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  EmptyState,
   StatusBadge,
   Table,
   TableBody,
@@ -23,8 +21,11 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { SectionCard } from "@/components/ui/section-card";
+import { StatCard } from "@/components/ui/stat-card";
 import { TableEmpty } from "@/components/ui/table-empty";
 import { PeriodeChips } from "./periode-chips";
+import { ModulTabs, type Modul } from "./modul-tabs";
 import { ListPagination } from "@/components/ui/list-pagination";
 import {
   buildPageHref,
@@ -51,11 +52,8 @@ function RankingTable({
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
 
   return (
-    <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
-      <CardHeader>
-        <CardTitle className="text-sm">{judul}</CardTitle>
-        <p className="mt-0.5 text-xs text-muted-foreground">{keterangan}</p>
-      </CardHeader>
+    <SectionCard title={judul} description={keterangan} noPadding>
+      <div className="overflow-x-auto">
       <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -103,6 +101,7 @@ function RankingTable({
             ))}
           </TableBody>
       </Table>
+      </div>
       <ListPagination
         page={page}
         total={hasil.baris.length}
@@ -110,7 +109,7 @@ function RankingTable({
         hrefForPage={hrefForPage}
         className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
       />
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -146,26 +145,17 @@ export default async function MutasiPage({
           title="Mutasi & Tugas Belajar"
           description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         />
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium text-foreground">Belum ada penilaian.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Isi profil pengembangan lewat{" "}
-              <code className="text-foreground">
-                POST /api/v1/profil-pengembangan
-              </code>{" "}
-              lalu hitung skor lewat{" "}
-              <code className="text-foreground">
-                POST /api/v1/penilaian-mutasi
-              </code>{" "}
-              atau{" "}
-              <code className="text-foreground">
-                POST /api/v1/penilaian-tugas-belajar
-              </code>
-              .
-            </p>
-          </CardContent>
-        </Card>
+        <SectionCard>
+          <EmptyState
+            illustration="empty"
+            title="Belum ada penilaian kelayakan"
+            description="Isi profil pengembangan pegawai lalu hitung skor mutasi atau tugas belajar untuk melihat peringkat kelayakan."
+            compact
+          />
+          <div className="flex justify-center pb-2">
+            <LinkButton href="/mutasi/pegawai">Isi Profil Pegawai</LinkButton>
+          </div>
+        </SectionCard>
       </div>
     );
   }
@@ -174,24 +164,42 @@ export default async function MutasiPage({
     typeof sp.periode === "string" && periodes.includes(sp.periode)
       ? sp.periode
       : periodes[0];
-  const mutasiPage = parsePageParam(sp.mutasiPage);
-  const tbPage = parsePageParam(sp.tbPage);
+  const modul: Modul =
+    typeof sp.modul === "string" && sp.modul === "tugas-belajar"
+      ? "tugas-belajar"
+      : "mutasi";
+  const page = parsePageParam(sp.page);
 
-  const [rankMutasi, rankTb] = await Promise.all([
-    new RankingKelayakan(prisma).execute(ModulPoin.MUTASI, periode).then(unwrap),
-    new RankingKelayakan(prisma).execute(ModulPoin.TBIB, periode).then(unwrap),
-  ]);
-  const pageHref = (pageParam: string, target: number) =>
+  const rank = await new RankingKelayakan(prisma)
+    .execute(modul === "mutasi" ? ModulPoin.MUTASI : ModulPoin.TBIB, periode)
+    .then(unwrap);
+
+  const pageHref = (target: number) =>
     buildPageHref(
       "/mutasi",
-      {
-        periode,
-        mutasiPage: String(mutasiPage),
-        tbPage: String(tbPage),
-      },
-      pageParam,
+      { periode, modul, page: String(page) },
+      "page",
       target
     );
+
+  const totalDinilai = rank.baris.length;
+  const teratas = rank.baris[0];
+  const rataRata =
+    totalDinilai > 0
+      ? Math.round(
+          (rank.baris.reduce((sum, b) => sum + b.totalPoin, 0) / totalDinilai) *
+            10
+        ) / 10
+      : 0;
+
+  const judul =
+    modul === "mutasi"
+      ? `Peringkat Kelayakan Mutasi — ${periode}`
+      : `Peringkat Kelayakan Tugas Belajar — ${periode}`;
+  const keterangan =
+    modul === "mutasi"
+      ? "Skor dari masa kerja + situasi pasangan & orang tua."
+      : "Skor dari pengalaman ketua tim, pengelola anggaran, agen perubahan & IST.";
 
   return (
     <div className="space-y-6">
@@ -203,23 +211,47 @@ export default async function MutasiPage({
         }
       />
 
-      <PeriodeChips periodes={periodes} periodeAktif={periode} />
+      <ModulTabs periode={periode} modulAktif={modul} />
 
-      <BulkRescoreButtons periode={periode} />
+      <PeriodeChips periodes={periodes} periodeAktif={periode} modul={modul} />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          title="Pegawai Dinilai"
+          value={String(totalDinilai)}
+          icon={<Users />}
+          accent="brand"
+        />
+        <StatCard
+          title="Skor Tertinggi"
+          value={teratas ? String(teratas.totalPoin) : "-"}
+          helper={teratas?.namaLengkap}
+          icon={<Trophy />}
+          accent="success"
+        />
+        <StatCard
+          title="Rata-rata Poin"
+          value={String(rataRata)}
+          icon={<TrendingUp />}
+          accent="info"
+        />
+        <StatCard
+          title="Periode Aktif"
+          value={periode}
+          helper={`${periodes.length} periode tersedia`}
+          icon={<CalendarRange />}
+          accent="warning"
+        />
+      </div>
+
+      <BulkRescoreButtons periode={periode} modul={modul} />
 
       <RankingTable
-        judul={`Peringkat Kelayakan Mutasi — ${periode}`}
-        keterangan="Skor dari masa kerja + situasi pasangan & orang tua."
-        hasil={rankMutasi}
-        page={mutasiPage}
-        hrefForPage={(target) => pageHref("mutasiPage", target)}
-      />
-      <RankingTable
-        judul={`Peringkat Kelayakan Tugas Belajar — ${periode}`}
-        keterangan="Skor dari pengalaman ketua tim, pengelola anggaran, agen perubahan & IST."
-        hasil={rankTb}
-        page={tbPage}
-        hrefForPage={(target) => pageHref("tbPage", target)}
+        judul={judul}
+        keterangan={keterangan}
+        hasil={rank}
+        page={page}
+        hrefForPage={pageHref}
       />
     </div>
   );
