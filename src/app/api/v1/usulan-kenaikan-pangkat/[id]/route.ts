@@ -4,7 +4,13 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireHrRead, requireWrite } from "@/shared/lib/authz";
+import {
+  requireHrRead,
+  requireWrite,
+  requireRole,
+  resolveUnitScopeForSession,
+} from "@/shared/lib/authz";
+import { AppRole } from "@/generated/prisma/client";
 import {
   resolveUsulanKenaikanPangkatRepository,
   resolveUpdateUsulanUseCase,
@@ -44,27 +50,34 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   return withErrorMapping(async () => {
-    const session = await requireWrite();
     const { id } = await params;
-
     const body = await req.json().catch(() => null);
 
-    // Discriminate on presence of statusUsulan
+    // Discriminate on presence of statusUsulan — transisi status vs. edit field.
     if (body && typeof body === "object" && "statusUsulan" in body) {
+      const session = await requireRole([
+        AppRole.SUPER_ADMIN,
+        AppRole.ADMIN,
+        AppRole.KEPALA,
+      ]);
       const parsed = ubahStatusUsulanSchema.safeParse(body);
       if (!parsed.success) {
         throw new ValidationError("Validation failed", parsed.error.issues);
       }
+      const actorAllowedUnitIds = await resolveUnitScopeForSession(session);
       const updated = unwrap(
         await resolveUbahStatusUsulanUseCase().execute({
           id,
           ...parsed.data,
           updatedBy: session.user.id,
+          actorRole: session.user.role,
+          actorAllowedUnitIds,
         })
       );
       return ok(updated.toJSON());
     }
 
+    const session = await requireWrite();
     const parsed = updateUsulanSchema.safeParse(body);
     if (!parsed.success) {
       throw new ValidationError("Validation failed", parsed.error.issues);

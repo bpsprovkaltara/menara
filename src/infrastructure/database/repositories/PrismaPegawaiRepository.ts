@@ -90,6 +90,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     const {
       search,
       unitKerjaId,
+      unitKerjaIds,
       atasanId,
       status,
       jenisJabatan,
@@ -114,6 +115,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     }
 
     if (unitKerjaId) where.unitKerjaId = unitKerjaId;
+    if (unitKerjaIds) where.unitKerjaId = { in: unitKerjaIds };
     if (atasanId) where.atasanId = atasanId;
     if (status) where.status = status;
     if (jenisJabatan) where.jenisJabatan = jenisJabatan;
@@ -122,15 +124,16 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     if (jenisKelamin) where.jenisKelamin = jenisKelamin;
     if (role) where.role = role;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.pegawai.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.pegawai.findMany({
         where,
         skip,
         take: limit,
         orderBy: { namaLengkap: "asc" },
-      }),
-      this.prisma.pegawai.count({ where }),
-    ]);
+      });
+      const total = await tx.pegawai.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

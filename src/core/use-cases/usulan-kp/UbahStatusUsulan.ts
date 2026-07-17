@@ -1,13 +1,18 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
-import type { StatusUsulan } from "@/generated/prisma/client";
-import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
+import { AppRole, type StatusUsulan } from "@/generated/prisma/client";
+import {
+  AuthorizationError,
+  ConflictError,
+  NotFoundError,
+} from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, err, type Result } from "@/shared-kernel/result";
 import {
   validateGateSiapUsul,
   validateUsulanStatusTransition,
+  validateUsulanTransitionActor,
 } from "@/shared/lib/usulan-gate";
 import { hitungAkUsulan } from "./hitung-ak-usulan";
 import { recordAuditLog } from "@/core/services/audit-log";
@@ -17,6 +22,10 @@ export interface UbahStatusUsulanInput {
   statusUsulan: StatusUsulan;
   catatanVerifikator?: string | null;
   updatedBy?: string | null;
+  /** Peran aktor — menentukan transisi mana yang boleh dilakukan (gate KEPALA). */
+  actorRole: AppRole;
+  /** Scope satker aktor. `null` = tanpa batas (SUPER_ADMIN/ADMIN); `string[]` = dibatasi (KEPALA). */
+  actorAllowedUnitIds: string[] | null;
 }
 
 export class UbahStatusUsulan {
@@ -39,6 +48,31 @@ export class UbahStatusUsulan {
     );
     if (transitionBlocker) {
       return err(new ConflictError(transitionBlocker));
+    }
+
+    const actorBlocker = validateUsulanTransitionActor(
+      usulan.statusUsulan,
+      input.statusUsulan,
+      input.actorRole
+    );
+    if (actorBlocker) {
+      return err(new AuthorizationError(actorBlocker));
+    }
+
+    // Security boundary: KEPALA hanya boleh mengubah status usulan pegawai di
+    // dalam subtree yang dipimpinnya. `null` = tanpa batas (SUPER_ADMIN/ADMIN).
+    if (input.actorAllowedUnitIds !== null) {
+      const pegawai = await this.prisma.pegawai.findUnique({
+        where: { id: usulan.pegawaiId },
+        select: { unitKerjaId: true },
+      });
+      if (!pegawai || !input.actorAllowedUnitIds.includes(pegawai.unitKerjaId)) {
+        return err(
+          new AuthorizationError(
+            "Usulan ini berada di luar unit kerja yang Anda pimpin."
+          )
+        );
+      }
     }
 
     // A1: recompute akSaatUsul + statusAk live before gating SIAP_USUL/DIUSULKAN

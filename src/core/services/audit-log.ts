@@ -1,6 +1,12 @@
 import type { AuditAction, Prisma } from "@/generated/prisma/client";
 
-export type AuditEntityName = "ak_bulanan" | "usulan_kp";
+export type AuditEntityName =
+  | "ak_bulanan"
+  | "usulan_kp"
+  | "penetapan_pak"
+  | "pak_import_batch"
+  | "unit_kerja"
+  | "rekomendasi_kepala";
 
 /**
  * Catat satu baris audit dalam transaksi yang sama dengan mutasi.

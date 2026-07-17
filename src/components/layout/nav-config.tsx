@@ -5,6 +5,13 @@ import {
   TrendingUp,
   ArrowLeftRight,
   UserCircle,
+  Building2,
+  CheckSquare,
+  Award,
+  Network,
+  ShieldCheck,
+  ScrollText,
+  Activity,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,7 +32,14 @@ export type NavIconKey =
   | "perencanaan"
   | "pak"
   | "mutasi"
-  | "saya";
+  | "saya"
+  | "unit-kerja"
+  | "persetujuan"
+  | "kandidat"
+  | "abk"
+  | "pengguna"
+  | "audit"
+  | "kesehatan";
 
 export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -34,4 +48,11 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   pak: TrendingUp,
   mutasi: ArrowLeftRight,
   saya: UserCircle,
+  "unit-kerja": Building2,
+  persetujuan: CheckSquare,
+  kandidat: Award,
+  abk: Network,
+  pengguna: ShieldCheck,
+  audit: ScrollText,
+  kesehatan: Activity,
 };

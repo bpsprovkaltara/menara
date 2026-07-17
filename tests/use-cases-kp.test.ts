@@ -13,6 +13,7 @@ import { UbahStatusUsulan } from "../src/core/use-cases/usulan-kp/UbahStatusUsul
 import type { IAkBulananRepository } from "../src/core/repositories/IAkBulananRepository";
 import type { IUsulanKenaikanPangkatRepository, CreateUsulanDTO } from "../src/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { PrismaClient } from "../src/generated/prisma/client";
+import { AppRole } from "../src/generated/prisma/client";
 import { UsulanKenaikanPangkat } from "../src/core/entities/UsulanKenaikanPangkat";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -229,7 +230,7 @@ describe("HitungSkenarioProyeksi", () => {
 describe("BuatUsulan", () => {
   it("auto-fill akSaatUsul, golongan, periode, uji-kompetensi", async () => {
     // Setup: nilaiPakAwal = 110 (100+10), AkBulanan = [5] → akSaatUsul = 115
-    // batasAtas = 120 → statusAk = false → periodeId null
+    // target snapshot anchor = 110 → statusAk = true (bukan batas golongan 120)
     // golonganAwal → golonganTujuan exists
     // akFungsional same jenjang → TIDAK_PERLU
 
@@ -262,7 +263,12 @@ describe("BuatUsulan", () => {
         }),
       },
       penetapanPak: {
-        findFirst: async () => ({ nilaiPakLama: 100, nilaiAkIntegrasi: 10 }),
+        findFirst: async () => ({
+          nilaiPakLama: 100,
+          nilaiAkIntegrasi: 10,
+          nilaiAkKumulatif: 110,
+          targetAkSnapshot: 110,
+        }),
       },
       akBulanan: {
         findMany: async () => [{ akFinal: 5 }],
@@ -296,11 +302,11 @@ describe("BuatUsulan", () => {
       Math.abs(dto.akSaatUsul - 115) < 0.001,
       `akSaatUsul diharapkan 115, dapat ${dto.akSaatUsul}`
     );
-    assert.equal(dto.statusAk, false, "statusAk false karena 115 < 120");
+    assert.equal(dto.statusAk, true, "statusAk memakai target snapshot anchor");
     assert.equal(dto.golonganAwalId, "gol-a");
     assert.equal(dto.golonganTujuanId, "gol-b");
     assert.equal(dto.statusUjiKompetensi, "TIDAK_PERLU");
-    assert.equal(dto.periodeId, null, "periodeId null karena statusAk false");
+    assert.equal(dto.periodeId, null, "periodeId null karena master periode kosong");
     assert.equal(dto.statusUsulan, "DRAFT");
     assert.equal(dto.pegawaiNipSnapshot, "198001012006041001");
     assert.equal(dto.pegawaiNamaSnapshot, "Ayu Pratama");
@@ -308,7 +314,7 @@ describe("BuatUsulan", () => {
     assert.equal(dto.golonganTujuanKodeSnapshot, "III/b");
     assert.equal(dto.periodeNamaSnapshot, null);
     assert.equal(dto.periodeTanggalEfektifSnapshot, null);
-    assert.equal(dto.akFormulaVersion, "AK_USULAN_V1");
+    assert.equal(dto.akFormulaVersion, "AK_USULAN_V2");
     assert.ok(dto.computedAt instanceof Date);
   });
 });
@@ -368,6 +374,8 @@ describe("UbahStatusUsulan", () => {
       id: "u1",
       statusUsulan: "SIAP_USUL",
       updatedBy: "admin-1",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: null,
     });
 
     assert.ok(!result.ok, "harus ditolak");
@@ -445,9 +453,63 @@ describe("UbahStatusUsulan", () => {
     const result = await uc.execute({
       id: "u2",
       statusUsulan: "DITOLAK",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: null,
     });
 
     assert.ok(result.ok, "DITOLAK harus sukses tanpa gate check");
     assert.equal(penetapanCalled, false, "penetapanPak tidak boleh dicek untuk DITOLAK");
+  });
+
+  it("security boundary: KEPALA menyetujui usulan di luar subtree-nya -> AuthorizationError", async () => {
+    const storedUsulan = UsulanKenaikanPangkat.reconstitute({
+      id: "u3",
+      pegawaiId: "p3",
+      periodeId: "periode-1",
+      golonganAwalId: "gol-a",
+      golonganTujuanId: "gol-b",
+      akSaatUsul: 115,
+      statusAk: true,
+      statusDokumen: "LENGKAP",
+      statusUjiKompetensi: "TIDAK_PERLU",
+      statusUsulan: "SIAP_VERIFIKASI",
+      catatanVerifikator: null,
+      createdBy: null,
+      updatedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      pegawaiNipSnapshot: "198001012006041001",
+      pegawaiNamaSnapshot: "Ayu Pratama",
+      golonganAwalKodeSnapshot: "III/a",
+      golonganTujuanKodeSnapshot: "III/b",
+      periodeNamaSnapshot: "April 2026",
+      periodeTanggalEfektifSnapshot: new Date("2026-04-01"),
+      akFormulaVersion: "AK_USULAN_V1",
+      computedAt: new Date(),
+    });
+
+    const fakeRepo = fakeUsulanRepo({
+      async findById() { return storedUsulan; },
+    });
+
+    // Pegawai berada di "unit-lain" — di luar subtree KEPALA ("unit-saya").
+    const mockPrisma = {
+      pegawai: {
+        findUnique: async () => ({ unitKerjaId: "unit-lain" }),
+      },
+    } as unknown as PrismaClient;
+
+    const uc = new UbahStatusUsulan(mockPrisma, fakeRepo);
+    const result = await uc.execute({
+      id: "u3",
+      statusUsulan: "SIAP_USUL",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: ["unit-saya"],
+    });
+
+    assert.ok(!result.ok, "harus ditolak — di luar scope");
+    if (!result.ok) {
+      assert.equal(result.error.code, "AUTHORIZATION_ERROR");
+    }
   });
 });

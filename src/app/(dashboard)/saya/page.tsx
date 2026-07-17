@@ -9,12 +9,13 @@ import {
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
+import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
+import { BarChart3, TrendingUp, Award, CalendarCheck } from "lucide-react";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  KpiCard,
   Table,
   TableBody,
   TableCell,
@@ -24,8 +25,28 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { StatCard } from "@/components/ui/stat-card";
 
 const PAGE_SIZE = 10;
+
+const STATUS_USULAN_LABEL: Record<string, string> = {
+  DRAFT: "Draf",
+  SIAP_VERIFIKASI: "Menunggu verifikasi kepala",
+  SIAP_USUL: "Siap diusulkan",
+  DIUSULKAN: "Sudah diusulkan",
+  DITOLAK: "Ditolak",
+};
+
+const STATUS_USULAN_ACCENT: Record<
+  string,
+  "brand" | "success" | "info" | "warning" | "danger"
+> = {
+  DRAFT: "info",
+  SIAP_VERIFIKASI: "warning",
+  SIAP_USUL: "brand",
+  DIUSULKAN: "success",
+  DITOLAK: "danger",
+};
 
 function fmtDate(d: Date | null | undefined): string {
   if (!d) return "-";
@@ -80,6 +101,7 @@ export default async function DataSayaPage({
     penetapan,
     totalPenetapan,
     proyeksi,
+    usulanTerbaru,
   ] =
     await Promise.all([
       prisma.pegawai.findFirst({
@@ -114,7 +136,28 @@ export default async function DataSayaPage({
         .execute(pegawaiId, tahunSekarang)
         .then(unwrap)
         .catch(() => null),
+      prisma.usulanKenaikanPangkat.findFirst({
+        where: { pegawaiId },
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
+
+  const gateBlocker =
+    usulanTerbaru &&
+    (usulanTerbaru.statusUsulan === "DRAFT" ||
+      usulanTerbaru.statusUsulan === "SIAP_VERIFIKASI")
+      ? validateGateSiapUsul(
+          {
+            statusAk: usulanTerbaru.statusAk,
+            golonganAwalId: usulanTerbaru.golonganAwalId,
+            golonganTujuanId: usulanTerbaru.golonganTujuanId,
+            statusDokumen: usulanTerbaru.statusDokumen,
+            statusUjiKompetensi: usulanTerbaru.statusUjiKompetensi,
+            periodeId: usulanTerbaru.periodeId,
+          },
+          totalPenetapan > 0
+        )
+      : null;
 
   if (!pegawai) {
     return (
@@ -140,6 +183,67 @@ export default async function DataSayaPage({
         title="Data Saya"
         description="Informasi kepegawaian Anda (read-only)"
       />
+
+      {/* Status Usulan Kenaikan Pangkat */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            Status Usulan Kenaikan Pangkat
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {!usulanTerbaru ? (
+            <p className="text-sm text-muted-foreground">
+              Belum ada usulan kenaikan pangkat yang diajukan untuk Anda.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                    STATUS_USULAN_ACCENT[usulanTerbaru.statusUsulan] === "success"
+                      ? "bg-emerald-100 text-emerald-700"
+                      : STATUS_USULAN_ACCENT[usulanTerbaru.statusUsulan] ===
+                          "danger"
+                        ? "bg-red-100 text-red-700"
+                        : STATUS_USULAN_ACCENT[usulanTerbaru.statusUsulan] ===
+                            "warning"
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-blue-100 text-blue-700"
+                  }`}
+                >
+                  {STATUS_USULAN_LABEL[usulanTerbaru.statusUsulan] ??
+                    usulanTerbaru.statusUsulan}
+                </span>
+                {usulanTerbaru.periodeNamaSnapshot && (
+                  <span className="text-xs text-muted-foreground">
+                    Periode {usulanTerbaru.periodeNamaSnapshot}
+                  </span>
+                )}
+              </div>
+              {gateBlocker && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+                  <p className="text-xs font-medium text-amber-800">
+                    Belum siap diusulkan
+                  </p>
+                  <p className="text-xs text-amber-700">{gateBlocker}</p>
+                </div>
+              )}
+              {usulanTerbaru.statusUsulan === "DITOLAK" &&
+                usulanTerbaru.catatanVerifikator && (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2">
+                    <p className="text-xs font-medium text-red-800">
+                      Catatan verifikator
+                    </p>
+                    <p className="text-xs text-red-700">
+                      {usulanTerbaru.catatanVerifikator}
+                    </p>
+                  </div>
+                )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Profil */}
       <Card>
@@ -234,26 +338,34 @@ export default async function DataSayaPage({
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <KpiCard
+              <StatCard
                 title="AK Awal Tahun"
                 value={proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
+                icon={<BarChart3 />}
+                accent="brand"
               />
-              <KpiCard
+              <StatCard
                 title="Perolehan/Tahun"
                 value={
                   proyeksi.pakAkhirTahun != null && proyeksi.nilaiPakAwal != null
                     ? (proyeksi.pakAkhirTahun - proyeksi.nilaiPakAwal).toFixed(2)
                     : "-"
                 }
+                icon={<TrendingUp />}
+                accent="success"
               />
-              <KpiCard
+              <StatCard
                 title="PAK Akhir Tahun"
                 value={proyeksi.pakAkhirTahun?.toFixed(2) ?? "-"}
+                icon={<Award />}
+                accent="info"
               />
               {proyeksi.bulanKenaikanPangkat !== null && (
-                <KpiCard
+                <StatCard
                   title="Est. Kenaikan Pangkat"
                   value={NAMA_BULAN[proyeksi.bulanKenaikanPangkat ?? 1] ?? "-"}
+                  icon={<CalendarCheck />}
+                  accent="warning"
                 />
               )}
             </div>
