@@ -4,23 +4,47 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
-# Arsitektur (seragam dengan Kinara & Suaraku)
+# Menara
 
-Clean Architecture, dependensi mengarah ke dalam: `app → interface-adapters → application → infrastructure → core`. Alias import `@/*` → `src/*`.
+Sistem informasi kepegawaian (ABK, kenaikan pangkat/PAK, mutasi, tugas belajar)
 
-- **`core/`** — domain murni: `entities/`, `repositories/` (interface + DTO), `use-cases/<domain>/`, `errors/domain-error.ts` (`DomainError` + `ValidationError`/`AuthorizationError`/`NotFoundError`/`ConflictError`, masing-masing membawa `.code` stabil). Use case mengembalikan `Promise<Result<T, DomainError>>`; jangan `throw` untuk kegagalan bisnis terduga.
-- **`shared-kernel/`** — primitive lintas layer yang tetap bebas framework, termasuk `result.ts` (`Result`/`ok`/`err`).
-- **`application/composition/<domain>.ts`** — **composition root**: satu-satunya tempat `new PrismaXxxRepository()`. Mengekspor resolver `resolveXxxUseCase()`. Route tidak boleh meng-instansiasi repo langsung.
-- **`application/errors/`** — re-export error core sebagai `AppError`.
-- **`interface-adapters/http/`** — `withErrorMapping(handler)` (HOF try/catch), `map-error-to-http.ts` (`.code` → status HTTP), `api-response.ts` (`ok`/`created`/`noContent`, envelope `{ success: true, data, ...meta }`), `unwrap.ts` (membuka `Result` dan melempar `DomainError` di boundary HTTP).
-- **`infrastructure/`** — implementasi repo Prisma (`toDomain`/`mapToEntity` per repo), NextAuth, middleware API client.
+## Stack
 
-## Pola route V2 (wajib untuk route baru)
+- **Framework**: Next.js 16.2 (App Router), React
+- **DB**: PostgreSQL via Prisma 7 (`@prisma/adapter-pg`)
+- **Auth**: NextAuth v5 (beta)
+- **UI**: `@bpsprovkaltara/design-system`, Tailwind, ECharts
+- **Forms**: react-hook-form + zod (`@hookform/resolvers`)
+- **Test**: Vitest, file `tests/**/*.test.ts`, butuh Node ≥ 20
+
+## Arsitektur 
+
+Clean Architecture. Dependensi mengarah ke dalam:
+
+```
+app → interface-adapters → application → infrastructure → core
+```
+
+Alias import `@/*` → `src/*`. Domain (`core/`) tidak boleh import dari `infrastructure/` atau `app/`.
+
+| Layer | Path | Isi |
+|---|---|---|
+| Domain | `core/entities/` | Entity murni, tanpa dependensi framework |
+| Domain | `core/repositories/` | Interface repo + DTO (kontrak, bukan implementasi) |
+| Domain | `core/use-cases/<domain>/` | Satu use case per file. Mengembalikan `Promise<Result<T, DomainError>>` — **jangan `throw`** untuk kegagalan bisnis terduga |
+| Domain | `core/errors/domain-error.ts` | `DomainError` dasar + `ValidationError` / `AuthorizationError` / `NotFoundError` / `ConflictError`, masing-masing membawa `.code` stabil |
+| Cross-layer | `shared-kernel/result.ts` | `Result` / `ok` / `err` — primitive bebas framework |
+| Composition root | `application/composition/<domain>.ts` | **Satu-satunya tempat** `new PrismaXxxRepository()`. Ekspor resolver `resolveXxxUseCase()`. Route **tidak boleh** meng-instansiasi repo langsung |
+| App layer | `application/errors/` | Re-export error core sebagai `AppError` |
+| HTTP adapter | `interface-adapters/http/` | `withErrorMapping(handler)` (HOF try/catch), `map-error-to-http.ts` (`.code` → status HTTP), `api-response.ts` (`ok`/`created`/`noContent`, envelope `{ success: true, data, ...meta }`), `unwrap.ts` (membuka `Result`, melempar `DomainError` di boundary HTTP) |
+| Infra | `infrastructure/` | Implementasi repo Prisma (`toDomain`/`mapToEntity` per repo), NextAuth, middleware API client |
+
+## Pola route V2 (wajib untuk route API baru)
 
 ```ts
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();                 // guard authz (shared/lib/authz)
+    const s = await requireWrite();                 // guard authz (src/shared/lib/authz.ts)
     if (s instanceof NextResponse) return s;
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) throw new ValidationError("Validation failed", parsed.error.issues);
@@ -30,4 +54,21 @@ export async function POST(req: NextRequest) {
 }
 ```
 
-Verifikasi: `npm run type-check`, `npm run lint`, `npm test` (vitest, butuh Node ≥ 20).
+Urutan tetap: guard authz → parse+validate → resolve use case → `unwrap` → response helper (`ok`/`created`/`noContent`).
+
+## Menambah fitur baru — urutan kerja
+
+1. Entity di `core/entities/` (kalau belum ada).
+2. Interface repo di `core/repositories/`.
+3. Use case di `core/use-cases/<domain>/`, return `Result<T, DomainError>`.
+4. Implementasi repo Prisma di `infrastructure/database/repositories/`.
+5. Resolver di `application/composition/<domain>.ts`.
+6. Route di `app/api/...` mengikuti pola V2 di atas.
+
+## Verifikasi sebelum selesai
+
+```bash
+npm run type-check   # tsc --noEmit
+npm run lint         # eslint
+npm test             # vitest run
+```

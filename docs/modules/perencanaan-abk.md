@@ -6,13 +6,33 @@ projection — based on ABK (workload analysis), Kepka 182 Tahun 2024.
 Source: `Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx` (per-satker
 sheets `6500`–`6571`, plus the `Rekap` sheets).
 
+## Initial population
+
+The committed ABK fixture is a normalized, reviewable projection of the six
+satker sheets. Bootstrap in this order so employee NIPs exist before names from
+the ABK workbook are linked:
+
+```bash
+pnpm db:seed
+pnpm db:import
+pnpm db:import-abk                 # dry-run and reconciliation report
+pnpm db:import-abk -- --apply      # apply after reviewing the report
+```
+
+The importer only auto-links a unique normalized name in the same satker or an
+explicit reviewed name-to-NIP override. Fuzzy matches never write data. A name
+that now belongs to another satker is reported as a source conflict and remains
+visible in the current satker's unassigned bucket. `Tugas Belajar` is shown as
+an out-of-formasi status rather than being created as an ABK position.
+
 ## Scope
 
 - Maintain budgeted positions (`formasi_jabatan`) per satker.
 - Record yearly **Need / Existing manual** figures and the per-jenjang breakdown.
 - Record who occupies each position (`penugasan_jabatan`).
-- **Gap dashboard**: `selisihAktual = kebutuhan − existingAktual`, sliceable by
-  satker, position, jenjang, and year.
+- **Gap dashboard dua lapis**: `selisihRiil = kebutuhan − pegawaiTersedia`
+  untuk satker, serta `selisihAktual = kebutuhan − terpetakanFormasi` untuk
+  audit formasi, sliceable by satker, position, jenjang, and year.
 
 ## Tables
 
@@ -24,12 +44,17 @@ sheets `6500`–`6571`, plus the `Rekap` sheets).
 
 - The source spreadsheet is *wide* (2025/2026/2027 as column blocks). It is
   stored *long*: one `kebutuhan_pegawai` row per `(formasi_jabatan, tahun)`.
+  All three years are seeded; `existing` retains the spreadsheet value and is
+  never recalculated by the seed.
 - `selisihAktual` and `selisihManual` are **computed**, never stored.
-- `existing` is the manual spreadsheet value retained for audit. The primary
-  planning metric is `existingAktual`: employees with `status = AKTIF`,
-  `deleted_at IS NULL`, and a `penugasan_jabatan` row effective in the target
-  year (`tgl_mulai` empty or before year end; `tgl_selesai` empty or after year
-  start).
+- `existing` is the manual spreadsheet value retained for audit.
+- `pegawaiTersedia` is the current snapshot of active PNS/CPNS/PPPK in the
+  employee's authoritative satker. `PNS_TB` is excluded and shown separately.
+  Unmapped/conflicting employees still count at satker level but do not fill a
+  specific formasi.
+- `existingAktual` remains the valid current formasi mapping for compatibility.
+  Selecting another requirement year does not turn current staffing into a
+  historical or future workforce snapshot; the response exposes `tanggalAcuan`.
 - `existing` should be reconcilable with `existingAktual`; a validation use-case
   flags mismatches.
 - The `Definitif` / `Penugasan` columns (employee names as free text) map to

@@ -36,17 +36,30 @@ Required fields: `kinaraUserId`, `unitKerjaId`, `nip`, `namaLengkap`, `email`, `
 
 **Errors**: `400` validation, `422` duplicate NIP/kinaraUserId.
 
-### `POST /api/v1/pegawai/sync`
+### `POST /api/v1/pegawai/sync/preview`
 
-Synchronize the full employee roster from a SIMPEG Excel file. **Auth**: `SUPER_ADMIN` or `HR_ADMIN`.
+Validate a roster and return its change plan without writing to the database. **Auth**: role with write access.
 
-Request body: `multipart/form-data` with a `file` field (`.xls` or `.xlsx`, max 8 MB).
+Request body: `multipart/form-data` with `file` (`.xls` or `.xlsx`, max 8 MB) and `mode` (`SAFE_MERGE`, the default, or `FULL_SNAPSHOT`). The response contains `planDigest`, counts for create/update/reactivation/deactivation, warnings, and `canApply`.
+
+### `POST /api/v1/pegawai/sync/apply`
+
+Revalidates the workbook and applies exactly the previewed plan in a serializable database transaction. **Auth**: role with write access.
+
+Request body: the same `file` and `mode`, plus the `planDigest` returned by preview. `FULL_SNAPSHOT` also requires `confirmFullSnapshot=true` when employees would be deactivated. If database/reference state changes after preview, apply returns a conflict and the user must preview again.
 
 Behavior:
-- Validates and parses the entire workbook before writing to the database.
-- Upserts employees by `nip`.
-- Re-activates employees present in the uploaded roster.
-- Marks active employees missing from the uploaded roster as `NON_AKTIF`; it does not hard-delete records, so related module data remains intact.
+- `SAFE_MERGE` updates or creates rows present in Excel and never deactivates missing employees.
+- Blank optional cells do not erase values maintained locally, and locally owned fields such as email, phone, supervisor, photo, address, and account linkage are protected.
+- Existing `PENSIUN`, `PINDAH`, and `CUTI` lifecycle statuses are preserved. A matching `NON_AKTIF` employee is reactivated.
+- `FULL_SNAPSHOT` marks missing `AKTIF`/`CUTI` employees as `NON_AKTIF` and atomically deactivates their linked active login accounts. Records are not hard-deleted.
+- Employee/account changes and the sync batch are audit logged.
+
+The authenticated template is available from `GET /pegawai/template-sinkronisasi.xlsx`. It contains `Pegawai` and `Petunjuk` sheets with fictional examples.
+
+### `POST /api/v1/pegawai/sync` (compatibility)
+
+Legacy endpoint retained as a non-breaking compatibility path. It now always applies `SAFE_MERGE`; new UI and integrations should use the preview/apply endpoints.
 
 Response:
 
@@ -56,15 +69,17 @@ Response:
   "data": {
     "processedRows": 193,
     "created": 0,
-    "updated": 193,
+    "updated": 190,
+    "unchanged": 3,
     "reactivated": 0,
-    "deactivated": 3,
+    "deactivated": 0,
+    "accountDeactivations": 0,
     "warnings": []
   }
 }
 ```
 
-**Errors**: `400` invalid upload, `403` forbidden, `422` workbook validation failed.
+**Errors**: `400` invalid upload/workbook, `403` forbidden, `409` preview plan stale.
 
 ### `GET /api/v1/pegawai/:id`
 
@@ -177,7 +192,12 @@ stored manual `existing` for audit/backward compatibility and adds
 `existingAktual`, `selisihAktual`, and `selisihManual`. `selisih` remains as a
 compatibility alias for `selisihAktual`. The `validasi` block reconciles manual
 `existing` against active employees whose assignments are effective in the
-requested year. **Auth**: session.
+current workforce snapshot. New fields include `tahunDipilih`, `tanggalAcuan`,
+`pegawaiTersedia`, `terpetakanFormasi`, mapping-quality buckets, `selisihRiil`,
+and gross shortage/surplus totals. Satker-level `selisihRiil` excludes
+`PNS_TB`; legacy `existingAktual` continues to mean valid formasi mapping. The
+current year is selected by default when available, otherwise the latest year.
+**Auth**: session.
 
 ### `GET /api/v1/dashboard/kenaikan-pangkat?tahun=YYYY`
 

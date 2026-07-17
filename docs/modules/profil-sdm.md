@@ -49,3 +49,11 @@ Extends the existing `/api/v1/pegawai` resource:
 The roster imported in Phase 1 has no `atasan_id` (supervisor) — the source
 spreadsheet does not record reporting lines. Supervisor links are set later via
 the employee edit form.
+
+## Status data, sinkronisasi, dan akun
+
+- Menu admin **Status Data Kepegawaian** (`/pegawai/status-data`) menunjukkan kesiapan Master, ABK, PAK, Mutasi/TB, dan Akun. URL lama `/pegawai/kesehatan-data` dialihkan permanen agar bookmark lama tetap bekerja.
+- Import Excel memakai dua tahap: preview lalu apply. Mode baku **Gabung aman** tidak menonaktifkan pegawai yang tidak ada dalam file; **Snapshot penuh** harus dipilih dan dikonfirmasi secara eksplisit.
+- Template dapat diunduh dari dialog import. Sheet `Petunjuk` menjelaskan kolom wajib dan format tanggal; data contoh bersifat fiktif.
+- Blank pada kolom opsional tidak menghapus data lama. Email, nomor HP, atasan, alamat, foto, dan tautan akun tetap dikelola dari aplikasi.
+- Akun login dibuat per pegawai dari bagian **Akses Akun** pada halaman detail. Default role adalah `PEGAWAI`; admin dapat mengatur role serta mengaktifkan atau menonaktifkan akun. Semua perubahan akun dicatat dalam audit log.
