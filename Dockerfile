@@ -14,7 +14,9 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm prisma generate
-RUN pnpm build
+# DATABASE_URL dummy: prisma client eager-init saat next build collect page data;
+# tidak ada koneksi nyata yang dibuka saat build.
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" pnpm build
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -25,9 +27,10 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
-COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+# CLI prisma di-install utuh (bukan COPY dari node_modules pnpm — symlink ke
+# .pnpm putus di stage runner dan @prisma/engines hilang)
+RUN npm install -g prisma@7.8.0
+COPY prisma.config.docker.mjs ./prisma.config.mjs
 COPY --from=builder /app/src/generated ./src/generated
 
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
