@@ -1,5 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { Button } from "@bpsprovkaltara/design-system";
+import type { ReactNode } from "react";
+import { Button, type ButtonProps } from "@bpsprovkaltara/design-system";
+
+type NativeButtonProps = Extract<ButtonProps, { asChild?: false }>;
 
 export function SubmitButton({
   isSubmitting,
@@ -8,7 +10,7 @@ export function SubmitButton({
 }: {
   isSubmitting?: boolean;
   children: ReactNode;
-} & ButtonHTMLAttributes<HTMLButtonElement>) {
+} & Omit<NativeButtonProps, "loading" | "children" | "type">) {
   return (
     <Button
       type="submit"

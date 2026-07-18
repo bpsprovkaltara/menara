@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
-import { LinkButton } from "@/components/ui/link-button";
+import { BackLink } from "@/components/ui/back-link";
 import { SectionCard } from "@/components/ui/section-card";
 import { StatCard } from "@/components/ui/stat-card";
 import { TableEmpty } from "@/components/ui/table-empty";
@@ -23,9 +23,11 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { StatusChips } from "./status-chips";
+import { BadgeTooltip } from "@/components/ui/badge-tooltip";
 import {
   statusUsulanVariant,
   statusUsulanLabel,
+  statusUsulanDescription,
   statusDokumenVariant,
   statusUjiKompetensiVariant,
 } from "./status-variants";
@@ -107,16 +109,10 @@ export default async function UsulanKenaikanPangkatPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
         title="Usulan Kenaikan Pangkat"
         description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${total} usulan.`}
-        action={
-          <div className="flex items-center gap-2">
-            <LinkButton variant="outline" href="/kenaikan-pangkat">
-              ← Kenaikan Pangkat
-            </LinkButton>
-          </div>
-        }
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -206,9 +202,11 @@ export default async function UsulanKenaikanPangkatPage({
                     </StatusBadge>
                   </TableCell>
                   <TableCell>
-                    <StatusBadge variant={statusUsulanVariant(u.statusUsulan)}>
-                      {statusUsulanLabel(u.statusUsulan)}
-                    </StatusBadge>
+                    <BadgeTooltip content={statusUsulanDescription(u.statusUsulan)}>
+                      <StatusBadge variant={statusUsulanVariant(u.statusUsulan)}>
+                        {statusUsulanLabel(u.statusUsulan)}
+                      </StatusBadge>
+                    </BadgeTooltip>
                   </TableCell>
                   <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
                     <div>{u.periode?.nama ?? "—"}</div>

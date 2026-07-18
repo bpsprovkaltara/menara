@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/components/forms/FormField";
-import { TextInput, Checkbox } from "@/components/forms/inputs";
+import { TextInput, DateInput, Checkbox } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/components/forms/StatusBanner";
@@ -93,8 +93,7 @@ function PeriodeForm({
           />
         </FormField>
         <FormField label="Tanggal Efektif" required>
-          <TextInput
-            type="date"
+          <DateInput
             value={tanggalEfektif}
             onChange={(e) => setTanggalEfektif(e.target.value)}
             required
@@ -136,8 +135,7 @@ export function TambahPeriodeDialog() {
   return (
     <FormDialog
       trigger={
-        <Button size="sm">
-          <Plus className="mr-1 h-4 w-4" />
+        <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
           Tambah Periode
         </Button>
       }
@@ -166,8 +164,12 @@ export function EditPeriodeDialog({
   return (
     <FormDialog
       trigger={
-        <Button variant="link" size="sm" className="h-auto p-0">
-          <Pencil className="mr-1 h-3 w-3" />
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto p-0"
+          iconLeft={<Pencil className="h-3 w-3" />}
+        >
           Edit
         </Button>
       }

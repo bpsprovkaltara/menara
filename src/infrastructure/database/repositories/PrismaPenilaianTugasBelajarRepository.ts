@@ -47,15 +47,16 @@ export class PrismaPenilaianTugasBelajarRepository
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (periode) where.periode = periode;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.penilaianTugasBelajar.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.penilaianTugasBelajar.findMany({
         where,
         skip,
         take: limit,
         orderBy: { totalPoin: "desc" },
-      }),
-      this.prisma.penilaianTugasBelajar.count({ where }),
-    ]);
+      });
+      const total = await tx.penilaianTugasBelajar.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

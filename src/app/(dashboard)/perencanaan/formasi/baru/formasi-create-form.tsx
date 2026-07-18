@@ -6,14 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { createFormasiJabatanSchema } from "@/shared/validations/formasi-jabatan.validation";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
-import { Plus } from "lucide-react";
 import { FormField } from "@/components/forms/FormField";
 import { TextInput, SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Button } from "@bpsprovkaltara/design-system";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { FormDialog } from "@/components/ui/form-dialog";
 
 type FormValues = z.infer<typeof createFormasiJabatanSchema>;
 
@@ -143,29 +141,5 @@ export function FormasiCreateForm({
         </Button>
       </div>
     </form>
-  );
-}
-
-/** Modal-triggered create variant for the formasi list page. */
-export function FormasiCreateButton(props: {
-  satkerOptions: { id: string; nama: string }[];
-  jenjangOptions: { id: string; nama: string }[];
-}) {
-  return (
-    <FormDialog
-      title="Tambah Formasi Jabatan"
-      description="Definisikan jabatan baru pada satu satuan kerja."
-      trigger={
-        <Button iconLeft={<Plus className="h-4 w-4" />}>Tambah Formasi</Button>
-      }
-    >
-      {(close) => (
-        <FormasiCreateForm
-          {...props}
-          onCompleted={close}
-          onCancel={close}
-        />
-      )}
-    </FormDialog>
   );
 }

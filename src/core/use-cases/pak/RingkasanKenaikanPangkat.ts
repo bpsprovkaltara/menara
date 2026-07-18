@@ -18,6 +18,10 @@ import {
 import { klasifikasiAkState } from "@/shared/utils/pak";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
+import {
+  resolvePakAnchor,
+  startOfProjectionYear,
+} from "@/core/use-cases/pak/resolve-pak-anchor";
 
 export interface RingkasanKenaikanPangkatResult {
   tahun: number;
@@ -61,6 +65,10 @@ export class RingkasanKenaikanPangkat {
     //   tahun lalu  → semua 12 bulan; tahun ini → s/d bulan ini; masa depan → 0
     const cutoffBulan =
       tahun < currentYear ? 12 : tahun === currentYear ? currentMonth : 0;
+    const predikatBaik = await this.prisma.predikatSkp.findUnique({
+      where: { nama: "Baik" },
+      select: { pengali: true },
+    });
 
     const pegawaiList = await this.prisma.pegawai.findMany({
       where: { deletedAt: null, jenisJabatan: JenisJabatan.FUNGSIONAL },
@@ -68,7 +76,8 @@ export class RingkasanKenaikanPangkat {
         jenjangJabatan: { select: { koefisienTahunan: true } },
         golonganRef: { select: { batasAtas: true } },
         penetapanPak: {
-          orderBy: { tanggalPak: "desc" },
+          where: { periodeAkhir: { lt: startOfProjectionYear(tahun) } },
+          orderBy: { periodeAkhir: "desc" },
           take: 1,
           include: { golongan: { select: { batasAtas: true } } },
         },
@@ -109,11 +118,16 @@ export class RingkasanKenaikanPangkat {
       result.totalJf++;
 
       const penetapan = pegawai.penetapanPak[0] ?? null;
-      const nilaiPakAwal = penetapan
-        ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
-        : null;
-      const batasAtas =
-        penetapan?.golongan?.batasAtas ?? pegawai.golonganRef?.batasAtas ?? null;
+      const anchor = resolvePakAnchor(penetapan, {
+        targetAk:
+          penetapan?.golongan?.batasAtas ??
+          pegawai.golonganRef?.batasAtas ??
+          null,
+        koefisienTahunan:
+          pegawai.jenjangJabatan?.koefisienTahunan ?? null,
+      });
+      const nilaiPakAwal = anchor?.nilaiPakAwal ?? null;
+      const batasAtas = anchor?.targetAk ?? null;
 
       if (nilaiPakAwal == null || batasAtas == null) {
         result.dataTidakLengkap++;
@@ -132,7 +146,8 @@ export class RingkasanKenaikanPangkat {
       const avgAkPerBulan =
         akEntries.length > 0
           ? akEntries.reduce((s, b) => s + b.akFinal, 0) / akEntries.length
-          : (pegawai.jenjangJabatan?.koefisienTahunan ?? 0) / 12;
+          : ((anchor?.koefisienTahunan ?? 0) / 12) *
+            (predikatBaik?.pengali ?? 1);
 
       const bucket = klasifikasiAkState({ currentAk, batasAtas, avgAkPerBulan });
 

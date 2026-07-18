@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { resolvePakAnchor } from "@/core/use-cases/pak/resolve-pak-anchor";
 
 export interface HitungAkUsulanResult {
   akSaatUsul: number;
@@ -22,17 +23,25 @@ export async function hitungAkUsulan(
   pegawaiId: string,
   golonganAwalId: string | null
 ): Promise<HitungAkUsulanResult> {
+  const now = new Date();
   const latestPak = await prisma.penetapanPak.findFirst({
-    where: { pegawaiId },
-    orderBy: { tanggalPak: "desc" },
+    where: { pegawaiId, periodeAkhir: { lte: now } },
+    orderBy: { periodeAkhir: "desc" },
   });
-  const nilaiPakAwal = latestPak
-    ? latestPak.nilaiPakLama + latestPak.nilaiAkIntegrasi
-    : 0;
+  const anchor = resolvePakAnchor(latestPak);
+  const nilaiPakAwal = anchor?.nilaiPakAwal ?? 0;
 
-  const tahunSekarang = new Date().getFullYear();
+  const tahunSekarang = now.getFullYear();
+  const bulanSetelahAnchor =
+    latestPak?.periodeAkhir?.getFullYear() === tahunSekarang
+      ? latestPak.periodeAkhir.getMonth() + 2
+      : 1;
   const akBulananRows = await prisma.akBulanan.findMany({
-    where: { pegawaiId, tahun: tahunSekarang },
+    where: {
+      pegawaiId,
+      tahun: tahunSekarang,
+      bulan: { gte: bulanSetelahAnchor },
+    },
     select: { akFinal: true },
   });
   const totalAkTahun = akBulananRows.reduce((s, r) => s + r.akFinal, 0);
@@ -45,8 +54,8 @@ export async function hitungAkUsulan(
       })
     : null;
 
-  const statusAk =
-    golonganAwal != null ? akSaatUsul >= golonganAwal.batasAtas : false;
+  const targetAk = anchor?.targetAk ?? golonganAwal?.batasAtas ?? null;
+  const statusAk = targetAk != null ? akSaatUsul >= targetAk : false;
 
   return { akSaatUsul, statusAk, golonganAwal };
 }

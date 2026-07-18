@@ -49,15 +49,16 @@ export class PrismaAkBulananRepository implements IAkBulananRepository {
     if (tahun) where.tahun = tahun;
     if (bulan) where.bulan = bulan;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.akBulanan.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.akBulanan.findMany({
         where,
         skip,
         take: limit,
         orderBy: [{ tahun: "desc" }, { bulan: "asc" }],
-      }),
-      this.prisma.akBulanan.count({ where }),
-    ]);
+      });
+      const total = await tx.akBulanan.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

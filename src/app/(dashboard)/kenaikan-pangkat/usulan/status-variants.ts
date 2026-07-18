@@ -33,6 +33,27 @@ export function statusUsulanLabel(status: string): string {
   }
 }
 
+/**
+ * Penjelasan awam tiap status usulan: apa artinya + aksi selanjutnya.
+ * Dipakai sebagai isi tooltip di badge status.
+ */
+export function statusUsulanDescription(status: string): string {
+  switch (status) {
+    case "DRAFT":
+      return "Usulan baru dibuat dan masih bisa diedit. Lengkapi dokumen lalu ubah status ke Siap Verifikasi.";
+    case "SIAP_VERIFIKASI":
+      return "Menunggu pemeriksaan kelengkapan dokumen dan angka kredit. Setelah lolos, ubah status ke Siap Usul.";
+    case "SIAP_USUL":
+      return "Sudah lolos verifikasi dan siap diusulkan resmi. Kaitkan ke periode kenaikan pangkat lalu ubah ke Diusulkan.";
+    case "DIUSULKAN":
+      return "Sudah diusulkan resmi ke instansi pembina. Tunggu hasil penetapan.";
+    case "DITOLAK":
+      return "Usulan dikembalikan. Periksa catatan penolakan, perbaiki, lalu ajukan ulang dari Draft.";
+    default:
+      return "";
+  }
+}
+
 export function statusDokumenVariant(status: string): VariantKey {
   return status === "LENGKAP" ? "approved" : "pending";
 }

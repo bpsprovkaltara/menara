@@ -117,7 +117,7 @@ export default async function FormasiListPage({
 
   return (
     <div>
-      <div className="mb-2">
+      <div className="mb-4">
         <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
@@ -126,10 +126,9 @@ export default async function FormasiListPage({
         className="mb-6"
         action={
           <FormasiFormDrawer
-            mode="create"
             options={formOptions}
             trigger={
-              <Button iconLeft={<Plus className="h-4 w-4" />}>
+              <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
                 Tambah Formasi
               </Button>
             }
@@ -222,6 +221,12 @@ export default async function FormasiListPage({
                     formasiId={f.id}
                     namaJabatan={f.namaJabatan}
                     options={formOptions}
+                    defaults={{
+                      satkerId: f.satkerId,
+                      namaJabatan: f.namaJabatan,
+                      jenisJabatan: f.jenisJabatan,
+                      jenjangJabatanId: f.jenjangJabatanId,
+                    }}
                   />
                 </TableCell>
               </TableRow>

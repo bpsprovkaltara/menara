@@ -1,4 +1,7 @@
+"use client";
+
 import { Alert, AlertDescription } from "@bpsprovkaltara/design-system";
+import { EventReveal } from "@/components/ui/event-reveal";
 
 export type SubmitStatus = "idle" | "loading" | "success" | "error";
 
@@ -12,19 +15,18 @@ export function StatusBanner({
   error?: string | null;
   successMessage?: string;
 }) {
-  if (status === "success") {
-    return (
-      <Alert variant="success">
-        <AlertDescription>{successMessage}</AlertDescription>
-      </Alert>
-    );
-  }
-  if (status === "error") {
-    return (
-      <Alert variant="danger">
-        <AlertDescription>{error ?? "Terjadi kesalahan."}</AlertDescription>
-      </Alert>
-    );
-  }
-  return null;
+  return (
+    <>
+      <EventReveal show={status === "success"} id="status-success">
+        <Alert variant="success">
+          <AlertDescription>{successMessage}</AlertDescription>
+        </Alert>
+      </EventReveal>
+      <EventReveal show={status === "error"} id="status-error">
+        <Alert variant="danger">
+          <AlertDescription>{error ?? "Terjadi kesalahan."}</AlertDescription>
+        </Alert>
+      </EventReveal>
+    </>
+  );
 }

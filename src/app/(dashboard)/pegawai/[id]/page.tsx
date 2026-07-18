@@ -27,10 +27,16 @@ import {
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
-import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  StatusBadge,
+} from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { StatCard } from "@/components/ui/stat-card";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { FormField } from "@/components/forms/FormField";
@@ -38,6 +44,7 @@ import { Checkbox, TextInput } from "@/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
 import {
   createPegawaiAccountAction,
+  togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,
 } from "./account-actions";
 
@@ -101,18 +108,26 @@ function AccountAccessPanel({
   defaultEmail,
   account,
   actorRole,
+  akunWarning,
 }: {
   pegawaiId: string;
   defaultName: string;
   defaultEmail: string;
   account: AccountInfo;
   actorRole: AppRole;
+  akunWarning?: string;
 }) {
   const visibleRoles = ROLE_OPTIONS.filter((role) => canManageRole(actorRole, role));
   const ownedRoles = new Set(account?.roles.map((row) => row.role) ?? [AppRole.PEGAWAI]);
 
   return (
+    <div id="akses-akun" className="scroll-mt-24">
     <SectionCard title="Akses Akun" icon={<KeyRound />}>
+      {akunWarning && (
+        <Alert variant="warning" className="mb-4">
+          <AlertDescription>{akunWarning}</AlertDescription>
+        </Alert>
+      )}
       {account ? (
         <div className="space-y-4">
           <dl className="grid grid-cols-2 gap-4">
@@ -127,6 +142,19 @@ function AccountAccessPanel({
               value={APP_ROLE_LABELS[account.activeRole]}
             />
           </dl>
+
+          <form action={togglePegawaiAccountStatusAction}>
+            <input type="hidden" name="pegawaiId" value={pegawaiId} />
+            <input type="hidden" name="userId" value={account.id} />
+            <input
+              type="hidden"
+              name="isActive"
+              value={account.isActive ? "false" : "true"}
+            />
+            <Button type="submit">
+              {account.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun"}
+            </Button>
+          </form>
 
           <form action={updatePegawaiAccountRolesAction} className="space-y-3">
             <input type="hidden" name="pegawaiId" value={pegawaiId} />
@@ -186,6 +214,7 @@ function AccountAccessPanel({
         </form>
       )}
     </SectionCard>
+    </div>
   );
 }
 
@@ -199,6 +228,8 @@ export default async function PegawaiDetailPage({
   const { id } = await params;
   const sp = await searchParams;
   const riwayatPage = parsePageParam(sp.riwayatPage);
+  const akunWarning =
+    typeof sp.akunWarning === "string" ? sp.akunWarning : undefined;
   const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const writable = canWrite(session.user.role);
 
@@ -210,6 +241,7 @@ export default async function PegawaiDetailPage({
         jenjangJabatan: { select: { nama: true } },
         atasan: { select: { id: true, namaLengkap: true } },
         userAkun: {
+          where: { deletedAt: null },
           select: {
             id: true,
             email: true,
@@ -249,9 +281,10 @@ export default async function PegawaiDetailPage({
       <SetBreadcrumbLabel label={p.namaLengkap} />
       <DetailHero
         backHref="/pegawai"
-        backLabel="Kembali ke daftar pegawai"
+        backLabel="Pegawai"
         title={p.namaLengkap}
         subtitle={p.jabatan}
+        theme={resolveHeroTheme(p.jabatan, p.jenisJabatan, p.jenjangJabatan?.nama)}
         badges={
           <>
             <StatusBadge variant="default">{STATUS_LABELS[p.status]}</StatusBadge>
@@ -412,6 +445,7 @@ export default async function PegawaiDetailPage({
             defaultEmail={p.email}
             account={p.userAkun}
             actorRole={session.user.role}
+            akunWarning={akunWarning}
           />
         </div>
       </div>

@@ -15,7 +15,7 @@ export function PegawaiRowActions({
   pegawaiId: string;
   nama: string;
 }) {
-  const { submit, status } = useApiSubmit({
+  const { submit, status, error } = useApiSubmit({
     url: `/api/v1/pegawai/${pegawaiId}`,
     method: "DELETE",
     refresh: true,
@@ -36,6 +36,7 @@ export function PegawaiRowActions({
         title="Hapus pegawai ini?"
         description={`Data "${nama}" akan dihapus. Tindakan ini tidak dapat dibatalkan.`}
         loading={status === "loading"}
+        error={error}
         onConfirm={() => submit({})}
         trigger={
           <button

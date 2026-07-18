@@ -1,11 +1,12 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import {
-  hitungProyeksiBulanan,
-  cariPeriodeUsulanTerdekat,
-  type PeriodeUsulanInfo,
-} from "@/shared/utils/pak";
+import { cariPeriodeUsulanTerdekat, type PeriodeUsulanInfo } from "@/shared/utils/pak";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
+import { projectPakAnchor } from "@/core/use-cases/pak-import/project-pak-anchor";
+import {
+  resolvePakAnchor,
+  startOfProjectionYear,
+} from "@/core/use-cases/pak/resolve-pak-anchor";
 
 /** Satu pegawai yang diproyeksikan naik pangkat pada tahun bersangkutan. */
 export interface KenaikanPangkatBaris {
@@ -20,7 +21,8 @@ export interface KenaikanPangkatBaris {
   batasAtas: number;
   pakAkhirTahun: number;
   /** Bulan (1–12) tercapainya `batasAtas`. */
-  bulanKenaikanPangkat: number;
+  bulanKenaikanPangkat: number | null;
+  statusAk: "SUDAH_MEMENUHI" | "DIPROYEKSIKAN";
   /** Periode usulan KP terdekat setelah bulan naik; null bila belum ada periode terkonfigurasi. */
   periodeUsulanTerdekat: PeriodeUsulanInfo | null;
 }
@@ -58,6 +60,10 @@ export class DaftarKenaikanPangkat {
       bulan: r.tanggalEfektif.getMonth() + 1,
       tanggalEfektif: r.tanggalEfektif,
     }));
+    const predikatBaik = await this.prisma.predikatSkp.findUnique({
+      where: { nama: "Baik" },
+      select: { pengali: true },
+    });
 
     const pegawaiList = await this.prisma.pegawai.findMany({
       where: { deletedAt: null },
@@ -65,7 +71,8 @@ export class DaftarKenaikanPangkat {
         jenjangJabatan: true,
         golonganRef: true,
         penetapanPak: {
-          orderBy: { tanggalPak: "desc" },
+          where: { periodeAkhir: { lt: startOfProjectionYear(tahun) } },
+          orderBy: { periodeAkhir: "desc" },
           take: 1,
           include: { golongan: true },
         },
@@ -82,42 +89,60 @@ export class DaftarKenaikanPangkat {
 
     for (const pegawai of pegawaiList) {
       const penetapan = pegawai.penetapanPak[0] ?? null;
-      const nilaiPakAwal = penetapan
-        ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
-        : null;
+      const golongan = penetapan?.golongan ?? pegawai.golonganRef;
+      const anchor = resolvePakAnchor(penetapan, {
+        targetAk: golongan?.batasAtas,
+        koefisienTahunan: pegawai.jenjangJabatan?.koefisienTahunan,
+        golonganKode: golongan?.kode,
+        jenjangNama: pegawai.jenjangJabatan?.nama,
+      });
 
-      if (nilaiPakAwal == null || pegawai.akBulanan.length === 0) {
+      if (
+        !anchor ||
+        anchor.targetAk == null ||
+        anchor.koefisienTahunan == null ||
+        predikatBaik == null
+      ) {
         totalDataTidakLengkap += 1;
         continue;
       }
       totalDiproyeksikan += 1;
 
-      const akBulanan = Array(12).fill(0) as number[];
-      for (const r of pegawai.akBulanan) akBulanan[r.bulan - 1] = r.akFinal;
+      const hasil = projectPakAnchor({
+        nilaiPakAwal: anchor.nilaiPakAwal,
+        koefisienTahunan: anchor.koefisienTahunan,
+        pengaliBaik: predikatBaik.pengali,
+        nilaiBatasBaru: anchor.targetAk,
+        actualAkByMonth: new Map(
+          pegawai.akBulanan.map((row) => [row.bulan, row.akFinal] as const)
+        ),
+      });
       const totalAkTahun =
-        Math.round(akBulanan.reduce((s, v) => s + v, 0) * 1e4) / 1e4;
+        Math.round(
+          hasil.proyeksi.reduce((sum, row) => sum + row.ak, 0) * 1e4
+        ) / 1e4;
 
-      const golongan = penetapan?.golongan ?? pegawai.golonganRef;
-      const batasAtas = golongan?.batasAtas ?? null;
-
-      const hasil = hitungProyeksiBulanan({ nilaiPakAwal, akBulanan, batasAtas });
-
-      if (hasil.bulanKenaikanPangkat !== null && batasAtas !== null) {
+      if (hasil.eligibleAtStart || hasil.bulanKenaikanPangkat !== null) {
         const periodeUsulanTerdekat = cariPeriodeUsulanTerdekat(
-          { tahun, bulan: hasil.bulanKenaikanPangkat },
+          hasil.eligibleAtStart
+            ? { tahun: tahun - 1, bulan: 12 }
+            : { tahun, bulan: hasil.bulanKenaikanPangkat! },
           periodeItems
         );
         baris.push({
           pegawaiId: pegawai.id,
           namaLengkap: pegawai.namaLengkap,
           nip: pegawai.nip,
-          jenjangNama: pegawai.jenjangJabatan?.nama ?? null,
-          golonganKode: golongan?.kode ?? null,
-          nilaiPakAwal,
+          jenjangNama: anchor.jenjangNama,
+          golonganKode: anchor.golonganKode,
+          nilaiPakAwal: anchor.nilaiPakAwal,
           totalAkTahun,
-          batasAtas,
-          pakAkhirTahun: hasil.pakAkhirTahun,
+          batasAtas: anchor.targetAk,
+          pakAkhirTahun: hasil.proyeksi[11].nilaiPak,
           bulanKenaikanPangkat: hasil.bulanKenaikanPangkat,
+          statusAk: hasil.eligibleAtStart
+            ? "SUDAH_MEMENUHI"
+            : "DIPROYEKSIKAN",
           periodeUsulanTerdekat,
         });
       }
@@ -125,7 +150,7 @@ export class DaftarKenaikanPangkat {
 
     baris.sort(
       (a, b) =>
-        a.bulanKenaikanPangkat - b.bulanKenaikanPangkat ||
+        (a.bulanKenaikanPangkat ?? 0) - (b.bulanKenaikanPangkat ?? 0) ||
         a.namaLengkap.localeCompare(b.namaLengkap)
     );
 

@@ -10,6 +10,7 @@ import { ListPegawai } from "@/core/use-cases/pegawai/ListPegawai";
 import { GetPegawai } from "@/core/use-cases/pegawai/GetPegawai";
 import { UpdatePegawai } from "@/core/use-cases/pegawai/UpdatePegawai";
 import { DeletePegawai } from "@/core/use-cases/pegawai/DeletePegawai";
+import { StatusDataKepegawaian } from "@/core/use-cases/pegawai/KesehatanDataPegawai";
 
 function buildRepository() {
   return new PrismaPegawaiRepository(prisma);
@@ -34,3 +35,10 @@ export function resolveUpdatePegawaiUseCase() {
 export function resolveDeletePegawaiUseCase() {
   return new DeletePegawai(buildRepository());
 }
+
+export function resolveStatusDataKepegawaianUseCase() {
+  return new StatusDataKepegawaian(prisma);
+}
+
+/** @deprecated Gunakan resolveStatusDataKepegawaianUseCase. */
+export const resolveKesehatanDataPegawaiUseCase = resolveStatusDataKepegawaianUseCase;

@@ -58,16 +58,17 @@ export class PrismaKebutuhanPegawaiRepository
       where.formasiJabatan = { deletedAt: null };
     }
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.kebutuhanPegawai.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.kebutuhanPegawai.findMany({
         where,
         include: { detail: true },
         skip,
         take: limit,
         orderBy: [{ tahun: "desc" }, { createdAt: "asc" }],
-      }),
-      this.prisma.kebutuhanPegawai.count({ where }),
-    ]);
+      });
+      const total = await tx.kebutuhanPegawai.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

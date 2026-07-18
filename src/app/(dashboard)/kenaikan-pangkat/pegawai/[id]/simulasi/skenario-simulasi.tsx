@@ -22,6 +22,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/components/forms/StatusBanner";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { EventReveal } from "@/components/ui/event-reveal";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,
@@ -291,7 +292,7 @@ export function SkenarioSimulasi({
             </SelectInput>
           </FormField>
 
-          {needsPredikat && (
+          <EventReveal show={needsPredikat} id="skenario-predikat">
             <FormField label="Predikat Asumsi" required>
               <SelectInput
                 value={predikatAsumsiId}
@@ -305,7 +306,7 @@ export function SkenarioSimulasi({
                 ))}
               </SelectInput>
             </FormField>
-          )}
+          </EventReveal>
 
           <FormField label="Mulai Tahun" required>
             <NumberInput
@@ -522,8 +523,8 @@ export function SkenarioSimulasi({
           <SubmitButton
             isSubmitting={saveStatus === "loading"}
             className="shrink-0"
+            iconLeft={<Plus className="h-4 w-4" />}
           >
-            <Plus className="mr-1 h-4 w-4" />
             Simpan Skenario
           </SubmitButton>
         </div>

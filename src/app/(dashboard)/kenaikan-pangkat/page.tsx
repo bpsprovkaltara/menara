@@ -1,16 +1,13 @@
 import Link from "next/link";
 import {
-  TrendingUp,
-  CircleCheck,
-  CircleAlert,
   CheckCheck,
   FileWarning,
   GraduationCap,
   Send,
-  BadgeCheck,
-  Clock3,
-  Clock6,
   SearchX,
+  ArrowRight,
+  CalendarRange,
+  ClipboardList,
 } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
@@ -32,7 +29,12 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/link-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { StatCard } from "@/components/ui/stat-card";
+import { InsightBand } from "@/components/ui/insight-band";
+import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
+import { KpPipeline } from "./kp-pipeline";
+import { DistribusiBulanChart } from "./distribusi-bulan-chart";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { TableEmpty } from "@/components/ui/table-empty";
 import {
@@ -42,6 +44,7 @@ import {
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { TahunChips } from "./tahun-chips";
+import { TermAbbr } from "@/components/ui/term-abbr";
 
 const PAGE_SIZE = 20;
 
@@ -74,6 +77,16 @@ export default async function PakPage({
   const pageHref = (target: number) =>
     buildPageHref("/kenaikan-pangkat", { ...sp, tahun: String(tahun) }, "page", target);
 
+  const distribusiBulan = hasil.baris.reduce(
+    (acc, b) => {
+      if (b.bulanKenaikanPangkat !== null) {
+        acc[b.bulanKenaikanPangkat - 1]++;
+      }
+      return acc;
+    },
+    Array(12).fill(0) as number[]
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -81,14 +94,33 @@ export default async function PakPage({
         description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
         action={
           <div className="flex items-center gap-2">
-            <LinkButton variant="outline" href="/kenaikan-pangkat/periode">
+            <WorkbookImportDialog
+              kind="PAK"
+              title="Import PAK"
+              description="Upload workbook Proyeksi PAK untuk preview anchor, referensi, dan konflik sebelum diterapkan."
+              previewEndpoint="/api/v1/import/pak/preview"
+              applyEndpoint="/api/v1/import/pak/apply"
+            />
+            <LinkButton
+              variant="outline"
+              href="/kenaikan-pangkat/periode"
+              iconLeft={<CalendarRange className="h-4 w-4" />}
+            >
               Master Periode
             </LinkButton>
-            <LinkButton variant="outline" href="/kenaikan-pangkat/usulan">
+            <LinkButton
+              variant="outline"
+              href="/kenaikan-pangkat/usulan"
+              iconLeft={<ClipboardList className="h-4 w-4" />}
+            >
               Usulan KP
             </LinkButton>
-            <LinkButton variant="outline" href="/kenaikan-pangkat/pegawai">
-              Data per Pegawai →
+            <LinkButton
+              variant="nav"
+              href="/kenaikan-pangkat/pegawai"
+              iconRight={<ArrowRight className="h-4 w-4" />}
+            >
+              Data per Pegawai
             </LinkButton>
           </div>
         }
@@ -96,73 +128,41 @@ export default async function PakPage({
 
       <TahunChips pilihanTahun={pilihanTahun} tahunAktif={tahun} />
 
-      {/* Kartu proyeksi ringkasan (existing) */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard
-          title="Diproyeksikan Naik Pangkat"
-          value={String(hasil.baris.length)}
-          helper={`tahun ${tahun}`}
-          icon={<TrendingUp />}
-          accent="success"
-        />
-        <StatCard
-          title="Pegawai Dapat Diproyeksikan"
-          value={String(hasil.totalDiproyeksikan)}
-          helper="data jangkar lengkap"
-          icon={<CircleCheck />}
-          accent="brand"
-        />
-        <StatCard
-          title="Data Belum Lengkap"
-          value={String(hasil.totalDataTidakLengkap)}
-          helper="penetapan PAK / capaian AK bulanan"
-          icon={<CircleAlert />}
-          accent="warning"
-        />
+      <InsightBand
+        kicker={`KENAIKAN PANGKAT — ${tahun}`}
+        value={hasil.baris.length}
+        headline={`diproyeksikan naik pangkat pada ${tahun}; ${ringkasan.siapUsul} siap diusulkan sekarang.`}
+        chips={[
+          { label: "Memenuhi AK", value: ringkasan.memenuhiAk },
+          { label: "Layak ≤ 3 Bln", value: ringkasan.layak3Bulan },
+          { label: "Layak 4–6 Bln", value: ringkasan.layak6Bulan },
+          { label: "Data Belum Lengkap", value: ringkasan.dataTidakLengkap },
+        ]}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard
+          title="Tahapan"
+          description="Alur JF menuju usulan kenaikan pangkat."
+        >
+          <KpPipeline ringkasan={ringkasan} />
+        </SectionCard>
+        {distribusiBulan.some((n) => n > 0) && (
+          <SectionCard
+            title="Distribusi Bulan Kenaikan Pangkat"
+            description={`Jumlah pegawai per bulan proyeksi — tahun ${tahun}.`}
+          >
+            <DistribusiBulanChart counts={distribusiBulan} tahun={tahun} />
+          </SectionCard>
+        )}
       </div>
 
-      {/* Kartu DSS (F5) — keputusan tindak lanjut */}
-      <section aria-label="Ringkasan Keputusan Kenaikan Pangkat">
+      {/* Antrean tindak lanjut — deep-link ke daftar usulan terfilter */}
+      <section aria-label="Antrean Tindak Lanjut">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-content-tertiary">
-          Ringkasan Tindak Lanjut — {tahun}
+          Antrean Tindak Lanjut
         </p>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {/* Memenuhi AK */}
-          <StatCard
-            title="Memenuhi AK"
-            value={String(ringkasan.memenuhiAk)}
-            helper={`dari ${ringkasan.totalJf} JF`}
-            icon={<BadgeCheck />}
-            accent="success"
-          />
-          {/* Layak 3 bulan */}
-          <StatCard
-            title="Layak ≤ 3 Bulan"
-            value={String(ringkasan.layak3Bulan)}
-            helper="proyeksi rata-rata AK bulanan*"
-            icon={<Clock3 />}
-            accent="success"
-          />
-          {/* Layak 6 bulan */}
-          <StatCard
-            title="Layak 4–6 Bulan"
-            value={String(ringkasan.layak6Bulan)}
-            helper="proyeksi rata-rata AK bulanan*"
-            icon={<Clock6 />}
-            accent="info"
-          />
-          {/* Data tidak lengkap */}
-          <StatCard
-            title="Data Jangkar Belum Lengkap"
-            value={String(ringkasan.dataTidakLengkap)}
-            helper="tanpa PAK / golongan"
-            icon={<CircleAlert />}
-            accent="warning"
-          />
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
-          {/* Perlu dokumen */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <Link
             href={`/kenaikan-pangkat/usulan?statusDokumen=BELUM_LENGKAP&tahun=${tahun}`}
             className="block"
@@ -173,9 +173,9 @@ export default async function PakPage({
               helper="memenuhi AK, dokumen belum lengkap"
               icon={<FileWarning />}
               accent="warning"
+              className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
             />
           </Link>
-          {/* Perlu uji kompetensi */}
           <StatCard
             title="Perlu Uji Kompetensi"
             value={String(ringkasan.perluUjiKompetensi)}
@@ -183,7 +183,6 @@ export default async function PakPage({
             icon={<GraduationCap />}
             accent="accent"
           />
-          {/* Siap usul */}
           <Link
             href={`/kenaikan-pangkat/usulan?statusUsulan=SIAP_USUL`}
             className="block"
@@ -194,9 +193,9 @@ export default async function PakPage({
               helper="dokumen lengkap, menunggu pengajuan"
               icon={<Send />}
               accent="info"
+              className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
             />
           </Link>
-          {/* Sudah diusulkan */}
           <Link
             href={`/kenaikan-pangkat/usulan?statusUsulan=DIUSULKAN`}
             className="block"
@@ -207,15 +206,10 @@ export default async function PakPage({
               helper="usulan telah dikirimkan"
               icon={<CheckCheck />}
               accent="brand"
+              className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
             />
           </Link>
         </div>
-
-        <p className="mt-2 text-[10px] text-content-tertiary">
-          * Proyeksi menggunakan rata-rata AK bulanan aktual (AkBulanan) yang telah
-          diinput untuk tahun {tahun}. Bila belum ada data, diasumsikan predikat
-          &ldquo;Baik&rdquo; (koefisien jenjang ÷ 12).
-        </p>
       </section>
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
@@ -235,8 +229,12 @@ export default async function PakPage({
                 <TableHead>Pegawai</TableHead>
                 <TableHead>Jenjang</TableHead>
                 <TableHead>Gol.</TableHead>
-                <TableHead className="text-right">PAK Awal</TableHead>
-                <TableHead className="text-right">Total AK {tahun}</TableHead>
+                <TableHead className="text-right">
+                  <TermAbbr term="PAK" /> Awal
+                </TableHead>
+                <TableHead className="text-right">
+                  Total <TermAbbr term="AK" /> {tahun}
+                </TableHead>
                 <TableHead className="text-right">Batas Atas</TableHead>
                 <TableHead>Bulan Naik</TableHead>
                 <TableHead>Periode Usulan</TableHead>
@@ -290,7 +288,9 @@ export default async function PakPage({
                   </TableCell>
                   <TableCell>
                     <StatusBadge variant="approved">
-                      {NAMA_BULAN[b.bulanKenaikanPangkat]}
+                      {b.statusAk === "SUDAH_MEMENUHI"
+                        ? "Sudah memenuhi"
+                        : NAMA_BULAN[b.bulanKenaikanPangkat ?? 0]}
                     </StatusBadge>
                   </TableCell>
                   <TableCell>

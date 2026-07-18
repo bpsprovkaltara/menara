@@ -79,15 +79,16 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       where.level = level;
     }
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.unitKerja.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.unitKerja.findMany({
         where,
         skip,
         take: limit,
         orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
-      }),
-      this.prisma.unitKerja.count({ where }),
-    ]);
+      });
+      const total = await tx.unitKerja.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

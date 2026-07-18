@@ -32,6 +32,10 @@ export interface ProyeksiBulanan {
   bulan: number;
   /** Proyeksi nilai PAK kumulatif sampai akhir bulan tersebut. */
   nilaiPak: number;
+  /** Nilai AK yang ditambahkan pada bulan tersebut, bila tersedia. */
+  ak?: number;
+  /** Asal nilai AK pada proyeksi hibrida. */
+  sumber?: "AKTUAL" | "PROYEKSI_BAIK";
 }
 
 export interface HitungProyeksiInput {

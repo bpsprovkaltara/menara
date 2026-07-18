@@ -3,6 +3,7 @@
  * Tanggung jawab: HOF try/catch untuk route API; delegasi ke mapErrorToHttp.
  */
 
+import "@/shared/validations/zod-locale";
 import { NextResponse } from "next/server";
 import { mapErrorToHttp } from "@/interface-adapters/http/map-error-to-http";
 

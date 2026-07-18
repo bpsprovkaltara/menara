@@ -23,9 +23,12 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { TableEmpty } from "@/components/ui/table-empty";
-import { SearchX } from "lucide-react";
+import { Activity, SearchX } from "lucide-react";
 import { PegawaiRowActions } from "./pegawai-row-actions";
+import { PegawaiCreateButton } from "./pegawai-create-button";
+import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";
+import { LinkButton } from "@/components/ui/link-button";
 
 const PAGE_SIZE = 20;
 
@@ -125,13 +128,30 @@ export default async function PegawaiPage({
       <PageHeader
         title="Pegawai"
         description={`${total} pegawai terdaftar`}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {canWrite && formOptions ? (
+              <PegawaiSyncButton
+                canFullSnapshot={session.user.role === AppRole.SUPER_ADMIN}
+              />
+            ) : null}
+            <LinkButton
+              href="/pegawai/status-data"
+              variant="outline"
+              iconLeft={<Activity className="h-4 w-4" />}
+            >
+              Status Data
+            </LinkButton>
+            {canWrite && formOptions ? (
+              <PegawaiCreateButton options={formOptions} />
+            ) : null}
+          </div>
+        }
         className="mb-6"
       />
 
       <PegawaiFilterBar
         satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-        canWrite={canWrite}
-        formOptions={formOptions}
       />
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">

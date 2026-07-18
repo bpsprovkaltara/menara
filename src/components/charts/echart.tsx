@@ -2,19 +2,30 @@
 
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
-import { BarChart } from "echarts/charts";
-import { GridComponent, TooltipComponent } from "echarts/components";
+import { BarChart, LineChart } from "echarts/charts";
+import {
+  GridComponent,
+  TooltipComponent,
+  MarkLineComponent,
+} from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { ComposeOption } from "echarts/core";
-import type { BarSeriesOption } from "echarts/charts";
+import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { GridComponentOption, TooltipComponentOption } from "echarts/components";
 
-// Modul minimal saja (bukan echarts/all) — bar + grid + tooltip + canvas,
-// jauh di bawah bundle penuh.
-echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+// Modul minimal saja (bukan echarts/all) — bar + line + markline + grid +
+// tooltip + canvas, jauh di bawah bundle penuh.
+echarts.use([
+  BarChart,
+  LineChart,
+  GridComponent,
+  TooltipComponent,
+  MarkLineComponent,
+  CanvasRenderer,
+]);
 
 export type EChartOption = ComposeOption<
-  BarSeriesOption | GridComponentOption | TooltipComponentOption
+  BarSeriesOption | LineSeriesOption | GridComponentOption | TooltipComponentOption
 >;
 
 /** Baca token warna CSS (mis. "--chart-1") saat mount → triplet HSL mentah ("H S% L%"). */

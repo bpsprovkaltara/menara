@@ -30,7 +30,7 @@ export function useApiSubmit<TInput, TOutput = unknown>({
   const [error, setError] = useState<string | null>(null);
 
   const submit = useCallback(
-    async (input: TInput) => {
+    async (input: TInput): Promise<boolean> => {
       setStatus("loading");
       setError(null);
       try {
@@ -50,16 +50,25 @@ export function useApiSubmit<TInput, TOutput = unknown>({
           details?: Array<{ message?: string; path?: string[] }>;
         };
         if (!res.ok || json.success === false) {
-          const pesanZod = json.details?.[0]?.message;
-          const pesan = json.error ?? pesanZod ?? `Gagal (${res.status})`;
+          // Detail validasi per-field (Zod) lebih informatif daripada pesan
+          // generik seperti "Validation failed" — dahulukan bila ada.
+          const detail = json.details?.[0];
+          const pesanZod =
+            detail?.message &&
+            (detail.path?.length
+              ? `${detail.path.join(".")}: ${detail.message}`
+              : detail.message);
+          const pesan = pesanZod ?? json.error ?? `Gagal (${res.status})`;
           throw new Error(pesan);
         }
         setStatus("success");
         await onSuccess?.(json.data as TOutput, input);
         if (refresh) router.refresh();
+        return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : "Terjadi kesalahan");
         setStatus("error");
+        return false;
       }
     },
     [url, method, onSuccess, refresh, router]

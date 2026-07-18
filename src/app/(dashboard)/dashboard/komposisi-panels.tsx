@@ -1,10 +1,19 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { SectionCard } from "@/components/ui/section-card";
 import { GolonganStackedChart } from "@/components/charts/golongan-stacked-chart";
 import { PyramidChart } from "@/components/charts/pyramid-chart";
 import { FungsionalRincian } from "@/components/charts/fungsional-rincian";
-import { JENIS_JABATAN_LABELS } from "@/shared/constants";
+import {
+  NonFungsionalChart,
+  hasNonFungsionalData,
+} from "@/components/charts/non-fungsional-chart";
+import {
+  staggerContainer,
+  staggerItem,
+  swapContent,
+} from "@/shared/lib/motion";
 import type { SatkerAgregat } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
 
 /**
@@ -12,50 +21,94 @@ import type { SatkerAgregat } from "@/core/use-cases/dashboard/RingkasanStatisti
  * atau satker terpilih, di-lift dari dashboard-client.tsx). Kelompok Usia +
  * Jenis Kelamin digabung jadi population pyramid (hemat 1 kartu); Jenis
  * Jabatan diganti rincian Rumpun → Jenjang (rumpun jabatan tak ada di skema,
- * diparse dari prefix `Pegawai.jabatan` — lihat shared/utils/jabatan.ts).
- * Status Kepegawaian pindah ke hero.
+ * diparse dari prefix `Pegawai.jabatan` — lihat shared/utils/jabatan.ts),
+ * dengan bar non-fungsional di bawahnya. Status Kepegawaian pindah ke hero.
  */
-export function KomposisiPanels({ agregat }: { agregat: SatkerAgregat }) {
-  const nonFungsional = agregat.perJenisJabatan
-    .filter((j) => j.kode !== "FUNGSIONAL" && j.jumlah > 0)
-    .map(
-      (j) =>
-        `${JENIS_JABATAN_LABELS[j.kode as keyof typeof JENIS_JABATAN_LABELS] ?? j.kode} ${j.jumlah}`
-    );
+export function KomposisiPanels({
+  agregat,
+  satkerKey,
+}: {
+  agregat: SatkerAgregat;
+  /** Key slice satker — memicu morph chart saat filter berubah. */
+  satkerKey: string;
+}) {
+  const showNonFungsional = hasNonFungsionalData(agregat.perJenisJabatan);
 
   return (
-    <div className="space-y-4">
+    <motion.div
+      className="space-y-4"
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+    >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <SectionCard title="Komposisi Golongan">
-          {agregat.golonganDetail.length === 0 ? (
-            <p className="text-sm text-content-tertiary">Tidak ada data.</p>
-          ) : (
-            <GolonganStackedChart data={agregat.golonganDetail} />
-          )}
-        </SectionCard>
-        <SectionCard title="Piramida Usia">
-          {agregat.perUsiaGender.every((u) => u.lk === 0 && u.pr === 0) ? (
-            <p className="text-sm text-content-tertiary">Tidak ada data.</p>
-          ) : (
-            <PyramidChart data={agregat.perUsiaGender} />
-          )}
-        </SectionCard>
+        <motion.div variants={staggerItem}>
+          <SectionCard title="Komposisi Golongan">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={satkerKey}
+                variants={swapContent}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                {agregat.golonganDetail.length === 0 ? (
+                  <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+                ) : (
+                  <GolonganStackedChart data={agregat.golonganDetail} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </SectionCard>
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <SectionCard title="Piramida Usia">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={satkerKey}
+                variants={swapContent}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                {agregat.perUsiaGender.every((u) => u.lk === 0 && u.pr === 0) ? (
+                  <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+                ) : (
+                  <PyramidChart data={agregat.perUsiaGender} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </SectionCard>
+        </motion.div>
       </div>
 
-      <SectionCard title="Rincian Jabatan Fungsional">
-        {agregat.rumpunJenjang.length === 0 ? (
-          <p className="text-sm text-content-tertiary">Tidak ada data.</p>
-        ) : (
-          <>
-            <FungsionalRincian data={agregat.rumpunJenjang} />
-            {nonFungsional.length > 0 && (
-              <p className="mt-3 text-xs text-content-tertiary">
-                Non-fungsional: {nonFungsional.join(" · ")}
-              </p>
-            )}
-          </>
-        )}
-      </SectionCard>
-    </div>
+      <motion.div variants={staggerItem}>
+        <SectionCard title="Rincian Jabatan Fungsional">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={satkerKey}
+              variants={swapContent}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              {agregat.rumpunJenjang.length === 0 ? (
+                <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+              ) : (
+                <FungsionalRincian data={agregat.rumpunJenjang} />
+              )}
+              {showNonFungsional && (
+                <div className="mt-4 border-t border-border-default pt-4">
+                  <p className="mb-2 text-xs font-semibold text-content-secondary">
+                    Non-fungsional
+                  </p>
+                  <NonFungsionalChart data={agregat.perJenisJabatan} />
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </SectionCard>
+      </motion.div>
+    </motion.div>
   );
 }

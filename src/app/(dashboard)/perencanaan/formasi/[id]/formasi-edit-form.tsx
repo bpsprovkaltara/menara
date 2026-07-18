@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
@@ -125,8 +126,11 @@ export function FormasiEditForm({
   );
 }
 
-/** Modal-triggered variant for the formasi detail page. */
-export function FormasiEditDialog(props: {
+/** Modal-triggered variant, reused by the detail page and by list row actions. */
+export function FormasiEditDialog({
+  trigger,
+  ...props
+}: {
   formasiId: string;
   satkerOptions: { id: string; nama: string }[];
   jenjangOptions: { id: string; nama: string }[];
@@ -136,15 +140,18 @@ export function FormasiEditDialog(props: {
     jenisJabatan: JenisJabatan;
     jenjangJabatanId: string | null;
   };
+  trigger?: ReactNode;
 }) {
   return (
     <FormDialog
       title="Edit Formasi"
       description="Perbarui detail formasi jabatan."
       trigger={
-        <Button size="sm" variant="outline" iconLeft={<Pencil className="h-4 w-4" />}>
-          Edit
-        </Button>
+        trigger ?? (
+          <Button size="sm" variant="outline" iconLeft={<Pencil className="h-4 w-4" />}>
+            Edit
+          </Button>
+        )
       }
     >
       {(close) => <FormasiEditForm {...props} onCompleted={close} />}

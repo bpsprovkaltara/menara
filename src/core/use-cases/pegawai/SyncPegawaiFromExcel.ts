@@ -1,14 +1,17 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import * as XLSX from "@e965/xlsx";
 import {
   ChangeAction,
+  AuditAction,
   JenisJabatan,
   JenisKelamin,
   OrganizationRole,
   StatusKepegawaian,
   StatusPegawai,
+  type Prisma,
   type PrismaClient,
 } from "@/generated/prisma/client";
+import { ConflictError, ValidationError } from "@/core/errors/domain-error";
 import { recordPegawaiChanges } from "@/core/services/pegawai-change-log";
 import { deriveJenjang } from "@/shared/utils/jabatan";
 
@@ -75,6 +78,22 @@ type PegawaiUpsertData = {
   foto: string | null;
 };
 
+type PegawaiUpdateData = Partial<
+  Omit<
+    PegawaiUpsertData,
+    | "kinaraUserId"
+    | "atasanId"
+    | "email"
+    | "nomorHp"
+    | "eselon"
+    | "alamatAsal"
+    | "tanggalMasuk"
+    | "foto"
+  >
+>;
+
+export type PegawaiSyncMode = "SAFE_MERGE" | "FULL_SNAPSHOT";
+
 export type NormalizedRosterRow = {
   rowNumber: number;
   nipBps: string | null;
@@ -99,9 +118,14 @@ export type NormalizedRosterRow = {
 };
 
 export type ExistingPegawaiSnapshot = {
+  id?: string;
   nip: string;
   email: string;
   status: StatusPegawai;
+  deletedAt?: Date | null;
+  updatedAt?: Date;
+  userAkun?: { id: string; isActive: boolean; updatedAt?: Date } | null;
+  current?: PegawaiUpdateData;
 };
 
 export type PegawaiSyncReferences = {
@@ -110,15 +134,27 @@ export type PegawaiSyncReferences = {
   jenjangByNama: Map<string, string>;
 };
 
-export type PegawaiSyncPlanRecord = {
-  nip: string;
-  action: "create" | "update" | "reactivate";
-  data: PegawaiUpsertData;
-};
+export type PegawaiSyncPlanRecord =
+  | { nip: string; action: "create"; data: PegawaiUpsertData }
+  | {
+      nip: string;
+      action: "update" | "reactivate";
+      data: PegawaiUpdateData;
+    };
 
 export type PegawaiSyncPlan = {
+  mode: PegawaiSyncMode;
+  totalRows: number;
   records: PegawaiSyncPlanRecord[];
+  unchangedNips: string[];
+  baselineVersions: Array<{
+    nip: string;
+    updatedAt: string;
+    accountUpdatedAt: string | null;
+    accountIsActive: boolean | null;
+  }>;
   deactivateNips: string[];
+  deactivateUserIds: string[];
   warnings: string[];
 };
 
@@ -126,14 +162,39 @@ export type PegawaiSyncResult = {
   processedRows: number;
   created: number;
   updated: number;
+  unchanged: number;
   reactivated: number;
   deactivated: number;
+  accountDeactivations: number;
   warnings: string[];
 };
 
-export class PegawaiSyncValidationError extends Error {
+export type PegawaiSyncSummary = Omit<PegawaiSyncResult, "warnings" | "deactivated"> & {
+  employeeDeactivations: number;
+};
+
+export type PegawaiSyncPreview = {
+  kind: "PEGAWAI";
+  fileName: string;
+  fileSha256: string;
+  planDigest: string;
+  mode: PegawaiSyncMode;
+  summary: PegawaiSyncSummary;
+  warnings: string[];
+  blockers: string[];
+  conflicts: string[];
+  rejected: string[];
+  canApply: boolean;
+};
+
+export class PegawaiSyncValidationError extends ValidationError {
   constructor(public readonly issues: string[]) {
-    super(issues.join("\n"));
+    super(
+      "Validasi file gagal.",
+      issues.map((issue) =>
+        issue.replace(/\d{18}/g, (nip) => `${"*".repeat(14)}${nip.slice(-4)}`)
+      )
+    );
     this.name = "PegawaiSyncValidationError";
   }
 }
@@ -194,19 +255,25 @@ export function parseRosterDate(value: unknown): Date | null {
   const ymd = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (ymd) {
     const [, year, month, day] = ymd;
-    return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    return validUtcDate(Number(year), Number(month), Number(day));
   }
 
   const dmy = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   if (dmy) {
     const [, day, month, year] = dmy;
-    return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    return validUtcDate(Number(year), Number(month), Number(day));
   }
 
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime())
-    ? null
-    : new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+  return null;
+}
+
+function validUtcDate(year: number, month: number, day: number): Date | null {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+    ? date
+    : null;
 }
 
 function parseJenisKelamin(value: string | null): JenisKelamin | null {
@@ -247,12 +314,16 @@ function buildEmail(
   usedEmails: Set<string>
 ): string {
   const base = `${(row.username ?? row.nip).toLowerCase()}@bps.go.id`;
-  const baseOwner = emailOwners.get(base);
-  if ((!baseOwner || baseOwner === row.nip) && !usedEmails.has(base)) {
-    return base;
+  const candidates = [base, `${row.nip}@bps.go.id`, `menara.${row.nip}@bps.go.id`];
+  for (const candidate of candidates) {
+    const owner = emailOwners.get(candidate);
+    if ((!owner || owner === row.nip) && !usedEmails.has(candidate)) {
+      return candidate;
+    }
   }
-
-  return `${row.nip}@bps.go.id`;
+  throw new PegawaiSyncValidationError([
+    `Baris ${row.rowNumber}: tidak dapat membuat email unik untuk NIP tersebut.`,
+  ]);
 }
 
 export function normalizeRosterRow(
@@ -261,14 +332,26 @@ export function normalizeRosterRow(
 ): NormalizedRosterRow {
   const nip = requiredText(row, "nip", rowNumber);
   const nama = requiredText(row, "nama", rowNumber);
-  const jabatan = optionalText(row, "jabatan") ?? "-";
-  const golongan = optionalText(row, "golongan")?.replace(/\s+/g, "") ?? "-";
+  const jabatan = requiredText(row, "jabatan", rowNumber);
+  const golongan = requiredText(row, "golongan", rowNumber).replace(/\s+/g, "");
 
   if (!/^\d{8,30}$/.test(nip)) {
     throw new PegawaiSyncValidationError([
       `Baris ${rowNumber}: NIP tidak valid (${nip}).`,
     ]);
   }
+
+  const rosterDate = (key: keyof typeof HEADER_ALIASES): Date | null => {
+    const raw = optionalText(row, key);
+    if (!raw) return null;
+    const parsed = parseRosterDate(raw);
+    if (!parsed) {
+      throw new PegawaiSyncValidationError([
+        `Baris ${rowNumber}: tanggal ${key} tidak valid (${raw}).`,
+      ]);
+    }
+    return parsed;
+  };
 
   return {
     rowNumber,
@@ -279,15 +362,15 @@ export function normalizeRosterRow(
     jabatan,
     jabatanPenugasan: optionalText(row, "jabatanPenugasan"),
     wilayah: optionalText(row, "wilayah"),
-    tmtJabatan: parseRosterDate(optionalText(row, "tmtJabatan")),
+    tmtJabatan: rosterDate("tmtJabatan"),
     golongan,
-    tmtGolongan: parseRosterDate(optionalText(row, "tmtGolongan")),
+    tmtGolongan: rosterDate("tmtGolongan"),
     statusKepegawaian: parseStatusKepegawaian(optionalText(row, "status")),
     pendidikan: optionalText(row, "pendidikan"),
-    tglIjazah: parseRosterDate(optionalText(row, "tglIjazah")),
-    tmtCpns: parseRosterDate(optionalText(row, "tmtCpns")),
+    tglIjazah: rosterDate("tglIjazah"),
+    tmtCpns: rosterDate("tmtCpns"),
     tempatLahir: optionalText(row, "tempatLahir"),
-    tanggalLahir: parseRosterDate(optionalText(row, "tanggalLahir")),
+    tanggalLahir: rosterDate("tanggalLahir"),
     jenisKelamin: parseJenisKelamin(optionalText(row, "jenisKelamin")),
     agama: optionalText(row, "agama"),
     username: optionalText(row, "username")?.toLowerCase() ?? null,
@@ -309,10 +392,12 @@ function resolveUnitKerjaId(
 }
 
 export function buildPegawaiSyncPlan({
+  mode,
   rows,
   references,
   existingPegawai,
 }: {
+  mode: PegawaiSyncMode;
   rows: NormalizedRosterRow[];
   references: PegawaiSyncReferences;
   existingPegawai: ExistingPegawaiSnapshot[];
@@ -322,11 +407,25 @@ export function buildPegawaiSyncPlan({
   }
 
   const issues: string[] = [];
+  const activeExisting = existingPegawai.filter((pegawai) => !pegawai.deletedAt);
   const existingByNip = new Map(existingPegawai.map((pegawai) => [pegawai.nip, pegawai]));
-  const emailOwners = new Map(existingPegawai.map((pegawai) => [pegawai.email, pegawai.nip]));
+  const emailOwners = new Map(activeExisting.map((pegawai) => [pegawai.email, pegawai.nip]));
   const importedNips = new Set<string>();
   const usedEmails = new Set<string>();
+  const usedNipBps = new Set<string>();
+  const usedUsernames = new Set<string>();
+  const nipBpsOwners = new Map(
+    activeExisting.flatMap((pegawai) =>
+      pegawai.current?.nipBps ? [[pegawai.current.nipBps, pegawai.nip]] : []
+    )
+  );
+  const usernameOwners = new Map(
+    activeExisting.flatMap((pegawai) =>
+      pegawai.current?.username ? [[pegawai.current.username, pegawai.nip]] : []
+    )
+  );
   const warnings: string[] = [];
+  const unchangedNips: string[] = [];
 
   const records = rows.flatMap<PegawaiSyncPlanRecord>((row) => {
     if (importedNips.has(row.nip)) {
@@ -338,16 +437,100 @@ export function buildPegawaiSyncPlan({
     try {
       const unitKerjaId = resolveUnitKerjaId(row, references);
       const jenjang = deriveJenjang(row.jabatan);
+      const existing = existingByNip.get(row.nip);
+      if (existing?.deletedAt) {
+        issues.push(
+          `Baris ${row.rowNumber}: NIP ${row.nip} berbenturan dengan pegawai yang sudah dihapus.`
+        );
+        return [];
+      }
+      if (
+        row.nipBps &&
+        ((nipBpsOwners.get(row.nipBps) && nipBpsOwners.get(row.nipBps) !== row.nip) ||
+          usedNipBps.has(row.nipBps))
+      ) {
+        issues.push(`Baris ${row.rowNumber}: NIP BPS duplikat (${row.nipBps}).`);
+        return [];
+      }
+      if (
+        row.username &&
+        ((usernameOwners.get(row.username) &&
+          usernameOwners.get(row.username) !== row.nip) ||
+          usedUsernames.has(row.username))
+      ) {
+        issues.push(`Baris ${row.rowNumber}: username duplikat (${row.username}).`);
+        return [];
+      }
+      if (row.nipBps) usedNipBps.add(row.nipBps);
+      if (row.username) usedUsernames.add(row.username);
+      const commonData: PegawaiUpdateData = {
+        unitKerjaId,
+        namaLengkap: row.nama,
+        jabatan: row.jabatan,
+        jenisJabatan: deriveJenisJabatan(row.jabatan, jenjang),
+        jenjangJabatanId: jenjang ? references.jenjangByNama.get(jenjang) ?? null : null,
+        golongan: row.golongan,
+        golonganId: references.golonganByKode.get(row.golongan) ?? null,
+        role: deriveRole(row.jabatan),
+      };
+
+      const optionalValues: Array<
+        [keyof PegawaiUpdateData, PegawaiUpdateData[keyof PegawaiUpdateData]]
+      > = [
+        ["nipBps", row.nipBps],
+        ["username", row.username],
+        ["jabatanPenugasan", row.jabatanPenugasan],
+        ["statusKepegawaian", row.statusKepegawaian],
+        ["tempatLahir", row.tempatLahir],
+        ["tanggalLahir", row.tanggalLahir],
+        ["jenisKelamin", row.jenisKelamin],
+        ["agama", row.agama],
+        ["pendidikanTerakhir", row.pendidikan],
+        ["tglIjazah", row.tglIjazah],
+        ["tmtCpns", row.tmtCpns],
+        ["tmtGolongan", row.tmtGolongan],
+        ["tmtJabatan", row.tmtJabatan],
+      ];
+      for (const [key, value] of optionalValues) {
+        if (value !== null) Object.assign(commonData, { [key]: value });
+      }
+
+      if (existing) {
+        const action =
+          existing.status === StatusPegawai.NON_AKTIF ? "reactivate" : "update";
+        const data: PegawaiUpdateData = {
+          ...commonData,
+          ...(action === "reactivate" ? { status: StatusPegawai.AKTIF } : {}),
+        };
+        if (
+          action === "update" &&
+          existing.current &&
+          Object.entries(data).every(([key, value]) =>
+            sameSyncValue(existing.current?.[key as keyof PegawaiUpdateData], value)
+          )
+        ) {
+          unchangedNips.push(row.nip);
+          return [];
+        }
+        return [{ nip: row.nip, action, data }];
+      }
+
+      const tanggalMasuk = row.tmtCpns;
+      if (!tanggalMasuk) {
+        issues.push(
+          `Baris ${row.rowNumber}: TMT CPNS wajib diisi untuk pegawai baru.`
+        );
+        return [];
+      }
+
       const email = buildEmail(row, emailOwners, usedEmails);
       usedEmails.add(email);
-
       if (email === `${row.nip}@bps.go.id` && row.username) {
         warnings.push(
           `Baris ${row.rowNumber}: email username ${row.username}@bps.go.id sudah dipakai, memakai email berbasis NIP.`
         );
       }
 
-      const existing = existingByNip.get(row.nip);
       const data: PegawaiUpsertData = {
         unitKerjaId,
         atasanId: null,
@@ -358,12 +541,12 @@ export function buildPegawaiSyncPlan({
         username: row.username,
         jabatan: row.jabatan,
         jabatanPenugasan: row.jabatanPenugasan,
-        jenisJabatan: deriveJenisJabatan(row.jabatan, jenjang),
-        jenjangJabatanId: jenjang ? references.jenjangByNama.get(jenjang) ?? null : null,
+        jenisJabatan: commonData.jenisJabatan!,
+        jenjangJabatanId: commonData.jenjangJabatanId ?? null,
         golongan: row.golongan,
-        golonganId: references.golonganByKode.get(row.golongan) ?? null,
+        golonganId: commonData.golonganId ?? null,
         eselon: null,
-        role: deriveRole(row.jabatan),
+        role: commonData.role!,
         status: StatusPegawai.AKTIF,
         statusKepegawaian: row.statusKepegawaian,
         tempatLahir: row.tempatLahir,
@@ -376,18 +559,14 @@ export function buildPegawaiSyncPlan({
         tmtCpns: row.tmtCpns,
         tmtGolongan: row.tmtGolongan,
         tmtJabatan: row.tmtJabatan,
-        tanggalMasuk: row.tmtCpns ?? row.tmtGolongan ?? new Date(Date.UTC(2000, 0, 1)),
+        tanggalMasuk,
         foto: null,
       };
 
       return [
         {
           nip: row.nip,
-          action: !existing
-            ? "create"
-            : existing.status === StatusPegawai.NON_AKTIF
-              ? "reactivate"
-              : "update",
+          action: "create" as const,
           data,
         },
       ];
@@ -404,16 +583,67 @@ export function buildPegawaiSyncPlan({
     throw new PegawaiSyncValidationError(issues);
   }
 
-  const deactivateNips = existingPegawai
+  const employeesToDeactivate = mode === "FULL_SNAPSHOT" ? activeExisting
     .filter(
       (pegawai) =>
         !importedNips.has(pegawai.nip) &&
         (pegawai.status === StatusPegawai.AKTIF ||
           pegawai.status === StatusPegawai.CUTI)
     )
-    .map((pegawai) => pegawai.nip);
+    : [];
+  const deactivateNips = employeesToDeactivate.map((pegawai) => pegawai.nip);
+  const deactivateUserIds = employeesToDeactivate.flatMap((pegawai) =>
+    pegawai.userAkun?.isActive ? [pegawai.userAkun.id] : []
+  );
+  const baselineVersions = activeExisting
+    .filter((pegawai) => importedNips.has(pegawai.nip) || mode === "FULL_SNAPSHOT")
+    .map((pegawai) => ({
+      nip: pegawai.nip,
+      updatedAt: pegawai.updatedAt?.toISOString() ?? "",
+      accountUpdatedAt: pegawai.userAkun?.updatedAt?.toISOString() ?? null,
+      accountIsActive: pegawai.userAkun?.isActive ?? null,
+    }));
 
-  return { records, deactivateNips, warnings };
+  return {
+    mode,
+    totalRows: rows.length,
+    records,
+    unchangedNips,
+    baselineVersions,
+    deactivateNips,
+    deactivateUserIds,
+    warnings,
+  };
+}
+
+function sameSyncValue(left: unknown, right: unknown): boolean {
+  if (left instanceof Date && right instanceof Date) {
+    return left.getTime() === right.getTime();
+  }
+  return left === right;
+}
+
+export function computePegawaiSyncPlanDigest(input: {
+  mode: PegawaiSyncMode;
+  fileSha256: string;
+  records: PegawaiSyncPlanRecord[];
+  unchangedNips?: string[];
+  baselineVersions?: PegawaiSyncPlan["baselineVersions"];
+  deactivateNips: string[];
+  deactivateUserIds: string[];
+}): string {
+  const canonical = JSON.stringify({
+    mode: input.mode,
+    fileSha256: input.fileSha256,
+    records: [...input.records].sort((left, right) => left.nip.localeCompare(right.nip)),
+    unchangedNips: [...(input.unchangedNips ?? [])].sort(),
+    baselineVersions: [...(input.baselineVersions ?? [])].sort((left, right) =>
+      left.nip.localeCompare(right.nip)
+    ),
+    deactivateNips: [...input.deactivateNips].sort(),
+    deactivateUserIds: [...input.deactivateUserIds].sort(),
+  });
+  return createHash("sha256").update(canonical).digest("hex");
 }
 
 function findHeaderIndex(rows: unknown[][]): number {
@@ -450,10 +680,25 @@ export function parsePegawaiWorkbook(buffer: Buffer): NormalizedRosterRow[] {
     cellDates: true,
     raw: false,
   });
-  const sheetName = workbook.SheetNames[0];
+  const sheetName = workbook.SheetNames.includes("Pegawai")
+    ? "Pegawai"
+    : workbook.SheetNames[0];
   const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
   if (!sheet) {
     throw new PegawaiSyncValidationError(["Workbook tidak memiliki worksheet."]);
+  }
+  if (workbook.SheetNames.length > 10) {
+    throw new PegawaiSyncValidationError([
+      "Workbook memiliki terlalu banyak worksheet (maksimal 10).",
+    ]);
+  }
+  const range = XLSX.utils.decode_range(sheet["!ref"] ?? "A1:A1");
+  const rowCount = range.e.r - range.s.r + 1;
+  const columnCount = range.e.c - range.s.c + 1;
+  if (rowCount > 10_000 || columnCount > 100) {
+    throw new PegawaiSyncValidationError([
+      "Ukuran worksheet melebihi batas 10.000 baris atau 100 kolom.",
+    ]);
   }
 
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
@@ -489,26 +734,62 @@ export function parsePegawaiWorkbook(buffer: Buffer): NormalizedRosterRow[] {
   return normalizedRows;
 }
 
-export async function syncPegawaiFromWorkbook(
-  prisma: PrismaClient,
-  buffer: Buffer
-): Promise<PegawaiSyncResult> {
+type SyncDbClient = PrismaClient | Prisma.TransactionClient;
+
+async function loadPegawaiSyncPlan(
+  prisma: SyncDbClient,
+  buffer: Buffer,
+  mode: PegawaiSyncMode
+): Promise<PegawaiSyncPlan> {
   const rows = parsePegawaiWorkbook(buffer);
 
-  const [unitKerja, golongan, jenjangJabatan, existingPegawai] = await Promise.all([
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, kodeBps: true },
-    }),
-    prisma.golongan.findMany({ select: { id: true, kode: true } }),
-    prisma.jenjangJabatan.findMany({ select: { id: true, nama: true } }),
-    prisma.pegawai.findMany({
-      where: { deletedAt: null },
-      select: { nip: true, email: true, status: true },
-    }),
-  ]);
+  const unitKerja = await prisma.unitKerja.findMany({
+    where: { deletedAt: null, kodeBps: { not: null } },
+    select: { id: true, kodeBps: true },
+  });
+  const golongan = await prisma.golongan.findMany({
+    select: { id: true, kode: true },
+  });
+  const jenjangJabatan = await prisma.jenjangJabatan.findMany({
+    select: { id: true, nama: true },
+  });
+  const existingPegawai = await prisma.pegawai.findMany({
+    select: {
+      id: true,
+      nip: true,
+      email: true,
+      status: true,
+      deletedAt: true,
+      updatedAt: true,
+      userAkun: {
+        select: { id: true, isActive: true, deletedAt: true, updatedAt: true },
+      },
+      unitKerjaId: true,
+      nipBps: true,
+      namaLengkap: true,
+      username: true,
+      jabatan: true,
+      jabatanPenugasan: true,
+      jenisJabatan: true,
+      jenjangJabatanId: true,
+      golongan: true,
+      golonganId: true,
+      role: true,
+      statusKepegawaian: true,
+      tempatLahir: true,
+      tanggalLahir: true,
+      jenisKelamin: true,
+      agama: true,
+      pendidikanTerakhir: true,
+      tglIjazah: true,
+      tmtCpns: true,
+      tmtGolongan: true,
+      tmtJabatan: true,
+    },
+  });
 
-  const plan = buildPegawaiSyncPlan({
+  return buildPegawaiSyncPlan({
+    mode,
     rows,
     references: {
       unitByKodeBps: new Map(
@@ -517,50 +798,231 @@ export async function syncPegawaiFromWorkbook(
       golonganByKode: new Map(golongan.map((item) => [item.kode, item.id])),
       jenjangByNama: new Map(jenjangJabatan.map((item) => [item.nama, item.id])),
     },
-    existingPegawai,
+    existingPegawai: existingPegawai.map((pegawai) => ({
+      id: pegawai.id,
+      nip: pegawai.nip,
+      email: pegawai.email,
+      status: pegawai.status,
+      deletedAt: pegawai.deletedAt,
+      updatedAt: pegawai.updatedAt,
+      userAkun:
+        pegawai.userAkun && !pegawai.userAkun.deletedAt
+          ? {
+              id: pegawai.userAkun.id,
+              isActive: pegawai.userAkun.isActive,
+              updatedAt: pegawai.userAkun.updatedAt,
+            }
+          : null,
+      current: {
+        unitKerjaId: pegawai.unitKerjaId,
+        nipBps: pegawai.nipBps,
+        namaLengkap: pegawai.namaLengkap,
+        username: pegawai.username,
+        jabatan: pegawai.jabatan,
+        jabatanPenugasan: pegawai.jabatanPenugasan,
+        jenisJabatan: pegawai.jenisJabatan,
+        jenjangJabatanId: pegawai.jenjangJabatanId,
+        golongan: pegawai.golongan,
+        golonganId: pegawai.golonganId,
+        role: pegawai.role,
+        statusKepegawaian: pegawai.statusKepegawaian,
+        tempatLahir: pegawai.tempatLahir,
+        tanggalLahir: pegawai.tanggalLahir,
+        jenisKelamin: pegawai.jenisKelamin,
+        agama: pegawai.agama,
+        pendidikanTerakhir: pegawai.pendidikanTerakhir,
+        tglIjazah: pegawai.tglIjazah,
+        tmtCpns: pegawai.tmtCpns,
+        tmtGolongan: pegawai.tmtGolongan,
+        tmtJabatan: pegawai.tmtJabatan,
+      },
+    })),
   });
+}
 
-  await prisma.$transaction(async (tx) => {
-    const upsertedRows = [];
-    for (const record of plan.records) {
-      upsertedRows.push(
-        await tx.pegawai.upsert({
-          where: { nip: record.nip },
-          update: record.data,
-          create: {
-            id: randomUUID(),
-            nip: record.nip,
-            kinaraUserId: null,
-            ...record.data,
-          },
-        })
-      );
-    }
-    await recordPegawaiChanges(tx, upsertedRows, ChangeAction.UPSERT, "excel-sync");
-
-    if (plan.deactivateNips.length > 0) {
-      await tx.pegawai.updateMany({
-        where: { nip: { in: plan.deactivateNips }, deletedAt: null },
-        data: { status: StatusPegawai.NON_AKTIF },
-      });
-      const deactivatedRows = await tx.pegawai.findMany({
-        where: { nip: { in: plan.deactivateNips }, deletedAt: null },
-      });
-      await recordPegawaiChanges(
-        tx,
-        deactivatedRows,
-        ChangeAction.UPSERT,
-        "excel-sync"
-      );
-    }
-  });
-
+function summarizePlan(plan: PegawaiSyncPlan): PegawaiSyncSummary {
   return {
-    processedRows: plan.records.length,
+    processedRows: plan.totalRows,
     created: plan.records.filter((record) => record.action === "create").length,
     updated: plan.records.filter((record) => record.action === "update").length,
+    unchanged: plan.unchangedNips.length,
     reactivated: plan.records.filter((record) => record.action === "reactivate").length,
-    deactivated: plan.deactivateNips.length,
-    warnings: plan.warnings,
+    employeeDeactivations: plan.deactivateNips.length,
+    accountDeactivations: plan.deactivateUserIds.length,
   };
+}
+
+export async function previewPegawaiSync(
+  prisma: PrismaClient,
+  input: {
+    buffer: Buffer;
+    fileName: string;
+    fileSha256: string;
+    mode: PegawaiSyncMode;
+  }
+): Promise<{ preview: PegawaiSyncPreview; plan: PegawaiSyncPlan }> {
+  const plan = await loadPegawaiSyncPlan(prisma, input.buffer, input.mode);
+  const planDigest = computePegawaiSyncPlanDigest({
+    ...plan,
+    fileSha256: input.fileSha256,
+  });
+  return {
+    plan,
+    preview: {
+      kind: "PEGAWAI",
+      fileName: input.fileName,
+      fileSha256: input.fileSha256,
+      planDigest,
+      mode: input.mode,
+      summary: summarizePlan(plan),
+      warnings: plan.warnings,
+      blockers: [],
+      conflicts: [],
+      rejected: [],
+      canApply: true,
+    },
+  };
+}
+
+export async function applyPegawaiSync(
+  prisma: PrismaClient,
+  input: {
+    buffer: Buffer;
+    fileSha256: string;
+    mode: PegawaiSyncMode;
+    expectedPlanDigest: string;
+    confirmFullSnapshot: boolean;
+    actorId: string;
+  }
+): Promise<PegawaiSyncResult> {
+  return prisma.$transaction(
+    async (tx) => {
+      const plan = await loadPegawaiSyncPlan(tx, input.buffer, input.mode);
+      const planDigest = computePegawaiSyncPlanDigest({
+        ...plan,
+        fileSha256: input.fileSha256,
+      });
+      if (planDigest !== input.expectedPlanDigest) {
+        throw new ConflictError(
+          "Data berubah setelah preview. Buat preview baru sebelum menerapkan sinkronisasi."
+        );
+      }
+      if (
+        input.mode === "FULL_SNAPSHOT" &&
+        plan.deactivateNips.length > 0 &&
+        !input.confirmFullSnapshot
+      ) {
+        throw new ValidationError(
+          "Konfirmasi mode snapshot penuh wajib diberikan.",
+          []
+        );
+      }
+
+      const changedRows = [];
+      for (const record of plan.records) {
+        if (record.action === "create") {
+          changedRows.push(
+            await tx.pegawai.create({
+              data: {
+                id: randomUUID(),
+                nip: record.nip,
+                kinaraUserId: null,
+                ...record.data,
+              },
+            })
+          );
+        } else {
+          changedRows.push(
+            await tx.pegawai.update({
+              where: { nip: record.nip, deletedAt: null },
+              data: record.data,
+            })
+          );
+        }
+      }
+      await recordPegawaiChanges(tx, changedRows, ChangeAction.UPSERT, "excel-sync");
+
+      if (plan.deactivateNips.length > 0) {
+        await tx.pegawai.updateMany({
+          where: { nip: { in: plan.deactivateNips }, deletedAt: null },
+          data: { status: StatusPegawai.NON_AKTIF },
+        });
+        const deactivatedRows = await tx.pegawai.findMany({
+          where: { nip: { in: plan.deactivateNips }, deletedAt: null },
+        });
+        await recordPegawaiChanges(
+          tx,
+          deactivatedRows,
+          ChangeAction.UPSERT,
+          "excel-sync"
+        );
+      }
+
+      for (const userId of plan.deactivateUserIds) {
+        await tx.user.update({ where: { id: userId }, data: { isActive: false } });
+        await tx.auditLog.create({
+          data: {
+            entity: "user_account",
+            entityId: userId,
+            action: AuditAction.STATUS,
+            actorId: input.actorId,
+            before: { isActive: true },
+            after: { isActive: false, source: "pegawai-full-sync" },
+            catatan: "Akun dinonaktifkan oleh sinkronisasi pegawai penuh",
+          },
+        });
+      }
+
+      const summary = summarizePlan(plan);
+      await tx.auditLog.create({
+        data: {
+          entity: "pegawai_sync",
+          entityId: planDigest,
+          action: AuditAction.UPDATE,
+          actorId: input.actorId,
+          after: {
+            fileSha256: input.fileSha256,
+            mode: input.mode,
+            summary,
+          },
+          catatan: "Sinkronisasi roster pegawai diterapkan",
+        },
+      });
+
+      return {
+        processedRows: summary.processedRows,
+        created: summary.created,
+        updated: summary.updated,
+        unchanged: summary.unchanged,
+        reactivated: summary.reactivated,
+        deactivated: summary.employeeDeactivations,
+        accountDeactivations: summary.accountDeactivations,
+        warnings: plan.warnings,
+      };
+    },
+    { isolationLevel: "Serializable" }
+  );
+}
+
+export async function syncPegawaiFromWorkbook(
+  prisma: PrismaClient,
+  buffer: Buffer,
+  actorId = "system"
+): Promise<PegawaiSyncResult> {
+  const fileSha256 = createHash("sha256").update(buffer).digest("hex");
+  const { preview } = await previewPegawaiSync(prisma, {
+    buffer,
+    fileName: "legacy-upload.xlsx",
+    fileSha256,
+    mode: "SAFE_MERGE",
+  });
+
+  return applyPegawaiSync(prisma, {
+    buffer,
+    fileSha256,
+    mode: "SAFE_MERGE",
+    expectedPlanDigest: preview.planDigest,
+    confirmFullSnapshot: false,
+    actorId,
+  });
 }

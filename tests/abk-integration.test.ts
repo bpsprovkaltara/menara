@@ -148,6 +148,51 @@ describe("ABK existing aktual", () => {
           ];
         },
       },
+      pegawai: {
+        async findMany() {
+          return [
+            {
+              id: "pegawai-1",
+              unitKerjaId: "satker-1",
+              status: StatusPegawai.AKTIF,
+              statusKepegawaian: "PNS",
+              deletedAt: null,
+            },
+            {
+              id: "pegawai-2",
+              unitKerjaId: "satker-1",
+              status: StatusPegawai.AKTIF,
+              statusKepegawaian: "PNS",
+              deletedAt: null,
+            },
+          ];
+        },
+      },
+      formasiJabatan: {
+        async findMany() {
+          return [{ id: "formasi-1", satkerId: "satker-1" }];
+        },
+      },
+      penugasanJabatan: {
+        async findMany() {
+          return [
+            {
+              id: "assignment-1",
+              pegawaiId: "pegawai-1",
+              formasiJabatanId: "formasi-1",
+              tglMulai: date("2026-01-01"),
+              tglSelesai: null,
+            },
+            {
+              id: "assignment-2",
+              pegawaiId: "pegawai-2",
+              formasiJabatanId: "formasi-1",
+              tglMulai: null,
+              tglSelesai: null,
+            },
+          ];
+        },
+      },
     };
 
     const result = unwrap(await new RekapSelisih(prisma as never).execute());

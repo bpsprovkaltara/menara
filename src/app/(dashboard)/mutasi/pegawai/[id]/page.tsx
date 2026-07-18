@@ -16,6 +16,7 @@ import {
   DeletePenilaianTbButton,
 } from "./score-actions";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SectionCard } from "@/components/ui/section-card";
 import { TableEmpty } from "@/components/ui/table-empty";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
@@ -113,6 +114,11 @@ export default async function MutasiPegawaiDetailPage({
         backLabel="Daftar Pegawai (Mutasi)"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
+        theme={resolveHeroTheme(
+          pegawai.jabatan,
+          pegawai.jenisJabatan,
+          pegawai.jenjangJabatan?.nama
+        )}
         badges={
           pegawai.jenjangJabatan ? (
             <StatusBadge variant="secondary">

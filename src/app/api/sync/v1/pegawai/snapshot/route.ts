@@ -34,15 +34,16 @@ export async function GET(req: NextRequest) {
   });
 
   const where = { deletedAt: null };
-  const [rows, total] = await prisma.$transaction([
-    prisma.pegawai.findMany({
+  const [rows, total] = await prisma.$transaction(async (tx) => {
+    const rows = await tx.pegawai.findMany({
       where,
       orderBy: { nip: "asc" },
       skip: (page - 1) * limit,
       take: limit,
-    }),
-    prisma.pegawai.count({ where }),
-  ]);
+    });
+    const total = await tx.pegawai.count({ where });
+    return [rows, total] as const;
+  }, { isolationLevel: "RepeatableRead" });
 
   return ok(rows.map(buildPegawaiSyncPayload), {
     cursor: (latestChange?.id ?? BigInt(0)).toString(),

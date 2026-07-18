@@ -60,15 +60,16 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (jenis) where.jenis = jenis;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.dokumenKepegawaian.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.dokumenKepegawaian.findMany({
         where,
         skip,
         take: limit,
         orderBy: { uploadedAt: "desc" },
-      }),
-      this.prisma.dokumenKepegawaian.count({ where }),
-    ]);
+      });
+      const total = await tx.dokumenKepegawaian.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

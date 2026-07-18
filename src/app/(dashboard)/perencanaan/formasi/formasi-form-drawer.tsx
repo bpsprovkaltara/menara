@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { Skeleton } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/components/forms/FormField";
 import { TextInput, SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
@@ -10,6 +8,7 @@ import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
+import type { ReactNode } from "react";
 
 export type FormasiFormOptions = {
   satker: { id: string; nama: string }[];
@@ -39,67 +38,26 @@ function buildPayload(v: FormasiFormValues) {
   };
 }
 
+/** Create-only form — editing routes through FormasiEditDialog instead. */
 function FormasiForm({
-  mode,
-  formasiId,
   options,
   onDone,
 }: {
-  mode: "create" | "edit";
-  formasiId?: string;
   options: FormasiFormOptions;
   onDone: () => void;
 }) {
-  const isEdit = mode === "edit";
-  const [loading, setLoading] = useState(isEdit);
-
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<FormasiFormValues>({ defaultValues: EMPTY });
 
   const { submit, status, error } = useApiSubmit<ReturnType<typeof buildPayload>>({
-    url: isEdit ? `/api/v1/formasi-jabatan/${formasiId}` : "/api/v1/formasi-jabatan",
-    method: isEdit ? "PATCH" : "POST",
+    url: "/api/v1/formasi-jabatan",
+    method: "POST",
     refresh: true,
     onSuccess: onDone,
   });
-
-  useEffect(() => {
-    if (!isEdit || !formasiId) return;
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch(`/api/v1/formasi-jabatan/${formasiId}`);
-        const json = (await res.json()) as { data?: Record<string, unknown> };
-        if (!active || !json.data) return;
-        const d = json.data;
-        reset({
-          satkerId: String(d.satkerId ?? ""),
-          namaJabatan: String(d.namaJabatan ?? ""),
-          jenisJabatan: String(d.jenisJabatan ?? ""),
-          jenjangJabatanId: d.jenjangJabatanId ? String(d.jenjangJabatanId) : "",
-        });
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [isEdit, formasiId, reset]);
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    );
-  }
 
   return (
     <form
@@ -169,7 +127,7 @@ function FormasiForm({
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
         <SubmitButton isSubmitting={status === "loading"}>
-          {isEdit ? "Simpan Perubahan" : "Tambah Formasi"}
+          Tambah Formasi
         </SubmitButton>
       </div>
     </form>
@@ -178,33 +136,18 @@ function FormasiForm({
 
 export function FormasiFormDrawer({
   trigger,
-  mode,
-  formasiId,
   options,
 }: {
   trigger: ReactNode;
-  mode: "create" | "edit";
-  formasiId?: string;
   options: FormasiFormOptions;
 }) {
   return (
     <FormDrawer
       trigger={trigger}
-      title={mode === "edit" ? "Edit Formasi Jabatan" : "Tambah Formasi Jabatan"}
-      description={
-        mode === "edit"
-          ? "Perbarui detail formasi jabatan."
-          : "Definisikan jabatan baru pada satu satuan kerja. Field bertanda * wajib."
-      }
+      title="Tambah Formasi Jabatan"
+      description="Definisikan jabatan baru pada satu satuan kerja. Field bertanda * wajib."
     >
-      {(close) => (
-        <FormasiForm
-          mode={mode}
-          formasiId={formasiId}
-          options={options}
-          onDone={close}
-        />
-      )}
+      {(close) => <FormasiForm options={options} onDone={close} />}
     </FormDrawer>
   );
 }

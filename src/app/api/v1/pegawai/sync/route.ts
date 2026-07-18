@@ -5,6 +5,7 @@ import { requireWrite } from "@/shared/lib/authz";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
+import { validateWorkbookSignature } from "./_shared";
 import {
   PegawaiSyncValidationError,
   syncPegawaiFromWorkbook,
@@ -43,7 +44,7 @@ function validateFile(file: File): string | null {
 /** POST — Sinkronisasi pegawai dari file Excel. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireWrite();
+    const session = await requireWrite();
 
     const formData = await req.formData().catch(() => null);
     const file = formData?.get("file") ?? null;
@@ -57,11 +58,13 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    validateWorkbookSignature(buffer);
     try {
       // Pengecualian sadar: bulk import Excel lewat use-case fungsional
       // `syncPegawaiFromWorkbook` (transaksi multi-tabel), bukan repo CRUD.
-      const result = await syncPegawaiFromWorkbook(prisma, buffer);
+      const result = await syncPegawaiFromWorkbook(prisma, buffer, session.user.id);
       revalidatePath("/pegawai");
+      revalidatePath("/pegawai/status-data");
       return ok(result);
     } catch (error) {
       if (error instanceof PegawaiSyncValidationError) {

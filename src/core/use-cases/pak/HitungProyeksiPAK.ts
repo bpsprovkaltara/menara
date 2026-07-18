@@ -1,6 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import {
-  hitungProyeksiBulanan,
   hitungProyeksiPak,
   cariPeriodeUsulanTerdekat,
   type ProyeksiBulanan,
@@ -9,6 +8,11 @@ import {
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
+import { projectPakAnchor } from "@/core/use-cases/pak-import/project-pak-anchor";
+import {
+  resolvePakAnchor,
+  startOfProjectionYear,
+} from "@/core/use-cases/pak/resolve-pak-anchor";
 
 export interface ProyeksiPAKResult {
   pegawaiId: string;
@@ -35,6 +39,10 @@ export interface ProyeksiPAKResult {
   proyeksi: ProyeksiBulanan[];
   pakAkhirTahun: number | null;
   bulanKenaikanPangkat: number | null;
+  /** Anchor sudah memenuhi target sebelum proyeksi bulan pertama. */
+  eligibleAtStart: boolean;
+  actualMonths: number;
+  forecastMonths: number;
   /** Periode usulan KP terdekat setelah bulan naik; null bila tidak ada. */
   periodeUsulanTerdekat: PeriodeUsulanInfo | null;
 }
@@ -70,18 +78,24 @@ export class HitungProyeksiPAK {
     }
 
     const penetapan = await this.prisma.penetapanPak.findFirst({
-      where: { pegawaiId },
-      orderBy: { tanggalPak: "desc" },
+      where: {
+        pegawaiId,
+        periodeAkhir: { lt: startOfProjectionYear(tahun) },
+      },
+      orderBy: { periodeAkhir: "desc" },
       include: { golongan: true },
     });
 
-    const koefisienTahunan = pegawai.jenjangJabatan?.koefisienTahunan ?? null;
-    const nilaiPakAwal = penetapan
-      ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
-      : null;
-    // batas atas diambil dari golongan penetapan PAK, jatuh ke golongan pegawai.
     const golongan = penetapan?.golongan ?? pegawai.golonganRef;
-    const batasAtas = golongan?.batasAtas ?? null;
+    const anchor = resolvePakAnchor(penetapan, {
+      targetAk: golongan?.batasAtas,
+      koefisienTahunan: pegawai.jenjangJabatan?.koefisienTahunan,
+      golonganKode: golongan?.kode,
+      jenjangNama: pegawai.jenjangJabatan?.nama,
+    });
+    const koefisienTahunan = anchor?.koefisienTahunan ?? null;
+    const nilaiPakAwal = anchor?.nilaiPakAwal ?? null;
+    const batasAtas = anchor?.targetAk ?? null;
 
     const mode: "ASUMSI" | "AKTUAL" = asumsiPredikatId ? "ASUMSI" : "AKTUAL";
 
@@ -90,8 +104,8 @@ export class HitungProyeksiPAK {
       namaLengkap: pegawai.namaLengkap,
       tahun,
       mode,
-      jenjangNama: pegawai.jenjangJabatan?.nama ?? null,
-      golonganKode: golongan?.kode ?? null,
+      jenjangNama: anchor?.jenjangNama ?? pegawai.jenjangJabatan?.nama ?? null,
+      golonganKode: anchor?.golonganKode ?? golongan?.kode ?? null,
     };
 
     // Load active KP periods once for recommendation
@@ -119,6 +133,7 @@ export class HitungProyeksiPAK {
         keterangan.push("Jenjang jabatan pegawai belum diisi");
       if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
       if (predikat == null) keterangan.push("Predikat asumsi tidak ditemukan");
+      if (batasAtas == null) keterangan.push("Target AK anchor belum tersedia");
 
       const base1 = {
         ...dasar,
@@ -129,7 +144,12 @@ export class HitungProyeksiPAK {
         batasAtas,
       };
 
-      if (koefisienTahunan == null || pengali == null || nilaiPakAwal == null) {
+      if (
+        koefisienTahunan == null ||
+        pengali == null ||
+        nilaiPakAwal == null ||
+        batasAtas == null
+      ) {
         return ok({
           ...base1,
           lengkap: false,
@@ -139,6 +159,9 @@ export class HitungProyeksiPAK {
           proyeksi: [],
           pakAkhirTahun: null,
           bulanKenaikanPangkat: null,
+          eligibleAtStart: false,
+          actualMonths: 0,
+          forecastMonths: 0,
           periodeUsulanTerdekat: null,
         });
       }
@@ -149,14 +172,27 @@ export class HitungProyeksiPAK {
         pengali,
         batasAtas,
       });
-      const periodeUsulanTerdekat1 = hasil.bulanKenaikanPangkat
-        ? cariPeriodeUsulanTerdekat({ tahun, bulan: hasil.bulanKenaikanPangkat }, periodeItems)
+      const eligibleAtStart = nilaiPakAwal >= batasAtas;
+      const bulanKenaikanPangkat = eligibleAtStart
+        ? null
+        : hasil.bulanKenaikanPangkat;
+      const periodeUsulanTerdekat1 = eligibleAtStart || bulanKenaikanPangkat
+        ? cariPeriodeUsulanTerdekat(
+            eligibleAtStart
+              ? { tahun: tahun - 1, bulan: 12 }
+              : { tahun, bulan: bulanKenaikanPangkat! },
+            periodeItems
+          )
         : null;
       return ok({
         ...base1,
         lengkap: true,
         keterangan: [],
         ...hasil,
+        bulanKenaikanPangkat,
+        eligibleAtStart,
+        actualMonths: 0,
+        forecastMonths: 12,
         periodeUsulanTerdekat: periodeUsulanTerdekat1,
       });
     }
@@ -166,24 +202,34 @@ export class HitungProyeksiPAK {
       where: { pegawaiId, tahun },
       select: { bulan: true, akFinal: true },
     });
-    const akBulanan = Array(12).fill(0) as number[];
-    for (const r of akRows) akBulanan[r.bulan - 1] = r.akFinal;
-
+    const predikatBaik = await this.prisma.predikatSkp.findUnique({
+      where: { nama: "Baik" },
+      select: { nama: true, pengali: true },
+    });
     const keterangan: string[] = [];
     if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
+    if (koefisienTahunan == null)
+      keterangan.push("Koefisien tahunan anchor belum tersedia");
+    if (batasAtas == null) keterangan.push("Target AK anchor belum tersedia");
     if (akRows.length === 0)
       keterangan.push(`Capaian AK bulanan tahun ${tahun} belum ada`);
+    if (!predikatBaik) keterangan.push('Master predikat "Baik" belum tersedia');
 
     const base2 = {
       ...dasar,
-      predikatSkp: null,
+      predikatSkp: predikatBaik?.nama ?? null,
       koefisienTahunan,
-      pengali: null,
+      pengali: predikatBaik?.pengali ?? null,
       nilaiPakAwal,
       batasAtas,
     };
 
-    if (nilaiPakAwal == null || akRows.length === 0) {
+    if (
+      nilaiPakAwal == null ||
+      koefisienTahunan == null ||
+      batasAtas == null ||
+      predikatBaik == null
+    ) {
       return ok({
         ...base2,
         lengkap: false,
@@ -192,14 +238,42 @@ export class HitungProyeksiPAK {
         akSatuBulan: null,
         proyeksi: [],
         pakAkhirTahun: null,
-        bulanKenaikanPangkat: null,
+          bulanKenaikanPangkat: null,
+          eligibleAtStart: false,
+          actualMonths: 0,
+          forecastMonths: 0,
         periodeUsulanTerdekat: null,
       });
     }
 
-    const hasil = hitungProyeksiBulanan({ nilaiPakAwal, akBulanan, batasAtas });
-    const periodeUsulanTerdekat2 = hasil.bulanKenaikanPangkat
-      ? cariPeriodeUsulanTerdekat({ tahun, bulan: hasil.bulanKenaikanPangkat }, periodeItems)
+    const actualAkByMonth = new Map(
+      akRows.map((row) => [row.bulan, row.akFinal] as const)
+    );
+    const hybrid = projectPakAnchor({
+      nilaiPakAwal,
+      koefisienTahunan,
+      pengaliBaik: predikatBaik.pengali,
+      nilaiBatasBaru: batasAtas,
+      actualAkByMonth,
+    });
+    const hasil = {
+      proyeksi: hybrid.proyeksi.map(({ bulan, ak, nilaiPak, sumber }) => ({
+        bulan,
+        ak,
+        nilaiPak,
+        sumber,
+      })),
+      pakAkhirTahun: hybrid.proyeksi[11].nilaiPak,
+      bulanKenaikanPangkat: hybrid.bulanKenaikanPangkat,
+    };
+    const periodeUsulanTerdekat2 =
+      hybrid.eligibleAtStart || hasil.bulanKenaikanPangkat
+      ? cariPeriodeUsulanTerdekat(
+          hybrid.eligibleAtStart
+            ? { tahun: tahun - 1, bulan: 12 }
+            : { tahun, bulan: hasil.bulanKenaikanPangkat! },
+          periodeItems
+        )
       : null;
     return ok({
       ...base2,
@@ -208,6 +282,9 @@ export class HitungProyeksiPAK {
       akSatuTahun: null,
       akSatuBulan: null,
       ...hasil,
+      eligibleAtStart: hybrid.eligibleAtStart,
+      actualMonths: actualAkByMonth.size,
+      forecastMonths: 12 - actualAkByMonth.size,
       periodeUsulanTerdekat: periodeUsulanTerdekat2,
     });
   }

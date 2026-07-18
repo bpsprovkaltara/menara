@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PenugasanForm } from "./penugasan-form";
 import { StatusPegawai } from "@/generated/prisma/enums";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/ui/back-link";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 
 export default async function PenugasanPage({
@@ -40,12 +40,7 @@ export default async function PenugasanPage({
     <div className="space-y-4">
       <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <div>
-        <Link
-          href={`/perencanaan/formasi/${id}`}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← {formasi.namaJabatan}
-        </Link>
+        <BackLink href={`/perencanaan/formasi/${id}`} label={formasi.namaJabatan} />
       </div>
       <PageHeader title="Tambah Penugasan" description={formasi.satker.name} />
 
