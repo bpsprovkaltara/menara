@@ -88,7 +88,7 @@ export default async function MutasiPegawaiListPage({
 
   return (
     <div>
-      <div className="mb-2">
+      <div className="mb-4">
         <BackLink href="/mutasi" label="Mutasi & Tugas Belajar" />
       </div>
       <PageHeader

@@ -113,6 +113,7 @@ export function ProfilPengembanganForm({
         <FormField
           label="Agen Perubahan (CA/CC)"
           error={errors.agenPerubahan?.message}
+          hint="Jenjang peran agen perubahan (CC lebih tinggi dari CA); menambah poin penilaian tugas belajar."
         >
           <SelectInput {...register("agenPerubahan")}>
             <option value="">— Belum —</option>
@@ -129,6 +130,7 @@ export function ProfilPengembanganForm({
         <FormField
           label="IST Provinsi/Kabupaten"
           error={errors.statusIst?.message}
+          hint="Tes seleksi internal calon tugas belajar; lulus/nominasi menambah poin penilaian."
         >
           <SelectInput {...register("statusIst")}>
             <option value="">— Belum —</option>

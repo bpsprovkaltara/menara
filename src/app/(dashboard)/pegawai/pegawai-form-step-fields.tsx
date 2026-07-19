@@ -270,7 +270,10 @@ export function StatusStep({ register, control, errors }: StepFieldsProps) {
         </FormField>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <FormField label="TMT CPNS">
+        <FormField
+          label="TMT CPNS"
+          hint="TMT = Terhitung Mulai Tanggal, tanggal resmi mulai berlakunya status."
+        >
           <DateInput {...register("tmtCpns")} />
         </FormField>
         <FormField label="TMT Golongan">

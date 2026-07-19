@@ -10,6 +10,8 @@ import { Pegawai, PegawaiProps } from "@/core/entities/Pegawai";
 export interface PegawaiFilter {
   search?: string;
   unitKerjaId?: string;
+  /** Scope KEPALA (subtree) — dipakai di samping `unitKerjaId`, bukan pengganti. */
+  unitKerjaIds?: string[];
   atasanId?: string;
   status?: StatusPegawai;
   jenisJabatan?: JenisJabatan;

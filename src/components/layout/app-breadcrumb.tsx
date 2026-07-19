@@ -24,14 +24,15 @@ export function AppBreadcrumb({ navItems }: { navItems: NavItem[] }) {
 
   return (
     <Breadcrumb>
-      <BreadcrumbList>
+      {/* Override lokal: lebih compact dari default DS (gap-1.5 sm:gap-2.5 + text-caption) */}
+      <BreadcrumbList className="gap-1 text-xs sm:gap-1.5">
         {crumbs.map((crumb) => (
           // Separator adalah sibling <li> dari item (pola DS), bukan anak — hindari li-dalam-li
           <Fragment key={crumb.href}>
             <BreadcrumbItem>
               {crumb.isLast ? (
                 // Label terakhir — potong di mobile agar tidak overflow
-                <BreadcrumbPage className="max-w-[160px] truncate font-medium text-foreground md:max-w-[280px]">
+                <BreadcrumbPage className="max-w-[160px] truncate text-xs font-medium text-foreground md:max-w-[280px]">
                   {crumb.label}
                 </BreadcrumbPage>
               ) : (
@@ -45,7 +46,7 @@ export function AppBreadcrumb({ navItems }: { navItems: NavItem[] }) {
                 </BreadcrumbLink>
               )}
             </BreadcrumbItem>
-            {!crumb.isLast && <BreadcrumbSeparator />}
+            {!crumb.isLast && <BreadcrumbSeparator className="[&>svg]:size-3" />}
           </Fragment>
         ))}
       </BreadcrumbList>

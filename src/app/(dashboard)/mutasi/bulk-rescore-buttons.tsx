@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { EventReveal } from "@/components/ui/event-reveal";
 
 interface RescoreResult {
   periode: string;
@@ -108,8 +109,13 @@ export function BulkRescoreButtons({
           }
         />
       )}
-      {((modul === "mutasi" && mutasi.pesan) ||
-        (modul === "tugas-belajar" && tb.pesan)) && (
+      <EventReveal
+        show={Boolean(
+          (modul === "mutasi" && mutasi.pesan) ||
+            (modul === "tugas-belajar" && tb.pesan)
+        )}
+        id="rescore-pesan"
+      >
         <div className="text-xs text-muted-foreground">
           {modul === "mutasi" && mutasi.pesan && (
             <span
@@ -130,7 +136,7 @@ export function BulkRescoreButtons({
             </span>
           )}
         </div>
-      )}
+      </EventReveal>
     </div>
   );
 }

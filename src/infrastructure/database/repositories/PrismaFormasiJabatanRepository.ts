@@ -60,15 +60,16 @@ export class PrismaFormasiJabatanRepository
     if (jenisJabatan) where.jenisJabatan = jenisJabatan;
     if (jenjangJabatanId) where.jenjangJabatanId = jenjangJabatanId;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.formasiJabatan.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.formasiJabatan.findMany({
         where,
         skip,
         take: limit,
         orderBy: { namaJabatan: "asc" },
-      }),
-      this.prisma.formasiJabatan.count({ where }),
-    ]);
+      });
+      const total = await tx.formasiJabatan.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

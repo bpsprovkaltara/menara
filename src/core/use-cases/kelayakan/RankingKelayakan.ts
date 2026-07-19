@@ -30,7 +30,8 @@ export class RankingKelayakan {
 
   async execute(
     modul: ModulPoin,
-    periode: string
+    periode: string,
+    unitKerjaIds?: string[]
   ): Promise<Result<RankingKelayakanResult, DomainError>> {
     const includePegawai = {
       pegawai: {
@@ -42,12 +43,15 @@ export class RankingKelayakan {
         },
       },
     } as const;
+    const pegawaiScope = unitKerjaIds
+      ? { pegawai: { unitKerjaId: { in: unitKerjaIds } } }
+      : {};
 
     let baris: RankingBaris[];
 
     if (modul === ModulPoin.MUTASI) {
       const rows = await this.prisma.penilaianMutasi.findMany({
-        where: { periode },
+        where: { periode, ...pegawaiScope },
         orderBy: [
           { totalPoin: "desc" },
           { pegawai: { namaLengkap: "asc" } },
@@ -66,7 +70,7 @@ export class RankingKelayakan {
       }));
     } else {
       const rows = await this.prisma.penilaianTugasBelajar.findMany({
-        where: { periode },
+        where: { periode, ...pegawaiScope },
         orderBy: [
           { totalPoin: "desc" },
           { pegawai: { namaLengkap: "asc" } },

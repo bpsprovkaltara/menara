@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   buildPegawaiSyncPlan,
+  computePegawaiSyncPlanDigest,
   normalizeRosterRow,
   parseRosterDate,
+  PegawaiSyncValidationError,
   type ExistingPegawaiSnapshot,
   type PegawaiSyncReferences,
 } from "../src/core/use-cases/pegawai/SyncPegawaiFromExcel";
@@ -68,6 +70,7 @@ describe("pegawai Excel sync", () => {
     ];
 
     const plan = buildPegawaiSyncPlan({
+      mode: "FULL_SNAPSHOT",
       rows: [
         normalizeRosterRow(
           {
@@ -100,6 +103,7 @@ describe("pegawai Excel sync", () => {
     assert.throws(
       () =>
         buildPegawaiSyncPlan({
+          mode: "SAFE_MERGE",
           rows: [
             normalizeRosterRow(
               {
@@ -115,7 +119,9 @@ describe("pegawai Excel sync", () => {
           references: refs,
           existingPegawai: [],
         }),
-      /Baris 7.*wilayah/i
+      (error) =>
+        error instanceof PegawaiSyncValidationError &&
+        /Baris 7.*wilayah/i.test(error.issues.join(" "))
     );
   });
 
@@ -123,5 +129,157 @@ describe("pegawai Excel sync", () => {
     assert.equal(parseRosterDate("01-05-2026")?.toISOString().slice(0, 10), "2026-05-01");
     assert.equal(parseRosterDate("2026-05-01")?.toISOString().slice(0, 10), "2026-05-01");
     assert.equal(parseRosterDate("")?.toISOString(), undefined);
+    assert.equal(parseRosterDate("05/06/26"), null);
+  });
+
+  it("rejects impossible calendar dates", () => {
+    assert.equal(parseRosterDate("31/02/2026"), null);
+    assert.equal(parseRosterDate("2026-13-01"), null);
+  });
+
+  it("does not deactivate missing employees in safe merge mode", () => {
+    const plan = buildPegawaiSyncPlan({
+      mode: "SAFE_MERGE",
+      rows: [
+        normalizeRosterRow(
+          {
+            NIP: "197712082000121002",
+            Nama: "Dr. Mustaqim",
+            Jabatan: "Statistisi Ahli Madya BPS Provinsi",
+            Wilayah: "Prov. Kalimantan Utara",
+            "Gol.Akhir": "IV/c",
+            "TMT CPNS": "12-01-2000",
+          },
+          2
+        ),
+      ],
+      references: refs,
+      existingPegawai: [
+        {
+          nip: "197712082000121002",
+          email: "mustaqim@bps.go.id",
+          status: StatusPegawai.AKTIF,
+        },
+        {
+          nip: "199901012020121001",
+          email: "pegawai.lama@bps.go.id",
+          status: StatusPegawai.AKTIF,
+        },
+      ],
+    });
+
+    assert.deepEqual(plan.deactivateNips, []);
+  });
+
+  it("preserves local-owned and blank fields for existing employees", () => {
+    const plan = buildPegawaiSyncPlan({
+      mode: "SAFE_MERGE",
+      rows: [
+        normalizeRosterRow(
+          {
+            NIP: "197712082000121002",
+            Nama: "Nama Baru",
+            Jabatan: "Statistisi Ahli Madya BPS Provinsi",
+            Wilayah: "Prov. Kalimantan Utara",
+            "Gol.Akhir": "IV/c",
+          },
+          2
+        ),
+      ],
+      references: refs,
+      existingPegawai: [
+        {
+          nip: "197712082000121002",
+          email: "alamat.manual@bps.go.id",
+          status: StatusPegawai.CUTI,
+        },
+      ],
+    });
+
+    const update = plan.records[0].data as Record<string, unknown>;
+    assert.equal(update.namaLengkap, "Nama Baru");
+    assert.equal(Object.hasOwn(update, "email"), false);
+    assert.equal(Object.hasOwn(update, "atasanId"), false);
+    assert.equal(Object.hasOwn(update, "tmtCpns"), false);
+    assert.equal(Object.hasOwn(update, "status"), false);
+  });
+
+  it("keeps pension and transfer lifecycle statuses when they remain in the roster", () => {
+    for (const status of [StatusPegawai.PENSIUN, StatusPegawai.PINDAH]) {
+      const plan = buildPegawaiSyncPlan({
+        mode: "SAFE_MERGE",
+        rows: [
+          normalizeRosterRow(
+            {
+              NIP: "197712082000121002",
+              Nama: "Dr. Mustaqim",
+              Jabatan: "Statistisi Ahli Madya BPS Provinsi",
+              Wilayah: "Prov. Kalimantan Utara",
+              "Gol.Akhir": "IV/c",
+            },
+            2
+          ),
+        ],
+        references: refs,
+        existingPegawai: [
+          {
+            nip: "197712082000121002",
+            email: "mustaqim@bps.go.id",
+            status,
+          },
+        ],
+      });
+
+      assert.equal(Object.hasOwn(plan.records[0].data, "status"), false);
+      assert.equal(plan.records[0].action, "update");
+    }
+  });
+
+  it("changes the plan digest when mode or effects change", () => {
+    const safeDigest = computePegawaiSyncPlanDigest({
+      mode: "SAFE_MERGE",
+      fileSha256: "abc",
+      records: [],
+      deactivateNips: [],
+      deactivateUserIds: [],
+    });
+    const fullDigest = computePegawaiSyncPlanDigest({
+      mode: "FULL_SNAPSHOT",
+      fileSha256: "abc",
+      records: [],
+      deactivateNips: ["199901012020121001"],
+      deactivateUserIds: ["user-1"],
+    });
+
+    assert.notEqual(safeDigest, fullDigest);
+  });
+
+  it("changes the plan digest when the database baseline changes", () => {
+    const common = {
+      mode: "SAFE_MERGE" as const,
+      fileSha256: "b".repeat(64),
+      records: [],
+      deactivateNips: [],
+      deactivateUserIds: [],
+    };
+    const baseline = (updatedAt: string) => [
+      {
+        nip: "197001012000121001",
+        updatedAt,
+        accountUpdatedAt: null,
+        accountIsActive: null,
+      },
+    ];
+
+    assert.notEqual(
+      computePegawaiSyncPlanDigest({
+        ...common,
+        baselineVersions: baseline("2026-01-01T00:00:00.000Z"),
+      }),
+      computePegawaiSyncPlanDigest({
+        ...common,
+        baselineVersions: baseline("2026-01-02T00:00:00.000Z"),
+      })
+    );
   });
 });

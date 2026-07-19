@@ -1,0 +1,488 @@
+import type { DomainError } from "@/core/errors/domain-error";
+import type {
+  IPetaJabatanRepository,
+  PetaJabatanPegawaiSnapshot,
+  PetaJabatanPenugasanSnapshot,
+  PetaJabatanSatkerSnapshot,
+  PetaJabatanSnapshot,
+} from "@/core/repositories/IPetaJabatanRepository";
+import {
+  StatusPegawai,
+  StatusPengisian,
+  type JenisJabatan,
+} from "@/generated/prisma/enums";
+import { ok, type Result } from "@/shared-kernel/result";
+import {
+  classifyWorkforceSnapshot,
+  formatAbkSnapshotDate,
+} from "./workforce-snapshot";
+
+export const PETA_JABATAN_STATUSES = [
+  "TERISI",
+  "KOSONG",
+  "BELUM_TERPETAKAN",
+  "KONFLIK",
+  "TUGAS_BELAJAR",
+  "STATUS_TIDAK_LENGKAP",
+] as const;
+
+export type PetaJabatanStatus = (typeof PETA_JABATAN_STATUSES)[number];
+
+export interface PetaJabatanFilter {
+  tahun?: number;
+  satkerId?: string;
+  search?: string;
+  status?: PetaJabatanStatus;
+}
+
+export type PetaPegawaiStatus =
+  | "TERPETAKAN"
+  | "BELUM_TERPETAKAN"
+  | "KONFLIK"
+  | "TUGAS_BELAJAR"
+  | "STATUS_TIDAK_LENGKAP";
+
+export interface PetaPegawai {
+  id: string;
+  namaLengkap: string;
+  nip: string;
+  jabatan: string;
+  status: PetaPegawaiStatus;
+  satkerId: string;
+  satkerNama: string;
+  satkerKode: string | null;
+  statusPengisian: StatusPengisian | null;
+  formasiAsal?: {
+    namaJabatan: string;
+    satkerNama: string;
+    satkerKode: string | null;
+  };
+}
+
+export interface PetaFormasi {
+  id: string;
+  namaJabatan: string;
+  jenisJabatan: JenisJabatan;
+  jenjangJabatan: string | null;
+  kebutuhan: number;
+  existingManual: number;
+  existingAktual: number;
+  gapManual: number;
+  gapAktual: number;
+  pegawai: PetaPegawai[];
+}
+
+export interface PetaSatker {
+  id: string;
+  nama: string;
+  kode: string | null;
+  formasi: PetaFormasi[];
+  belumTerpetakan: PetaPegawai[];
+  konflik: PetaPegawai[];
+  tugasBelajar: PetaPegawai[];
+  statusTidakLengkap: PetaPegawai[];
+}
+
+export interface PetaJabatanRingkasan {
+  pegawaiAktif: number;
+  terpetakan: number;
+  belumTerpetakan: number;
+  konflik: number;
+  tugasBelajar: number;
+  statusTidakLengkap: number;
+}
+
+export interface PetaJabatanResult {
+  tahun: number;
+  tahunTersedia: number[];
+  satkerOptions: Array<{ id: string; nama: string; kode: string | null }>;
+  satker: PetaSatker[];
+  ringkasan: PetaJabatanRingkasan;
+}
+
+type ClassifiedEmployee = {
+  pegawai: PetaPegawai;
+  formasiId: string | null;
+};
+
+const STATUS_PRIORITY: Record<StatusPengisian, number> = {
+  [StatusPengisian.DEFINITIF]: 0,
+  [StatusPengisian.PENUGASAN]: 1,
+  [StatusPengisian.PLT]: 2,
+};
+
+function normalizeSearch(value: string | undefined): string {
+  return value?.trim().toLocaleLowerCase("id-ID") ?? "";
+}
+
+function compareAssignment(
+  left: PetaJabatanPenugasanSnapshot,
+  right: PetaJabatanPenugasanSnapshot
+): number {
+  return (
+    STATUS_PRIORITY[left.statusPengisian] -
+      STATUS_PRIORITY[right.statusPengisian] ||
+    (right.tglMulai?.getTime() ?? 0) - (left.tglMulai?.getTime() ?? 0) ||
+    left.id.localeCompare(right.id)
+  );
+}
+
+function employeeMatches(pegawai: PetaPegawai, search: string): boolean {
+  if (!search) return true;
+  return [pegawai.namaLengkap, pegawai.nip, pegawai.jabatan].some((value) =>
+    value.toLocaleLowerCase("id-ID").includes(search)
+  );
+}
+
+function createEmployee(
+  raw: PetaJabatanPegawaiSnapshot,
+  satker: PetaJabatanSatkerSnapshot,
+  status: PetaPegawaiStatus,
+  assignment: PetaJabatanPenugasanSnapshot | null,
+  formasiAsal?: PetaPegawai["formasiAsal"]
+): PetaPegawai {
+  return {
+    id: raw.id,
+    namaLengkap: raw.namaLengkap,
+    nip: raw.nip,
+    jabatan: raw.jabatan,
+    status,
+    satkerId: satker.id,
+    satkerNama: satker.nama,
+    satkerKode: satker.kode,
+    statusPengisian: assignment?.statusPengisian ?? null,
+    ...(formasiAsal ? { formasiAsal } : {}),
+  };
+}
+
+function classifyEmployees(
+  snapshot: PetaJabatanSnapshot,
+  tanggalAcuan: Date
+): ClassifiedEmployee[] {
+  const satkerById = new Map(snapshot.satker.map((satker) => [satker.id, satker]));
+  const conflictByNip = new Map(
+    snapshot.conflicts.map((conflict) => [conflict.nip, conflict])
+  );
+  const satkerByKode = new Map(
+    snapshot.satker.flatMap((satker) =>
+      satker.kode ? [[satker.kode, satker] as const] : []
+    )
+  );
+  const assignments = snapshot.formasi.flatMap((formasi) =>
+    formasi.penugasan.map((assignment) => ({ assignment, formasi }))
+  );
+  const workforce = classifyWorkforceSnapshot({
+    tanggalAcuan,
+    formasi: snapshot.formasi.map((formasi) => ({
+      id: formasi.id,
+      satkerId: formasi.satkerId,
+    })),
+    pegawai: snapshot.pegawai.map((pegawai) => ({
+      id: pegawai.id,
+      unitKerjaId: pegawai.unitKerjaId,
+      status: StatusPegawai.AKTIF,
+      statusKepegawaian: pegawai.statusKepegawaian,
+      deletedAt: null,
+    })),
+    penugasan: assignments.map(({ assignment, formasi }) => ({
+      id: assignment.id,
+      pegawaiId: assignment.pegawaiId,
+      formasiJabatanId: formasi.id,
+      tglMulai: assignment.tglMulai,
+      tglSelesai: assignment.tglSelesai,
+    })),
+    conflictEmployeeIds: new Set(
+      snapshot.pegawai
+        .filter((pegawai) =>
+          snapshot.conflicts.some((conflict) => conflict.nip === pegawai.nip)
+        )
+        .map((pegawai) => pegawai.id)
+    ),
+  });
+  const targetDate = formatAbkSnapshotDate(tanggalAcuan);
+  const isCurrent = (row: PetaJabatanPenugasanSnapshot) =>
+    (row.tglMulai === null || row.tglMulai.toISOString().slice(0, 10) <= targetDate) &&
+    (row.tglSelesai === null || row.tglSelesai.toISOString().slice(0, 10) >= targetDate);
+
+  return snapshot.pegawai.flatMap<ClassifiedEmployee>((raw) => {
+    const satker = satkerById.get(raw.unitKerjaId);
+    if (!satker) return [];
+
+    const employeeAssignments = assignments
+      .filter(({ assignment }) => assignment.pegawaiId === raw.id)
+      .filter(({ assignment }) => isCurrent(assignment))
+      .sort((left, right) =>
+        compareAssignment(left.assignment, right.assignment)
+      );
+    const classification = workforce.byEmployeeId[raw.id];
+
+    if (classification?.bucket === "tugasBelajar") {
+      return [
+        {
+          pegawai: createEmployee(
+            raw,
+            satker,
+            "TUGAS_BELAJAR",
+            employeeAssignments[0]?.assignment ?? null
+          ),
+          formasiId: null,
+        },
+      ];
+    }
+
+    if (classification?.bucket === "statusTidakLengkap") {
+      return [
+        {
+          pegawai: createEmployee(
+            raw,
+            satker,
+            "STATUS_TIDAK_LENGKAP",
+            null
+          ),
+          formasiId: null,
+        },
+      ];
+    }
+
+    if (classification?.bucket === "terpetakan") {
+      const mapped = employeeAssignments.find(
+        ({ formasi }) => formasi.id === classification.formasiJabatanId
+      );
+      return [
+        {
+          pegawai: createEmployee(
+            raw,
+            satker,
+            "TERPETAKAN",
+            mapped?.assignment ?? null
+          ),
+          formasiId: classification.formasiJabatanId,
+        },
+      ];
+    }
+
+    const knownConflict = conflictByNip.get(raw.nip);
+    if (classification?.bucket === "konflik" && knownConflict) {
+      const sourceSatker = satkerByKode.get(knownConflict.kodeBpsSumber);
+      return [
+        {
+          pegawai: createEmployee(raw, satker, "KONFLIK", null, {
+            namaJabatan: knownConflict.namaJabatanSumber,
+            satkerNama: sourceSatker?.nama ?? knownConflict.kodeBpsSumber,
+            satkerKode: knownConflict.kodeBpsSumber,
+          }),
+          formasiId: null,
+        },
+      ];
+    }
+
+    if (classification?.bucket === "konflik" && employeeAssignments.length > 0) {
+      const conflict = employeeAssignments[0];
+      const conflictSatker = satkerById.get(conflict.formasi.satkerId);
+      return [
+        {
+          pegawai: createEmployee(
+            raw,
+            satker,
+            "KONFLIK",
+            conflict.assignment,
+            {
+              namaJabatan:
+                conflict.formasi.namaJabatan,
+              satkerNama: conflictSatker?.nama ?? conflict.formasi.satkerId,
+              satkerKode: conflictSatker?.kode ?? null,
+            }
+          ),
+          formasiId: null,
+        },
+      ];
+    }
+
+    return [
+      {
+        pegawai: createEmployee(
+          raw,
+          satker,
+          "BELUM_TERPETAKAN",
+          null
+        ),
+        formasiId: null,
+      },
+    ];
+  });
+}
+
+function buildFullMap(
+  snapshot: PetaJabatanSnapshot,
+  classified: ClassifiedEmployee[]
+): PetaSatker[] {
+  return snapshot.satker.map((satker) => {
+    const employees = classified
+      .map(({ pegawai }) => pegawai)
+      .filter((pegawai) => pegawai.satkerId === satker.id);
+    const formasi = snapshot.formasi
+      .filter((row) => row.satkerId === satker.id)
+      .map<PetaFormasi>((row) => {
+        const mapped = classified
+          .filter(({ formasiId }) => formasiId === row.id)
+          .map(({ pegawai }) => pegawai)
+          .sort((left, right) =>
+            left.namaLengkap.localeCompare(right.namaLengkap, "id-ID")
+          );
+        return {
+          id: row.id,
+          namaJabatan: row.namaJabatan,
+          jenisJabatan: row.jenisJabatan,
+          jenjangJabatan: row.jenjangJabatan,
+          kebutuhan: row.kebutuhan,
+          existingManual: row.existing,
+          existingAktual: mapped.length,
+          gapManual: row.kebutuhan - row.existing,
+          gapAktual: row.kebutuhan - mapped.length,
+          pegawai: mapped,
+        };
+      })
+      .sort((left, right) =>
+        left.namaJabatan.localeCompare(right.namaJabatan, "id-ID")
+      );
+
+    const bucket = (status: PetaPegawaiStatus) =>
+      employees
+        .filter((pegawai) => pegawai.status === status)
+        .sort((left, right) =>
+          left.namaLengkap.localeCompare(right.namaLengkap, "id-ID")
+        );
+
+    return {
+      id: satker.id,
+      nama: satker.nama,
+      kode: satker.kode,
+      formasi,
+      belumTerpetakan: bucket("BELUM_TERPETAKAN"),
+      konflik: bucket("KONFLIK"),
+      tugasBelajar: bucket("TUGAS_BELAJAR"),
+      statusTidakLengkap: bucket("STATUS_TIDAK_LENGKAP"),
+    };
+  });
+}
+
+function filterMap(
+  rows: PetaSatker[],
+  filter: PetaJabatanFilter
+): PetaSatker[] {
+  const search = normalizeSearch(filter.search);
+  const isExceptionFilter = [
+    "BELUM_TERPETAKAN",
+    "KONFLIK",
+    "TUGAS_BELAJAR",
+    "STATUS_TIDAK_LENGKAP",
+  ].includes(filter.status ?? "");
+
+  return rows
+    .filter((satker) => !filter.satkerId || satker.id === filter.satkerId)
+    .map((satker) => {
+      const formasi = isExceptionFilter
+        ? []
+        : satker.formasi
+            .filter((row) => {
+              if (filter.status === "TERISI") return row.existingAktual > 0;
+              if (filter.status === "KOSONG") return row.existingAktual === 0;
+              return true;
+            })
+            .flatMap((row) => {
+              const formasiMatches = row.namaJabatan
+                .toLocaleLowerCase("id-ID")
+                .includes(search);
+              const pegawai = formasiMatches
+                ? row.pegawai
+                : row.pegawai.filter((employee) =>
+                    employeeMatches(employee, search)
+                  );
+              if (search && !formasiMatches && pegawai.length === 0) return [];
+              return [{ ...row, pegawai }];
+            });
+
+      const filteredBucket = (
+        bucket: PetaPegawai[],
+        status: PetaJabatanStatus
+      ) =>
+        filter.status && filter.status !== status
+          ? []
+          : bucket.filter((pegawai) => employeeMatches(pegawai, search));
+
+      return {
+        ...satker,
+        formasi,
+        belumTerpetakan: filteredBucket(
+          satker.belumTerpetakan,
+          "BELUM_TERPETAKAN"
+        ),
+        konflik: filteredBucket(satker.konflik, "KONFLIK"),
+        tugasBelajar: filteredBucket(
+          satker.tugasBelajar,
+          "TUGAS_BELAJAR"
+        ),
+        statusTidakLengkap: filteredBucket(
+          satker.statusTidakLengkap,
+          "STATUS_TIDAK_LENGKAP"
+        ),
+      };
+    })
+    .filter(
+      (satker) =>
+        (!search && !filter.status) ||
+        satker.formasi.length > 0 ||
+        satker.belumTerpetakan.length > 0 ||
+        satker.konflik.length > 0 ||
+        satker.tugasBelajar.length > 0
+        || satker.statusTidakLengkap.length > 0
+    );
+}
+
+function summarize(
+  classified: ClassifiedEmployee[],
+  satkerId?: string
+): PetaJabatanRingkasan {
+  const employees = classified
+    .map(({ pegawai }) => pegawai)
+    .filter((pegawai) => !satkerId || pegawai.satkerId === satkerId);
+  const count = (status: PetaPegawaiStatus) =>
+    employees.filter((pegawai) => pegawai.status === status).length;
+  return {
+    pegawaiAktif: employees.length,
+    terpetakan: count("TERPETAKAN"),
+    belumTerpetakan: count("BELUM_TERPETAKAN"),
+    konflik: count("KONFLIK"),
+    tugasBelajar: count("TUGAS_BELAJAR"),
+    statusTidakLengkap: count("STATUS_TIDAK_LENGKAP"),
+  };
+}
+
+export class PetaJabatan {
+  constructor(
+    private readonly repository: IPetaJabatanRepository,
+    private readonly currentYear: () => number = () => new Date().getFullYear(),
+    private readonly clock: () => Date = () => new Date()
+  ) {}
+
+  async execute(
+    filter: PetaJabatanFilter = {}
+  ): Promise<Result<PetaJabatanResult, DomainError>> {
+    const tahunTersedia = await this.repository.findTahunTersedia();
+    const defaultYear = tahunTersedia.includes(this.currentYear())
+      ? this.currentYear()
+      : (tahunTersedia.at(-1) ?? this.currentYear());
+    const tahun = filter.tahun ?? defaultYear;
+    const snapshot = await this.repository.loadSnapshot(tahun);
+    const classified = classifyEmployees(snapshot, this.clock());
+    const fullMap = buildFullMap(snapshot, classified);
+
+    return ok({
+      tahun,
+      tahunTersedia,
+      satkerOptions: snapshot.satker.map((satker) => ({ ...satker })),
+      satker: filterMap(fullMap, filter),
+      ringkasan: summarize(classified, filter.satkerId),
+    });
+  }
+}

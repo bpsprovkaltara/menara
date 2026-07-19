@@ -3,6 +3,9 @@
 import * as React from "react";
 import { Button, Input, cn } from "@bpsprovkaltara/design-system";
 import { Search, X } from "lucide-react";
+import { EventReveal } from "@/components/ui/event-reveal";
+import { tapScale } from "@/shared/lib/motion";
+import { motion } from "motion/react";
 
 /**
  * FilterToolbar — card tipis pembungkus area filter.
@@ -33,18 +36,20 @@ export function FilterToolbar({
         <span className="text-xs font-semibold uppercase tracking-wide text-content-tertiary">
           Filter
         </span>
-        {hasFilter && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onReset}
-            className="h-7 gap-1 px-2 text-xs"
-          >
-            <X className="size-3.5" aria-hidden />
-            Reset
-          </Button>
-        )}
+        <EventReveal show={hasFilter} id="filter-reset">
+          <motion.div whileTap={tapScale}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onReset}
+              className="h-7 gap-1 px-2 text-xs"
+            >
+              <X className="size-3.5" aria-hidden />
+              Reset
+            </Button>
+          </motion.div>
+        </EventReveal>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         {children}

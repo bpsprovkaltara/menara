@@ -20,6 +20,19 @@ function mapToEntity(raw: PenetapanPakRow): PenetapanPak {
     pegawaiId: raw.pegawaiId,
     golonganId: raw.golonganId,
     tanggalPak: raw.tanggalPak,
+    periodeAkhir: raw.periodeAkhir,
+    nilaiAkKumulatif: raw.nilaiAkKumulatif,
+    targetAkSnapshot: raw.targetAkSnapshot,
+    basisAk: raw.basisAk,
+    sumberData: raw.sumberData,
+    pegawaiNipSnapshot: raw.pegawaiNipSnapshot,
+    pegawaiNamaSnapshot: raw.pegawaiNamaSnapshot,
+    jenjangNamaSnapshot: raw.jenjangNamaSnapshot,
+    golonganKodeSnapshot: raw.golonganKodeSnapshot,
+    koefisienTahunanSnapshot: raw.koefisienTahunanSnapshot,
+    akFungsionalGabunganSnapshot: raw.akFungsionalGabunganSnapshot,
+    sourceSheet: raw.sourceSheet,
+    sourceRow: raw.sourceRow,
     nilaiPakLama: raw.nilaiPakLama,
     nilaiAkIntegrasi: raw.nilaiAkIntegrasi,
     bahanDinilai: raw.bahanDinilai,
@@ -45,22 +58,59 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
     const where: Prisma.PenetapanPakWhereInput = {};
     if (pegawaiId) where.pegawaiId = pegawaiId;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.penetapanPak.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.penetapanPak.findMany({
         where,
         skip,
         take: limit,
         orderBy: { tanggalPak: "desc" },
-      }),
-      this.prisma.penetapanPak.count({ where }),
-    ]);
+      });
+      const total = await tx.penetapanPak.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }
 
   async create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak> {
+    const pegawai = await this.prisma.pegawai.findUniqueOrThrow({
+      where: { id: dto.pegawaiId },
+      include: { jenjangJabatan: true, golonganRef: true },
+    });
+    const golongan = dto.golonganId
+      ? await this.prisma.golongan.findUnique({ where: { id: dto.golonganId } })
+      : pegawai.golonganRef;
+    const akFungsional =
+      pegawai.jenjangJabatan && golongan
+        ? await this.prisma.akFungsional.findFirst({
+            where: {
+              jenjang: { equals: pegawai.jenjangJabatan.nama, mode: "insensitive" },
+              golongan: { equals: golongan.kode, mode: "insensitive" },
+            },
+          })
+        : null;
+    const nilaiAkKumulatif = dto.nilaiPakLama + dto.nilaiAkIntegrasi;
+
     const raw = await withPrismaErrorMapping(() =>
-      this.prisma.penetapanPak.create({ data: { ...dto } })
+      this.prisma.penetapanPak.create({
+        data: {
+          ...dto,
+          periodeAkhir: dto.tanggalPak,
+          nilaiAkKumulatif,
+          targetAkSnapshot: akFungsional?.batasAtas ?? golongan?.batasAtas ?? null,
+          basisAk: "ABSOLUT",
+          sumberData: "MANUAL",
+          pegawaiNipSnapshot: pegawai.nip,
+          pegawaiNamaSnapshot: pegawai.namaLengkap,
+          jenjangJabatanId: pegawai.jenjangJabatanId,
+          jenjangNamaSnapshot: pegawai.jenjangJabatan?.nama ?? null,
+          golonganKodeSnapshot: golongan?.kode ?? pegawai.golongan,
+          koefisienTahunanSnapshot:
+            pegawai.jenjangJabatan?.koefisienTahunan ?? null,
+          akFungsionalId: akFungsional?.id ?? null,
+          akFungsionalGabunganSnapshot: akFungsional?.gabungan ?? null,
+        },
+      })
     );
     return mapToEntity(raw);
   }
@@ -69,16 +119,39 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
     id: string,
     dto: UpdatePenetapanPakDTO
   ): Promise<PenetapanPak> {
+    const existing = await this.prisma.penetapanPak.findUniqueOrThrow({
+      where: { id },
+    });
+    const nilaiPakLama = dto.nilaiPakLama ?? existing.nilaiPakLama;
+    const nilaiAkIntegrasi =
+      dto.nilaiAkIntegrasi ?? existing.nilaiAkIntegrasi;
+    const selectedGolongan =
+      dto.golonganId === undefined
+        ? null
+        : dto.golonganId
+          ? await this.prisma.golongan.findUnique({
+              where: { id: dto.golonganId },
+            })
+          : null;
     const raw = await this.prisma.penetapanPak.update({
       where: { id },
       data: {
         ...(dto.golonganId !== undefined && { golonganId: dto.golonganId }),
+        ...(dto.golonganId !== undefined && selectedGolongan && {
+          golonganKodeSnapshot: selectedGolongan.kode,
+          targetAkSnapshot: selectedGolongan.batasAtas,
+        }),
         ...(dto.tanggalPak !== undefined && { tanggalPak: dto.tanggalPak }),
+        ...(dto.tanggalPak !== undefined && { periodeAkhir: dto.tanggalPak }),
         ...(dto.nilaiPakLama !== undefined && {
           nilaiPakLama: dto.nilaiPakLama,
         }),
         ...(dto.nilaiAkIntegrasi !== undefined && {
           nilaiAkIntegrasi: dto.nilaiAkIntegrasi,
+        }),
+        ...((dto.nilaiPakLama !== undefined ||
+          dto.nilaiAkIntegrasi !== undefined) && {
+          nilaiAkKumulatif: nilaiPakLama + nilaiAkIntegrasi,
         }),
         ...(dto.bahanDinilai !== undefined && {
           bahanDinilai: dto.bahanDinilai,

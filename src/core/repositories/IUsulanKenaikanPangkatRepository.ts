@@ -11,6 +11,8 @@ import type {
 export interface UsulanKenaikanPangkatFilter {
   pegawaiId?: string;
   statusUsulan?: StatusUsulan;
+  /** Scope KEPALA (subtree) — join ke pegawai.unitKerjaId. */
+  unitKerjaIds?: string[];
 }
 
 export interface CreateUsulanDTO {

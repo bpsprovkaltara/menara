@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Animasikan angka dari nilai sebelumnya ke `value` lewat requestAnimationFrame
  * (±500ms, easeOutCubic). Dipakai untuk total pegawai di hero band saat ganti
- * satker — murni CSS/JS lokal, tanpa dependency baru.
+ * satker — pelengkap animasi layout dari library `motion`.
  */
 export function useCountUp(value: number, durationMs = 500): number {
   const [display, setDisplay] = useState(value);

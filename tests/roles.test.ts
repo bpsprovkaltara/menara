@@ -3,7 +3,9 @@ import { describe, it } from "vitest";
 import { AdminRole } from "@/generated/prisma/client";
 import {
   AppRole,
+  canApproveUsulan,
   canManageRole,
+  canWrite,
   defaultActiveRole,
   hasRole,
   legacyAdminRoleToAppRole,
@@ -50,5 +52,19 @@ describe("multi-role helpers", () => {
   it("routes role switchers to the correct home path", () => {
     assert.equal(roleHomePath(AppRole.PEGAWAI), "/saya");
     assert.equal(roleHomePath(AppRole.KEPALA), "/dashboard");
+  });
+
+  it("canApproveUsulan mengizinkan SUPER_ADMIN, ADMIN, dan KEPALA saja", () => {
+    assert.equal(canApproveUsulan(AppRole.SUPER_ADMIN), true);
+    assert.equal(canApproveUsulan(AppRole.ADMIN), true);
+    assert.equal(canApproveUsulan(AppRole.KEPALA), true);
+    assert.equal(canApproveUsulan(AppRole.PEGAWAI), false);
+  });
+
+  it("regresi: canWrite tetap menolak KEPALA (gate approval bukan write borongan)", () => {
+    assert.equal(canWrite(AppRole.SUPER_ADMIN), true);
+    assert.equal(canWrite(AppRole.ADMIN), true);
+    assert.equal(canWrite(AppRole.KEPALA), false);
+    assert.equal(canWrite(AppRole.PEGAWAI), false);
   });
 });

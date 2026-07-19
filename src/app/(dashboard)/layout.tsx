@@ -6,6 +6,8 @@ import type { NavItem, NavIconKey } from "@/components/layout/nav-config";
 
 const HR_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN];
 const DASHBOARD_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA];
+const KEPALA_ONLY = [AppRole.KEPALA];
+const SUPERADMIN_ONLY = [AppRole.SUPER_ADMIN];
 
 type NavDef = {
   href: string;
@@ -20,6 +22,14 @@ const NAV_DEFS: NavDef[] = [
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", roles: HR_ROLES },
   { href: "/mutasi", label: "Mutasi & Tugas Belajar", icon: "mutasi", roles: HR_ROLES },
+  { href: "/unit-kerja", label: "Unit Kerja", icon: "unit-kerja", roles: HR_ROLES },
+  { href: "/kepala/persetujuan", label: "Persetujuan", icon: "persetujuan", roles: KEPALA_ONLY },
+  { href: "/kepala/pegawai", label: "Pegawai Unit", icon: "pegawai", roles: KEPALA_ONLY },
+  { href: "/kepala/kandidat", label: "Kandidat Mutasi & TB", icon: "kandidat", roles: KEPALA_ONLY },
+  { href: "/kepala/abk", label: "Kondisi ABK", icon: "abk", roles: KEPALA_ONLY },
+  { href: "/sistem/pengguna", label: "Kelola Pengguna", icon: "pengguna", roles: SUPERADMIN_ONLY },
+  { href: "/sistem/audit", label: "Log Audit", icon: "audit", roles: SUPERADMIN_ONLY },
+  { href: "/sistem/kesehatan", label: "Kesehatan Sistem", icon: "kesehatan", roles: SUPERADMIN_ONLY },
   { href: "/saya", label: "Data Saya", icon: "saya", roles: [AppRole.PEGAWAI] },
 ];
 

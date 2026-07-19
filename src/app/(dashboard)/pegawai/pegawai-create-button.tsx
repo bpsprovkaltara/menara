@@ -16,7 +16,7 @@ export function PegawaiCreateButton({
     <PegawaiFormDrawer
       options={options}
       trigger={
-        <Button iconLeft={<Plus className="h-4 w-4" />}>Tambah Pegawai</Button>
+        <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>Tambah Pegawai</Button>
       }
     />
   );

@@ -19,16 +19,17 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import {
+  Checkbox as DsCheckbox,
+  DatePicker,
+  Input as DsInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea as DsTextarea,
+  cn,
 } from "@bpsprovkaltara/design-system";
-import { twMerge } from "tailwind-merge";
-
-const baseCls =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-muted disabled:text-muted-foreground";
 
 type SelectOption = {
   key: Key;
@@ -74,16 +75,31 @@ function toStringValue(
   return value === undefined || value === null ? "" : String(value);
 }
 
+function parseDateString(value: string): Date | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return undefined;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function formatDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** Text / email / password / search — styled via design-system Input. */
 export const TextInput = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
 >(function TextInput({ className, type = "text", ...props }, ref) {
   return (
-    <input
+    <DsInput
       type={type}
       {...props}
       ref={ref}
-      className={twMerge(baseCls, className)}
+      className={cn("bg-background", className)}
     />
   );
 });
@@ -93,26 +109,109 @@ export const NumberInput = forwardRef<
   InputHTMLAttributes<HTMLInputElement>
 >(function NumberInput({ className, ...props }, ref) {
   return (
-    <input
+    <DsInput
       type="number"
       {...props}
       ref={ref}
-      className={twMerge(baseCls, className)}
+      className={cn("bg-background", className)}
     />
   );
 });
 
+/**
+ * Date field backed by design-system DatePicker.
+ * Keeps a hidden native input so react-hook-form `register()` and
+ * server-action forms continue to receive `yyyy-MM-dd` strings.
+ */
 export const DateInput = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
->(function DateInput({ className, ...props }, ref) {
+>(function DateInput(
+  {
+    className,
+    value,
+    defaultValue,
+    disabled,
+    id,
+    name,
+    onBlur,
+    onChange,
+    ...props
+  },
+  ref
+) {
+  const hiddenRef = useRef<HTMLInputElement | null>(null);
+  const defaultStr =
+    defaultValue === undefined || defaultValue === null
+      ? ""
+      : String(defaultValue);
+  const isControlled = value !== undefined;
+  const [internalValue, setInternalValue] = useState(defaultStr);
+  const stringValue = isControlled ? String(value ?? "") : internalValue;
+
+  const setRefs = useCallback(
+    (node: HTMLInputElement | null) => {
+      hiddenRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref]
+  );
+
+  useLayoutEffect(() => {
+    if (!isControlled && hiddenRef.current) {
+      const next = hiddenRef.current.value;
+      if (next !== internalValue) setInternalValue(next);
+    }
+    if (isControlled && hiddenRef.current) {
+      hiddenRef.current.value = stringValue;
+    }
+  }, [isControlled, internalValue, stringValue]);
+
+  const notifyChange = (nextValue: string) => {
+    if (!isControlled) setInternalValue(nextValue);
+    if (hiddenRef.current) {
+      hiddenRef.current.value = nextValue;
+      onChange?.({
+        target: hiddenRef.current,
+        currentTarget: hiddenRef.current,
+      } as ChangeEvent<HTMLInputElement>);
+    }
+  };
+
+  const notifyBlur = () => {
+    if (!hiddenRef.current) return;
+    onBlur?.({
+      target: hiddenRef.current,
+      currentTarget: hiddenRef.current,
+    } as FocusEvent<HTMLInputElement>);
+  };
+
   return (
-    <input
-      type="date"
-      {...props}
-      ref={ref}
-      className={twMerge(baseCls, className)}
-    />
+    <>
+      <input
+        {...props}
+        ref={setRefs}
+        type="hidden"
+        id={id}
+        name={name}
+        disabled={disabled}
+        defaultValue={isControlled ? undefined : defaultStr}
+        value={isControlled ? stringValue : undefined}
+        readOnly
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+      <div onBlur={notifyBlur}>
+        <DatePicker
+          date={parseDateString(stringValue)}
+          onChange={(date) => notifyChange(date ? formatDateString(date) : "")}
+          disabled={disabled}
+          className={cn("w-full", className)}
+          clearable
+        />
+      </div>
+    </>
   );
 });
 
@@ -121,11 +220,11 @@ export const Textarea = forwardRef<
   TextareaHTMLAttributes<HTMLTextAreaElement>
 >(function Textarea({ className, rows = 3, ...props }, ref) {
   return (
-    <textarea
+    <DsTextarea
       rows={rows}
       {...props}
       ref={ref}
-      className={twMerge(baseCls, className)}
+      className={cn("bg-background", className)}
     />
   );
 });
@@ -227,7 +326,7 @@ export const SelectInput = forwardRef<
         <SelectTrigger
           id={id}
           onBlur={notifyBlur}
-          className={twMerge(
+          className={cn(
             "min-h-10 bg-background text-foreground shadow-none",
             className
           )}
@@ -250,22 +349,101 @@ export const SelectInput = forwardRef<
   );
 });
 
+/**
+ * Checkbox backed by design-system (Radix) with native input compatibility
+ * for react-hook-form `register()` and server-action form posts.
+ */
 export const Checkbox = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement> & { label?: string }
->(function Checkbox({ label, className, ...props }, ref) {
+>(function Checkbox(
+  {
+    label,
+    className,
+    onChange,
+    onBlur,
+    checked,
+    defaultChecked,
+    disabled,
+    ...props
+  },
+  ref
+) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const isControlled = checked !== undefined;
+  const [uncontrolled, setUncontrolled] = useState(Boolean(defaultChecked));
+  const isChecked = isControlled ? Boolean(checked) : uncontrolled;
+
+  const setRefs = useCallback(
+    (node: HTMLInputElement | null) => {
+      inputRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+      if (!isControlled && node) {
+        setUncontrolled(node.checked);
+        // react-hook-form may set `.checked` right after attaching the ref
+        queueMicrotask(() => {
+          if (inputRef.current) setUncontrolled(inputRef.current.checked);
+        });
+      }
+    },
+    [isControlled, ref]
+  );
+
+  const setChecked = (next: boolean) => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.checked = next;
+    if (!isControlled) setUncontrolled(next);
+    onChange?.({
+      target: el,
+      currentTarget: el,
+    } as ChangeEvent<HTMLInputElement>);
+  };
+
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+    <div className="inline-flex items-center gap-2 text-sm text-foreground">
       <input
         type="checkbox"
         {...props}
-        ref={ref}
-        className={twMerge(
-          "rounded border-input text-primary focus:ring-ring",
-          className
-        )}
+        ref={setRefs}
+        {...(isControlled
+          ? {
+              checked: Boolean(checked),
+              readOnly: true,
+              onChange: () => {
+                /* driven by DsCheckbox */
+              },
+            }
+          : {
+              defaultChecked,
+              onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                setUncontrolled(event.target.checked);
+                onChange?.(event);
+              },
+            })}
+        disabled={disabled}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onBlur={onBlur}
       />
-      {label}
-    </label>
+      <DsCheckbox
+        checked={isChecked}
+        disabled={disabled}
+        className={className}
+        onCheckedChange={(next) => setChecked(next === true)}
+      />
+      {label ? (
+        <button
+          type="button"
+          disabled={disabled}
+          className="cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => setChecked(!isChecked)}
+        >
+          {label}
+        </button>
+      ) : null}
+    </div>
   );
 });

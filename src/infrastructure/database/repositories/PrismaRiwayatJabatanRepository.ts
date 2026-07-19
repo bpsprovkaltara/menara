@@ -53,15 +53,16 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (unitKerjaId) where.unitKerjaId = unitKerjaId;
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.riwayatJabatan.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.riwayatJabatan.findMany({
         where,
         skip,
         take: limit,
         orderBy: { tglMulai: "desc" },
-      }),
-      this.prisma.riwayatJabatan.count({ where }),
-    ]);
+      });
+      const total = await tx.riwayatJabatan.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

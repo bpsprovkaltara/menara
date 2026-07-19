@@ -103,6 +103,17 @@ enum SumberAk {
   KOREKSI
 }
 
+enum BasisAngkaKredit {
+  ABSOLUT
+  KONVERSI
+}
+
+enum SumberDataPak {
+  LEGACY
+  MANUAL
+  EXCEL_IMPORT
+}
+
 enum JenisSkenario {
   FIXED_PREDIKAT
   CUSTOM_BULANAN
@@ -224,6 +235,7 @@ model JenjangJabatan {
   pegawai         Pegawai[]
   formasiJabatan  FormasiJabatan[]
   kebutuhanDetail KebutuhanPegawaiDetail[]
+  penetapanPak    PenetapanPak[]
 
   @@map("jenjang_jabatan")
 }
@@ -255,6 +267,8 @@ model AkFungsional {
   nilaiBatasBaru Float    @map("nilai_batas_baru")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
+
+  penetapanPak PenetapanPak[]
 
   @@map("ak_fungsional")
 }
@@ -332,6 +346,8 @@ model Pegawai {
   penilaianTugasBelajar    PenilaianTugasBelajar[]
   usulanKenaikanPangkat    UsulanKenaikanPangkat[]
   userAkun                 User?                   @relation("UserPegawai")
+  rekomendasiDiterima      RekomendasiKepala[]     @relation("RekomendasiPegawai")
+  rekomendasiDiajukan      RekomendasiKepala[]     @relation("RekomendasiPengusul")
 
   @@index([unitKerjaId])
   @@index([status])
@@ -469,21 +485,67 @@ model PenugasanJabatan {
 // ─── Modul Proyeksi Angka Kredit (PAK) ───────────────────────────────────────
 
 model PenetapanPak {
-  id               String   @id @default(uuid())
-  pegawaiId        String   @map("pegawai_id")
-  golonganId       String?  @map("golongan_id")
-  tanggalPak       DateTime @map("tanggal_pak") @db.Date
-  nilaiPakLama     Float    @map("nilai_pak_lama")
-  nilaiAkIntegrasi Float    @default(0) @map("nilai_ak_integrasi")
-  bahanDinilai     String?  @map("bahan_dinilai")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  id                           String           @id @default(uuid())
+  pegawaiId                    String           @map("pegawai_id")
+  golonganId                   String?          @map("golongan_id")
+  jenjangJabatanId             String?          @map("jenjang_jabatan_id")
+  akFungsionalId               String?          @map("ak_fungsional_id")
+  importBatchId                String?          @map("import_batch_id")
+  tanggalPak                   DateTime         @map("tanggal_pak") @db.Date
+  periodeAkhir                 DateTime         @map("periode_akhir") @db.Date
+  nilaiAkKumulatif             Float            @map("nilai_ak_kumulatif")
+  targetAkSnapshot             Float?           @map("target_ak_snapshot")
+  basisAk                      BasisAngkaKredit @default(ABSOLUT) @map("basis_ak")
+  sumberData                   SumberDataPak    @default(MANUAL) @map("sumber_data")
+  pegawaiNipSnapshot           String           @map("pegawai_nip_snapshot")
+  pegawaiNamaSnapshot          String           @map("pegawai_nama_snapshot")
+  jenjangNamaSnapshot          String?          @map("jenjang_nama_snapshot")
+  golonganKodeSnapshot         String           @map("golongan_kode_snapshot")
+  koefisienTahunanSnapshot     Float?           @map("koefisien_tahunan_snapshot")
+  akFungsionalGabunganSnapshot String?          @map("ak_fungsional_gabungan_snapshot")
+  sourceSheet                  String?          @map("source_sheet")
+  sourceRow                    Int?             @map("source_row")
+  // Komponen legacy dipertahankan untuk kompatibilitas dan jejak sumber.
+  nilaiPakLama                 Float            @map("nilai_pak_lama")
+  nilaiAkIntegrasi             Float            @default(0) @map("nilai_ak_integrasi")
+  bahanDinilai                 String?          @map("bahan_dinilai")
+  createdAt                    DateTime         @default(now()) @map("created_at")
+  updatedAt                    DateTime         @updatedAt @map("updated_at")
 
-  pegawai  Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
-  golongan Golongan? @relation(fields: [golonganId], references: [id])
+  pegawai        Pegawai         @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  golongan       Golongan?       @relation(fields: [golonganId], references: [id])
+  jenjangJabatan JenjangJabatan? @relation(fields: [jenjangJabatanId], references: [id], onDelete: SetNull)
+  akFungsional   AkFungsional?   @relation(fields: [akFungsionalId], references: [id], onDelete: SetNull)
+  importBatch    PakImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
+  @@unique([importBatchId, sourceSheet, sourceRow], map: "penetapan_pak_import_source_key")
   @@index([pegawaiId])
+  @@index([pegawaiId, periodeAkhir])
+  @@index([jenjangJabatanId])
+  @@index([akFungsionalId])
+  @@index([importBatchId])
   @@map("penetapan_pak")
+}
+
+model PakImportBatch {
+  id           String    @id @default(uuid())
+  fileName     String    @map("file_name")
+  fileSha256   String    @unique @map("file_sha256")
+  status       String    @default("PENDING")
+  totalRows    Int       @default(0) @map("total_rows")
+  matchedRows  Int       @default(0) @map("matched_rows")
+  importedRows Int       @default(0) @map("imported_rows")
+  skippedRows  Int       @default(0) @map("skipped_rows")
+  errorRows    Int       @default(0) @map("error_rows")
+  report       Json?
+  createdBy    String?   @map("created_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  completedAt  DateTime? @map("completed_at")
+
+  penetapanPak PenetapanPak[]
+
+  @@index([status, createdAt])
+  @@map("pak_import_batch")
 }
 
 model AkBulanan {
@@ -701,4 +763,25 @@ model ApiClient {
   createdAt  DateTime  @default(now()) @map("created_at")
 
   @@map("api_clients")
+}
+
+// Rekomendasi ringan KEPALA untuk kandidat mutasi/tugas belajar — tanpa
+// workflow status, sekadar penanda "sudah direkomendasikan" untuk tim SDM.
+model RekomendasiKepala {
+  id         String    @id @default(uuid())
+  pegawaiId  String    @map("pegawai_id")
+  periode    String
+  modul      ModulPoin
+  pengusulId String    @map("pengusul_id")
+  catatan    String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  pegawai  Pegawai @relation("RekomendasiPegawai", fields: [pegawaiId], references: [id], onDelete: Restrict)
+  pengusul Pegawai @relation("RekomendasiPengusul", fields: [pengusulId], references: [id], onDelete: Restrict)
+
+  @@unique([pegawaiId, periode, modul])
+  @@index([periode, modul])
+  @@map("rekomendasi_kepala")
 }

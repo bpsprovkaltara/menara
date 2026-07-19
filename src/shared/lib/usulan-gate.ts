@@ -1,3 +1,5 @@
+import { AppRole } from "@/generated/prisma/client";
+
 /**
  * Gate validator for UsulanKenaikanPangkat workflow transitions.
  * Pure function — no I/O. Returns the first blocking reason, or null if all gates pass.
@@ -40,7 +42,7 @@ const ALLOWED_USULAN_TRANSITIONS = {
   DITOLAK: ["DITOLAK", "DRAFT"],
 } as const;
 
-type UsulanWorkflowStatus = keyof typeof ALLOWED_USULAN_TRANSITIONS;
+export type UsulanWorkflowStatus = keyof typeof ALLOWED_USULAN_TRANSITIONS;
 
 export function validateUsulanStatusTransition(
   from: UsulanWorkflowStatus,
@@ -51,4 +53,33 @@ export function validateUsulanStatusTransition(
   }
 
   return `Transisi status usulan dari ${from} ke ${to} tidak diizinkan.`;
+}
+
+/**
+ * Aktor mana yang boleh melakukan transisi status tertentu (Rule: gate approval
+ * KEPALA). SUPER_ADMIN selalu lolos. Transisi yang tidak terdaftar eksplisit
+ * di matriks (mis. self-transition, mundur ke DRAFT/DITOLAK) dianggap tindakan
+ * administratif — ADMIN/SUPER_ADMIN saja.
+ */
+const ACTOR_TRANSITION_MATRIX: Partial<
+  Record<`${UsulanWorkflowStatus}>${UsulanWorkflowStatus}`, AppRole[]>
+> = {
+  "DRAFT>SIAP_VERIFIKASI": [AppRole.ADMIN],
+  "SIAP_VERIFIKASI>SIAP_USUL": [AppRole.KEPALA],
+  "SIAP_VERIFIKASI>DITOLAK": [AppRole.KEPALA],
+  "SIAP_USUL>DITOLAK": [AppRole.KEPALA],
+  "SIAP_USUL>DIUSULKAN": [AppRole.ADMIN],
+};
+
+export function validateUsulanTransitionActor(
+  from: UsulanWorkflowStatus,
+  to: UsulanWorkflowStatus,
+  actorRole: AppRole
+): string | null {
+  if (actorRole === AppRole.SUPER_ADMIN) return null;
+
+  const allowed = ACTOR_TRANSITION_MATRIX[`${from}>${to}`] ?? [AppRole.ADMIN];
+  if (allowed.includes(actorRole)) return null;
+
+  return `Peran ${actorRole} tidak berwenang mengubah status usulan dari ${from} ke ${to}.`;
 }

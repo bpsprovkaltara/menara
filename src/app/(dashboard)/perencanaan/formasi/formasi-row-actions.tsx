@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { Eye, Pencil, Trash2 } from "lucide-react";
+import type { JenisJabatan } from "@/generated/prisma/enums";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
-import {
-  FormasiFormDrawer,
-  type FormasiFormOptions,
-} from "./formasi-form-drawer";
+import type { FormasiFormOptions } from "./formasi-form-drawer";
+import { FormasiEditDialog } from "./[id]/formasi-edit-form";
 
 const iconBtn =
   "flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary";
@@ -16,10 +15,17 @@ export function FormasiRowActions({
   formasiId,
   namaJabatan,
   options,
+  defaults,
 }: {
   formasiId: string;
   namaJabatan: string;
   options: FormasiFormOptions;
+  defaults: {
+    satkerId: string;
+    namaJabatan: string;
+    jenisJabatan: JenisJabatan;
+    jenjangJabatanId: string | null;
+  };
 }) {
   const { submit, status } = useApiSubmit({
     url: `/api/v1/formasi-jabatan/${formasiId}`,
@@ -38,10 +44,11 @@ export function FormasiRowActions({
         <Eye className="h-4 w-4" />
       </Link>
 
-      <FormasiFormDrawer
-        mode="edit"
+      <FormasiEditDialog
         formasiId={formasiId}
-        options={options}
+        satkerOptions={options.satker}
+        jenjangOptions={options.jenjang}
+        defaults={defaults}
         trigger={
           <button type="button" aria-label="Edit" title="Edit" className={iconBtn}>
             <Pencil className="h-4 w-4" />

@@ -159,8 +159,7 @@ export function BuatUsulanDialog({
   return (
     <FormDialog
       trigger={
-        <Button size="sm">
-          <Plus className="mr-1 h-4 w-4" />
+        <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
           Buat Usulan
         </Button>
       }
@@ -344,8 +343,12 @@ export function EditUsulanDialog({
   return (
     <FormDialog
       trigger={
-        <Button variant="link" size="sm" className="h-auto p-0">
-          <Pencil className="mr-1 h-3 w-3" />
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto p-0"
+          iconLeft={<Pencil className="h-3 w-3" />}
+        >
           Edit
         </Button>
       }

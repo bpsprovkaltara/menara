@@ -1,5 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { countExistingAktualByFormasi } from "./effective-assignment";
+import { classifyWorkforceSnapshot } from "./workforce-snapshot";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
@@ -30,7 +30,10 @@ export interface ValidasiExistingResult {
 export class ValidasiExisting {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async execute(tahun?: number): Promise<Result<ValidasiExistingResult, DomainError>> {
+  async execute(
+    tahun?: number,
+    satkerId?: string
+  ): Promise<Result<ValidasiExistingResult, DomainError>> {
     const targetTahun =
       tahun ??
       (
@@ -43,35 +46,66 @@ export class ValidasiExisting {
       return ok({ tahun: null, cocok: true, ketidaksesuaian: [] });
     }
 
-    const rows = await this.prisma.kebutuhanPegawai.findMany({
-      where: { tahun: targetTahun, formasiJabatan: { deletedAt: null } },
+    const [rows, allFormasi, allPegawai, allAssignments] = await Promise.all([
+      this.prisma.kebutuhanPegawai.findMany({
+      where: {
+        tahun: targetTahun,
+        formasiJabatan: {
+          deletedAt: null,
+          ...(satkerId ? { satkerId } : {}),
+        },
+      },
       select: {
         existing: true,
         formasiJabatan: {
           select: {
             id: true,
             namaJabatan: true,
-            satker: { select: { name: true } },
-            penugasan: {
-              select: {
-                formasiJabatanId: true,
-                tglMulai: true,
-                tglSelesai: true,
-                pegawai: { select: { status: true, deletedAt: true } },
-              },
-            },
+            satker: { select: { id: true, name: true } },
           },
         },
       },
-    });
+      }),
+      this.prisma.formasiJabatan.findMany({
+        where: { deletedAt: null },
+        select: { id: true, satkerId: true },
+      }),
+      this.prisma.pegawai.findMany({
+        where: { status: "AKTIF", deletedAt: null },
+        select: {
+          id: true,
+          unitKerjaId: true,
+          status: true,
+          statusKepegawaian: true,
+          deletedAt: true,
+        },
+      }),
+      this.prisma.penugasanJabatan.findMany({
+        select: {
+          id: true,
+          pegawaiId: true,
+          formasiJabatanId: true,
+          tglMulai: true,
+          tglSelesai: true,
+        },
+      }),
+    ]);
 
     const ketidaksesuaian: ValidasiExistingBaris[] = [];
+    const tanggalAcuan = new Date();
+    const workforce = classifyWorkforceSnapshot({
+      tanggalAcuan,
+      formasi: allFormasi,
+      pegawai: allPegawai,
+      penugasan: allAssignments,
+    });
     for (const row of rows) {
       const formasi = row.formasiJabatan;
-      const existingAktual =
-        countExistingAktualByFormasi(formasi.penugasan, targetTahun).get(
-          formasi.id
-        ) ?? 0;
+      const existingAktual = Object.values(workforce.byEmployeeId).filter(
+        (employee) =>
+          employee.bucket === "terpetakan" &&
+          employee.formasiJabatanId === formasi.id
+      ).length;
       if (existingAktual !== row.existing) {
         ketidaksesuaian.push({
           formasiJabatanId: formasi.id,

@@ -8,9 +8,6 @@ import {
 } from "@/shared/constants";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
 import { FilterToolbar } from "@/components/ui/filter-toolbar";
-import { PegawaiCreateButton } from "./pegawai-create-button";
-import { PegawaiSyncButton } from "./pegawai-sync-button";
-import type { PegawaiFormOptions } from "./pegawai-form-shared";
 
 interface SatkerOption {
   id: string;
@@ -19,12 +16,8 @@ interface SatkerOption {
 
 export function PegawaiFilterBar({
   satkerOptions,
-  canWrite = false,
-  formOptions,
 }: {
   satkerOptions: SatkerOption[];
-  canWrite?: boolean;
-  formOptions?: PegawaiFormOptions;
 }) {
   const { navigate, reset, hasFilter, sp } = useFilterNavigation("/pegawai");
   const [search, setSearch] = useState(sp.get("search") ?? "");
@@ -32,18 +25,7 @@ export function PegawaiFilterBar({
   const filterActive = hasFilter("search", "unitKerjaId", "jenisJabatan", "statusKepegawaian");
 
   return (
-    <FilterToolbar
-      hasFilter={filterActive}
-      onReset={reset}
-      actions={
-        canWrite && formOptions ? (
-          <>
-            <PegawaiSyncButton />
-            <PegawaiCreateButton options={formOptions} />
-          </>
-        ) : null
-      }
-    >
+    <FilterToolbar hasFilter={filterActive} onReset={reset}>
       <FilterToolbar.Search
         value={search}
         onChange={setSearch}

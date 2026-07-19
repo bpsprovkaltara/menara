@@ -1,13 +1,7 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
+import { resolveProfilKenaikanPangkatUseCase } from "@/application/composition/pak";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-import {
-  buildPageHref,
-  getPageSkip,
-  parsePageParam,
-} from "@/shared/utils/pagination";
-import { unwrap } from "@/interface-adapters/http/unwrap";
+import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
@@ -29,6 +23,7 @@ import {
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { LinkButton } from "@/components/ui/link-button";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SectionCard } from "@/components/ui/section-card";
 import { TableEmpty } from "@/components/ui/table-empty";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -42,12 +37,13 @@ import {
 import {
   statusUsulanVariant,
   statusUsulanLabel,
+  statusUsulanDescription,
   statusDokumenVariant,
   statusUjiKompetensiVariant,
 } from "../../usulan/status-variants";
 import { DetailTabs } from "./detail-tabs";
-
-const PAGE_SIZE = 10;
+import { BadgeTooltip } from "@/components/ui/badge-tooltip";
+import { TermAbbr } from "@/components/ui/term-abbr";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -82,77 +78,30 @@ export default async function PakPegawaiDetailPage({
     typeof sp.asumsiPredikatId === "string" ? sp.asumsiPredikatId : undefined;
   const penetapanPage = parsePageParam(sp.penetapanPage);
 
-  const [
+  const result = await resolveProfilKenaikanPangkatUseCase().execute({
+    pegawaiId: id,
+    tahun,
+    asumsiPredikatId,
+    penetapanPage,
+  });
+  if (!result.ok) notFound(); // only err path is NotFoundError
+  const {
     pegawai,
     penetapan,
     totalPenetapan,
+    pageSize,
     akBulanan,
-    golongan,
-    predikat,
+    riwayatAk,
+    golonganOptions,
+    predikatOptions,
+    periodeAktif,
     proyeksi,
     usulanList,
-    periodeAktif,
-  ] = await Promise.all([
-    prisma.pegawai.findFirst({
-      where: { id, deletedAt: null },
-      include: {
-        jenjangJabatan: { select: { nama: true } },
-        golonganRef: { select: { kode: true } },
-        unitKerja: { select: { name: true } },
-      },
-    }),
-    prisma.penetapanPak.findMany({
-      where: { pegawaiId: id },
-      include: { golongan: { select: { kode: true } } },
-      orderBy: { tanggalPak: "desc" },
-      skip: getPageSkip(penetapanPage, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.penetapanPak.count({ where: { pegawaiId: id } }),
-    prisma.akBulanan.findMany({
-      where: { pegawaiId: id, tahun },
-      include: { predikatSkp: { select: { nama: true } } },
-      orderBy: { bulan: "asc" },
-    }),
-    prisma.golongan.findMany({
-      select: { id: true, kode: true },
-      orderBy: { batasAtas: "asc" },
-    }),
-    prisma.predikatSkp.findMany({
-      select: { id: true, nama: true },
-      orderBy: { pengali: "desc" },
-    }),
-    new HitungProyeksiPAK(prisma).execute(id, tahun, asumsiPredikatId).then(unwrap),
-    prisma.usulanKenaikanPangkat.findMany({
-      where: { pegawaiId: id },
-      include: {
-        golonganAwal: { select: { kode: true } },
-        golonganTujuan: { select: { kode: true } },
-        periode: { select: { nama: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      orderBy: { tanggalEfektif: "asc" },
-      select: { id: true, nama: true },
-    }),
-  ]);
+    pilihanTahun,
+    needsPak,
+    needsAk,
+  } = result.value;
 
-  if (!pegawai) notFound();
-
-  // A4: riwayat perubahan AK bulanan — query after main load (IDs needed first)
-  const akBulananIds = akBulanan.map((a) => a.id);
-  const riwayatAk =
-    akBulananIds.length > 0
-      ? await prisma.auditLog.findMany({
-          where: { entity: "ak_bulanan", entityId: { in: akBulananIds } },
-          orderBy: { occurredAt: "desc" },
-          take: 20,
-        })
-      : [];
-
-  const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(
       `/kenaikan-pangkat/pegawai/${pegawai.id}`,
@@ -165,10 +114,6 @@ export default async function PakPegawaiDetailPage({
     return `/kenaikan-pangkat/pegawai/${pegawai.id}?${p.toString()}`;
   };
 
-  // Detect which anchoring data is missing for contextual CTAs in the alert.
-  const needsPak = proyeksi.keterangan.some((k) => k.includes("Penetapan PAK"));
-  const needsAk = proyeksi.keterangan.some((k) => k.includes("Capaian AK bulanan"));
-
   return (
     <div className="space-y-4">
       {/* Override label leaf breadcrumb dengan nama pegawai (topbar breadcrumb) */}
@@ -179,6 +124,11 @@ export default async function PakPegawaiDetailPage({
         backLabel="Daftar Pegawai (PAK)"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
+        theme={resolveHeroTheme(
+          pegawai.jabatan,
+          pegawai.jenisJabatan,
+          pegawai.jenjangJabatan?.nama
+        )}
         badges={
           <>
             {pegawai.jenjangJabatan && (
@@ -200,12 +150,16 @@ export default async function PakPegawaiDetailPage({
           <>
             {/* ── Penetapan PAK ── */}
             <SectionCard
-              title="Penetapan PAK"
+              title={
+                <>
+                  Penetapan <TermAbbr term="PAK" />
+                </>
+              }
               action={
                 writable && (
                   <PenetapanPakDialog
                     pegawaiId={pegawai.id}
-                    golonganOptions={golongan}
+                    golonganOptions={golonganOptions}
                   />
                 )
               }
@@ -215,10 +169,12 @@ export default async function PakPegawaiDetailPage({
                       <TableRow>
                         <TableHead>Tanggal</TableHead>
                         <TableHead>Gol. (PAK)</TableHead>
-                        <TableHead className="text-right">PAK Lama</TableHead>
-                        <TableHead className="text-right">AK Integrasi</TableHead>
-                        <TableHead className="text-right">PAK Awal</TableHead>
-                        <TableHead>Bahan</TableHead>
+                        <TableHead className="text-right">
+                          <TermAbbr term="AK" /> Kumulatif
+                        </TableHead>
+                        <TableHead className="text-right">Target</TableHead>
+                        <TableHead>Basis</TableHead>
+                        <TableHead>Sumber</TableHead>
                         <TableHead className="text-right" />
                       </TableRow>
                     </TableHeader>
@@ -232,7 +188,7 @@ export default async function PakPegawaiDetailPage({
                             writable && (
                               <PenetapanPakDialog
                                 pegawaiId={pegawai.id}
-                                golonganOptions={golongan}
+                                golonganOptions={golonganOptions}
                               />
                             )
                           }
@@ -245,19 +201,21 @@ export default async function PakPegawaiDetailPage({
                             {p.golongan?.kode ?? "-"}
                           </TableCell>
                           <TableCell className="tabular-nums text-right text-muted-foreground">
-                            {p.nilaiPakLama.toFixed(2)}
+                            {p.nilaiPakAwal.toFixed(3)}
                           </TableCell>
                           <TableCell className="tabular-nums text-right text-muted-foreground">
-                            {p.nilaiAkIntegrasi.toFixed(2)}
+                            {p.targetAkSnapshot?.toFixed(2) ?? "-"}
                           </TableCell>
                           <TableCell className="tabular-nums text-right font-medium">
-                            {(p.nilaiPakLama + p.nilaiAkIntegrasi).toFixed(2)}
+                            {p.basisAk === "KONVERSI" ? "Konversi" : "Absolut"}
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
-                            {p.bahanDinilai ?? "-"}
+                            {p.sumberData === "EXCEL_IMPORT"
+                              ? `Excel · baris ${p.sourceRow ?? "-"}`
+                              : p.bahanDinilai ?? "Manual"}
                           </TableCell>
                           <TableCell className="text-right">
-                            {writable && (
+                            {writable && p.sumberData !== "EXCEL_IMPORT" && (
                               <DeletePenetapanButton penetapanId={p.id} />
                             )}
                           </TableCell>
@@ -268,7 +226,7 @@ export default async function PakPegawaiDetailPage({
                 <ListPagination
                   page={penetapanPage}
                   total={totalPenetapan}
-                  pageSize={PAGE_SIZE}
+                  pageSize={pageSize}
                   hrefForPage={(target) => pageHref("penetapanPage", target)}
                 />
             </SectionCard>
@@ -284,7 +242,7 @@ export default async function PakPegawaiDetailPage({
                   >
                     {proyeksi.mode === "ASUMSI"
                       ? `Asumsi: ${proyeksi.predikatSkp ?? "?"}`
-                      : "Capaian Aktual"}
+                      : "Aktual + Proyeksi Baik"}
                   </StatusBadge>
                 </>
               }
@@ -308,7 +266,7 @@ export default async function PakPegawaiDetailPage({
                   <span className="mr-1 text-xs text-muted-foreground">
                     Proyeksi cepat:
                   </span>
-                  {predikat.map((p) => (
+                  {predikatOptions.map((p) => (
                     <LinkButton
                       key={p.id}
                       size="xs"
@@ -323,7 +281,7 @@ export default async function PakPegawaiDetailPage({
                     variant={asumsiPredikatId ? "outline" : "default"}
                     href={proyeksiHref({})}
                   >
-                    Data aktual
+                    Aktual + proyeksi
                   </LinkButton>
                 </div>
                 {!proyeksi.lengkap ? (
@@ -340,14 +298,14 @@ export default async function PakPegawaiDetailPage({
                           {needsPak && (
                             <PenetapanPakDialog
                               pegawaiId={pegawai.id}
-                              golonganOptions={golongan}
+                              golonganOptions={golonganOptions}
                             />
                           )}
                           {needsAk && (
                             <AkBulananDialog
                               pegawaiId={pegawai.id}
                               tahun={tahun}
-                              predikatOptions={predikat}
+                              predikatOptions={predikatOptions}
                             />
                           )}
                         </div>
@@ -356,6 +314,12 @@ export default async function PakPegawaiDetailPage({
                   </Alert>
                 ) : (
                   <>
+                    {proyeksi.mode === "AKTUAL" && proyeksi.forecastMonths > 0 && (
+                      <p className="mb-3 text-xs text-muted-foreground">
+                        {proyeksi.actualMonths} bulan memakai AK aktual dan {" "}
+                        {proyeksi.forecastMonths} bulan memakai proyeksi predikat Baik.
+                      </p>
+                    )}
                     <div className="mb-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
                       <div>
                         <p className="text-xs text-muted-foreground">PAK Awal</p>
@@ -374,7 +338,7 @@ export default async function PakPegawaiDetailPage({
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Batas Atas</p>
+                        <p className="text-xs text-muted-foreground">Target AK</p>
                         <p className="tabular-nums font-medium">
                           {proyeksi.batasAtas?.toFixed(2) ?? "-"}
                         </p>
@@ -384,7 +348,9 @@ export default async function PakPegawaiDetailPage({
                           Bulan Naik Pangkat
                         </p>
                         <p className="font-medium">
-                          {proyeksi.bulanKenaikanPangkat
+                          {proyeksi.eligibleAtStart
+                            ? "Sudah memenuhi saat awal periode"
+                            : proyeksi.bulanKenaikanPangkat
                             ? NAMA_BULAN[proyeksi.bulanKenaikanPangkat]
                             : "—"}
                         </p>
@@ -404,6 +370,8 @@ export default async function PakPegawaiDetailPage({
                       <TableHeader>
                         <TableRow>
                           <TableHead>Bulan</TableHead>
+                          <TableHead>Sumber</TableHead>
+                          <TableHead className="text-right">AK Bulan</TableHead>
                           <TableHead className="text-right">Nilai PAK</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -422,6 +390,16 @@ export default async function PakPegawaiDetailPage({
                                     Naik pangkat
                                   </StatusBadge>
                                 )}
+                              </TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                {b.sumber === "AKTUAL"
+                                  ? "Aktual"
+                                  : b.sumber === "PROYEKSI_BAIK"
+                                    ? "Proyeksi Baik"
+                                    : "Asumsi"}
+                              </TableCell>
+                              <TableCell className="tabular-nums text-right">
+                                {(b.ak ?? proyeksi.akSatuBulan)?.toFixed(4) ?? "-"}
                               </TableCell>
                               <TableCell className="tabular-nums text-right font-medium">
                                 {b.nilaiPak.toFixed(3)}
@@ -456,7 +434,7 @@ export default async function PakPegawaiDetailPage({
                   <AkBulananDialog
                     pegawaiId={pegawai.id}
                     tahun={tahun}
-                    predikatOptions={predikat}
+                    predikatOptions={predikatOptions}
                   />
                 )}
               </div>
@@ -473,7 +451,7 @@ export default async function PakPegawaiDetailPage({
                           <AkBulananDialog
                             pegawaiId={pegawai.id}
                             tahun={tahun}
-                            predikatOptions={predikat}
+                            predikatOptions={predikatOptions}
                           />
                         )
                       }
@@ -583,7 +561,7 @@ export default async function PakPegawaiDetailPage({
                   <BuatUsulanDialog
                     pegawaiId={pegawai.id}
                     periodeOptions={periodeAktif}
-                    golonganOptions={golongan}
+                    golonganOptions={golonganOptions}
                   />
                 )
               }
@@ -615,7 +593,7 @@ export default async function PakPegawaiDetailPage({
                               <BuatUsulanDialog
                                 pegawaiId={pegawai.id}
                                 periodeOptions={periodeAktif}
-                                golonganOptions={golongan}
+                                golonganOptions={golonganOptions}
                               />
                             )
                           }
@@ -658,11 +636,15 @@ export default async function PakPegawaiDetailPage({
                             </StatusBadge>
                           </TableCell>
                           <TableCell>
-                            <StatusBadge
-                              variant={statusUsulanVariant(u.statusUsulan)}
+                            <BadgeTooltip
+                              content={statusUsulanDescription(u.statusUsulan)}
                             >
-                              {statusUsulanLabel(u.statusUsulan)}
-                            </StatusBadge>
+                              <StatusBadge
+                                variant={statusUsulanVariant(u.statusUsulan)}
+                              >
+                                {statusUsulanLabel(u.statusUsulan)}
+                              </StatusBadge>
+                            </BadgeTooltip>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
                             {u.periode?.nama ?? "—"}
@@ -686,7 +668,7 @@ export default async function PakPegawaiDetailPage({
                                     catatanVerifikator: u.catatanVerifikator,
                                   }}
                                   periodeOptions={periodeAktif}
-                                  golonganOptions={golongan}
+                                  golonganOptions={golonganOptions}
                                 />
                                 <UbahStatusDialog
                                   id={u.id}
@@ -711,8 +693,8 @@ export default async function PakPegawaiDetailPage({
                   href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
                   size="sm"
                   variant="outline"
+                  iconLeft={<BarChart2 className="h-4 w-4" />}
                 >
-                  <BarChart2 className="mr-1 h-4 w-4" />
                   Buka Simulasi
                 </LinkButton>
               }

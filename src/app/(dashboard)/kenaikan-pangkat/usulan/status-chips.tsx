@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { cn } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@/components/ui/link-button";
 
 const STATUS_FILTER_OPTIONS = [
   { value: "", label: "Semua Status" },
@@ -12,8 +11,7 @@ const STATUS_FILTER_OPTIONS = [
 
 /**
  * Chip filter status untuk halaman Daftar Usulan Kenaikan Pangkat.
- * Bahasa visual pill mengikuti chips dashboard hero; dibungkus card
- * agar sejajar dengan FilterToolbar di halaman list lain.
+ * Visual disamakan dengan TahunChips / PeriodeChips (LinkButton default|outline).
  */
 export function StatusChips({
   statusAktif,
@@ -36,24 +34,19 @@ export function StatusChips({
           const aktif = statusAktif === (opt.value || undefined);
           const n = opt.value ? countFor(opt.value) : totalCount;
           return (
-            <Link
+            <LinkButton
               key={opt.value}
               href={
                 opt.value
                   ? `/kenaikan-pangkat/usulan?status=${opt.value}`
                   : "/kenaikan-pangkat/usulan"
               }
+              variant={aktif ? "default" : "outline"}
               aria-current={aktif ? "page" : undefined}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                aktif
-                  ? "bg-accent text-accent-foreground shadow-sm"
-                  : "bg-surface-sunken text-content-tertiary hover:bg-surface-sunken/70 hover:text-foreground",
-              )}
             >
               {opt.label}
               {n != null && ` (${n})`}
-            </Link>
+            </LinkButton>
           );
         })}
       </div>

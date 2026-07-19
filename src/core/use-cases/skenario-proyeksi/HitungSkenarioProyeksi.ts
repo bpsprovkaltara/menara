@@ -9,6 +9,7 @@ import {
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
+import { resolvePakAnchor } from "@/core/use-cases/pak/resolve-pak-anchor";
 
 export interface SkenarioDetailItem {
   tahun: number;
@@ -100,24 +101,31 @@ export class HitungSkenarioProyeksi {
     }
 
     const penetapan = await this.prisma.penetapanPak.findFirst({
-      where: { pegawaiId: input.pegawaiId },
-      orderBy: { tanggalPak: "desc" },
+      where: {
+        pegawaiId: input.pegawaiId,
+        periodeAkhir: {
+          lt: new Date(Date.UTC(input.tahunMulai, input.bulanMulai - 1, 1)),
+        },
+      },
+      orderBy: { periodeAkhir: "desc" },
       include: { golongan: true },
     });
 
     const golongan = penetapan?.golongan ?? pegawai.golonganRef;
 
-    const koefisienTahunan =
-      pegawai.jenjangJabatan?.koefisienTahunan ?? null;
-    const nilaiPakAwal = penetapan
-      ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
-      : null;
-    const batasAtas = golongan?.batasAtas ?? null;
+    const anchor = resolvePakAnchor(penetapan, {
+      targetAk: golongan?.batasAtas,
+      koefisienTahunan: pegawai.jenjangJabatan?.koefisienTahunan,
+    });
+    const koefisienTahunan = anchor?.koefisienTahunan ?? null;
+    const nilaiPakAwal = anchor?.nilaiPakAwal ?? null;
+    const batasAtas = anchor?.targetAk ?? null;
 
     const keterangan: string[] = [];
     if (koefisienTahunan == null)
       keterangan.push("Jenjang jabatan pegawai belum diisi");
     if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
+    if (batasAtas == null) keterangan.push("Target AK anchor belum tersedia");
 
     // Load predikat asumsi
     let pengaliAsumsi = 0;

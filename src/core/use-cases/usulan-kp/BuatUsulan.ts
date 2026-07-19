@@ -8,7 +8,7 @@ import { ok, err, type Result } from "@/shared-kernel/result";
 import { cariPeriodeUsulanTerdekat } from "@/shared/utils/pak";
 import { hitungAkUsulan } from "./hitung-ak-usulan";
 
-export const AK_USULAN_FORMULA_VERSION = "AK_USULAN_V1";
+export const AK_USULAN_FORMULA_VERSION = "AK_USULAN_V2";
 
 export interface BuatUsulanInput {
   pegawaiId: string;
@@ -70,8 +70,15 @@ export class BuatUsulan {
             select: { id: true, kode: true, batasAtas: true },
           })
         : null;
+      const latestPak = await this.prisma.penetapanPak.findFirst({
+        where: { pegawaiId: input.pegawaiId },
+        orderBy: { periodeAkhir: "desc" },
+        select: { targetAkSnapshot: true },
+      });
       golonganAwalMeta = golongan;
-      statusAk = golongan != null ? akSaatUsul >= golongan.batasAtas : false;
+      const targetAk =
+        latestPak?.targetAkSnapshot ?? golongan?.batasAtas ?? null;
+      statusAk = targetAk != null ? akSaatUsul >= targetAk : false;
     } else {
       // A1: shared helper; fetches PAK, AkBulanan, and golongan in one pass
       const computed = await hitungAkUsulan(

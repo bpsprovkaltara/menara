@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
   Sheet,
   SheetContent,
@@ -10,6 +11,7 @@ import {
   SheetTrigger,
   cn,
 } from "@bpsprovkaltara/design-system";
+import { drawerSlide, staggerContainer, staggerItem } from "@/shared/lib/motion";
 
 /**
  * Right-side drawer wrapper for heavy forms (many fields). Keeps the list
@@ -55,13 +57,32 @@ export function FormDrawer({
           className
         )}
       >
-        <SheetHeader className="border-b border-border px-6 py-4">
-          <SheetTitle>{title}</SheetTitle>
-          {description && <SheetDescription>{description}</SheetDescription>}
-        </SheetHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          {typeof children === "function" ? children(close) : children}
-        </div>
+        <motion.div
+          className="flex h-full flex-col"
+          variants={drawerSlide}
+          initial="initial"
+          animate="animate"
+        >
+          <motion.div
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+            className="flex h-full flex-col"
+          >
+            <motion.div variants={staggerItem}>
+              <SheetHeader className="border-b border-border px-6 py-4">
+                <SheetTitle>{title}</SheetTitle>
+                {description && <SheetDescription>{description}</SheetDescription>}
+              </SheetHeader>
+            </motion.div>
+            <motion.div
+              variants={staggerItem}
+              className="flex-1 overflow-y-auto px-6 py-5"
+            >
+              {typeof children === "function" ? children(close) : children}
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </SheetContent>
     </Sheet>
   );

@@ -199,7 +199,8 @@ export default async function FormasiDetailPage({
         description="Selisih aktual = kebutuhan − pegawai aktif efektif tahun itu."
         action={
           <LinkButton
-            variant="ghost"
+            variant="outline"
+            size="sm"
             iconLeft={<Plus className="h-4 w-4" />}
             href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
           >
@@ -230,6 +231,8 @@ export default async function FormasiDetailPage({
                   action={
                     <LinkButton
                       size="sm"
+                      variant="outline"
+                      iconLeft={<Plus className="h-4 w-4" />}
                       href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
                     >
                       Set Kebutuhan
@@ -322,7 +325,8 @@ export default async function FormasiDetailPage({
         description="Pegawai yang menempati formasi ini."
         action={
           <LinkButton
-            variant="ghost"
+            variant="outline"
+            size="sm"
             iconLeft={<Plus className="h-4 w-4" />}
             href={`/perencanaan/formasi/${formasi.id}/penugasan`}
           >
@@ -351,6 +355,8 @@ export default async function FormasiDetailPage({
                   action={
                     <LinkButton
                       size="sm"
+                      variant="outline"
+                      iconLeft={<Plus className="h-4 w-4" />}
                       href={`/perencanaan/formasi/${formasi.id}/penugasan`}
                     >
                       Tambah Penugasan

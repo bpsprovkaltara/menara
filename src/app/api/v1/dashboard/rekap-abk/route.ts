@@ -27,10 +27,15 @@ export async function GET(req: NextRequest) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
 
-    const [rekap, validasi] = await Promise.all([
-      resolveRekapSelisihUseCase().execute(parsed.data).then(unwrap),
-      resolveValidasiExistingUseCase().execute(parsed.data.tahun).then(unwrap),
-    ]);
+    const rekap = unwrap(
+      await resolveRekapSelisihUseCase().execute(parsed.data)
+    );
+    const validasi = unwrap(
+      await resolveValidasiExistingUseCase().execute(
+        rekap.tahunDipilih ?? undefined,
+        parsed.data.satkerId
+      )
+    );
 
     return ok({ rekap, validasi });
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +11,7 @@ import {
   DialogTrigger,
   cn,
 } from "@bpsprovkaltara/design-system";
+import { dialogPop } from "@/shared/lib/motion";
 
 /**
  * Centered modal wrapper for create/edit forms. Works either uncontrolled
@@ -51,11 +53,18 @@ export function FormDialog({
       <DialogContent
         className={cn("max-h-[85vh] overflow-y-auto sm:max-w-lg", className)}
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        {typeof children === "function" ? children(close) : children}
+        <motion.div
+          variants={dialogPop}
+          initial="initial"
+          animate="animate"
+          className="space-y-4"
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+          {typeof children === "function" ? children(close) : children}
+        </motion.div>
       </DialogContent>
     </Dialog>
   );

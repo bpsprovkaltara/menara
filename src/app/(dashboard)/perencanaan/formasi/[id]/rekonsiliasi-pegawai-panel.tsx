@@ -69,6 +69,7 @@ export function RekonsiliasiPegawaiPanel({
                 size="sm"
                 variant="outline"
                 loading={status === "loading"}
+                iconLeft={<UserPlus className="h-4 w-4" />}
                 onClick={() =>
                   submit({
                     formasiJabatanId: formasiId,
@@ -79,7 +80,6 @@ export function RekonsiliasiPegawaiPanel({
                   })
                 }
               >
-                <UserPlus className="h-4 w-4" />
                 {STATUS_PENGISIAN_LABELS.DEFINITIF}
               </Button>
             </div>

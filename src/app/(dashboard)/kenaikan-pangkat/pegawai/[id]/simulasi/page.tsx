@@ -4,6 +4,7 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { DetailHero } from "@/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import {
   Card,
@@ -12,6 +13,7 @@ import {
   CardTitle,
 } from "@bpsprovkaltara/design-system";
 import { SkenarioSimulasi } from "./skenario-simulasi";
+import { resolvePakAnchor } from "@/core/use-cases/pak/resolve-pak-anchor";
 
 export default async function SimulasiSkenarioPage({
   params,
@@ -70,11 +72,15 @@ export default async function SimulasiSkenarioPage({
     include: { golongan: { select: { batasAtas: true } } },
   });
 
-  const nilaiPakAwal = penetapan
-    ? penetapan.nilaiPakLama + penetapan.nilaiAkIntegrasi
-    : null;
-  const batasAtas =
-    penetapan?.golongan?.batasAtas ?? pegawai.golonganRef?.batasAtas ?? null;
+  const anchor = resolvePakAnchor(penetapan, {
+    targetAk:
+      penetapan?.golongan?.batasAtas ??
+      pegawai.golonganRef?.batasAtas ??
+      null,
+    koefisienTahunan: pegawai.jenjangJabatan?.koefisienTahunan,
+  });
+  const nilaiPakAwal = anchor?.nilaiPakAwal ?? null;
+  const batasAtas = anchor?.targetAk ?? null;
 
   const sekarang = new Date();
   const tahunSekarang = sekarang.getFullYear();
@@ -88,6 +94,11 @@ export default async function SimulasiSkenarioPage({
         backLabel="Detail Pegawai"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
+        theme={resolveHeroTheme(
+          pegawai.jabatan,
+          pegawai.jenisJabatan,
+          pegawai.jenjangJabatan?.nama
+        )}
       />
 
       <Card>
@@ -99,7 +110,7 @@ export default async function SimulasiSkenarioPage({
             pegawaiId={id}
             namaLengkap={pegawai.namaLengkap}
             koefisienTahunan={
-              pegawai.jenjangJabatan?.koefisienTahunan ?? null
+              anchor?.koefisienTahunan ?? null
             }
             nilaiPakAwal={nilaiPakAwal}
             batasAtas={batasAtas}

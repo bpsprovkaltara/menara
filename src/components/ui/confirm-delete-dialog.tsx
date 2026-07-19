@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
+  Alert,
+  AlertDescription,
   Button,
   Dialog,
   DialogContent,
@@ -11,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@bpsprovkaltara/design-system";
+import { dialogPop, tapScale } from "@/shared/lib/motion";
 
 /**
  * Confirmation dialog for destructive actions. Replaces native `confirm()`.
@@ -24,42 +28,62 @@ export function ConfirmDeleteDialog({
   confirmLabel = "Hapus",
   onConfirm,
   loading = false,
+  error = null,
 }: {
   trigger: ReactNode;
   title?: string;
   description?: string;
   confirmLabel?: string;
-  onConfirm: () => void | Promise<void>;
+  /** Return `false` untuk membatalkan penutupan dialog (mis. aksi gagal). */
+  onConfirm: () => boolean | void | Promise<boolean | void>;
   loading?: boolean;
+  /** Pesan kegagalan aksi; tampil di dalam dialog agar tidak gagal senyap. */
+  error?: string | null;
 }) {
   const [open, setOpen] = useState(false);
 
   async function handleConfirm() {
-    await onConfirm();
-    setOpen(false);
+    const hasil = await onConfirm();
+    if (hasil !== false) setOpen(false);
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-            Batal
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            loading={loading}
-            onClick={handleConfirm}
-          >
-            {confirmLabel}
-          </Button>
-        </DialogFooter>
+        <motion.div
+          variants={dialogPop}
+          initial="initial"
+          animate="animate"
+          className="space-y-4"
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          {open && error && (
+            <Alert variant="danger">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <motion.div whileTap={tapScale}>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Batal
+              </Button>
+            </motion.div>
+            <motion.div whileTap={tapScale}>
+              <Button
+                type="button"
+                variant="destructive"
+                loading={loading}
+                onClick={handleConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            </motion.div>
+          </DialogFooter>
+        </motion.div>
       </DialogContent>
     </Dialog>
   );

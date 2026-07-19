@@ -17,7 +17,7 @@ import { useApiSubmit } from "@/components/forms/useApiSubmit";
 type FormInput = z.input<typeof createPenugasanJabatanSchema>;
 type FormOutput = z.output<typeof createPenugasanJabatanSchema>;
 
-/** Tanggal kosong dari input <type="date"> harus dijadikan null sebelum dikirim. */
+/** Tanggal kosong dari DateInput harus dijadikan null sebelum dikirim. */
 const dateOrNull = (v: unknown): string | null =>
   typeof v === "string" && v.trim() ? v : null;
 

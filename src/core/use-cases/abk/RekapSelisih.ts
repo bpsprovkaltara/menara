@@ -1,11 +1,18 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { countExistingAktualByFormasi } from "./effective-assignment";
+import {
+  classifyWorkforceSnapshot,
+  formatAbkSnapshotDate,
+  selectAbkYear,
+  type AbkWorkforceBucket,
+} from "./workforce-snapshot";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
 export interface RekapSelisihFilter {
   tahun?: number;
   satkerId?: string;
+  /** Scope KEPALA (subtree) — dipakai di samping `satkerId`, bukan pengganti. */
+  satkerIds?: string[];
 }
 
 /** Satu baris rekap: satu satker pada satu tahun. */
@@ -25,6 +32,14 @@ export interface RekapSelisihBaris {
   selisih: number;
   /** Jumlah jabatan (formasi) yang punya angka kebutuhan pada tahun itu. */
   jumlahJabatan: number;
+  pegawaiAktif: number;
+  pegawaiTersedia: number;
+  terpetakanFormasi: number;
+  belumTerpetakan: number;
+  konflik: number;
+  tugasBelajar: number;
+  statusTidakLengkap: number;
+  selisihRiil: number;
 }
 
 export interface RekapSelisihTotal {
@@ -34,11 +49,24 @@ export interface RekapSelisihTotal {
   selisihAktual: number;
   selisihManual: number;
   selisih: number;
+  pegawaiAktif: number;
+  pegawaiTersedia: number;
+  terpetakanFormasi: number;
+  belumTerpetakan: number;
+  konflik: number;
+  tugasBelajar: number;
+  statusTidakLengkap: number;
+  selisihRiil: number;
+  kekuranganBruto: number;
+  kelebihanBruto: number;
 }
 
 export interface RekapSelisihResult {
   baris: RekapSelisihBaris[];
+  tren: Array<{ tahun: number; kebutuhan: number; pegawaiTersedia: number }>;
   tahunTersedia: number[];
+  tahunDipilih: number | null;
+  tanggalAcuan: string;
   total: RekapSelisihTotal;
 }
 
@@ -50,15 +78,21 @@ export interface RekapSelisihResult {
  * `existingAktual` dihitung dari penugasan pegawai aktif pada tahun terkait.
  */
 export class RekapSelisih {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly clock: () => Date = () => new Date(),
+    private readonly knownConflictNips: ReadonlySet<string> = new Set()
+  ) {}
 
   async execute(filter: RekapSelisihFilter = {}): Promise<Result<RekapSelisihResult, DomainError>> {
-    const rows = await this.prisma.kebutuhanPegawai.findMany({
+    const tanggalAcuan = this.clock();
+    const [rows, pegawai, formasi, penugasan] = await Promise.all([
+      this.prisma.kebutuhanPegawai.findMany({
       where: {
-        ...(filter.tahun ? { tahun: filter.tahun } : {}),
         formasiJabatan: {
           deletedAt: null,
           ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
+          ...(filter.satkerIds ? { satkerId: { in: filter.satkerIds } } : {}),
         },
       },
       select: {
@@ -80,7 +114,63 @@ export class RekapSelisih {
           },
         },
       },
+      }),
+      this.prisma.pegawai.findMany({
+        where: {
+          status: "AKTIF",
+          deletedAt: null,
+          ...(filter.satkerId ? { unitKerjaId: filter.satkerId } : {}),
+          ...(filter.satkerIds ? { unitKerjaId: { in: filter.satkerIds } } : {}),
+        },
+        select: {
+          id: true,
+          nip: true,
+          unitKerjaId: true,
+          status: true,
+          statusKepegawaian: true,
+          deletedAt: true,
+        },
+      }),
+      this.prisma.formasiJabatan.findMany({
+        where: {
+          deletedAt: null,
+          ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
+          ...(filter.satkerIds ? { satkerId: { in: filter.satkerIds } } : {}),
+        },
+        select: { id: true, satkerId: true },
+      }),
+      this.prisma.penugasanJabatan.findMany({
+        select: {
+          id: true,
+          pegawaiId: true,
+          formasiJabatanId: true,
+          tglMulai: true,
+          tglSelesai: true,
+        },
+      }),
+    ]);
+
+    const workforce = classifyWorkforceSnapshot({
+      tanggalAcuan,
+      formasi,
+      pegawai,
+      penugasan,
+      conflictEmployeeIds: new Set(
+        pegawai
+          .filter((employee) => this.knownConflictNips.has(employee.nip))
+          .map((employee) => employee.id)
+      ),
     });
+    const classifications = Object.values(workforce.byEmployeeId);
+    const countSatker = (satkerId: string, bucket?: AbkWorkforceBucket) =>
+      classifications.filter(
+        (row) => row.satkerId === satkerId && (!bucket || row.bucket === bucket)
+      ).length;
+    const countFormasi = (formasiId: string) =>
+      classifications.filter(
+        (row) =>
+          row.bucket === "terpetakan" && row.formasiJabatanId === formasiId
+      ).length;
 
     const peta = new Map<string, RekapSelisihBaris>();
     const tahunTersedia = new Set<number>();
@@ -104,13 +194,20 @@ export class RekapSelisih {
           selisihManual: 0,
           selisih: 0,
           jumlahJabatan: 0,
+          pegawaiAktif: countSatker(satker.id),
+          pegawaiTersedia:
+            countSatker(satker.id, "terpetakan") +
+            countSatker(satker.id, "belumTerpetakan") +
+            countSatker(satker.id, "konflik"),
+          terpetakanFormasi: countSatker(satker.id, "terpetakan"),
+          belumTerpetakan: countSatker(satker.id, "belumTerpetakan"),
+          konflik: countSatker(satker.id, "konflik"),
+          tugasBelajar: countSatker(satker.id, "tugasBelajar"),
+          statusTidakLengkap: countSatker(satker.id, "statusTidakLengkap"),
+          selisihRiil: 0,
         } satisfies RekapSelisihBaris);
 
-      const existingAktual =
-        countExistingAktualByFormasi(
-          row.formasiJabatan.penugasan,
-          row.tahun
-        ).get(row.formasiJabatan.id) ?? 0;
+      const existingAktual = countFormasi(row.formasiJabatan.id);
 
       baris.kebutuhan += row.kebutuhan;
       baris.existing += row.existing;
@@ -118,17 +215,37 @@ export class RekapSelisih {
       baris.selisihAktual = baris.kebutuhan - baris.existingAktual;
       baris.selisihManual = baris.kebutuhan - baris.existing;
       baris.selisih = baris.selisihAktual;
+      baris.selisihRiil = baris.kebutuhan - baris.pegawaiTersedia;
       baris.jumlahJabatan += 1;
       peta.set(kunci, baris);
     }
 
-    const baris = [...peta.values()].sort(
+    const semuaBaris = [...peta.values()].sort(
       (a, b) =>
         a.tahun - b.tahun ||
         (a.satkerKode ?? "").localeCompare(b.satkerKode ?? "")
     );
 
-    const total = baris.reduce<RekapSelisihTotal>(
+    const tahunTersediaList = [...tahunTersedia].sort((a, b) => a - b);
+    const tahunDipilih = selectAbkYear(
+      tahunTersediaList,
+      filter.tahun,
+      Number(formatAbkSnapshotDate(tanggalAcuan).slice(0, 4))
+    );
+    const baris = semuaBaris.filter((row) => row.tahun === tahunDipilih);
+    const tren = tahunTersediaList.map((tahun) => {
+      const rows = semuaBaris.filter((row) => row.tahun === tahun);
+      return {
+        tahun,
+        kebutuhan: rows.reduce((sum, row) => sum + row.kebutuhan, 0),
+        pegawaiTersedia: rows.reduce(
+          (sum, row) => sum + row.pegawaiTersedia,
+          0
+        ),
+      };
+    });
+    const totalRows = semuaBaris.filter((row) => row.tahun === tahunDipilih);
+    const total = totalRows.reduce<RekapSelisihTotal>(
       (acc, b) => ({
         kebutuhan: acc.kebutuhan + b.kebutuhan,
         existing: acc.existing + b.existing,
@@ -136,6 +253,16 @@ export class RekapSelisih {
         selisihAktual: acc.selisihAktual + b.selisihAktual,
         selisihManual: acc.selisihManual + b.selisihManual,
         selisih: acc.selisih + b.selisihAktual,
+        pegawaiAktif: acc.pegawaiAktif + b.pegawaiAktif,
+        pegawaiTersedia: acc.pegawaiTersedia + b.pegawaiTersedia,
+        terpetakanFormasi: acc.terpetakanFormasi + b.terpetakanFormasi,
+        belumTerpetakan: acc.belumTerpetakan + b.belumTerpetakan,
+        konflik: acc.konflik + b.konflik,
+        tugasBelajar: acc.tugasBelajar + b.tugasBelajar,
+        statusTidakLengkap: acc.statusTidakLengkap + b.statusTidakLengkap,
+        selisihRiil: acc.selisihRiil + b.selisihRiil,
+        kekuranganBruto: acc.kekuranganBruto + Math.max(b.selisihRiil, 0),
+        kelebihanBruto: acc.kelebihanBruto + Math.max(-b.selisihRiil, 0),
       }),
       {
         kebutuhan: 0,
@@ -144,12 +271,25 @@ export class RekapSelisih {
         selisihAktual: 0,
         selisihManual: 0,
         selisih: 0,
+        pegawaiAktif: 0,
+        pegawaiTersedia: 0,
+        terpetakanFormasi: 0,
+        belumTerpetakan: 0,
+        konflik: 0,
+        tugasBelajar: 0,
+        statusTidakLengkap: 0,
+        selisihRiil: 0,
+        kekuranganBruto: 0,
+        kelebihanBruto: 0,
       }
     );
 
     return ok({
       baris,
-      tahunTersedia: [...tahunTersedia].sort((a, b) => a - b),
+      tren,
+      tahunTersedia: tahunTersediaList,
+      tahunDipilih,
+      tanggalAcuan: formatAbkSnapshotDate(tanggalAcuan),
       total,
     });
   }

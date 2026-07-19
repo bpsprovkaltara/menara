@@ -4,7 +4,19 @@ import { useMemo } from "react";
 import { JENJANG_KEYWORDS } from "@/shared/utils/jabatan";
 import type { RumpunJenjangJumlah } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
 
-const JENJANG_COLOR_VARS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"];
+/** Warna per jenjang (bukan indeks) — Terampil beda dari Ahli Muda (chart-2). */
+const JENJANG_COLOR: Record<string, string> = {
+  "Ahli Pertama": "hsl(var(--chart-1))",
+  "Ahli Muda": "hsl(var(--chart-2))",
+  "Ahli Madya": "hsl(var(--chart-3))",
+  "Ahli Utama": "hsl(var(--chart-4))",
+  Penyelia: "hsl(var(--chart-5))",
+  Mahir: "hsl(211 40% 45%)",
+  Terampil: "hsl(340 58% 52%)",
+  Pemula: "hsl(173 40% 55%)",
+};
+
+const FALLBACK_COLOR_VARS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"];
 
 /**
  * Rincian jabatan fungsional sebagai list vertikal (bukan treemap) — rumpun
@@ -41,8 +53,9 @@ export function FungsionalRincian({ data }: { data: RumpunJenjangJumlah[] }) {
   }, [data]);
 
   const colorFor = (jenjang: string) => {
+    if (JENJANG_COLOR[jenjang]) return JENJANG_COLOR[jenjang];
     const i = jenjangHadir.indexOf(jenjang);
-    return `hsl(var(${JENJANG_COLOR_VARS[i % JENJANG_COLOR_VARS.length]}))`;
+    return `hsl(var(${FALLBACK_COLOR_VARS[i % FALLBACK_COLOR_VARS.length]}))`;
   };
 
   return (

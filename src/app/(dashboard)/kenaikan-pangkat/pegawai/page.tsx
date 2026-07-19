@@ -58,7 +58,7 @@ export default async function PakPegawaiListPage({
           penetapanPak: {
             orderBy: { tanggalPak: "desc" },
             take: 1,
-            select: { nilaiPakLama: true, nilaiAkIntegrasi: true, tanggalPak: true },
+            select: { nilaiAkKumulatif: true, tanggalPak: true },
           },
           _count: {
             select: { akBulanan: { where: { tahun } } },
@@ -91,8 +91,8 @@ export default async function PakPegawaiListPage({
 
   return (
     <div>
-      <div className="mb-2">
-        <BackLink href="/kenaikan-pangkat" label="Proyeksi PAK" />
+      <div className="mb-4">
+        <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       </div>
       <PageHeader
         title="Data PAK per Pegawai"
@@ -148,7 +148,7 @@ export default async function PakPegawaiListPage({
             {rows.map((p) => {
               const pak = p.penetapanPak[0];
               const jumlahAk = p._count.akBulanan;
-              const nilai = pak ? pak.nilaiPakLama + pak.nilaiAkIntegrasi : null;
+              const nilai = pak?.nilaiAkKumulatif ?? null;
               return (
                 <TableRow key={p.id}>
                   <TableCell>

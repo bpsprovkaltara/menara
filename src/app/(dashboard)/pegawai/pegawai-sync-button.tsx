@@ -5,35 +5,59 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
-  FileSpreadsheet,
+  Download,
   RefreshCw,
   Upload,
 } from "lucide-react";
-import { Button, Progress } from "@bpsprovkaltara/design-system";
+import {
+  Button,
+  FileUpload,
+  Label,
+  Progress,
+  RadioGroup,
+  RadioGroupItem,
+} from "@bpsprovkaltara/design-system";
+import { Checkbox } from "@/components/forms/inputs";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { EventReveal } from "@/components/ui/event-reveal";
+import { staggerContainer, staggerItem } from "@/shared/lib/motion";
+import { motion } from "motion/react";
 
+type SyncMode = "SAFE_MERGE" | "FULL_SNAPSHOT";
+type SyncSummary = {
+  processedRows: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  reactivated: number;
+  employeeDeactivations: number;
+  accountDeactivations: number;
+};
+type SyncPreview = {
+  planDigest: string;
+  mode: SyncMode;
+  summary: SyncSummary;
+  warnings: string[];
+  blockers: string[];
+  canApply: boolean;
+};
 type SyncResult = {
   processedRows: number;
   created: number;
   updated: number;
+  unchanged: number;
   reactivated: number;
   deactivated: number;
+  accountDeactivations: number;
   warnings: string[];
 };
-
-type SyncState = "idle" | "running" | "success" | "error";
-
-const PHASES = [
-  { label: "Mengunggah file", threshold: 35 },
-  { label: "Membaca workbook", threshold: 55 },
-  { label: "Memvalidasi data", threshold: 72 },
-  { label: "Menyinkronkan database", threshold: 92 },
-  { label: "Memuat ulang daftar", threshold: 100 },
-];
-
-function getPhaseLabel(progress: number): string {
-  return PHASES.find((phase) => progress <= phase.threshold)?.label ?? PHASES.at(-1)!.label;
-}
+type SyncState =
+  | "idle"
+  | "previewing"
+  | "preview"
+  | "applying"
+  | "success"
+  | "error";
 
 function SummaryItem({ label, value }: { label: string; value: number }) {
   return (
@@ -44,230 +68,313 @@ function SummaryItem({ label, value }: { label: string; value: number }) {
   );
 }
 
-export function PegawaiSyncButton() {
+function Summary({ summary }: { summary: SyncSummary }) {
+  return (
+    <motion.div
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Diproses" value={summary.processedRows} />
+      </motion.div>
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Baru" value={summary.created} />
+      </motion.div>
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Update" value={summary.updated} />
+      </motion.div>
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Tanpa Perubahan" value={summary.unchanged} />
+      </motion.div>
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Aktif Lagi" value={summary.reactivated} />
+      </motion.div>
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Nonaktif Pegawai" value={summary.employeeDeactivations} />
+      </motion.div>
+      <motion.div variants={staggerItem}>
+        <SummaryItem label="Nonaktif Akun" value={summary.accountDeactivations} />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+export function PegawaiSyncButton({
+  canFullSnapshot = false,
+}: {
+  canFullSnapshot?: boolean;
+}) {
   const router = useRouter();
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [mode, setMode] = useState<SyncMode>("SAFE_MERGE");
+  const [confirmed, setConfirmed] = useState(false);
   const [state, setState] = useState<SyncState>("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [details, setDetails] = useState<string[]>([]);
+  const [preview, setPreview] = useState<SyncPreview | null>(null);
   const [result, setResult] = useState<SyncResult | null>(null);
 
-  useEffect(() => {
-    if (state !== "running") return;
+  useEffect(() => () => xhrRef.current?.abort(), []);
 
-    const timer = window.setInterval(() => {
-      setProgress((current) => {
-        if (current < 35) return current;
-        if (current < 92) return Math.min(92, current + 2);
-        return current;
-      });
-    }, 450);
+  const busy = state === "previewing" || state === "applying";
+  const needsConfirmation =
+    preview?.mode === "FULL_SNAPSHOT" &&
+    preview.summary.employeeDeactivations > 0;
 
-    return () => window.clearInterval(timer);
-  }, [state]);
+  const resetPreview = () => {
+    setPreview(null);
+    setResult(null);
+    setConfirmed(false);
+    setError(null);
+    setDetails([]);
+    setProgress(0);
+    setState("idle");
+  };
 
-  useEffect(() => {
-    return () => xhrRef.current?.abort();
-  }, []);
-
-  const resetDialogState = () => {
+  const reset = () => {
     xhrRef.current?.abort();
     xhrRef.current = null;
     setFile(null);
-    setState("idle");
-    setProgress(0);
-    setError(null);
-    setDetails([]);
-    setResult(null);
+    setMode("SAFE_MERGE");
+    resetPreview();
   };
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) resetDialogState();
-  };
-
-  const startSync = () => {
-    if (!file || state === "running") return;
-
-    setState("running");
-    setProgress(4);
+  const request = <T,>(
+    endpoint: string,
+    nextState: SyncState,
+    extra: Record<string, string>,
+    onSuccess: (payload: T) => void
+  ) => {
+    if (!file) return;
+    setState(nextState);
+    setProgress(8);
     setError(null);
     setDetails([]);
-    setResult(null);
-
     const formData = new FormData();
     formData.set("file", file);
+    formData.set("mode", mode);
+    for (const [key, value] of Object.entries(extra)) formData.set(key, value);
 
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
-
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return;
-      const uploadProgress = Math.round((event.loaded / event.total) * 31) + 4;
-      setProgress(Math.min(35, uploadProgress));
+      setProgress(Math.min(45, Math.round((event.loaded / event.total) * 37) + 8));
     };
-
     xhr.onload = () => {
       xhrRef.current = null;
-      let payload: {
+      let envelope: {
         success?: boolean;
-        data?: SyncResult;
+        data?: T;
         error?: string;
         details?: string[];
       } = {};
-
       try {
-        payload = JSON.parse(xhr.responseText || "{}") as typeof payload;
+        envelope = JSON.parse(xhr.responseText || "{}") as typeof envelope;
       } catch {
-        payload = { error: "Respons server tidak valid." };
+        envelope = { error: "Respons server tidak valid." };
       }
-
-      if (xhr.status >= 200 && xhr.status < 300 && payload.success && payload.data) {
-        setProgress(100);
-        setResult(payload.data);
-        setState("success");
-        router.refresh();
+      setProgress(100);
+      if (xhr.status >= 200 && xhr.status < 300 && envelope.success && envelope.data) {
+        onSuccess(envelope.data);
         return;
       }
-
       setState("error");
-      setProgress(100);
-      setError(payload.error ?? "Sinkronisasi gagal.");
-      setDetails(payload.details ?? []);
+      setError(envelope.error ?? "Sinkronisasi gagal.");
+      setDetails(envelope.details ?? []);
     };
-
     xhr.onerror = () => {
       xhrRef.current = null;
-      setState("error");
       setProgress(100);
+      setState("error");
       setError("Koneksi terputus saat mengunggah file.");
     };
-
-    xhr.open("POST", "/api/v1/pegawai/sync");
+    xhr.open("POST", endpoint);
     xhr.send(formData);
   };
 
-  const isRunning = state === "running";
+  const startPreview = () =>
+    request<SyncPreview>(
+      "/api/v1/pegawai/sync/preview",
+      "previewing",
+      {},
+      (data) => {
+        setPreview(data);
+        setState("preview");
+      }
+    );
+
+  const startApply = () => {
+    if (!preview) return;
+    request<SyncResult>(
+      "/api/v1/pegawai/sync/apply",
+      "applying",
+      {
+        planDigest: preview.planDigest,
+        confirmFullSnapshot: String(confirmed),
+      },
+      (data) => {
+        setResult(data);
+        setState("success");
+        router.refresh();
+      }
+    );
+  };
 
   return (
     <FormDialog
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) reset();
+      }}
       title="Sinkronisasi Pegawai"
-      description="Import roster SIMPEG terbaru untuk memperbarui master pegawai."
+      description="Preview perubahan roster SIMPEG sebelum database diperbarui."
       trigger={
-        <Button
-          type="button"
-          variant="outline"
-          iconLeft={<Upload className="h-4 w-4" />}
-        >
+        <Button type="button" variant="outline" size="sm" iconLeft={<Upload className="h-4 w-4" />}>
           Import Excel
         </Button>
       }
-      className="sm:max-w-xl"
+      className="sm:max-w-2xl"
     >
       <div className="space-y-5">
-        <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface-sunken px-4 py-6 text-center transition-colors hover:border-border-brand hover:bg-brand-primary/5">
-          <FileSpreadsheet className="h-8 w-8 text-brand-primary" />
-          <span className="text-sm font-medium text-content-primary">
-            {file ? file.name : "Pilih file .xls atau .xlsx"}
-          </span>
-          <span className="text-xs text-content-tertiary">
-            File maksimal 8 MB. Data divalidasi penuh sebelum database diubah.
-          </span>
-          <input
-            type="file"
-            accept=".xls,.xlsx"
-            className="sr-only"
-            disabled={isRunning}
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-        </label>
+        <div className="flex justify-end">
+          <a
+            href="/pegawai/template-sinkronisasi.xlsx"
+            className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+          >
+            <Download className="h-4 w-4" /> Unduh template
+          </a>
+        </div>
 
-        {(isRunning || state === "success" || state === "error") && (
-          <div className="space-y-3 rounded-lg border border-border p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-content-primary">
-                {isRunning ? (
-                  <RefreshCw className="h-4 w-4 animate-spin text-brand-primary" />
-                ) : state === "success" ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                ) : (
-                  <AlertTriangle className="h-4 w-4 text-destructive" />
-                )}
-                <span className="truncate">
-                  {isRunning
-                    ? getPhaseLabel(progress)
-                    : state === "success"
-                      ? "Sinkronisasi selesai"
-                      : "Sinkronisasi gagal"}
+        <FileUpload
+          accept=".xls,.xlsx"
+          disabled={busy}
+          label={file ? file.name : "Pilih file .xls atau .xlsx"}
+          description="Maksimal 8 MB. File divalidasi penuh sebelum dapat diterapkan."
+          onFilesChange={(files) => {
+            setFile(files[0] ?? null);
+            resetPreview();
+          }}
+        />
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Mode sinkronisasi</legend>
+          <RadioGroup
+            value={mode}
+            disabled={busy}
+            onValueChange={(next) => {
+              setMode(next as SyncMode);
+              resetPreview();
+            }}
+            className="space-y-2"
+          >
+            <Label className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 font-normal">
+              <RadioGroupItem value="SAFE_MERGE" className="mt-0.5" />
+              <span className="text-sm">
+                <strong>Gabung aman</strong>
+                <span className="block text-xs text-content-tertiary">
+                  Pegawai yang tidak ada di file tetap dipertahankan.
                 </span>
-              </div>
-              <span className="font-mono text-xs text-content-tertiary">
-                {Math.round(progress)}%
               </span>
+            </Label>
+            {canFullSnapshot ? (
+              <Label className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 font-normal">
+                <RadioGroupItem value="FULL_SNAPSHOT" className="mt-0.5" />
+                <span className="text-sm">
+                  <strong>Snapshot penuh</strong>
+                  <span className="block text-xs text-content-tertiary">
+                    Pegawai aktif/cuti yang hilang beserta akun aktifnya akan dinonaktifkan.
+                  </span>
+                </span>
+              </Label>
+            ) : null}
+          </RadioGroup>
+        </fieldset>
+
+        <EventReveal show={busy} id="sync-busy">
+          <div className="space-y-3 rounded-lg border border-border p-4">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <RefreshCw className="h-4 w-4 animate-spin text-brand-primary" />
+              {state === "previewing" ? "Membuat preview" : "Menerapkan sinkronisasi"}
             </div>
             <Progress value={progress} />
-            {isRunning && (
-              <div className="flex gap-1" aria-hidden="true">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-primary" />
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-primary [animation-delay:150ms]" />
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-primary [animation-delay:300ms]" />
-              </div>
-            )}
           </div>
-        )}
+        </EventReveal>
 
-        {state === "success" && result && (
+        <EventReveal show={Boolean(preview && state !== "success")} id="sync-preview">
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <SummaryItem label="Diproses" value={result.processedRows} />
-              <SummaryItem label="Baru" value={result.created} />
-              <SummaryItem label="Update" value={result.updated} />
-              <SummaryItem label="Aktif Lagi" value={result.reactivated} />
-              <SummaryItem label="Nonaktif" value={result.deactivated} />
-            </div>
-            {result.warnings.length > 0 && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                {result.warnings.slice(0, 3).map((warning) => (
-                  <p key={warning}>{warning}</p>
-                ))}
-              </div>
+            {preview && (
+              <>
+                <Summary summary={preview.summary} />
+                {preview.warnings.length > 0 && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    {preview.warnings.slice(0, 6).map((warning) => (
+                      <p key={warning}>{warning}</p>
+                    ))}
+                  </div>
+                )}
+                {needsConfirmation && (
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                    <Checkbox
+                      checked={confirmed}
+                      onChange={(event) => setConfirmed(event.target.checked)}
+                      label={`Saya memahami bahwa ${preview.summary.employeeDeactivations} pegawai dan ${preview.summary.accountDeactivations} akun akan dinonaktifkan.`}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </div>
-        )}
+        </EventReveal>
 
-        {state === "error" && (
-          <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-            <p className="font-medium">{error}</p>
+        <EventReveal show={state === "success" && Boolean(result)} id="sync-success">
+          <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            <div className="flex items-center gap-2 font-medium">
+              <CheckCircle2 className="h-4 w-4" /> Sinkronisasi selesai.
+            </div>
+            {result && (
+              <p>
+                {result.created} baru, {result.updated} diperbarui, {result.deactivated}{" "}
+                dinonaktifkan.
+              </p>
+            )}
+          </div>
+        </EventReveal>
+
+        <EventReveal show={state === "error"} id="sync-error">
+          <div className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+            <div className="flex items-center gap-2 font-medium">
+              <AlertTriangle className="h-4 w-4" /> {error}
+            </div>
             {details.slice(0, 6).map((detail) => (
               <p key={detail} className="text-xs">
                 {detail}
               </p>
             ))}
           </div>
-        )}
+        </EventReveal>
 
         <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isRunning}
-            onClick={() => setOpen(false)}
-          >
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>
             Tutup
+          </Button>
+          <Button type="button" variant="outline" loading={state === "previewing"} disabled={!file || busy} onClick={startPreview}>
+            Preview
           </Button>
           <Button
             type="button"
-            loading={isRunning}
-            disabled={!file || isRunning}
+            loading={state === "applying"}
+            disabled={!preview?.canApply || busy || (needsConfirmation && !confirmed)}
             iconLeft={<Upload className="h-4 w-4" />}
-            onClick={startSync}
+            onClick={startApply}
           >
-            Sinkronkan
+            Terapkan
           </Button>
         </div>
       </div>

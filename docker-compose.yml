@@ -1,0 +1,39 @@
+services:
+  app:
+    build:
+      context: .
+      secrets:
+        - github_token
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-menara}:${POSTGRES_PASSWORD:-menara}@db:5432/${POSTGRES_DB:-menara}
+      PORT: 3001
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-menara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-menara}
+      POSTGRES_DB: ${POSTGRES_DB:-menara}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-menara}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db-data:
+
+secrets:
+  github_token:
+    environment: GITHUB_TOKEN

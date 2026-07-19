@@ -76,3 +76,11 @@ export function roleHomePath(role: AppRole): string {
 export function canWrite(role: AppRole): boolean {
   return WRITE_ROLES.includes(role);
 }
+
+export function canApproveUsulan(role: AppRole): boolean {
+  return (
+    role === AppRole.SUPER_ADMIN ||
+    role === AppRole.ADMIN ||
+    role === AppRole.KEPALA
+  );
+}

@@ -93,6 +93,9 @@ export class PrismaUsulanKenaikanPangkatRepository
       where: {
         ...(filter.pegawaiId && { pegawaiId: filter.pegawaiId }),
         ...(filter.statusUsulan && { statusUsulan: filter.statusUsulan }),
+        ...(filter.unitKerjaIds && {
+          pegawai: { unitKerjaId: { in: filter.unitKerjaIds } },
+        }),
       },
       include,
       orderBy: { createdAt: "desc" },

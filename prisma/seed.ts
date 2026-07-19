@@ -19,6 +19,8 @@ import {
   StatusDokumen,
   StatusUjiKompetensi,
   StatusUsulan,
+  BasisAngkaKredit,
+  SumberDataPak,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
@@ -77,11 +79,21 @@ type PoinRow = {
   nilaiMax: number | null;
   poin: number;
 };
-type KepkaAbkJabatanRow = { nama: string; jumlah: number };
+type KepkaAbkTahunRow = {
+  tahun: number;
+  kebutuhan: number;
+  existing: number;
+  selisih: number;
+};
+type KepkaAbkJabatanRow = {
+  nama: string;
+  sourceRows: number[];
+  snapshot: { kebutuhan: number; existing: number; selisih: number };
+  tahun: KepkaAbkTahunRow[];
+};
 type KepkaAbkSatkerRow = { kodeBps: string; jabatan: KepkaAbkJabatanRow[] };
 type KepkaAbkSeed = {
-  source: string;
-  tahunDefault: number;
+  source: { regulation: string; workbook: string; generatedAt?: string };
   satker: KepkaAbkSatkerRow[];
 };
 
@@ -170,18 +182,6 @@ function deriveJenisJabatanSeed(namaJabatan: string): JenisJabatan {
   return JenisJabatan.PELAKSANA;
 }
 
-function getDefaultAbkYear(seed: KepkaAbkSeed): number {
-  const raw = process.env.ABK_SEED_TAHUN;
-  if (!raw) return seed.tahunDefault;
-
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isInteger(parsed) || parsed < 2000 || parsed > 2100) {
-    throw new Error("ABK_SEED_TAHUN harus berupa tahun 2000-2100.");
-  }
-
-  return parsed;
-}
-
 function shouldSeedDemoData(): boolean {
   const defaultValue = process.env.NODE_ENV === "production" ? "false" : "true";
   const raw = (process.env.SEED_DEMO_DATA ?? defaultValue).toLowerCase();
@@ -189,11 +189,13 @@ function shouldSeedDemoData(): boolean {
   return !["0", "false", "no", "off"].includes(raw);
 }
 
-async function seedDefaultAbk(tahun: number, log = true): Promise<void> {
+async function seedDefaultAbk(log = true): Promise<void> {
   const abk = load<KepkaAbkSeed>("kepka-182-abk.json");
   const kodeBpsList = abk.satker.map((satker) => satker.kodeBps);
   const [unitKerja, jenjangJabatan] = await Promise.all([
-    prisma.unitKerja.findMany({ where: { kodeBps: { in: kodeBpsList } } }),
+    prisma.unitKerja.findMany({
+      where: { kodeBps: { in: kodeBpsList }, deletedAt: null },
+    }),
     prisma.jenjangJabatan.findMany(),
   ]);
   const unitByKodeBps = new Map(
@@ -240,65 +242,64 @@ async function seedDefaultAbk(tahun: number, log = true): Promise<void> {
           });
       formasiCount++;
 
-      const existing = await prisma.penugasanJabatan.count({
-        where: {
-          formasiJabatanId: formasi.id,
-          OR: [{ tglSelesai: null }, { tglSelesai: { gte: tanggal(`${tahun}-01-01`) } }],
-        },
-      });
-      const kebutuhan = await prisma.kebutuhanPegawai.upsert({
-        where: {
-          formasiJabatanId_tahun: {
-            formasiJabatanId: formasi.id,
-            tahun,
-          },
-        },
-        update: { kebutuhan: jabatan.jumlah, existing },
-        create: {
-          id: stableUuid(
-            "kepka-182-kebutuhan",
-            `${satker.kodeBps}:${tahun}:${jabatan.nama}`
-          ),
-          formasiJabatanId: formasi.id,
-          tahun,
-          kebutuhan: jabatan.jumlah,
-          existing,
-        },
-      });
-      kebutuhanCount++;
-
-      if (jenjang) {
-        await prisma.kebutuhanPegawaiDetail.upsert({
+      for (const angka of jabatan.tahun) {
+        const kebutuhan = await prisma.kebutuhanPegawai.upsert({
           where: {
-            kebutuhanPegawaiId_jenjangJabatanId: {
-              kebutuhanPegawaiId: kebutuhan.id,
-              jenjangJabatanId: jenjang.id,
+            formasiJabatanId_tahun: {
+              formasiJabatanId: formasi.id,
+              tahun: angka.tahun,
             },
           },
-          update: { jumlah: jabatan.jumlah },
+          update: {
+            kebutuhan: angka.kebutuhan,
+            existing: angka.existing,
+          },
           create: {
-            kebutuhanPegawaiId: kebutuhan.id,
-            jenjangJabatanId: jenjang.id,
-            jumlah: jabatan.jumlah,
+            id: stableUuid(
+              "kepka-182-kebutuhan",
+              `${satker.kodeBps}:${angka.tahun}:${jabatan.nama}`
+            ),
+            formasiJabatanId: formasi.id,
+            tahun: angka.tahun,
+            kebutuhan: angka.kebutuhan,
+            existing: angka.existing,
           },
         });
-        await prisma.kebutuhanPegawaiDetail.deleteMany({
-          where: {
-            kebutuhanPegawaiId: kebutuhan.id,
-            jenjangJabatanId: { not: jenjang.id },
-          },
-        });
-      } else {
-        await prisma.kebutuhanPegawaiDetail.deleteMany({
-          where: { kebutuhanPegawaiId: kebutuhan.id },
-        });
+        kebutuhanCount++;
+
+        if (jenjang) {
+          await prisma.kebutuhanPegawaiDetail.upsert({
+            where: {
+              kebutuhanPegawaiId_jenjangJabatanId: {
+                kebutuhanPegawaiId: kebutuhan.id,
+                jenjangJabatanId: jenjang.id,
+              },
+            },
+            update: { jumlah: angka.kebutuhan },
+            create: {
+              kebutuhanPegawaiId: kebutuhan.id,
+              jenjangJabatanId: jenjang.id,
+              jumlah: angka.kebutuhan,
+            },
+          });
+          await prisma.kebutuhanPegawaiDetail.deleteMany({
+            where: {
+              kebutuhanPegawaiId: kebutuhan.id,
+              jenjangJabatanId: { not: jenjang.id },
+            },
+          });
+        } else {
+          await prisma.kebutuhanPegawaiDetail.deleteMany({
+            where: { kebutuhanPegawaiId: kebutuhan.id },
+          });
+        }
       }
     }
   }
 
   if (log) {
     console.log(
-      `  ✓ ABK ${abk.source}: ${formasiCount} formasi, ${kebutuhanCount} kebutuhan tahun ${tahun}`
+      `  ✓ ABK ${abk.source.regulation}: ${formasiCount} formasi, ${kebutuhanCount} kebutuhan tahunan`
     );
   }
 }
@@ -306,8 +307,8 @@ async function seedDefaultAbk(tahun: number, log = true): Promise<void> {
 async function seedDemoData(adminId: string) {
   const [provinsi, malinau, golongan, jenjang, predikat, parameterPoin] =
     await Promise.all([
-      prisma.unitKerja.findUnique({ where: { kodeBps: "6500" } }),
-      prisma.unitKerja.findUnique({ where: { kodeBps: "6501" } }),
+      prisma.unitKerja.findFirst({ where: { kodeBps: "6500", deletedAt: null } }),
+      prisma.unitKerja.findFirst({ where: { kodeBps: "6501", deletedAt: null } }),
       prisma.golongan.findMany(),
       prisma.jenjangJabatan.findMany(),
       prisma.predikatSkp.findMany(),
@@ -439,7 +440,7 @@ async function seedDemoData(adminId: string) {
   for (const pegawai of pegawaiDemo) {
     const { id, nip, ...data } = pegawai;
     await prisma.pegawai.upsert({
-      where: { nip },
+      where: { nip, deletedAt: null },
       update: data,
       create: { id, nip, kinaraUserId: null, ...data },
     });
@@ -629,10 +630,31 @@ async function seedDemoData(adminId: string) {
 
   for (const pak of pakDemo) {
     const { id, ...data } = pak;
+    const pegawaiPak = await prisma.pegawai.findUniqueOrThrow({
+      where: { id: data.pegawaiId },
+      include: { jenjangJabatan: true, golonganRef: true },
+    });
+    const nilaiAkKumulatif = data.nilaiPakLama + data.nilaiAkIntegrasi;
+    const canonicalData = {
+      ...data,
+      periodeAkhir: data.tanggalPak,
+      nilaiAkKumulatif,
+      targetAkSnapshot: pegawaiPak.golonganRef?.batasAtas ?? null,
+      basisAk: BasisAngkaKredit.ABSOLUT,
+      sumberData: SumberDataPak.LEGACY,
+      pegawaiNipSnapshot: pegawaiPak.nip,
+      pegawaiNamaSnapshot: pegawaiPak.namaLengkap,
+      jenjangJabatanId: pegawaiPak.jenjangJabatanId,
+      jenjangNamaSnapshot: pegawaiPak.jenjangJabatan?.nama ?? null,
+      golonganKodeSnapshot:
+        pegawaiPak.golonganRef?.kode ?? pegawaiPak.golongan,
+      koefisienTahunanSnapshot:
+        pegawaiPak.jenjangJabatan?.koefisienTahunan ?? null,
+    };
     await prisma.penetapanPak.upsert({
       where: { id },
-      update: data,
-      create: { id, ...data },
+      update: canonicalData,
+      create: { id, ...canonicalData },
     });
   }
 
@@ -877,7 +899,7 @@ async function main() {
 
   // 1. Super Admin (akun dashboard)
   const admin = await prisma.user.upsert({
-    where: { email: "admin@menara.dev" },
+    where: { email: "admin@menara.dev", deletedAt: null },
     update: {
       legacyRole: AdminRole.SUPER_ADMIN,
       activeRole: AppRole.SUPER_ADMIN,
@@ -905,7 +927,7 @@ async function main() {
   const satker = load<SatkerRow[]>("satker.json");
   for (const s of satker) {
     await prisma.unitKerja.upsert({
-      where: { kodeBps: s.kodeBps },
+      where: { kodeBps: s.kodeBps, deletedAt: null },
       update: { name: s.nama, kodeOrg: s.kodeOrg, jenisSatker: s.jenisSatker },
       create: {
         code: s.kodeBps,
@@ -971,9 +993,7 @@ async function main() {
   console.log(`  ✓ parameter_poin: ${poin.length}`);
 
   // 8. Default ABK regulatif — dipakai development maupun production.
-  const abkSeed = load<KepkaAbkSeed>("kepka-182-abk.json");
-  const abkYear = getDefaultAbkYear(abkSeed);
-  await seedDefaultAbk(abkYear);
+  await seedDefaultAbk();
 
   // 8b. Master periode kenaikan pangkat (demo + regulatif sesuai PerBKN 4/2025)
   // ponytail: upsert by unique(tahun, tanggalEfektif) — safe to re-run
@@ -1005,15 +1025,14 @@ async function main() {
   if (shouldSeedDemoData()) {
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
     await seedDemoData(admin.id);
-    await seedDefaultAbk(abkYear, false);
 
     // 10. Seed user EMPLOYEE — tautkan ke pegawai demo agar login selalu tersedia
-    const demoPegawai = await prisma.pegawai.findUnique({
-      where: { nip: DEMO_NIP.statistisiMuda },
+    const demoPegawai = await prisma.pegawai.findFirst({
+      where: { nip: DEMO_NIP.statistisiMuda, deletedAt: null },
     });
     if (demoPegawai) {
       const emp = await prisma.user.upsert({
-        where: { email: "pegawai@menara.dev" },
+        where: { email: "pegawai@menara.dev", deletedAt: null },
         update: {
           name: demoPegawai.namaLengkap,
           legacyRole: AdminRole.EMPLOYEE,

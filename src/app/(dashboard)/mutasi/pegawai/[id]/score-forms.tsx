@@ -138,7 +138,7 @@ export function HitungTugasBelajarForm({
           />
         </FormField>
         <SubmitButton isSubmitting={status === "loading"}>
-          Hitung Skor TBIB
+          Hitung Skor Tugas Belajar
         </SubmitButton>
       </div>
     </form>

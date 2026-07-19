@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { FormasiCreateForm } from "./formasi-create-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/ui/back-link";
 
 export default async function FormasiBaruPage() {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
@@ -23,12 +23,7 @@ export default async function FormasiBaruPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link
-          href="/perencanaan/formasi"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Daftar Formasi
-        </Link>
+        <BackLink href="/perencanaan/formasi" label="Daftar Formasi" />
       </div>
       <PageHeader
         title="Tambah Formasi Jabatan"

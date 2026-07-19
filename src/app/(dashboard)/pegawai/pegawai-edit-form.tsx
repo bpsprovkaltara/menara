@@ -115,47 +115,48 @@ export function PegawaiEditForm({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit((v) => submit(buildPayload(v, true, options)))}
-      className="space-y-6"
-    >
-      <FormStepper
-        steps={[...EDIT_STEPS]}
-        currentStep={currentStep}
-        onStepClick={handleStepClick}
-        stepErrors={stepErrors}
-      />
+    <form onSubmit={handleSubmit((v) => submit(buildPayload(v, true, options)))}>
+      {/* Padding body dikelola di sini (CardContent p-0) agar footer sticky
+          flush ke tepi card tanpa negative margin. */}
+      <div className="space-y-6 px-6 pb-4 pt-6">
+        <FormStepper
+          steps={[...EDIT_STEPS]}
+          currentStep={currentStep}
+          onStepClick={handleStepClick}
+          stepErrors={stepErrors}
+        />
 
-      <StatusBanner status={status} error={error} />
+        <StatusBanner status={status} error={error} />
 
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold text-content-primary">
-          {currentStepMeta.label}
-        </h2>
-        {currentStepMeta.description && (
-          <p className="text-sm text-content-tertiary">
-            {currentStepMeta.description}
-          </p>
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-content-primary">
+            {currentStepMeta.label}
+          </h2>
+          {currentStepMeta.description && (
+            <p className="text-sm text-content-tertiary">
+              {currentStepMeta.description}
+            </p>
+          )}
+        </div>
+
+        {stepId === "identitas" && (
+          <IdentitasStep
+            {...stepProps}
+            isEdit
+          />
+        )}
+        {stepId === "penempatan" && (
+          <PenempatanStep {...stepProps} />
+        )}
+        {stepId === "status" && (
+          <StatusStep {...stepProps} />
+        )}
+        {stepId === "pendidikan" && (
+          <PendidikanStep {...stepProps} />
         )}
       </div>
 
-      {stepId === "identitas" && (
-        <IdentitasStep
-          {...stepProps}
-          isEdit
-        />
-      )}
-      {stepId === "penempatan" && (
-        <PenempatanStep {...stepProps} />
-      )}
-      {stepId === "status" && (
-        <StatusStep {...stepProps} />
-      )}
-      {stepId === "pendidikan" && (
-        <PendidikanStep {...stepProps} />
-      )}
-
-      <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 px-6 py-4 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 px-6 py-4 backdrop-blur">
         <Button variant="outline" asChild>
           <Link href={`/pegawai/${pegawaiId}`} onClick={handleCancelClick}>
             Batal

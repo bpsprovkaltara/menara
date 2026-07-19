@@ -1,5 +1,33 @@
 [
   {
+    "kode": "II/a",
+    "jabatanNormal": "Pemula",
+    "batasBawah": 25.0,
+    "batasAtas": 40.0,
+    "nilaiDasar": 25.0
+  },
+  {
+    "kode": "II/b",
+    "jabatanNormal": "Terampil",
+    "batasBawah": 40.0,
+    "batasAtas": 60.0,
+    "nilaiDasar": 40.0
+  },
+  {
+    "kode": "II/c",
+    "jabatanNormal": "Terampil",
+    "batasBawah": 60.0,
+    "batasAtas": 80.0,
+    "nilaiDasar": 40.0
+  },
+  {
+    "kode": "II/d",
+    "jabatanNormal": "Terampil",
+    "batasBawah": 80.0,
+    "batasAtas": 100.0,
+    "nilaiDasar": 40.0
+  },
+  {
     "kode": "III/a",
     "jabatanNormal": "Ahli Pertama",
     "batasBawah": 100.0,

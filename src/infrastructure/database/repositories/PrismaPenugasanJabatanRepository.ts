@@ -49,15 +49,16 @@ export class PrismaPenugasanJabatanRepository
     if (aktif === true) where.tglSelesai = null;
     if (aktif === false) where.tglSelesai = { not: null };
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.penugasanJabatan.findMany({
+    const [data, total] = await this.prisma.$transaction(async (tx) => {
+      const data = await tx.penugasanJabatan.findMany({
         where,
         skip,
         take: limit,
         orderBy: { createdAt: "desc" },
-      }),
-      this.prisma.penugasanJabatan.count({ where }),
-    ]);
+      });
+      const total = await tx.penugasanJabatan.count({ where });
+      return [data, total] as const;
+    }, { isolationLevel: "RepeatableRead" });
 
     return { data: data.map(mapToEntity), total };
   }

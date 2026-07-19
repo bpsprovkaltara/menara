@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@/components/ui/page-header";
-import { LinkButton } from "@/components/ui/link-button";
+import { BackLink } from "@/components/ui/back-link";
 import { SectionCard } from "@/components/ui/section-card";
 import { TableEmpty } from "@/components/ui/table-empty";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -60,17 +60,11 @@ export default async function PeriodeKenaikanPangkatPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
         title="Master Periode Kenaikan Pangkat"
         description="Kelola daftar periode usulan kenaikan pangkat. Sistem akan memetakan bulan memenuhi AK ke periode terdekat berikutnya."
-        action={
-          <div className="flex items-center gap-2">
-            <LinkButton variant="outline" href="/kenaikan-pangkat">
-              ← Kenaikan Pangkat
-            </LinkButton>
-            <TambahPeriodeDialog />
-          </div>
-        }
+        action={<TambahPeriodeDialog />}
       />
 
       <SectionCard title={`Daftar Periode (${total})`} noPadding>

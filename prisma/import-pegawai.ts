@@ -107,7 +107,7 @@ async function main() {
   // Resolusi FK dari data yang sudah di-seed
   const unitByKode = new Map<string, string>();
   for (const uk of await prisma.unitKerja.findMany({
-    where: { kodeBps: { not: null } },
+    where: { kodeBps: { not: null }, deletedAt: null },
   })) {
     if (uk.kodeBps) unitByKode.set(uk.kodeBps, uk.id);
   }
@@ -186,7 +186,7 @@ async function main() {
     };
 
     await prisma.pegawai.upsert({
-      where: { nip: r.nip },
+      where: { nip: r.nip, deletedAt: null },
       update: data,
       create: { id: randomUUID(), nip: r.nip, kinaraUserId: null, ...data },
     });

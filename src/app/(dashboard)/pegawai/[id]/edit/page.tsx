@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
+import { BackLink } from "@/components/ui/back-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
@@ -63,14 +62,8 @@ export default async function PegawaiEditPage({
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
-      <div>
-        <Link
-          href={`/pegawai/${id}`}
-          className="inline-flex items-center gap-1.5 text-sm text-content-tertiary transition-colors hover:text-content-primary"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Kembali ke detail pegawai
-        </Link>
+      <div className="mb-4">
+        <BackLink href={`/pegawai/${id}`} label="Detail Pegawai" />
       </div>
 
       <PageHeader
@@ -78,8 +71,10 @@ export default async function PegawaiEditPage({
         description="Perbarui data pegawai melalui langkah-langkah berikut."
       />
 
-      <Card className="rounded-2xl border-border-subtle shadow-elevation-1">
-        <CardContent className="pt-6">
+      {/* p-0 + overflow-hidden: padding dikelola form agar footer sticky bisa
+          flush ke tepi card tanpa negative margin. */}
+      <Card className="overflow-hidden rounded-2xl border-border-subtle shadow-elevation-1">
+        <CardContent className="p-0">
           <PegawaiEditForm
             pegawaiId={id}
             initialValues={initialValues}
