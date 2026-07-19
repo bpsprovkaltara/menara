@@ -5,10 +5,10 @@
 | Environment | URL | Branch | Database |
 |---|---|---|---|
 | Development | `http://localhost:3001` | any | Local PostgreSQL |
-| Staging | — | `develop` | — |
-| Production | — | `main` | — |
+| Staging | *(diisi tim)* | `develop` | PostgreSQL via Docker Compose (service `db`) |
+| Production | *(diisi tim)* | `main` | PostgreSQL via Docker Compose (service `db`) |
 
-> [!TODO] Need input from team: confirm staging/production URLs, hosting provider (Vercel, VPS, Docker), and database hosting details.
+Hosting: Docker Compose di VPS (lihat `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`). URL staging/prod diisi tim setelah provisioning.
 
 ## Environment variables
 
@@ -35,9 +35,19 @@ npm run build
 npm run start
 ```
 
-### Docker (if containerized)
+### Docker
 
-> [!TODO] Need input from team: provide Dockerfile and docker-compose.yml if containerized deployment is planned. Previous conversations reference Docker setup work.
+Deploy jalan via `docker-compose.yml`, image dibangun dari `Dockerfile` (multi-stage: `deps` → `builder` → `runner`, output `next build` standalone).
+
+```bash
+docker compose up -d --build
+```
+
+Catatan:
+
+- Build butuh `GITHUB_TOKEN` di `.env` (dipakai sebagai Docker secret `github_token`) — token ini yang mengautentikasi `pnpm install` ke GitHub Packages untuk paket privat `@bpsprovkaltara/design-system`. Tanpa token, `pnpm install` gagal dengan 401.
+- Saat container `app` start, `docker-entrypoint.sh` otomatis menjalankan `prisma migrate deploy` sebelum `node server.js` — jadi tidak perlu migrate manual di deploy biasa.
+- Service `db` (Postgres 17) punya volume persisten `db-data`; `app` menunggu `db` sehat (`service_healthy`) sebelum start.
 
 ### Vercel
 
@@ -61,6 +71,14 @@ npm run db:push
 
 # Seed initial data
 npm run db:seed
+```
+
+### Seed di deployment Docker
+
+Image `runner` tidak menyertakan `tsx`/devDependencies, jadi `db:seed` tidak bisa dijalankan di dalam container. Service `db` sudah mem-publish port ke host khusus loopback (`127.0.0.1:5434:5432` di `docker-compose.yml`) — tidak bisa diakses dari luar mesin. Jalankan seed dari host:
+
+```bash
+DATABASE_URL="postgresql://menara:menara@localhost:5434/menara?schema=public" npm run db:seed
 ```
 
 ### Schema changes
@@ -92,13 +110,29 @@ Prisma does not support automatic migration rollback. Options:
 2. **Point-in-time recovery**: restore database from backup
 3. **Manual SQL**: connect to the database and run corrective SQL
 
-> [!TODO] Need input from team: set up automated database backups and document the backup/restore procedure for your hosting provider.
+### Backup
+
+Backup harian via cron di host, dump lewat container `db`:
+
+```bash
+# crontab -e
+0 2 * * * cd /path/to/menara && docker compose exec -T db pg_dump -U menara menara > backup-$(date +\%F).sql
+```
+
+Restore dari file backup:
+
+```bash
+docker compose exec -T db psql -U menara menara < backup-2026-07-19.sql
+```
 
 ## Health checks
 
-The application does not currently expose a dedicated health endpoint.
+`GET /api/health` (`src/app/api/health/route.ts`) — endpoint publik tanpa auth, tidak lewat `withErrorMapping`/authz karena ini infra, bukan domain.
 
-> [!TODO] Need input from team: add a `GET /api/health` endpoint that checks database connectivity and returns application version.
+- DB reachable → `200 { "status": "ok", "version": "<versi dari package.json>" }`
+- DB gagal → `503 { "status": "degraded" }`
+
+`docker-compose.yml` service `app` memakai endpoint ini sebagai `healthcheck` (cek tiap 30s, `start_period` 20s).
 
 ## Post-deploy verification
 

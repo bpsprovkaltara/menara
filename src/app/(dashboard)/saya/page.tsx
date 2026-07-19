@@ -12,10 +12,13 @@ import { AppRole } from "@/generated/prisma/client";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { BarChart3, TrendingUp, Award, CalendarCheck } from "lucide-react";
 import {
+  Alert,
+  AlertDescription,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -26,27 +29,12 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { StatCard } from "@/components/ui/stat-card";
+import {
+  statusUsulanLabel,
+  statusUsulanVariant,
+} from "../kenaikan-pangkat/usulan/status-variants";
 
 const PAGE_SIZE = 10;
-
-const STATUS_USULAN_LABEL: Record<string, string> = {
-  DRAFT: "Draf",
-  SIAP_VERIFIKASI: "Menunggu verifikasi kepala",
-  SIAP_USUL: "Siap diusulkan",
-  DIUSULKAN: "Sudah diusulkan",
-  DITOLAK: "Ditolak",
-};
-
-const STATUS_USULAN_ACCENT: Record<
-  string,
-  "brand" | "success" | "info" | "warning" | "danger"
-> = {
-  DRAFT: "info",
-  SIAP_VERIFIKASI: "warning",
-  SIAP_USUL: "brand",
-  DIUSULKAN: "success",
-  DITOLAK: "danger",
-};
 
 function fmtDate(d: Date | null | undefined): string {
   if (!d) return "-";
@@ -199,22 +187,9 @@ export default async function DataSayaPage({
           ) : (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <span
-                  className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                    STATUS_USULAN_ACCENT[usulanTerbaru.statusUsulan] === "success"
-                      ? "bg-emerald-100 text-emerald-700"
-                      : STATUS_USULAN_ACCENT[usulanTerbaru.statusUsulan] ===
-                          "danger"
-                        ? "bg-red-100 text-red-700"
-                        : STATUS_USULAN_ACCENT[usulanTerbaru.statusUsulan] ===
-                            "warning"
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  {STATUS_USULAN_LABEL[usulanTerbaru.statusUsulan] ??
-                    usulanTerbaru.statusUsulan}
-                </span>
+                <StatusBadge variant={statusUsulanVariant(usulanTerbaru.statusUsulan)}>
+                  {statusUsulanLabel(usulanTerbaru.statusUsulan)}
+                </StatusBadge>
                 {usulanTerbaru.periodeNamaSnapshot && (
                   <span className="text-xs text-muted-foreground">
                     Periode {usulanTerbaru.periodeNamaSnapshot}
@@ -222,23 +197,21 @@ export default async function DataSayaPage({
                 )}
               </div>
               {gateBlocker && (
-                <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
-                  <p className="text-xs font-medium text-amber-800">
-                    Belum siap diusulkan
-                  </p>
-                  <p className="text-xs text-amber-700">{gateBlocker}</p>
-                </div>
+                <Alert variant="warning">
+                  <AlertDescription>
+                    <span className="font-medium">Belum siap diusulkan.</span>{" "}
+                    {gateBlocker}
+                  </AlertDescription>
+                </Alert>
               )}
               {usulanTerbaru.statusUsulan === "DITOLAK" &&
                 usulanTerbaru.catatanVerifikator && (
-                  <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2">
-                    <p className="text-xs font-medium text-red-800">
-                      Catatan verifikator
-                    </p>
-                    <p className="text-xs text-red-700">
+                  <Alert variant="danger">
+                    <AlertDescription>
+                      <span className="font-medium">Catatan verifikator:</span>{" "}
                       {usulanTerbaru.catatanVerifikator}
-                    </p>
-                  </div>
+                    </AlertDescription>
+                  </Alert>
                 )}
             </div>
           )}
@@ -284,49 +257,55 @@ export default async function DataSayaPage({
       </Card>
 
       {/* Riwayat Jabatan */}
-      {totalRiwayatJabatan > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Riwayat Jabatan</CardTitle>
-          </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <Table className="table-polished">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Jabatan</TableHead>
-                  <TableHead>Unit Kerja</TableHead>
-                  <TableHead>Mulai</TableHead>
-                  <TableHead>Selesai</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {riwayatJabatan.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>{r.jabatan}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {r.unitKerja.name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {fmtDate(r.tglMulai)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {fmtDate(r.tglSelesai) === "-"
-                        ? "Sekarang"
-                        : fmtDate(r.tglSelesai)}
-                    </TableCell>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Riwayat Jabatan</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          {totalRiwayatJabatan === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Belum ada riwayat jabatan.
+            </p>
+          ) : (
+            <>
+              <Table className="table-polished">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Jabatan</TableHead>
+                    <TableHead>Unit Kerja</TableHead>
+                    <TableHead>Mulai</TableHead>
+                    <TableHead>Selesai</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <ListPagination
-              page={riwayatPage}
-              total={totalRiwayatJabatan}
-              pageSize={PAGE_SIZE}
-              hrefForPage={(target) => pageHref("riwayatPage", target)}
-            />
-          </CardContent>
-        </Card>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {riwayatJabatan.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>{r.jabatan}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {r.unitKerja.name}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {fmtDate(r.tglMulai)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {fmtDate(r.tglSelesai) === "-"
+                          ? "Sekarang"
+                          : fmtDate(r.tglSelesai)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <ListPagination
+                page={riwayatPage}
+                total={totalRiwayatJabatan}
+                pageSize={PAGE_SIZE}
+                hrefForPage={(target) => pageHref("riwayatPage", target)}
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Proyeksi PAK */}
       {proyeksi && proyeksi.lengkap && (
@@ -374,55 +353,65 @@ export default async function DataSayaPage({
       )}
 
       {/* Penetapan PAK */}
-      {totalPenetapan > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Riwayat Penetapan PAK</CardTitle>
-          </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <Table className="table-polished">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead>Golongan</TableHead>
-                  <TableHead className="text-right">Nilai PAK Lama</TableHead>
-                  <TableHead className="text-right">AK Integrasi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {penetapan.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {p.golongan?.kode ?? "-"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {p.nilaiPakLama.toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {p.nilaiAkIntegrasi.toFixed(2)}
-                    </TableCell>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Riwayat Penetapan PAK</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          {totalPenetapan === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Belum ada penetapan PAK.
+            </p>
+          ) : (
+            <>
+              <Table className="table-polished">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tanggal</TableHead>
+                    <TableHead>Golongan</TableHead>
+                    <TableHead className="text-right">Nilai PAK Lama</TableHead>
+                    <TableHead className="text-right">AK Integrasi</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <ListPagination
-              page={penetapanPage}
-              total={totalPenetapan}
-              pageSize={PAGE_SIZE}
-              hrefForPage={(target) => pageHref("penetapanPage", target)}
-            />
-          </CardContent>
-        </Card>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {penetapan.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {p.golongan?.kode ?? "-"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {p.nilaiPakLama.toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {p.nilaiAkIntegrasi.toFixed(2)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <ListPagination
+                page={penetapanPage}
+                total={totalPenetapan}
+                pageSize={PAGE_SIZE}
+                hrefForPage={(target) => pageHref("penetapanPage", target)}
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Dokumen */}
-      {dokumen.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Dokumen Kepegawaian</CardTitle>
-          </CardHeader>
-          <CardContent>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Dokumen Kepegawaian</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {dokumen.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Belum ada dokumen kepegawaian.
+            </p>
+          ) : (
             <ul className="divide-y divide-border">
               {dokumen.map((d) => (
                 <li
@@ -448,9 +437,9 @@ export default async function DataSayaPage({
                 </li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

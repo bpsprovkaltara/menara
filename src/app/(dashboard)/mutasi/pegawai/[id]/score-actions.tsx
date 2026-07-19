@@ -19,7 +19,7 @@ function deleteTrigger(loading: boolean) {
 }
 
 export function DeletePenilaianMutasiButton({ id }: { id: string }) {
-  const { submit, status } = useApiSubmit<Record<string, never>>({
+  const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/penilaian-mutasi/${id}`,
     method: "DELETE",
     refresh: true,
@@ -28,6 +28,7 @@ export function DeletePenilaianMutasiButton({ id }: { id: string }) {
     <ConfirmDeleteDialog
       title="Hapus penilaian mutasi ini?"
       loading={status === "loading"}
+      error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}
     />
@@ -35,7 +36,7 @@ export function DeletePenilaianMutasiButton({ id }: { id: string }) {
 }
 
 export function DeletePenilaianTbButton({ id }: { id: string }) {
-  const { submit, status } = useApiSubmit<Record<string, never>>({
+  const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/penilaian-tugas-belajar/${id}`,
     method: "DELETE",
     refresh: true,
@@ -44,6 +45,7 @@ export function DeletePenilaianTbButton({ id }: { id: string }) {
     <ConfirmDeleteDialog
       title="Hapus penilaian tugas belajar ini?"
       loading={status === "loading"}
+      error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}
     />

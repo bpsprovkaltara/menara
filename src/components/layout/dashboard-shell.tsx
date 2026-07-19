@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MotionConfig } from "motion/react";
-import { Menu, Bell } from "lucide-react";
+import { Menu } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -11,6 +11,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { DesktopSidebar, SidebarContent, type SidebarUser } from "./sidebar";
 import { Topbar } from "./topbar";
+import { NotificationBell } from "./notification-bell";
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
 import type { NavItem } from "./nav-config";
@@ -65,19 +66,12 @@ export function DashboardShell({
                 <AppBreadcrumb navItems={navItems} />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Notifikasi"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-brand-primary" />
-                </button>
+                <NotificationBell role={user.role} />
               </div>
             </header>
 
             {/* Desktop top navbar */}
-            <Topbar navItems={navItems} />
+            <Topbar navItems={navItems} role={user.role} />
 
             {/* Main content */}
             <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">

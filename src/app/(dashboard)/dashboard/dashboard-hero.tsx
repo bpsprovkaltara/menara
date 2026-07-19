@@ -66,7 +66,7 @@ function SatkerChip({
         />
       )}
       {!selected && (
-        <span className="absolute inset-0 rounded-full bg-white/12 transition-colors hover:bg-white/20" />
+        <span className="absolute inset-0 rounded-full bg-[hsl(var(--warm-fg))]/12 transition-colors hover:bg-[hsl(var(--warm-fg))]/20" />
       )}
       <span className="relative z-10">{children}</span>
     </motion.button>
@@ -169,7 +169,7 @@ export function DashboardHero({
               <motion.div key={href} whileHover={hoverLift} whileTap={tapScale}>
                 <Link
                   href={href}
-                  className="flex items-center gap-2.5 rounded-xl bg-white/12 px-3.5 py-2.5 text-sm font-medium text-[hsl(var(--warm-fg))] transition-colors duration-200 hover:bg-white/20"
+                  className="flex items-center gap-2.5 rounded-xl bg-[hsl(var(--warm-fg))]/12 px-3.5 py-2.5 text-sm font-medium text-[hsl(var(--warm-fg))] transition-colors duration-200 hover:bg-[hsl(var(--warm-fg))]/20"
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   {label}

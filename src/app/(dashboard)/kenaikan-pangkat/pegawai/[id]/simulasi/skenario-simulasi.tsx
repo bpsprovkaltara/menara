@@ -177,6 +177,7 @@ export function SkenarioSimulasi({
   const [saveStatus, setSaveStatus] = useState<SubmitStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteLoadingId, setDeleteLoadingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Live client-side computation (pure fn — no network call needed)
   const hasil = useMemo<ProyeksiHasil | null>(() => {
@@ -251,8 +252,9 @@ export function SkenarioSimulasi({
     }
   }
 
-  async function handleDelete(skenarioId: string) {
+  async function handleDelete(skenarioId: string): Promise<boolean> {
     setDeleteLoadingId(skenarioId);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/v1/skenario-proyeksi/${skenarioId}`, {
         method: "DELETE",
@@ -260,6 +262,10 @@ export function SkenarioSimulasi({
       if (!res.ok) throw new Error(`Gagal (${res.status})`);
       setScenarios((prev) => prev.filter((s) => s.id !== skenarioId));
       router.refresh();
+      return true;
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Terjadi kesalahan");
+      return false;
     } finally {
       setDeleteLoadingId(null);
     }
@@ -563,7 +569,8 @@ export function SkenarioSimulasi({
                     <ConfirmDeleteDialog
                       title={`Hapus skenario "${s.nama}"?`}
                       loading={deleteLoadingId === s.id}
-                      onConfirm={() => void handleDelete(s.id)}
+                      error={deleteError}
+                      onConfirm={() => handleDelete(s.id)}
                       trigger={
                         <Button
                           type="button"

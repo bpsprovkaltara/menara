@@ -82,7 +82,7 @@ export default async function LogAuditPage({
         description="Jejak perubahan seluruh entitas aplikasi."
       />
 
-      <Card className="overflow-x-auto">
+      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -115,13 +115,14 @@ export default async function LogAuditPage({
             )}
           </TableBody>
         </Table>
-        <ListPagination
-          page={page}
-          total={total}
-          pageSize={PAGE_SIZE}
-          hrefForPage={(target) => `/sistem/audit?page=${target}`}
-        />
       </Card>
+
+      <ListPagination
+        page={page}
+        total={total}
+        pageSize={PAGE_SIZE}
+        hrefForPage={(target) => `/sistem/audit?page=${target}`}
+      />
     </div>
   );
 }
