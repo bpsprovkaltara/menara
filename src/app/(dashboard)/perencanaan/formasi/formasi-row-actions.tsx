@@ -27,7 +27,7 @@ export function FormasiRowActions({
     jenjangJabatanId: string | null;
   };
 }) {
-  const { submit, status } = useApiSubmit({
+  const { submit, status, error } = useApiSubmit({
     url: `/api/v1/formasi-jabatan/${formasiId}`,
     method: "DELETE",
     refresh: true,
@@ -60,6 +60,7 @@ export function FormasiRowActions({
         title="Hapus formasi ini?"
         description={`Formasi "${namaJabatan}" akan dihapus beserta semua kebutuhan dan penugasannya. Tindakan ini tidak dapat dibatalkan.`}
         loading={status === "loading"}
+        error={error}
         onConfirm={() => submit({})}
         trigger={
           <button

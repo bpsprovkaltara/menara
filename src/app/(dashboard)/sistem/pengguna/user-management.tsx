@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@bpsprovkaltara/design-system";
+import { cn, StatusBadge } from "@bpsprovkaltara/design-system";
 import {
   togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,
@@ -55,25 +55,18 @@ export function UserManagement({
                       <span className="text-xs text-muted-foreground">—</span>
                     ) : (
                       u.roles.map((r) => (
-                        <span
-                          key={r}
-                          className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700"
-                        >
+                        <StatusBadge key={r} variant="revised" className="text-[11px]">
                           {roleOptions.find((o) => o.value === r)?.label ?? r}
-                        </span>
+                        </StatusBadge>
                       ))
                     )}
                   </div>
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
-                      u.isActive
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-gray-100 text-gray-600"
-                    )}
+                  <StatusBadge
+                    variant={u.isActive ? "approved" : "draft"}
+                    className="text-[11px]"
                   >
                     {u.isActive ? "Aktif" : "Nonaktif"}
-                  </span>
+                  </StatusBadge>
                   {manageable ? (
                     <button
                       type="button"
@@ -155,8 +148,8 @@ export function UserManagement({
                       className={cn(
                         "rounded-lg px-3 py-1.5 text-xs font-medium",
                         u.isActive
-                          ? "bg-red-100 text-red-700 hover:bg-red-200"
-                          : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                          ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
+                          : "bg-success/10 text-success hover:bg-success/20"
                       )}
                     >
                       {u.isActive ? "Nonaktifkan" : "Aktifkan"}

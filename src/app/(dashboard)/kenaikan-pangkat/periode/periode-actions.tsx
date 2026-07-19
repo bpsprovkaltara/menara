@@ -187,7 +187,7 @@ export function EditPeriodeDialog({
 }
 
 export function DeletePeriodeButton({ id }: { id: string }) {
-  const { submit, status } = useApiSubmit<Record<string, never>>({
+  const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/periode-kenaikan-pangkat/${id}`,
     method: "DELETE",
     refresh: true,
@@ -196,6 +196,7 @@ export function DeletePeriodeButton({ id }: { id: string }) {
     <ConfirmDeleteDialog
       title="Hapus periode kenaikan pangkat ini?"
       loading={status === "loading"}
+      error={error}
       onConfirm={() => submit({})}
       trigger={
         <Button

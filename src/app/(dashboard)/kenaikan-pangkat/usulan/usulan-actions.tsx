@@ -491,7 +491,7 @@ export function UbahStatusDialog({
 // ─── Delete button ────────────────────────────────────────────────────────────
 
 export function DeleteUsulanButton({ id }: { id: string }) {
-  const { submit, status } = useApiSubmit<Record<string, never>>({
+  const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/usulan-kenaikan-pangkat/${id}`,
     method: "DELETE",
     refresh: true,
@@ -500,6 +500,7 @@ export function DeleteUsulanButton({ id }: { id: string }) {
     <ConfirmDeleteDialog
       title="Hapus usulan kenaikan pangkat ini?"
       loading={status === "loading"}
+      error={error}
       onConfirm={() => submit({})}
       trigger={
         <Button
