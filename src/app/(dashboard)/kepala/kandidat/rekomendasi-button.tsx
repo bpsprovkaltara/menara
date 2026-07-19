@@ -15,7 +15,7 @@ export function RekomendasiButton({
   modul: ModulPoin;
   sudahDirekomendasikan: boolean;
 }) {
-  const { submit, status } = useApiSubmit<{
+  const { submit, status, error } = useApiSubmit<{
     pegawaiId: string;
     periode: string;
     modul: ModulPoin;
@@ -34,12 +34,18 @@ export function RekomendasiButton({
   }
 
   return (
-    <Button
-      size="sm"
-      loading={status === "loading"}
-      onClick={() => submit({ pegawaiId, periode, modul })}
-    >
-      Rekomendasikan
-    </Button>
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        size="sm"
+        loading={status === "loading"}
+        onClick={() => submit({ pegawaiId, periode, modul })}
+      >
+        Rekomendasikan
+      </Button>
+      {/* Jangan gagal senyap — tampilkan alasan gagal (mis. validasi server). */}
+      {status === "error" && error && (
+        <span className="max-w-[14rem] text-right text-xs text-destructive">{error}</span>
+      )}
+    </div>
   );
 }
