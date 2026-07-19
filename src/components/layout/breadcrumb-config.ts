@@ -11,6 +11,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   kebutuhan: "Kebutuhan",
   penugasan: "Penugasan",
   simulasi: "Simulasi",
+  abk: "ABK",
   dashboard: "Dashboard",
   saya: "Data Saya",
 };
