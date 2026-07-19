@@ -23,7 +23,7 @@ export function DeletePenetapanButton({
 }: {
   penetapanId: string;
 }) {
-  const { submit, status } = useApiSubmit<Record<string, never>>({
+  const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/penetapan-pak/${penetapanId}`,
     method: "DELETE",
     refresh: true,
@@ -32,6 +32,7 @@ export function DeletePenetapanButton({
     <ConfirmDeleteDialog
       title="Hapus penetapan PAK ini?"
       loading={status === "loading"}
+      error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}
     />
@@ -39,7 +40,7 @@ export function DeletePenetapanButton({
 }
 
 export function DeleteAkBulananButton({ akBulananId }: { akBulananId: string }) {
-  const { submit, status } = useApiSubmit<Record<string, never>>({
+  const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/ak-bulanan/${akBulananId}`,
     method: "DELETE",
     refresh: true,
@@ -48,6 +49,7 @@ export function DeleteAkBulananButton({ akBulananId }: { akBulananId: string }) 
     <ConfirmDeleteDialog
       title="Hapus capaian AK bulan ini?"
       loading={status === "loading"}
+      error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}
     />
