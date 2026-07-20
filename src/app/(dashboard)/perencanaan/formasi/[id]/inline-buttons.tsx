@@ -16,7 +16,7 @@ export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
 
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus formasi ini?"
       description="Kebutuhan dan penugasan terkait akan ikut hilang. Tindakan ini tidak dapat dibatalkan."
       confirmLabel="Hapus formasi"
@@ -47,7 +47,7 @@ export function TutupPenugasanButton({ penugasanId }: { penugasanId: string }) {
 
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Tutup penugasan ini?"
       description="Penugasan akan ditutup dengan tanggal hari ini."
       confirmLabel="Tutup"
@@ -85,7 +85,7 @@ export function DeletePenugasanButton({
 
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus penugasan ini?"
       busy={status === "loading"}
       error={error}

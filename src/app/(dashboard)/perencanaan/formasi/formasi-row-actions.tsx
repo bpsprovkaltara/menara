@@ -57,6 +57,7 @@ export function FormasiRowActions({
       />
 
       <ConfirmDialog
+
         showReason={false}
         title="Hapus formasi ini?"
         description={`Formasi "${namaJabatan}" akan dihapus beserta semua kebutuhan dan penugasannya. Tindakan ini tidak dapat dibatalkan.`}

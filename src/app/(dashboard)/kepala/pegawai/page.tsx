@@ -63,7 +63,7 @@ export default async function KepalaPegawaiPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Pegawai Unit Saya"
         description={`${total} pegawai di unit kerja yang Anda pimpin.`}
       />
@@ -112,7 +112,8 @@ export default async function KepalaPegawaiPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

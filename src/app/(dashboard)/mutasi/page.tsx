@@ -156,7 +156,7 @@ function RankingTable({
       </Table>
       </div>
       <TablePagination
-            hideWhenSinglePage
+        hideWhenSinglePage
         page={page}
         total={hasil.baris.length}
         pageSize={PAGE_SIZE}
@@ -272,7 +272,7 @@ export default async function MutasiPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Mutasi & Tugas Belajar"
         description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         action={

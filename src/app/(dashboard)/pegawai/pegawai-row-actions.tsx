@@ -33,6 +33,7 @@ export function PegawaiRowActions({
       </Link>
 
       <ConfirmDialog
+
         showReason={false}
         title="Hapus pegawai ini?"
         description={`Data "${nama}" akan dihapus. Tindakan ini tidak dapat dibatalkan.`}

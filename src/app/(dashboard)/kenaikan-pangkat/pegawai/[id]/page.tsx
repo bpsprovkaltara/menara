@@ -224,7 +224,7 @@ export default async function PakPegawaiDetailPage({
                     </TableBody>
                 </Table>
                 <TablePagination
-            hideWhenSinglePage
+                  hideWhenSinglePage
                   page={penetapanPage}
                   total={totalPenetapan}
                   pageSize={pageSize}

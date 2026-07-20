@@ -26,7 +26,7 @@ export function DeletePenilaianMutasiButton({ id }: { id: string }) {
   });
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus penilaian mutasi ini?"
       busy={status === "loading"}
       error={error}
@@ -44,7 +44,7 @@ export function DeletePenilaianTbButton({ id }: { id: string }) {
   });
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus penilaian tugas belajar ini?"
       busy={status === "loading"}
       error={error}

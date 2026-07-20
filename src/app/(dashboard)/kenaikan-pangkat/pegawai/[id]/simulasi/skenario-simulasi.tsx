@@ -567,7 +567,7 @@ export function SkenarioSimulasi({
                   </TableCell>
                   <TableCell className="text-right">
                     <ConfirmDialog
-        showReason={false}
+                      showReason={false}
                       title={`Hapus skenario "${s.nama}"?`}
                       busy={deleteLoadingId === s.id}
                       error={deleteError}

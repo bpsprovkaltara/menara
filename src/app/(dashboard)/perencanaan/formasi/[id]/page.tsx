@@ -302,7 +302,7 @@ export default async function FormasiDetailPage({
           </Table>
         </div>
         <TablePagination
-            hideWhenSinglePage
+          hideWhenSinglePage
           page={kebutuhanPage}
           total={totalKebutuhan}
           pageSize={PAGE_SIZE}
@@ -405,7 +405,7 @@ export default async function FormasiDetailPage({
           </Table>
         </div>
         <TablePagination
-            hideWhenSinglePage
+          hideWhenSinglePage
           page={penugasanPage}
           total={totalPenugasan}
           pageSize={PAGE_SIZE}

@@ -498,7 +498,7 @@ export function DeleteUsulanButton({ id }: { id: string }) {
   });
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus usulan kenaikan pangkat ini?"
       busy={status === "loading"}
       error={error}

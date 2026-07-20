@@ -126,7 +126,7 @@ export default async function PegawaiPage({
   return (
     <div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Pegawai"
         description={`${total} pegawai terdaftar`}
         action={
@@ -212,7 +212,8 @@ export default async function PegawaiPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

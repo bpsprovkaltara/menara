@@ -164,7 +164,7 @@ export default async function PerencanaanPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Perencanaan Kebutuhan (ABK)"
         description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
         action={
@@ -356,7 +356,7 @@ export default async function PerencanaanPage({
             </Table>
             </div>
             <TablePagination
-            hideWhenSinglePage
+              hideWhenSinglePage
               page={abkPage}
               total={satkers.length}
               pageSize={MATRIX_PAGE_SIZE}
@@ -445,7 +445,7 @@ export default async function PerencanaanPage({
               )}
               {!validasi.cocok && (
                 <TablePagination
-            hideWhenSinglePage
+                  hideWhenSinglePage
                   page={validasiPage}
                   total={validasi.ketidaksesuaian.length}
                   pageSize={VALIDASI_PAGE_SIZE}

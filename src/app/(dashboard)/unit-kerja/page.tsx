@@ -35,7 +35,7 @@ export default async function UnitKerjaPage() {
   return (
     <div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Unit Kerja"
         description={`${units.length} unit kerja — tetapkan kepala satker untuk membuka fitur KEPALA`}
         className="mb-6"

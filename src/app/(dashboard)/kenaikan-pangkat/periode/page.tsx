@@ -62,7 +62,7 @@ export default async function PeriodeKenaikanPangkatPage({
     <div className="space-y-6">
       <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Master Periode Kenaikan Pangkat"
         description="Kelola daftar periode usulan kenaikan pangkat. Sistem akan memetakan bulan memenuhi AK ke periode terdekat berikutnya."
         action={<TambahPeriodeDialog />}
@@ -132,7 +132,7 @@ export default async function PeriodeKenaikanPangkatPage({
         </Table>
         </div>
         <TablePagination
-            hideWhenSinglePage
+          hideWhenSinglePage
           page={page}
           total={total}
           pageSize={PAGE_SIZE}

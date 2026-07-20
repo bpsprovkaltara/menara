@@ -91,7 +91,7 @@ export default async function PakPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Kenaikan Pangkat"
         description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
         action={
@@ -312,7 +312,7 @@ export default async function PakPage({
             </TableBody>
         </Table>
         <TablePagination
-            hideWhenSinglePage
+          hideWhenSinglePage
           page={page}
           total={hasil.baris.length}
           pageSize={PAGE_SIZE}

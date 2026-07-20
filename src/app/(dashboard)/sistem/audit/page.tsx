@@ -78,7 +78,7 @@ export default async function LogAuditPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Log Audit"
         description="Jejak perubahan seluruh entitas aplikasi."
       />
@@ -119,7 +119,8 @@ export default async function LogAuditPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

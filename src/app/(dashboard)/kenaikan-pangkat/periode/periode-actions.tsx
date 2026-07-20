@@ -194,7 +194,7 @@ export function DeletePeriodeButton({ id }: { id: string }) {
   });
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus periode kenaikan pangkat ini?"
       busy={status === "loading"}
       error={error}

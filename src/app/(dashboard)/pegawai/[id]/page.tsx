@@ -394,7 +394,7 @@ export default async function PegawaiDetailPage({
                   })}
                 </ol>
                 <TablePagination
-            hideWhenSinglePage
+                  hideWhenSinglePage
                   page={riwayatPage}
                   total={totalRiwayatJabatan}
                   pageSize={PAGE_SIZE}

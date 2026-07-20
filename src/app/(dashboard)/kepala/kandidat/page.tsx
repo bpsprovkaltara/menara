@@ -108,7 +108,7 @@ export default async function KepalaKandidatPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Kandidat Mutasi & Tugas Belajar"
         description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin — beri rekomendasi untuk tim SDM."
       />

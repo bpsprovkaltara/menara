@@ -121,7 +121,7 @@ export default async function FormasiListPage({
         <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Formasi Jabatan"
         description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
         className="mb-6"
@@ -237,7 +237,8 @@ export default async function FormasiListPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

@@ -38,7 +38,7 @@ export default async function KesehatanSistemPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Kesehatan Sistem"
         description="Pusat pemantauan data dan master data aplikasi."
       />

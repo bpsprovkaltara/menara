@@ -111,7 +111,7 @@ export default async function UsulanKenaikanPangkatPage({
     <div className="space-y-6">
       <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Usulan Kenaikan Pangkat"
         description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${total} usulan.`}
       />
@@ -240,7 +240,7 @@ export default async function UsulanKenaikanPangkatPage({
         </Table>
         </div>
         <TablePagination
-            hideWhenSinglePage
+          hideWhenSinglePage
           page={page}
           total={total}
           pageSize={PAGE_SIZE}

@@ -101,7 +101,7 @@ export default async function PetaJabatanPage({
         <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Peta Jabatan"
         description={`Sebaran formasi dan pegawai per satuan kerja untuk tahun ${result.tahun}.`}
         action={

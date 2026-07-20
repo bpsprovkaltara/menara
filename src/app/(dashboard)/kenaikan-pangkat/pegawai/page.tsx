@@ -95,7 +95,7 @@ export default async function PakPegawaiListPage({
         <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       </div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Data PAK per Pegawai"
         description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
         className="mb-6"
@@ -193,7 +193,8 @@ export default async function PakPegawaiListPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

@@ -26,7 +26,7 @@ export default async function FormasiBaruPage() {
         <BackLink href="/perencanaan/formasi" label="Daftar Formasi" />
       </div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Tambah Formasi Jabatan"
         description="Definisikan jabatan baru pada satu satuan kerja. Angka kebutuhan tahunan dan penugasan pegawai diisi setelah formasi tersimpan."
       />

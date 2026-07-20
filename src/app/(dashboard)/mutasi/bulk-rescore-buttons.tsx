@@ -6,12 +6,7 @@ import { RotateCw } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { EventReveal } from "@/components/ui/event-reveal";
-
-interface RescoreResult {
-  periode: string;
-  diproses: number;
-  gagal: { pegawaiId: string; pesan: string }[];
-}
+import { requestBulkRescore } from "./bulk-rescore";
 
 function useBulkRescore(endpoint: string, periode: string) {
   const router = useRouter();
@@ -20,32 +15,19 @@ function useBulkRescore(endpoint: string, periode: string) {
   );
   const [pesan, setPesan] = useState<string | null>(null);
 
-  const run = async () => {
+  const run = async (): Promise<boolean> => {
     setStatus("loading");
     setPesan(null);
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ periode }),
-      });
-      const json = (await res.json()) as {
-        success: boolean;
-        data?: RescoreResult;
-        error?: string;
-      };
-      if (!res.ok || !json.success || !json.data) {
-        throw new Error(json.error ?? `Gagal (${res.status})`);
-      }
-      setStatus("ok");
-      setPesan(
-        `${json.data.diproses} pegawai diproses · ${json.data.gagal.length} gagal`
-      );
-      router.refresh();
-    } catch (e) {
+    const result = await requestBulkRescore(endpoint, periode);
+    if (!result.success) {
       setStatus("err");
-      setPesan(e instanceof Error ? e.message : "Terjadi kesalahan");
+      setPesan(result.error);
+      return false;
     }
+    setStatus("ok");
+    setPesan(`${result.data.diproses} pegawai diproses · ${result.data.gagal.length} gagal`);
+    router.refresh();
+    return true;
   };
 
   return { run, status, pesan };
@@ -71,11 +53,12 @@ export function BulkRescoreButtons({
     <div className="flex flex-wrap items-center gap-2">
       {modul === "mutasi" && (
         <ConfirmDialog
-        showReason={false}
+          showReason={false}
           title="Skor ulang Mutasi?"
           description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
           confirmLabel="Skor ulang"
           busy={mutasi.status === "loading"}
+          error={mutasi.status === "err" ? mutasi.pesan : null}
           onConfirm={mutasi.run}
           trigger={
             <Button
@@ -92,11 +75,12 @@ export function BulkRescoreButtons({
       )}
       {modul === "tugas-belajar" && (
         <ConfirmDialog
-        showReason={false}
+          showReason={false}
           title="Skor ulang TBIB?"
           description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
           confirmLabel="Skor ulang"
           busy={tb.status === "loading"}
+          error={tb.status === "err" ? tb.pesan : null}
           onConfirm={tb.run}
           trigger={
             <Button

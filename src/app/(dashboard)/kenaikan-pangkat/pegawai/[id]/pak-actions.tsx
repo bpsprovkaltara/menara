@@ -30,7 +30,7 @@ export function DeletePenetapanButton({
   });
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus penetapan PAK ini?"
       busy={status === "loading"}
       error={error}
@@ -48,7 +48,7 @@ export function DeleteAkBulananButton({ akBulananId }: { akBulananId: string }) 
   });
   return (
     <ConfirmDialog
-        showReason={false}
+      showReason={false}
       title="Hapus capaian AK bulan ini?"
       busy={status === "loading"}
       error={error}

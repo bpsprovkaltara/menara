@@ -168,7 +168,7 @@ export default async function DataSayaPage({
   return (
     <div className="max-w-4xl space-y-8">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Data Saya"
         description="Informasi kepegawaian Anda (read-only)"
       />
@@ -298,7 +298,7 @@ export default async function DataSayaPage({
                 </TableBody>
               </Table>
               <TablePagination
-            hideWhenSinglePage
+                hideWhenSinglePage
                 page={riwayatPage}
                 total={totalRiwayatJabatan}
                 pageSize={PAGE_SIZE}
@@ -393,7 +393,7 @@ export default async function DataSayaPage({
                 </TableBody>
               </Table>
               <TablePagination
-            hideWhenSinglePage
+                hideWhenSinglePage
                 page={penetapanPage}
                 total={totalPenetapan}
                 pageSize={PAGE_SIZE}

@@ -92,7 +92,7 @@ export default async function MutasiPegawaiListPage({
         <BackLink href="/mutasi" label="Mutasi & Tugas Belajar" />
       </div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Profil & Penilaian per Pegawai"
         description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
         className="mb-6"
@@ -183,7 +183,8 @@ export default async function MutasiPegawaiListPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

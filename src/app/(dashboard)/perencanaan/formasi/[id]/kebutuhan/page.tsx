@@ -49,7 +49,7 @@ export default async function KebutuhanPage({
         <BackLink href={`/perencanaan/formasi/${id}`} label={formasi.namaJabatan} />
       </div>
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Set Kebutuhan Tahunan"
         description={`${formasi.satker.name} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}
       />

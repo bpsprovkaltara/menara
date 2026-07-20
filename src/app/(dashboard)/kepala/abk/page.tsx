@@ -66,7 +66,7 @@ export default async function KepalaAbkPage({
   return (
     <div className="space-y-6">
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Kondisi ABK Unit Saya"
         description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin, berbasis Kepka 182/2024."
       />

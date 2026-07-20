@@ -139,7 +139,7 @@ export default async function StatusDataKepegawaianPage({
     <div className="space-y-6">
       <BackLink href="/pegawai" label="Pegawai" />
       <PageHeader
-          titleClassName="font-display"
+        titleClassName="font-display"
         title="Status Data Kepegawaian"
         description={`Kelengkapan dan tindak lanjut data pegawai lintas modul untuk tahun ${tahun}.`}
       />
@@ -288,7 +288,8 @@ export default async function StatusDataKepegawaianPage({
       </Card>
 
       <TablePagination
-            hideWhenSinglePage
+
+        hideWhenSinglePage
         page={result.pagination.page}
         total={result.pagination.total}
         pageSize={result.pagination.limit}
