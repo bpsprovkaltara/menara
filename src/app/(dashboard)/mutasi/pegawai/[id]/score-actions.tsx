@@ -2,7 +2,7 @@
 
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 
 function deleteTrigger(loading: boolean) {
   return (
@@ -25,9 +25,10 @@ export function DeletePenilaianMutasiButton({ id }: { id: string }) {
     refresh: true,
   });
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+        showReason={false}
       title="Hapus penilaian mutasi ini?"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}
@@ -42,9 +43,10 @@ export function DeletePenilaianTbButton({ id }: { id: string }) {
     refresh: true,
   });
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+        showReason={false}
       title="Hapus penilaian tugas belajar ini?"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}

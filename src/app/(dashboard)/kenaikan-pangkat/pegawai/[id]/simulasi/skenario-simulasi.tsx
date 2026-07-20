@@ -21,7 +21,7 @@ import { NumberInput, SelectInput, TextInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/components/forms/StatusBanner";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { EventReveal } from "@/components/ui/event-reveal";
 import {
   hitungProyeksiMultiTahun,
@@ -566,9 +566,10 @@ export function SkenarioSimulasi({
                     {s.predikatAsumsiNama ?? "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <ConfirmDeleteDialog
+                    <ConfirmDialog
+        showReason={false}
                       title={`Hapus skenario "${s.nama}"?`}
-                      loading={deleteLoadingId === s.id}
+                      busy={deleteLoadingId === s.id}
                       error={deleteError}
                       onConfirm={() => handleDelete(s.id)}
                       trigger={

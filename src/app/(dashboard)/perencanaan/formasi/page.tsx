@@ -16,11 +16,11 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
 import { StatCard } from "@/components/ui/stat-card";
-import { ListPagination } from "@/components/ui/list-pagination";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TablePagination } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiRowActions } from "./formasi-row-actions";
 
@@ -121,6 +121,7 @@ export default async function FormasiListPage({
         <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
+          titleClassName="font-display"
         title="Formasi Jabatan"
         description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
         className="mb-6"
@@ -235,7 +236,8 @@ export default async function FormasiListPage({
         </Table>
       </Card>
 
-      <ListPagination
+      <TablePagination
+            hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

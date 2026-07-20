@@ -21,12 +21,12 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SectionCard } from "@/components/ui/section-card";
-import { TableEmpty } from "@/components/ui/table-empty";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import { BarChart2 } from "lucide-react";
 import {
   BuatUsulanDialog,
@@ -223,7 +223,8 @@ export default async function PakPegawaiDetailPage({
                       ))}
                     </TableBody>
                 </Table>
-                <ListPagination
+                <TablePagination
+            hideWhenSinglePage
                   page={penetapanPage}
                   total={totalPenetapan}
                   pageSize={pageSize}

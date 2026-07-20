@@ -26,8 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import { StatCard } from "@/components/ui/stat-card";
 import {
   statusUsulanLabel,
@@ -168,6 +168,7 @@ export default async function DataSayaPage({
   return (
     <div className="max-w-4xl space-y-8">
       <PageHeader
+          titleClassName="font-display"
         title="Data Saya"
         description="Informasi kepegawaian Anda (read-only)"
       />
@@ -296,7 +297,8 @@ export default async function DataSayaPage({
                   ))}
                 </TableBody>
               </Table>
-              <ListPagination
+              <TablePagination
+            hideWhenSinglePage
                 page={riwayatPage}
                 total={totalRiwayatJabatan}
                 pageSize={PAGE_SIZE}
@@ -390,7 +392,8 @@ export default async function DataSayaPage({
                   ))}
                 </TableBody>
               </Table>
-              <ListPagination
+              <TablePagination
+            hideWhenSinglePage
                 page={penetapanPage}
                 total={totalPenetapan}
                 pageSize={PAGE_SIZE}

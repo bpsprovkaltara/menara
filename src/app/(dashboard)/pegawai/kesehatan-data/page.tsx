@@ -20,11 +20,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
-import { LinkButton } from "@/components/ui/link-button";
-import { ListPagination } from "@/components/ui/list-pagination";
-import { PageHeader } from "@/components/ui/page-header";
+import { LinkButton } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { StatCard } from "@/components/ui/stat-card";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KesehatanDataFilterBar } from "./kesehatan-data-filter-bar";
 
 const PAGE_SIZE = 20;
@@ -139,6 +139,7 @@ export default async function StatusDataKepegawaianPage({
     <div className="space-y-6">
       <BackLink href="/pegawai" label="Pegawai" />
       <PageHeader
+          titleClassName="font-display"
         title="Status Data Kepegawaian"
         description={`Kelengkapan dan tindak lanjut data pegawai lintas modul untuk tahun ${tahun}.`}
       />
@@ -286,7 +287,8 @@ export default async function StatusDataKepegawaianPage({
         </Table>
       </Card>
 
-      <ListPagination
+      <TablePagination
+            hideWhenSinglePage
         page={result.pagination.page}
         total={result.pagination.total}
         pageSize={result.pagination.limit}

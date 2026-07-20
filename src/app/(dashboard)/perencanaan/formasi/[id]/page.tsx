@@ -30,12 +30,12 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { SectionCard } from "@/components/ui/section-card";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
@@ -301,7 +301,8 @@ export default async function FormasiDetailPage({
             </TableBody>
           </Table>
         </div>
-        <ListPagination
+        <TablePagination
+            hideWhenSinglePage
           page={kebutuhanPage}
           total={totalKebutuhan}
           pageSize={PAGE_SIZE}
@@ -403,7 +404,8 @@ export default async function FormasiDetailPage({
             </TableBody>
           </Table>
         </div>
-        <ListPagination
+        <TablePagination
+            hideWhenSinglePage
           page={penugasanPage}
           total={totalPenugasan}
           pageSize={PAGE_SIZE}

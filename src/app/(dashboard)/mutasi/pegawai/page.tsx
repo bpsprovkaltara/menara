@@ -14,11 +14,11 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
 import { StatCard } from "@/components/ui/stat-card";
-import { ListPagination } from "@/components/ui/list-pagination";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TablePagination } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX, Users, ClipboardCheck, ClipboardX } from "lucide-react";
 
 const PAGE_SIZE = 20;
@@ -92,6 +92,7 @@ export default async function MutasiPegawaiListPage({
         <BackLink href="/mutasi" label="Mutasi & Tugas Belajar" />
       </div>
       <PageHeader
+          titleClassName="font-display"
         title="Profil & Penilaian per Pegawai"
         description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
         className="mb-6"
@@ -181,7 +182,8 @@ export default async function MutasiPegawaiListPage({
         </Table>
       </Card>
 
-      <ListPagination
+      <TablePagination
+            hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

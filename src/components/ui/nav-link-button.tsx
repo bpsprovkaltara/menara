@@ -22,8 +22,8 @@ type LinkButtonProps = ComponentProps<typeof Link> & {
   iconRight?: ReactNode;
 };
 
-export function LinkButton({
-  variant = "default",
+export function NavLinkButton({
+  variant = "nav",
   size = "sm",
   iconLeft,
   iconRight,

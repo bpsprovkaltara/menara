@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { EventReveal } from "@/components/ui/event-reveal";
 
 interface RescoreResult {
@@ -70,11 +70,12 @@ export function BulkRescoreButtons({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {modul === "mutasi" && (
-        <ConfirmDeleteDialog
+        <ConfirmDialog
+        showReason={false}
           title="Skor ulang Mutasi?"
           description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
           confirmLabel="Skor ulang"
-          loading={mutasi.status === "loading"}
+          busy={mutasi.status === "loading"}
           onConfirm={mutasi.run}
           trigger={
             <Button
@@ -90,11 +91,12 @@ export function BulkRescoreButtons({
         />
       )}
       {modul === "tugas-belajar" && (
-        <ConfirmDeleteDialog
+        <ConfirmDialog
+        showReason={false}
           title="Skor ulang TBIB?"
           description={`Seluruh pegawai aktif untuk periode "${periode}" akan dihitung ulang. Hasil sebelumnya akan ditimpa.`}
           confirmLabel="Skor ulang"
-          loading={tb.status === "loading"}
+          busy={tb.status === "loading"}
           onConfirm={tb.run}
           trigger={
             <Button

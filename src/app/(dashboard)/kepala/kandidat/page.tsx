@@ -14,10 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
-import { TableEmpty } from "@/components/ui/table-empty";
-import { LinkButton } from "@/components/ui/link-button";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { RekomendasiButton } from "./rekomendasi-button";
 
@@ -38,6 +38,7 @@ export default async function KepalaKandidatPage({
     return (
       <div className="space-y-6">
         <PageHeader
+          titleClassName="font-display"
           title="Kandidat Mutasi & Tugas Belajar"
           description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin."
         />
@@ -66,6 +67,7 @@ export default async function KepalaKandidatPage({
     return (
       <div className="space-y-6">
         <PageHeader
+          titleClassName="font-display"
           title="Kandidat Mutasi & Tugas Belajar"
           description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin."
         />
@@ -106,18 +108,19 @@ export default async function KepalaKandidatPage({
   return (
     <div className="space-y-6">
       <PageHeader
+          titleClassName="font-display"
         title="Kandidat Mutasi & Tugas Belajar"
         description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin — beri rekomendasi untuk tim SDM."
       />
 
       <nav className="flex flex-wrap items-center gap-2" aria-label="Modul">
-        <LinkButton
+        <LinkButton size="sm"
           href={`/kepala/kandidat?modul=mutasi&periode=${periode}`}
           variant={modul === "mutasi" ? "default" : "outline"}
         >
           Mutasi
         </LinkButton>
-        <LinkButton
+        <LinkButton size="sm"
           href={`/kepala/kandidat?modul=tugas-belajar&periode=${periode}`}
           variant={modul === "tugas-belajar" ? "default" : "outline"}
         >
@@ -127,7 +130,7 @@ export default async function KepalaKandidatPage({
 
       <nav className="flex flex-wrap items-center gap-2" aria-label="Periode">
         {periodes.map((p) => (
-          <LinkButton
+          <LinkButton size="sm"
             key={p}
             href={`/kepala/kandidat?modul=${modul}&periode=${p}`}
             variant={p === periode ? "default" : "outline"}

@@ -10,7 +10,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/components/forms/StatusBanner";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 
@@ -193,9 +193,10 @@ export function DeletePeriodeButton({ id }: { id: string }) {
     refresh: true,
   });
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+        showReason={false}
       title="Hapus periode kenaikan pangkat ini?"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={

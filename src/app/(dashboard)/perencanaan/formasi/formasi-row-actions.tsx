@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import type { JenisJabatan } from "@/generated/prisma/enums";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import type { FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiEditDialog } from "./[id]/formasi-edit-form";
 
@@ -56,10 +56,11 @@ export function FormasiRowActions({
         }
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDialog
+        showReason={false}
         title="Hapus formasi ini?"
         description={`Formasi "${namaJabatan}" akan dihapus beserta semua kebutuhan dan penugasannya. Tindakan ini tidak dapat dibatalkan.`}
-        loading={status === "loading"}
+        busy={status === "loading"}
         error={error}
         onConfirm={() => submit({})}
         trigger={

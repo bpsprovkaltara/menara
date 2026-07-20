@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { FilterToolbar } from "@/components/ui/filter-toolbar";
+import { FilterBar } from "@bpsprovkaltara/design-system";
 
 export function MutasiPegawaiFilterBar({
   satkerOptions,
@@ -16,16 +16,9 @@ export function MutasiPegawaiFilterBar({
   const filterActive = hasFilter("search", "satkerId");
 
   return (
-    <FilterToolbar hasFilter={filterActive} onReset={reset}>
-      <FilterToolbar.Search
-        value={search}
-        onChange={setSearch}
-        onSubmit={() => navigate({ search })}
-        placeholder="Cari nama / NIP…"
-      />
-
-      <FilterToolbar.Field label="Satker">
-        <SelectInput
+    <FilterBar onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+      { type: "search", id: "mutasi-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP…" },
+      { type: "custom", id: "mutasi-satker", label: "Satker", content: <SelectInput
           className="w-auto"
           value={sp.get("satkerId") ?? ""}
           onChange={(e) => navigate({ satkerId: e.target.value })}
@@ -36,8 +29,7 @@ export function MutasiPegawaiFilterBar({
               {s.nama}
             </option>
           ))}
-        </SelectInput>
-      </FilterToolbar.Field>
-    </FilterToolbar>
+        </SelectInput> },
+    ]} />
   );
 }

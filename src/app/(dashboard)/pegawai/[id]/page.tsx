@@ -38,7 +38,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { DetailHero } from "@/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/components/forms/FormField";
 import { Checkbox, TextInput } from "@/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
@@ -393,7 +393,8 @@ export default async function PegawaiDetailPage({
                     );
                   })}
                 </ol>
-                <ListPagination
+                <TablePagination
+            hideWhenSinglePage
                   page={riwayatPage}
                   total={totalRiwayatJabatan}
                   pageSize={PAGE_SIZE}

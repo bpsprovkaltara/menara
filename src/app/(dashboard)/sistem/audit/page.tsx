@@ -11,9 +11,9 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { ListPagination } from "@/components/ui/list-pagination";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 
 const PAGE_SIZE = 30;
 
@@ -78,6 +78,7 @@ export default async function LogAuditPage({
   return (
     <div className="space-y-6">
       <PageHeader
+          titleClassName="font-display"
         title="Log Audit"
         description="Jejak perubahan seluruh entitas aplikasi."
       />
@@ -117,7 +118,8 @@ export default async function LogAuditPage({
         </Table>
       </Card>
 
-      <ListPagination
+      <TablePagination
+            hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

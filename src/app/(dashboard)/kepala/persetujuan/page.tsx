@@ -14,8 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { SetujuiButton, TolakButton } from "./persetujuan-actions";
 import {
@@ -37,6 +37,7 @@ export default async function KepalaPersetujuanPage() {
     return (
       <div className="space-y-6">
         <PageHeader
+          titleClassName="font-display"
           title="Persetujuan Usulan"
           description="Usulan kenaikan pangkat yang menunggu keputusan Anda."
         />
@@ -62,6 +63,7 @@ export default async function KepalaPersetujuanPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+          titleClassName="font-display"
         title="Persetujuan Usulan"
         description={`${usulan.length} usulan menunggu keputusan Anda.`}
       />

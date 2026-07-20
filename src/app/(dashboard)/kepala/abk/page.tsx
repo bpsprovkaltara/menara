@@ -11,10 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { InsightBand } from "@/components/ui/insight-band";
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 
 /** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
@@ -43,6 +43,7 @@ export default async function KepalaAbkPage({
     return (
       <div className="space-y-6">
         <PageHeader
+          titleClassName="font-display"
           title="Kondisi ABK Unit Saya"
           description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin."
         />
@@ -65,6 +66,7 @@ export default async function KepalaAbkPage({
   return (
     <div className="space-y-6">
       <PageHeader
+          titleClassName="font-display"
         title="Kondisi ABK Unit Saya"
         description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin, berbasis Kepka 182/2024."
       />
@@ -73,7 +75,7 @@ export default async function KepalaAbkPage({
         <nav className="flex flex-wrap items-center gap-2" aria-label="Tahun kebutuhan ABK">
           <span className="mr-1 text-sm text-muted-foreground">Tahun kebutuhan:</span>
           {rekap.tahunTersedia.map((tahun) => (
-            <LinkButton
+            <LinkButton size="sm"
               key={tahun}
               href={`/kepala/abk?tahun=${tahun}`}
               variant={tahun === rekap.tahunDipilih ? "default" : "outline"}

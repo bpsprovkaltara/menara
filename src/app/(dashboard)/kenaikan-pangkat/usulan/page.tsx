@@ -10,12 +10,12 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
 import { SectionCard } from "@/components/ui/section-card";
 import { StatCard } from "@/components/ui/stat-card";
-import { TableEmpty } from "@/components/ui/table-empty";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import { SearchX, ClipboardList, Send, CheckCircle2, AlertTriangle } from "lucide-react";
 import {
   buildPageHref,
@@ -111,6 +111,7 @@ export default async function UsulanKenaikanPangkatPage({
     <div className="space-y-6">
       <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
+          titleClassName="font-display"
         title="Usulan Kenaikan Pangkat"
         description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${total} usulan.`}
       />
@@ -238,7 +239,8 @@ export default async function UsulanKenaikanPangkatPage({
             </TableBody>
         </Table>
         </div>
-        <ListPagination
+        <TablePagination
+            hideWhenSinglePage
           page={page}
           total={total}
           pageSize={PAGE_SIZE}

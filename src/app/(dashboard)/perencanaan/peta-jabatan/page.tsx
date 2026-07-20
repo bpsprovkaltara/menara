@@ -7,10 +7,10 @@ import {
   AlertTriangle,
   GraduationCap,
 } from "lucide-react";
+import { NavLinkButton } from "@/components/ui/nav-link-button";
 import { EmptyState } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
-import { LinkButton } from "@/components/ui/link-button";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { StatCard } from "@/components/ui/stat-card";
 import {
   PETA_JABATAN_STATUSES,
@@ -101,16 +101,16 @@ export default async function PetaJabatanPage({
         <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
+          titleClassName="font-display"
         title="Peta Jabatan"
         description={`Sebaran formasi dan pegawai per satuan kerja untuk tahun ${result.tahun}.`}
         action={
-          <LinkButton
-            variant="nav"
+          <NavLinkButton
             href="/perencanaan/formasi"
             iconRight={<ArrowRight className="h-4 w-4" />}
           >
             Daftar Formasi
-          </LinkButton>
+          </NavLinkButton>
         }
       />
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavLinkButton } from "@/components/ui/nav-link-button";
 import { ArrowRight, UserPlus } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
@@ -22,15 +23,15 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { LinkButton } from "@/components/ui/link-button";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { InsightBand } from "@/components/ui/insight-band";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { PeriodeChips } from "./periode-chips";
 import { ModulTabs, type Modul } from "./modul-tabs";
 import { TopSkorChart } from "./top-skor-chart";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
   buildPageHref,
   getPageSlice,
@@ -154,7 +155,8 @@ function RankingTable({
           </TableBody>
       </Table>
       </div>
-      <ListPagination
+      <TablePagination
+            hideWhenSinglePage
         page={page}
         total={hasil.baris.length}
         pageSize={PAGE_SIZE}
@@ -194,6 +196,7 @@ export default async function MutasiPage({
     return (
       <div className="space-y-6">
         <PageHeader
+          titleClassName="font-display"
           title="Mutasi & Tugas Belajar"
           description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         />
@@ -205,7 +208,7 @@ export default async function MutasiPage({
             compact
           />
           <div className="flex justify-center pb-2">
-            <LinkButton
+            <LinkButton size="sm"
               href="/mutasi/pegawai"
               iconLeft={<UserPlus className="h-4 w-4" />}
             >
@@ -269,16 +272,16 @@ export default async function MutasiPage({
   return (
     <div className="space-y-6">
       <PageHeader
+          titleClassName="font-display"
         title="Mutasi & Tugas Belajar"
         description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         action={
-          <LinkButton
-            variant="nav"
+          <NavLinkButton
             href="/mutasi/pegawai"
             iconRight={<ArrowRight className="h-4 w-4" />}
           >
             Profil per Pegawai
-          </LinkButton>
+          </NavLinkButton>
         }
       />
 
