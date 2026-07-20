@@ -1,11 +1,11 @@
-# Graph Report - .  (2026-07-19)
+# Graph Report - .  (2026-07-20)
 
 ## Corpus Check
-- 502 files · ~413,932 words
+- 504 files · ~416,035 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1985 nodes · 1870 edges · 499 communities detected
+- 2019 nodes · 1930 edges · 501 communities detected
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 68 edges (avg confidence: 0.75)
 - Token cost: 0 input · 0 output
 
@@ -509,6 +509,8 @@
 - [[_COMMUNITY_Community 496|Community 496]]
 - [[_COMMUNITY_Community 497|Community 497]]
 - [[_COMMUNITY_Community 498|Community 498]]
+- [[_COMMUNITY_Community 499|Community 499]]
+- [[_COMMUNITY_Community 500|Community 500]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `Pegawai` - 39 edges
@@ -628,304 +630,304 @@ Cohesion: 0.13
 Nodes (1): PeriodeKenaikanPangkat
 
 ### Community 20 - "Community 20"
-Cohesion: 0.14
-Nodes (1): KebutuhanPegawai
+Cohesion: 0.27
+Nodes (11): addSortIndicators(), enableUI(), getNthColumn(), getTable(), getTableBody(), getTableHeader(), loadColumns(), loadData() (+3 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.14
-Nodes (1): PenugasanJabatan
+Nodes (1): KebutuhanPegawai
 
 ### Community 22 - "Community 22"
-Cohesion: 0.15
-Nodes (6): AuthenticationError, AuthorizationError, ConflictError, DomainError, NotFoundError, ValidationError
+Cohesion: 0.14
+Nodes (1): PenugasanJabatan
 
 ### Community 23 - "Community 23"
 Cohesion: 0.15
-Nodes (1): PenilaianMutasi
+Nodes (6): AuthenticationError, AuthorizationError, ConflictError, DomainError, NotFoundError, ValidationError
 
 ### Community 24 - "Community 24"
 Cohesion: 0.15
-Nodes (1): FormasiJabatan
+Nodes (1): PenilaianMutasi
 
 ### Community 25 - "Community 25"
+Cohesion: 0.15
+Nodes (1): FormasiJabatan
+
+### Community 26 - "Community 26"
 Cohesion: 0.19
 Nodes (2): mapToEntity(), PrismaPenugasanJabatanRepository
 
-### Community 26 - "Community 26"
+### Community 27 - "Community 27"
 Cohesion: 0.24
 Nodes (6): buildFullMap(), classifyEmployees(), filterMap(), normalizeSearch(), PetaJabatan, summarize()
 
-### Community 27 - "Community 27"
+### Community 28 - "Community 28"
 Cohesion: 0.17
 Nodes (1): PenilaianTugasBelajar
 
-### Community 28 - "Community 28"
+### Community 29 - "Community 29"
 Cohesion: 0.24
 Nodes (2): mapToEntity(), PrismaPegawaiRepository
 
-### Community 29 - "Community 29"
+### Community 30 - "Community 30"
 Cohesion: 0.4
 Nodes (10): deriveJenisJabatanSeed(), deriveJenjangNama(), load(), main(), requireRef(), seedDefaultAbk(), seedDemoData(), shouldSeedDemoData() (+2 more)
 
-### Community 30 - "Community 30"
+### Community 31 - "Community 31"
+Cohesion: 0.35
+Nodes (8): a(), B(), D(), g(), i(), k(), Q(), y()
+
+### Community 32 - "Community 32"
 Cohesion: 0.18
 Nodes (0): 
 
-### Community 31 - "Community 31"
+### Community 33 - "Community 33"
 Cohesion: 0.24
 Nodes (11): Dashboard Page (Full View), Gender Donut Chart (LK 111 57% / PR 84 43%), Komposisi Golongan Bar Chart (a/b/c/d), Komposisi Pegawai Section, Piramida Usia Chart (Laki-laki vs Perempuan by age band), Region Filter Tabs (Seluruh Kaltara, BPS Provinsi/Kabupaten/Kota), Global Search Bar (Cari pegawai, dokumen, dll...), Sidebar Navigation (+3 more)
 
-### Community 32 - "Community 32"
+### Community 34 - "Community 34"
 Cohesion: 0.27
 Nodes (11): Analis Pengelolaan Keuangan APBN Jenjang Breakdown Bar Chart, Analis SDM Aparatur Jenjang Breakdown Bar Chart, Distribusi Golongan (Gol I-IV) Bar Chart (partial, top of screenshot), Jenjang Jabatan Fungsional Legend (Ahli Pertama/Muda/Madya, Mahir, Terampil), Pengelola Pengadaan Barang dan Jasa Jenjang Breakdown Bar Chart, Pranata Humas Jenjang Breakdown Bar Chart (partial, cut off), Pranata Komputer Jenjang Breakdown Bar Chart, Rincian Jabatan Fungsional Panel (+3 more)
 
-### Community 33 - "Community 33"
+### Community 35 - "Community 35"
 Cohesion: 0.33
 Nodes (7): akumulatorBaru(), finalize(), kelompokGolongan(), RingkasanStatistikSDM, subGolongan(), tambah(), tambahKePeta()
 
-### Community 34 - "Community 34"
+### Community 36 - "Community 36"
 Cohesion: 0.22
 Nodes (2): defaultActiveRole(), normalizeOwnedRoles()
 
-### Community 35 - "Community 35"
+### Community 37 - "Community 37"
 Cohesion: 0.31
 Nodes (2): mapToEntity(), PrismaUnitKerjaRepository
 
-### Community 36 - "Community 36"
+### Community 38 - "Community 38"
 Cohesion: 0.27
 Nodes (2): mapToEntity(), PrismaUsulanKenaikanPangkatRepository
 
-### Community 37 - "Community 37"
+### Community 39 - "Community 39"
 Cohesion: 0.44
 Nodes (8): annualNeedsMatch(), buildAbkImportPlan(), deriveAbkJenisJabatan(), deriveAbkJenjangName(), findDesiredEmployee(), kebutuhanKey(), sameFormasi(), stableAbkUuid()
 
-### Community 38 - "Community 38"
+### Community 40 - "Community 40"
 Cohesion: 0.31
 Nodes (4): abkStatusByEmployee(), KesehatanDataPegawai, normalizeLimit(), normalizePage()
 
-### Community 39 - "Community 39"
-Cohesion: 0.33
-Nodes (5): bulat(), hitungAkFinal(), hitungProyeksiBulanan(), hitungProyeksiMultiTahun(), hitungProyeksiPak()
-
-### Community 40 - "Community 40"
-Cohesion: 0.39
-Nodes (7): refreshSessionUser(), requireDashboardRead(), requireHrRead(), requirePageRole(), requireRole(), requireSession(), requireWrite()
-
 ### Community 41 - "Community 41"
-Cohesion: 0.33
-Nodes (2): mapToEntity(), PrismaDokumenKepegawaianRepository
+Cohesion: 0.39
+Nodes (7): attachUnitKerja(), buildPegawaiSyncPayload(), isoDate(), lockOutbox(), recordPegawaiChange(), recordPegawaiChanges(), validateFotoUrl()
 
 ### Community 42 - "Community 42"
 Cohesion: 0.33
-Nodes (2): mapToEntity(), PrismaFormasiJabatanRepository
+Nodes (5): bulat(), hitungAkFinal(), hitungProyeksiBulanan(), hitungProyeksiMultiTahun(), hitungProyeksiPak()
 
 ### Community 43 - "Community 43"
+Cohesion: 0.39
+Nodes (7): refreshSessionUser(), requireDashboardRead(), requireHrRead(), requirePageRole(), requireRole(), requireSession(), requireWrite()
+
+### Community 44 - "Community 44"
+Cohesion: 0.33
+Nodes (2): mapToEntity(), PrismaDokumenKepegawaianRepository
+
+### Community 45 - "Community 45"
+Cohesion: 0.33
+Nodes (2): mapToEntity(), PrismaFormasiJabatanRepository
+
+### Community 46 - "Community 46"
 Cohesion: 0.31
 Nodes (2): mapToEntity(), PrismaPenetapanPakRepository
 
-### Community 44 - "Community 44"
+### Community 47 - "Community 47"
 Cohesion: 0.31
 Nodes (2): mapToEntity(), PrismaRiwayatJabatanRepository
 
-### Community 45 - "Community 45"
+### Community 48 - "Community 48"
 Cohesion: 0.32
 Nodes (4): desiredAnchor(), sameDate(), sameImportedAnchor(), stablePakImportUuid()
 
-### Community 46 - "Community 46"
+### Community 49 - "Community 49"
 Cohesion: 0.46
 Nodes (7): buildRepository(), resolveBuatUsulanUseCase(), resolveDeleteUsulanUseCase(), resolveListUsulanUseCase(), resolveUbahStatusUsulanUseCase(), resolveUpdateUsulanUseCase(), resolveUsulanKenaikanPangkatRepository()
 
-### Community 47 - "Community 47"
+### Community 50 - "Community 50"
 Cohesion: 0.43
 Nodes (6): buildRepository(), resolveCreatePegawaiUseCase(), resolveDeletePegawaiUseCase(), resolveGetPegawaiUseCase(), resolveListPegawaiUseCase(), resolveUpdatePegawaiUseCase()
 
-### Community 48 - "Community 48"
+### Community 51 - "Community 51"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaPenilaianTugasBelajarRepository
 
-### Community 49 - "Community 49"
+### Community 52 - "Community 52"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaSkenarioProyeksiRepository
 
-### Community 50 - "Community 50"
+### Community 53 - "Community 53"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaPenilaianMutasiRepository
 
-### Community 51 - "Community 51"
+### Community 54 - "Community 54"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaPeriodeKenaikanPangkatRepository
 
-### Community 52 - "Community 52"
+### Community 55 - "Community 55"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaAkBulananRepository
 
-### Community 53 - "Community 53"
+### Community 56 - "Community 56"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaRekomendasiKepalaRepository
 
-### Community 54 - "Community 54"
+### Community 57 - "Community 57"
 Cohesion: 0.32
 Nodes (2): mapToEntity(), PrismaKebutuhanPegawaiRepository
 
-### Community 55 - "Community 55"
+### Community 58 - "Community 58"
 Cohesion: 0.52
 Nodes (6): deriveJenisJabatan(), deriveJenjang(), deriveStatusKepegawaian(), load(), main(), toDate()
 
-### Community 56 - "Community 56"
+### Community 59 - "Community 59"
 Cohesion: 0.38
 Nodes (4): buildRekomendasiPenugasan(), RekomendasiPenugasan, scoreNamaJabatan(), tokenize()
 
-### Community 57 - "Community 57"
+### Community 60 - "Community 60"
 Cohesion: 0.38
 Nodes (4): bupTahun(), hitungDurasi(), hitungMasaKerja(), hitungTanggalPensiun()
 
-### Community 58 - "Community 58"
+### Community 61 - "Community 61"
 Cohesion: 0.67
 Nodes (6): apiDelete(), apiGet(), apiPatch(), apiPost(), buildUrl(), handleResponse()
 
-### Community 59 - "Community 59"
+### Community 62 - "Community 62"
 Cohesion: 0.38
 Nodes (3): request(), startApply(), startPreview()
 
-### Community 60 - "Community 60"
+### Community 63 - "Community 63"
 Cohesion: 0.52
 Nodes (6): buildRepository(), resolveCreateFormasiJabatanUseCase(), resolveDeleteFormasiJabatanUseCase(), resolveGetFormasiJabatanUseCase(), resolveListFormasiJabatanUseCase(), resolveUpdateFormasiJabatanUseCase()
 
-### Community 61 - "Community 61"
+### Community 64 - "Community 64"
 Cohesion: 0.52
 Nodes (6): buildRepository(), resolveCreateDokumenKepegawaianUseCase(), resolveDeleteDokumenKepegawaianUseCase(), resolveGetDokumenKepegawaianUseCase(), resolveListDokumenKepegawaianUseCase(), resolveUpdateDokumenKepegawaianUseCase()
 
-### Community 62 - "Community 62"
+### Community 65 - "Community 65"
 Cohesion: 0.48
 Nodes (5): buildRepository(), resolveDeleteSkenarioProyeksiUseCase(), resolveListSkenarioProyeksiUseCase(), resolveSaveSkenarioProyeksiUseCase(), resolveSkenarioProyeksiRepository()
 
-### Community 63 - "Community 63"
+### Community 66 - "Community 66"
 Cohesion: 0.52
 Nodes (6): buildRepository(), resolveCreateUnitKerjaUseCase(), resolveDeleteUnitKerjaUseCase(), resolveGetUnitKerjaUseCase(), resolveListUnitKerjaUseCase(), resolveUpdateUnitKerjaUseCase()
 
-### Community 64 - "Community 64"
+### Community 67 - "Community 67"
 Cohesion: 0.52
 Nodes (6): buildRepository(), resolveCreatePenetapanPakUseCase(), resolveDeletePenetapanPakUseCase(), resolveGetPenetapanPakUseCase(), resolveListPenetapanPakUseCase(), resolveUpdatePenetapanPakUseCase()
 
-### Community 65 - "Community 65"
+### Community 68 - "Community 68"
 Cohesion: 0.52
 Nodes (6): buildRepository(), resolveCreateRiwayatJabatanUseCase(), resolveDeleteRiwayatJabatanUseCase(), resolveGetRiwayatJabatanUseCase(), resolveListRiwayatJabatanUseCase(), resolveUpdateRiwayatJabatanUseCase()
 
-### Community 66 - "Community 66"
+### Community 69 - "Community 69"
 Cohesion: 0.29
 Nodes (0): 
 
-### Community 67 - "Community 67"
+### Community 70 - "Community 70"
 Cohesion: 0.29
 Nodes (7): ADR 0003 - Pegawai/Kinara decoupling, Pegawai decoupled from Kinara (kinaraUserId nullable), Phase 1 - Data Foundation, Phase 2 - Profil SDM & Dashboard, Phase 3 - Workforce Planning (ABK), Phase 4 - Credit-Point Projection (PAK), Phase 5 - Transfer & Study Leave
 
-### Community 68 - "Community 68"
+### Community 71 - "Community 71"
 Cohesion: 0.53
 Nodes (4): appendSheet(), daftarRow(), makeSyntheticWorkbook(), pak2026Row()
 
-### Community 69 - "Community 69"
+### Community 72 - "Community 72"
 Cohesion: 0.47
 Nodes (3): matchName(), normalizeAbkPersonName(), overrideKey()
 
-### Community 70 - "Community 70"
+### Community 73 - "Community 73"
 Cohesion: 0.4
 Nodes (2): effectiveOnDate(), formatAbkSnapshotDate()
 
-### Community 71 - "Community 71"
+### Community 74 - "Community 74"
 Cohesion: 0.53
 Nodes (4): isUploadFile(), readImportFile(), readImportFileFromFormData(), validateFile()
 
-### Community 72 - "Community 72"
+### Community 75 - "Community 75"
 Cohesion: 0.53
 Nodes (5): buildPayload(), mapApiToFormValues(), optionalText(), resolveGolonganId(), toDateValue()
 
-### Community 73 - "Community 73"
+### Community 76 - "Community 76"
 Cohesion: 0.47
 Nodes (3): createPegawaiAccountAction(), parseRoles(), updatePegawaiAccountRolesAction()
 
-### Community 74 - "Community 74"
+### Community 77 - "Community 77"
 Cohesion: 0.33
 Nodes (0): 
 
-### Community 75 - "Community 75"
+### Community 78 - "Community 78"
 Cohesion: 0.33
 Nodes (0): 
 
-### Community 76 - "Community 76"
+### Community 79 - "Community 79"
 Cohesion: 0.4
 Nodes (2): getPageSkip(), getPageSlice()
 
-### Community 77 - "Community 77"
+### Community 80 - "Community 80"
 Cohesion: 0.6
 Nodes (5): buildRepository(), resolveDeletePeriodeKenaikanPangkatUseCase(), resolveListPeriodeKenaikanPangkatUseCase(), resolvePeriodeKenaikanPangkatRepository(), resolveUpsertPeriodeKenaikanPangkatUseCase()
 
-### Community 78 - "Community 78"
+### Community 81 - "Community 81"
 Cohesion: 0.6
 Nodes (5): buildRepository(), resolveDeleteRekomendasiKepalaUseCase(), resolveListRekomendasiKepalaUseCase(), resolveRekomendasiKepalaRepository(), resolveUpsertRekomendasiKepalaUseCase()
 
-### Community 79 - "Community 79"
+### Community 82 - "Community 82"
 Cohesion: 0.6
 Nodes (5): buildRepository(), resolveDeletePenilaianTugasBelajarUseCase(), resolveHitungSkorTugasBelajarUseCase(), resolveListPenilaianTugasBelajarUseCase(), resolveRescoreSemuaTugasBelajarUntukPeriodeUseCase()
 
-### Community 80 - "Community 80"
+### Community 83 - "Community 83"
 Cohesion: 0.6
 Nodes (5): buildRepository(), resolveDeletePenilaianMutasiUseCase(), resolveHitungSkorMutasiUseCase(), resolveListPenilaianMutasiUseCase(), resolveRescoreSemuaMutasiUntukPeriodeUseCase()
 
-### Community 81 - "Community 81"
+### Community 84 - "Community 84"
 Cohesion: 0.6
 Nodes (5): buildRepository(), resolveCreatePenugasanJabatanUseCase(), resolveDeletePenugasanJabatanUseCase(), resolveListPenugasanJabatanUseCase(), resolveUpdatePenugasanJabatanUseCase()
 
-### Community 82 - "Community 82"
+### Community 85 - "Community 85"
 Cohesion: 0.47
 Nodes (2): mapToEntity(), PrismaProfilPengembanganRepository
 
-### Community 83 - "Community 83"
+### Community 86 - "Community 86"
 Cohesion: 0.33
 Nodes (6): Migrations (db:migrate / db:push), Database deployment (first deploy / schema changes), Next.js standalone build, Dev: Available npm scripts, Recovery: Rebuild Prisma client, Recovery: Re-seed database
 
-### Community 84 - "Community 84"
+### Community 87 - "Community 87"
 Cohesion: 0.6
 Nodes (6): Dashboard - Super Admin (Overview), Komposisi Golongan Chart (stacked bar, golongan a/b/c/d), Piramida Usia Chart (age pyramid by Laki-laki/Perempuan), Status Kepegawaian (PNS 157, PPPK 27, CPNS 10, PNS Tugas Belajar 2), Total Pegawai 196 (Donut: LK 111 57% / PR 84 43%), Unit Kerja Filter Tabs (Seluruh Kaltara, BPS Provinsi/Kabupaten/Kota)
 
-### Community 85 - "Community 85"
+### Community 88 - "Community 88"
 Cohesion: 0.47
 Nodes (6): Dashboard Page, Komposisi Golongan Chart (Stacked Bar by Gol. I-IV), Komposisi Pegawai Section, Pegawai Summary Banner (196 pegawai, PR 84, 43%, PPPK 27, PNS-Tugas Belajar 2), Piramida Usia Chart (Age Pyramid by Gender), Rincian Jabatan Fungsional Section
 
-### Community 86 - "Community 86"
+### Community 89 - "Community 89"
 Cohesion: 0.4
 Nodes (0): 
 
-### Community 87 - "Community 87"
+### Community 90 - "Community 90"
+Cohesion: 0.7
+Nodes (4): goToNext(), goToPrevious(), makeCurrent(), toggleClass()
+
+### Community 91 - "Community 91"
 Cohesion: 0.7
 Nodes (4): countExistingAktualByFormasi(), getYearBounds(), isPegawaiAktifUntukAbk(), isPenugasanEffectiveInYear()
 
-### Community 88 - "Community 88"
+### Community 92 - "Community 92"
 Cohesion: 0.4
 Nodes (1): ListPegawai
 
-### Community 89 - "Community 89"
+### Community 93 - "Community 93"
 Cohesion: 0.4
 Nodes (1): GetPegawai
 
-### Community 90 - "Community 90"
+### Community 94 - "Community 94"
 Cohesion: 0.5
 Nodes (2): emptyResult(), HitungSkenarioProyeksi
-
-### Community 91 - "Community 91"
-Cohesion: 0.6
-Nodes (3): buildPegawaiSyncPayload(), isoDate(), recordPegawaiChange()
-
-### Community 92 - "Community 92"
-Cohesion: 0.4
-Nodes (0): 
-
-### Community 93 - "Community 93"
-Cohesion: 0.4
-Nodes (0): 
-
-### Community 94 - "Community 94"
-Cohesion: 0.7
-Nodes (4): buildRepository(), resolveDeleteAkBulananUseCase(), resolveListAkBulananUseCase(), resolveUpsertAkBulananUseCase()
 
 ### Community 95 - "Community 95"
 Cohesion: 0.4
@@ -937,347 +939,347 @@ Nodes (0):
 
 ### Community 97 - "Community 97"
 Cohesion: 0.4
-Nodes (1): PrismaPetaJabatanRepository
+Nodes (0): 
 
 ### Community 98 - "Community 98"
-Cohesion: 0.6
-Nodes (3): planAbkDatabaseImport(), readAbkDatabaseSnapshot(), targetNips()
+Cohesion: 0.7
+Nodes (4): buildRepository(), resolveDeleteAkBulananUseCase(), resolveListAkBulananUseCase(), resolveUpsertAkBulananUseCase()
 
 ### Community 99 - "Community 99"
 Cohesion: 0.4
-Nodes (5): Internal API /api/internal/pegawai, P3: Internal API failures (Kinara integration), Changelog transactional outbox (pegawai-change-log.ts), GET /api/sync/v1/pegawai/changes, GET /api/sync/v1/pegawai/snapshot
+Nodes (0): 
 
 ### Community 100 - "Community 100"
+Cohesion: 0.4
+Nodes (0): 
+
+### Community 101 - "Community 101"
+Cohesion: 0.4
+Nodes (1): PrismaPetaJabatanRepository
+
+### Community 102 - "Community 102"
+Cohesion: 0.6
+Nodes (3): planAbkDatabaseImport(), readAbkDatabaseSnapshot(), targetNips()
+
+### Community 103 - "Community 103"
+Cohesion: 0.4
+Nodes (5): Internal API /api/internal/pegawai, P3: Internal API failures (Kinara integration), Changelog transactional outbox (pegawai-change-log.ts), GET /api/sync/v1/pegawai/changes, GET /api/sync/v1/pegawai/snapshot
+
+### Community 104 - "Community 104"
 Cohesion: 0.6
 Nodes (5): Komposisi Golongan Chart (Stacked Bar by Gol. I-IV, sub-groups a/b/c/d), Komposisi Pegawai Section, Pegawai Summary Banner (196 pegawai, PR 84 · 43%, PPPK 27, PNS Tugas Belajar 2), Piramida Usia Chart (Age Pyramid by Gender), Rincian Jabatan Fungsional Chart (Horizontal Bar by Jenjang Fungsional)
 
-### Community 101 - "Community 101"
-Cohesion: 0.83
-Nodes (3): main(), parseOptions(), printPlan()
-
-### Community 102 - "Community 102"
-Cohesion: 0.83
-Nodes (3): main(), parseOptions(), printPlan()
-
-### Community 103 - "Community 103"
-Cohesion: 0.5
-Nodes (1): HitungSkorTugasBelajar
-
-### Community 104 - "Community 104"
-Cohesion: 0.5
-Nodes (1): RescoreSemuaTugasBelajarUntukPeriode
-
 ### Community 105 - "Community 105"
-Cohesion: 0.5
-Nodes (1): ListPenilaianTugasBelajar
+Cohesion: 0.83
+Nodes (3): main(), parseOptions(), printPlan()
 
 ### Community 106 - "Community 106"
-Cohesion: 0.5
-Nodes (1): DeletePenilaianTugasBelajar
+Cohesion: 0.83
+Nodes (3): main(), parseOptions(), printPlan()
 
 ### Community 107 - "Community 107"
 Cohesion: 0.5
-Nodes (1): GetPenetapanPak
+Nodes (1): HitungSkorTugasBelajar
 
 ### Community 108 - "Community 108"
 Cohesion: 0.5
-Nodes (1): CreatePenetapanPak
+Nodes (1): RescoreSemuaTugasBelajarUntukPeriode
 
 ### Community 109 - "Community 109"
 Cohesion: 0.5
-Nodes (1): UpdatePenetapanPak
+Nodes (1): ListPenilaianTugasBelajar
 
 ### Community 110 - "Community 110"
 Cohesion: 0.5
-Nodes (1): DeletePenetapanPak
+Nodes (1): DeletePenilaianTugasBelajar
 
 ### Community 111 - "Community 111"
 Cohesion: 0.5
-Nodes (1): ListPenetapanPak
+Nodes (1): GetPenetapanPak
 
 ### Community 112 - "Community 112"
 Cohesion: 0.5
-Nodes (1): ValidasiExisting
+Nodes (1): CreatePenetapanPak
 
 ### Community 113 - "Community 113"
 Cohesion: 0.5
-Nodes (1): RekapSelisih
+Nodes (1): UpdatePenetapanPak
 
 ### Community 114 - "Community 114"
 Cohesion: 0.5
-Nodes (1): ListKebutuhanPegawai
+Nodes (1): DeletePenetapanPak
 
 ### Community 115 - "Community 115"
 Cohesion: 0.5
-Nodes (1): SetKebutuhanTahunan
+Nodes (1): ListPenetapanPak
 
 ### Community 116 - "Community 116"
 Cohesion: 0.5
-Nodes (1): DeletePegawai
+Nodes (1): ValidasiExisting
 
 ### Community 117 - "Community 117"
 Cohesion: 0.5
-Nodes (1): UpdatePegawai
+Nodes (1): RekapSelisih
 
 ### Community 118 - "Community 118"
 Cohesion: 0.5
-Nodes (1): CreatePegawai
+Nodes (1): ListKebutuhanPegawai
 
 ### Community 119 - "Community 119"
 Cohesion: 0.5
-Nodes (1): RankingKelayakan
+Nodes (1): SetKebutuhanTahunan
 
 ### Community 120 - "Community 120"
 Cohesion: 0.5
-Nodes (1): SaveSkenarioProyeksi
+Nodes (1): DeletePegawai
 
 ### Community 121 - "Community 121"
 Cohesion: 0.5
-Nodes (1): DeleteSkenarioProyeksi
+Nodes (1): UpdatePegawai
 
 ### Community 122 - "Community 122"
 Cohesion: 0.5
-Nodes (1): ListSkenarioProyeksi
+Nodes (1): CreatePegawai
 
 ### Community 123 - "Community 123"
 Cohesion: 0.5
-Nodes (1): DeleteRekomendasiKepala
+Nodes (1): RankingKelayakan
 
 ### Community 124 - "Community 124"
 Cohesion: 0.5
-Nodes (1): ListRekomendasiKepala
+Nodes (1): SaveSkenarioProyeksi
 
 ### Community 125 - "Community 125"
 Cohesion: 0.5
-Nodes (1): UpsertRekomendasiKepala
+Nodes (1): DeleteSkenarioProyeksi
 
 ### Community 126 - "Community 126"
 Cohesion: 0.5
-Nodes (1): DeleteFormasiJabatan
+Nodes (1): ListSkenarioProyeksi
 
 ### Community 127 - "Community 127"
 Cohesion: 0.5
-Nodes (1): UpdateFormasiJabatan
+Nodes (1): DeleteRekomendasiKepala
 
 ### Community 128 - "Community 128"
 Cohesion: 0.5
-Nodes (1): ListFormasiJabatan
+Nodes (1): ListRekomendasiKepala
 
 ### Community 129 - "Community 129"
 Cohesion: 0.5
-Nodes (1): GetFormasiJabatan
+Nodes (1): UpsertRekomendasiKepala
 
 ### Community 130 - "Community 130"
 Cohesion: 0.5
-Nodes (1): CreateFormasiJabatan
+Nodes (1): DeleteFormasiJabatan
 
 ### Community 131 - "Community 131"
 Cohesion: 0.5
-Nodes (1): HitungSkorMutasi
+Nodes (1): UpdateFormasiJabatan
 
 ### Community 132 - "Community 132"
 Cohesion: 0.5
-Nodes (1): DeletePenilaianMutasi
+Nodes (1): ListFormasiJabatan
 
 ### Community 133 - "Community 133"
 Cohesion: 0.5
-Nodes (1): RescoreSemuaMutasiUntukPeriode
+Nodes (1): GetFormasiJabatan
 
 ### Community 134 - "Community 134"
 Cohesion: 0.5
-Nodes (1): ListPenilaianMutasi
+Nodes (1): CreateFormasiJabatan
 
 ### Community 135 - "Community 135"
 Cohesion: 0.5
-Nodes (1): ListUsulan
+Nodes (1): HitungSkorMutasi
 
 ### Community 136 - "Community 136"
 Cohesion: 0.5
-Nodes (1): BuatUsulan
+Nodes (1): DeletePenilaianMutasi
 
 ### Community 137 - "Community 137"
 Cohesion: 0.5
-Nodes (1): UpdateUsulan
+Nodes (1): RescoreSemuaMutasiUntukPeriode
 
 ### Community 138 - "Community 138"
 Cohesion: 0.5
-Nodes (1): UbahStatusUsulan
+Nodes (1): ListPenilaianMutasi
 
 ### Community 139 - "Community 139"
 Cohesion: 0.5
-Nodes (1): DeleteUsulan
+Nodes (1): ListUsulan
 
 ### Community 140 - "Community 140"
 Cohesion: 0.5
-Nodes (1): RingkasanKenaikanPangkat
+Nodes (1): BuatUsulan
 
 ### Community 141 - "Community 141"
 Cohesion: 0.5
-Nodes (1): DaftarKenaikanPangkat
+Nodes (1): UpdateUsulan
 
 ### Community 142 - "Community 142"
 Cohesion: 0.5
-Nodes (1): ProfilKenaikanPangkat
+Nodes (1): UbahStatusUsulan
 
 ### Community 143 - "Community 143"
 Cohesion: 0.5
-Nodes (1): HitungProyeksiPAK
+Nodes (1): DeleteUsulan
 
 ### Community 144 - "Community 144"
 Cohesion: 0.5
-Nodes (1): DeleteRiwayatJabatan
+Nodes (1): RingkasanKenaikanPangkat
 
 ### Community 145 - "Community 145"
 Cohesion: 0.5
-Nodes (1): CreateRiwayatJabatan
+Nodes (1): DaftarKenaikanPangkat
 
 ### Community 146 - "Community 146"
 Cohesion: 0.5
-Nodes (1): GetRiwayatJabatan
+Nodes (1): ProfilKenaikanPangkat
 
 ### Community 147 - "Community 147"
 Cohesion: 0.5
-Nodes (1): UpdateRiwayatJabatan
+Nodes (1): HitungProyeksiPAK
 
 ### Community 148 - "Community 148"
 Cohesion: 0.5
-Nodes (1): ListRiwayatJabatan
+Nodes (1): DeleteRiwayatJabatan
 
 ### Community 149 - "Community 149"
 Cohesion: 0.5
-Nodes (1): AktivitasTerakhir
+Nodes (1): CreateRiwayatJabatan
 
 ### Community 150 - "Community 150"
 Cohesion: 0.5
-Nodes (1): AgendaKepegawaian
+Nodes (1): GetRiwayatJabatan
 
 ### Community 151 - "Community 151"
 Cohesion: 0.5
-Nodes (1): NotifikasiRingkasan
+Nodes (1): UpdateRiwayatJabatan
 
 ### Community 152 - "Community 152"
 Cohesion: 0.5
-Nodes (1): ListPeriodeKenaikanPangkat
+Nodes (1): ListRiwayatJabatan
 
 ### Community 153 - "Community 153"
 Cohesion: 0.5
-Nodes (1): DeletePeriodeKenaikanPangkat
+Nodes (1): AktivitasTerakhir
 
 ### Community 154 - "Community 154"
 Cohesion: 0.5
-Nodes (1): UpsertPeriodeKenaikanPangkat
+Nodes (1): AgendaKepegawaian
 
 ### Community 155 - "Community 155"
 Cohesion: 0.5
-Nodes (1): ListAkBulanan
+Nodes (1): NotifikasiRingkasan
 
 ### Community 156 - "Community 156"
 Cohesion: 0.5
-Nodes (1): DeleteAkBulanan
+Nodes (1): ListPeriodeKenaikanPangkat
 
 ### Community 157 - "Community 157"
 Cohesion: 0.5
-Nodes (1): UpsertAkBulanan
+Nodes (1): DeletePeriodeKenaikanPangkat
 
 ### Community 158 - "Community 158"
 Cohesion: 0.5
-Nodes (1): SetProfilPengembangan
+Nodes (1): UpsertPeriodeKenaikanPangkat
 
 ### Community 159 - "Community 159"
 Cohesion: 0.5
-Nodes (1): GetProfilPengembangan
+Nodes (1): ListAkBulanan
 
 ### Community 160 - "Community 160"
 Cohesion: 0.5
-Nodes (1): GetUnitKerja
+Nodes (1): DeleteAkBulanan
 
 ### Community 161 - "Community 161"
 Cohesion: 0.5
-Nodes (1): ListUnitKerja
+Nodes (1): UpsertAkBulanan
 
 ### Community 162 - "Community 162"
 Cohesion: 0.5
-Nodes (1): DeleteUnitKerja
+Nodes (1): SetProfilPengembangan
 
 ### Community 163 - "Community 163"
 Cohesion: 0.5
-Nodes (1): CreateUnitKerja
+Nodes (1): GetProfilPengembangan
 
 ### Community 164 - "Community 164"
 Cohesion: 0.5
-Nodes (1): UpdateUnitKerja
+Nodes (1): GetUnitKerja
 
 ### Community 165 - "Community 165"
 Cohesion: 0.5
-Nodes (1): ListPenugasanJabatan
+Nodes (1): ListUnitKerja
 
 ### Community 166 - "Community 166"
 Cohesion: 0.5
-Nodes (1): UpdatePenugasanJabatan
+Nodes (1): DeleteUnitKerja
 
 ### Community 167 - "Community 167"
 Cohesion: 0.5
-Nodes (1): CreatePenugasanJabatan
+Nodes (1): CreateUnitKerja
 
 ### Community 168 - "Community 168"
 Cohesion: 0.5
-Nodes (1): DeletePenugasanJabatan
+Nodes (1): UpdateUnitKerja
 
 ### Community 169 - "Community 169"
 Cohesion: 0.5
-Nodes (1): DeleteDokumenKepegawaian
+Nodes (1): ListPenugasanJabatan
 
 ### Community 170 - "Community 170"
 Cohesion: 0.5
-Nodes (1): GetDokumenKepegawaian
+Nodes (1): UpdatePenugasanJabatan
 
 ### Community 171 - "Community 171"
 Cohesion: 0.5
-Nodes (1): CreateDokumenKepegawaian
+Nodes (1): CreatePenugasanJabatan
 
 ### Community 172 - "Community 172"
 Cohesion: 0.5
-Nodes (1): UpdateDokumenKepegawaian
+Nodes (1): DeletePenugasanJabatan
 
 ### Community 173 - "Community 173"
 Cohesion: 0.5
-Nodes (1): ListDokumenKepegawaian
+Nodes (1): DeleteDokumenKepegawaian
 
 ### Community 174 - "Community 174"
 Cohesion: 0.5
-Nodes (0): 
+Nodes (1): GetDokumenKepegawaian
 
 ### Community 175 - "Community 175"
-Cohesion: 0.67
-Nodes (2): buildAbkUploadPlan(), loadRoster()
+Cohesion: 0.5
+Nodes (1): CreateDokumenKepegawaian
 
 ### Community 176 - "Community 176"
-Cohesion: 0.67
-Nodes (2): buildPakUploadPlan(), hasBlockingConflict()
+Cohesion: 0.5
+Nodes (1): UpdateDokumenKepegawaian
 
 ### Community 177 - "Community 177"
 Cohesion: 0.5
-Nodes (0): 
+Nodes (1): ListDokumenKepegawaian
 
 ### Community 178 - "Community 178"
-Cohesion: 0.83
-Nodes (3): handleSubmit(), upsertSatu(), validateGroup()
+Cohesion: 0.5
+Nodes (0): 
 
 ### Community 179 - "Community 179"
-Cohesion: 0.5
-Nodes (0): 
+Cohesion: 0.67
+Nodes (2): buildAbkUploadPlan(), loadRoster()
 
 ### Community 180 - "Community 180"
-Cohesion: 0.5
-Nodes (0): 
+Cohesion: 0.67
+Nodes (2): buildPakUploadPlan(), hasBlockingConflict()
 
 ### Community 181 - "Community 181"
 Cohesion: 0.5
 Nodes (0): 
 
 ### Community 182 - "Community 182"
-Cohesion: 0.5
-Nodes (0): 
+Cohesion: 0.83
+Nodes (3): handleSubmit(), upsertSatu(), validateGroup()
 
 ### Community 183 - "Community 183"
 Cohesion: 0.5
@@ -1292,40 +1294,40 @@ Cohesion: 0.5
 Nodes (0): 
 
 ### Community 186 - "Community 186"
-Cohesion: 0.83
-Nodes (3): buildRepository(), resolveGetProfilPengembanganUseCase(), resolveSetProfilPengembanganUseCase()
+Cohesion: 0.5
+Nodes (0): 
 
 ### Community 187 - "Community 187"
-Cohesion: 0.83
-Nodes (3): buildRepository(), resolveListKebutuhanPegawaiUseCase(), resolveSetKebutuhanTahunanUseCase()
+Cohesion: 0.5
+Nodes (0): 
 
 ### Community 188 - "Community 188"
-Cohesion: 0.67
-Nodes (4): Kinara Design System - Agent Brief & Personality, Agent Implementation Prompt, Quality Bar (definition of done for a Kinara screen), Kinara (related employee-facing app)
+Cohesion: 0.5
+Nodes (0): 
 
 ### Community 189 - "Community 189"
 Cohesion: 0.5
-Nodes (4): ADR 0002: Reference data as tables, ADR 0004: Computed projections, Data model design rules, Roadmap: Design principles
+Nodes (0): 
 
 ### Community 190 - "Community 190"
-Cohesion: 0.67
+Cohesion: 0.5
 Nodes (0): 
 
 ### Community 191 - "Community 191"
-Cohesion: 0.67
-Nodes (0): 
+Cohesion: 0.83
+Nodes (3): buildRepository(), resolveGetProfilPengembanganUseCase(), resolveSetProfilPengembanganUseCase()
 
 ### Community 192 - "Community 192"
-Cohesion: 0.67
-Nodes (0): 
+Cohesion: 0.83
+Nodes (3): buildRepository(), resolveListKebutuhanPegawaiUseCase(), resolveSetKebutuhanTahunanUseCase()
 
 ### Community 193 - "Community 193"
 Cohesion: 0.67
-Nodes (0): 
+Nodes (4): Kinara Design System - Agent Brief & Personality, Agent Implementation Prompt, Quality Bar (definition of done for a Kinara screen), Kinara (related employee-facing app)
 
 ### Community 194 - "Community 194"
-Cohesion: 0.67
-Nodes (0): 
+Cohesion: 0.5
+Nodes (4): ADR 0002: Reference data as tables, ADR 0004: Computed projections, Data model design rules, Roadmap: Design principles
 
 ### Community 195 - "Community 195"
 Cohesion: 0.67
@@ -1352,8 +1354,8 @@ Cohesion: 0.67
 Nodes (0): 
 
 ### Community 201 - "Community 201"
-Cohesion: 1.0
-Nodes (2): assertFiniteNonNegative(), projectPakAnchor()
+Cohesion: 0.67
+Nodes (0): 
 
 ### Community 202 - "Community 202"
 Cohesion: 0.67
@@ -1372,8 +1374,8 @@ Cohesion: 0.67
 Nodes (0): 
 
 ### Community 206 - "Community 206"
-Cohesion: 0.67
-Nodes (0): 
+Cohesion: 1.0
+Nodes (2): assertFiniteNonNegative(), projectPakAnchor()
 
 ### Community 207 - "Community 207"
 Cohesion: 0.67
@@ -1384,60 +1386,60 @@ Cohesion: 0.67
 Nodes (0): 
 
 ### Community 209 - "Community 209"
-Cohesion: 1.0
-Nodes (2): mapErrorToHttp(), toBody()
+Cohesion: 0.67
+Nodes (0): 
 
 ### Community 210 - "Community 210"
-Cohesion: 1.0
-Nodes (2): createPrismaClient(), getDatabaseUrl()
+Cohesion: 0.67
+Nodes (0): 
 
 ### Community 211 - "Community 211"
-Cohesion: 1.0
-Nodes (2): toPrismaDomainError(), withPrismaErrorMapping()
+Cohesion: 0.67
+Nodes (0): 
 
 ### Community 212 - "Community 212"
 Cohesion: 1.0
-Nodes (2): loadAbkFixture(), loadJson()
+Nodes (2): mapErrorToHttp(), toBody()
 
 ### Community 213 - "Community 213"
+Cohesion: 0.67
+Nodes (0): 
+
+### Community 214 - "Community 214"
+Cohesion: 1.0
+Nodes (2): createPrismaClient(), getDatabaseUrl()
+
+### Community 215 - "Community 215"
+Cohesion: 1.0
+Nodes (2): toPrismaDomainError(), withPrismaErrorMapping()
+
+### Community 216 - "Community 216"
+Cohesion: 1.0
+Nodes (2): loadAbkFixture(), loadJson()
+
+### Community 217 - "Community 217"
 Cohesion: 1.0
 Nodes (2): hashApiKey(), requireApiClient()
 
-### Community 214 - "Community 214"
+### Community 218 - "Community 218"
 Cohesion: 0.67
 Nodes (3): Profil Kenaikan Pangkat, Proyeksi PAK (HitungProyeksiPAK), Usulan KP (BuatUsulan / UbahStatusUsulan)
 
-### Community 215 - "Community 215"
+### Community 219 - "Community 219"
 Cohesion: 0.67
 Nodes (3): CHANGELOG.md (document), Keep a Changelog (format standard), Semantic Versioning
 
-### Community 216 - "Community 216"
+### Community 220 - "Community 220"
 Cohesion: 0.67
 Nodes (3): Authentication measures (NextAuth JWT, bcrypt), Known security considerations (env committed, plaintext key compare, no rate limiting/CORS), Service-to-service auth (X-Internal-Api-Key)
 
-### Community 217 - "Community 217"
+### Community 221 - "Community 221"
 Cohesion: 0.67
 Nodes (3): POST /api/v1/pegawai/sync/apply, POST /api/v1/pegawai/sync (legacy), POST /api/v1/pegawai/sync/preview
 
-### Community 218 - "Community 218"
+### Community 222 - "Community 222"
 Cohesion: 0.67
 Nodes (3): GET /api/v1/dashboard/statistik-sdm, Module doc: Profil SDM, Phase 2 — Profil SDM & Dashboard
-
-### Community 219 - "Community 219"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 220 - "Community 220"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 221 - "Community 221"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 222 - "Community 222"
-Cohesion: 1.0
-Nodes (0): 
 
 ### Community 223 - "Community 223"
 Cohesion: 1.0
@@ -1797,39 +1799,39 @@ Nodes (2): ADR 0002 - Reference-data tables, Reference data moved from enums to 
 
 ### Community 312 - "Community 312"
 Cohesion: 1.0
-Nodes (2): CONTRIBUTING Getting Started steps, README Quick Start steps
+Nodes (2): v0.1.0 initial release, Authorization roles (SUPER_ADMIN/HR_ADMIN/HR_VIEWER)
 
 ### Community 313 - "Community 313"
 Cohesion: 1.0
-Nodes (2): Response timeline SLAs, Reporting a vulnerability process
+Nodes (2): CONTRIBUTING Getting Started steps, README Quick Start steps
 
 ### Community 314 - "Community 314"
 Cohesion: 1.0
-Nodes (2): v0.1.0 initial release, Authorization roles (SUPER_ADMIN/HR_ADMIN/HR_VIEWER)
+Nodes (2): Response timeline SLAs, Reporting a vulnerability process
 
 ### Community 315 - "Community 315"
 Cohesion: 1.0
-Nodes (2): Health checks (missing endpoint, TODO), Runbook: Service overview
+Nodes (2): Rollback procedures, P1: Application completely down
 
 ### Community 316 - "Community 316"
 Cohesion: 1.0
-Nodes (2): Rollback procedures, P1: Application completely down
+Nodes (2): Health checks (missing endpoint, TODO), Runbook: Service overview
 
 ### Community 317 - "Community 317"
 Cohesion: 1.0
-Nodes (2): Seeding (db:seed), Dev: Initial setup
+Nodes (2): Entity relationship diagram (original scaffold), Key relationships summary
 
 ### Community 318 - "Community 318"
 Cohesion: 1.0
-Nodes (2): Original enums (AdminRole, OrganizationRole, ...), New enums (JenisKelamin, StatusKepegawaian, ...)
+Nodes (2): Seeding (db:seed), Dev: Initial setup
 
 ### Community 319 - "Community 319"
 Cohesion: 1.0
-Nodes (2): Indexing strategy, P5: Slow API responses
+Nodes (2): Original enums (AdminRole, OrganizationRole, ...), New enums (JenisKelamin, StatusKepegawaian, ...)
 
 ### Community 320 - "Community 320"
 Cohesion: 1.0
-Nodes (2): Entity relationship diagram (original scaffold), Key relationships summary
+Nodes (2): Indexing strategy, P5: Slow API responses
 
 ### Community 321 - "Community 321"
 Cohesion: 1.0
@@ -2401,145 +2403,153 @@ Nodes (0):
 
 ### Community 463 - "Community 463"
 Cohesion: 1.0
-Nodes (1): Ringkasan Statistik SDM (use-case)
+Nodes (0): 
 
 ### Community 464 - "Community 464"
 Cohesion: 1.0
-Nodes (1): ADR 0004 - Computed projections
+Nodes (0): 
 
 ### Community 465 - "Community 465"
 Cohesion: 1.0
-Nodes (1): ADR 0005 - Data-import strategy
+Nodes (1): Ringkasan Statistik SDM (use-case)
 
 ### Community 466 - "Community 466"
 Cohesion: 1.0
-Nodes (1): Menara HR (project overview)
+Nodes (1): ADR 0004 - Computed projections
 
 ### Community 467 - "Community 467"
 Cohesion: 1.0
-Nodes (1): README Folder Structure
+Nodes (1): ADR 0005 - Data-import strategy
 
 ### Community 468 - "Community 468"
 Cohesion: 1.0
-Nodes (1): Branching strategy (main/develop/feat/fix/chore)
+Nodes (1): Menara HR (project overview)
 
 ### Community 469 - "Community 469"
 Cohesion: 1.0
-Nodes (1): Conventional Commits convention
+Nodes (1): README Folder Structure
 
 ### Community 470 - "Community 470"
 Cohesion: 1.0
-Nodes (1): Pull request checklist
+Nodes (1): Branching strategy (main/develop/feat/fix/chore)
 
 ### Community 471 - "Community 471"
 Cohesion: 1.0
-Nodes (1): Code review process
+Nodes (1): Conventional Commits convention
 
 ### Community 472 - "Community 472"
 Cohesion: 1.0
-Nodes (1): Interaction, Accessibility & Responsive Rules
+Nodes (1): Pull request checklist
 
 ### Community 473 - "Community 473"
 Cohesion: 1.0
-Nodes (1): TODO: NIP BPS missing from pegawai list table
+Nodes (1): Code review process
 
 ### Community 474 - "Community 474"
 Cohesion: 1.0
-Nodes (1): Supported versions table
+Nodes (1): Interaction, Accessibility & Responsive Rules
 
 ### Community 475 - "Community 475"
 Cohesion: 1.0
-Nodes (1): Input validation (Zod at boundary)
+Nodes (1): TODO: NIP BPS missing from pegawai list table
 
 ### Community 476 - "Community 476"
 Cohesion: 1.0
-Nodes (1): Data protection (soft deletes, .gitignore secrets)
+Nodes (1): Supported versions table
 
 ### Community 477 - "Community 477"
 Cohesion: 1.0
-Nodes (1): Dashboard UI (RSC)
+Nodes (1): Input validation (Zod at boundary)
 
 ### Community 478 - "Community 478"
 Cohesion: 1.0
-Nodes (1): Auth pages (client components)
+Nodes (1): Data protection (soft deletes, .gitignore secrets)
 
 ### Community 479 - "Community 479"
 Cohesion: 1.0
-Nodes (1): Escalation paths (L1/L2/L3)
+Nodes (1): Dashboard UI (RSC)
 
 ### Community 480 - "Community 480"
 Cohesion: 1.0
-Nodes (1): Phase 6 — Refinement (next)
+Nodes (1): Auth pages (client components)
 
 ### Community 481 - "Community 481"
 Cohesion: 1.0
-Nodes (1): Deployment: Environments table
+Nodes (1): Escalation paths (L1/L2/L3)
 
 ### Community 482 - "Community 482"
 Cohesion: 1.0
-Nodes (1): Docker deployment (TODO)
+Nodes (1): Phase 6 — Refinement (next)
 
 ### Community 483 - "Community 483"
 Cohesion: 1.0
-Nodes (1): Vercel deployment
+Nodes (1): Deployment: Environments table
 
 ### Community 484 - "Community 484"
 Cohesion: 1.0
-Nodes (1): Post-deploy verification checklist
+Nodes (1): Docker deployment (TODO)
 
 ### Community 485 - "Community 485"
 Cohesion: 1.0
-Nodes (1): Recommended consumer pattern (initial load + periodic sync)
+Nodes (1): Vercel deployment
 
 ### Community 486 - "Community 486"
 Cohesion: 1.0
-Nodes (1): predikat_skp table
+Nodes (1): Post-deploy verification checklist
 
 ### Community 487 - "Community 487"
 Cohesion: 1.0
-Nodes (1): ak_fungsional table
+Nodes (1): Recommended consumer pattern (initial load + periodic sync)
 
 ### Community 488 - "Community 488"
 Cohesion: 1.0
-Nodes (1): Dev: Prerequisites (Node 20+, Postgres 15+)
+Nodes (1): predikat_skp table
 
 ### Community 489 - "Community 489"
 Cohesion: 1.0
-Nodes (1): Dev: Database setup options (local/Docker)
+Nodes (1): ak_fungsional table
 
 ### Community 490 - "Community 490"
 Cohesion: 1.0
-Nodes (1): Dev: Import aliases (@/* -> src/*)
+Nodes (1): Dev: Prerequisites (Node 20+, Postgres 15+)
 
 ### Community 491 - "Community 491"
 Cohesion: 1.0
-Nodes (1): Dev: Debugging (Prisma logging, NextAuth debug)
+Nodes (1): Dev: Database setup options (local/Docker)
 
 ### Community 492 - "Community 492"
 Cohesion: 1.0
-Nodes (1): Existing Decisions To Backfill
+Nodes (1): Dev: Import aliases (@/* -> src/*)
 
 ### Community 493 - "Community 493"
 Cohesion: 1.0
-Nodes (1): DaftarKenaikanPangkat use-case
+Nodes (1): Dev: Debugging (Prisma logging, NextAuth debug)
 
 ### Community 494 - "Community 494"
 Cohesion: 1.0
-Nodes (1): File Icon
+Nodes (1): Existing Decisions To Backfill
 
 ### Community 495 - "Community 495"
 Cohesion: 1.0
-Nodes (1): Vercel Logo
+Nodes (1): DaftarKenaikanPangkat use-case
 
 ### Community 496 - "Community 496"
 Cohesion: 1.0
-Nodes (1): Next.js Logo
+Nodes (1): File Icon
 
 ### Community 497 - "Community 497"
 Cohesion: 1.0
-Nodes (1): Globe Icon
+Nodes (1): Vercel Logo
 
 ### Community 498 - "Community 498"
+Cohesion: 1.0
+Nodes (1): Next.js Logo
+
+### Community 499 - "Community 499"
+Cohesion: 1.0
+Nodes (1): Globe Icon
+
+### Community 500 - "Community 500"
 Cohesion: 1.0
 Nodes (1): Window Icon
 
@@ -2552,179 +2562,171 @@ Nodes (1): Window Icon
 ## Knowledge Gaps
 - **143 isolated node(s):** `Ringkasan Statistik SDM (use-case)`, `Proyeksi PAK (HitungProyeksiPAK)`, `Usulan KP (BuatUsulan / UbahStatusUsulan)`, `Keep a Changelog (format standard)`, `Semantic Versioning` (+138 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 219`** (2 nodes): `proxy()`, `proxy.ts`
+- **Thin community `Community 223`** (2 nodes): `proxy()`, `proxy.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 220`** (2 nodes): `main()`, `backfill-pegawai-changelog.ts`
+- **Thin community `Community 224`** (2 nodes): `main()`, `backfill-pegawai-changelog.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 221`** (2 nodes): `main()`, `create-api-client.ts`
+- **Thin community `Community 225`** (2 nodes): `main()`, `create-api-client.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 222`** (2 nodes): `closeTo()`, `pak-anchor-projection.test.ts`
+- **Thin community `Community 226`** (2 nodes): `closeTo()`, `pak-anchor-projection.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 223`** (2 nodes): `use-cases-delete.test.ts`, `deletableRepo()`
+- **Thin community `Community 227`** (2 nodes): `use-cases-delete.test.ts`, `deletableRepo()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 224`** (2 nodes): `makePrisma()`, `profil-kenaikan-pangkat.test.ts`
+- **Thin community `Community 228`** (2 nodes): `safeTestDatabaseUrl()`, `pegawai-outbox-concurrency.integration.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 225`** (2 nodes): `migrationSql()`, `data-integrity-migration.test.ts`
+- **Thin community `Community 229`** (2 nodes): `makePrisma()`, `profil-kenaikan-pangkat.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 226`** (2 nodes): `migrationSql()`, `multi-role-migration.test.ts`
+- **Thin community `Community 230`** (2 nodes): `migrationSql()`, `data-integrity-migration.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 227`** (2 nodes): `knownError()`, `map-prisma-error.test.ts`
+- **Thin community `Community 231`** (2 nodes): `migrationSql()`, `multi-role-migration.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 228`** (2 nodes): `collectTypeScriptFiles()`, `prisma-transaction-style.test.ts`
+- **Thin community `Community 232`** (2 nodes): `knownError()`, `map-prisma-error.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 229`** (2 nodes): `fixturePlan()`, `pak-database-import.test.ts`
+- **Thin community `Community 233`** (2 nodes): `collectTypeScriptFiles()`, `prisma-transaction-style.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 230`** (2 nodes): `baseline()`, `pegawai-sync.test.ts`
+- **Thin community `Community 234`** (2 nodes): `fixturePlan()`, `pak-database-import.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 231`** (2 nodes): `main()`, `migrate-skp-to-ak-bulanan.ts`
+- **Thin community `Community 235`** (2 nodes): `baseline()`, `pegawai-sync.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 232`** (2 nodes): `hitungAkUsulan()`, `hitung-ak-usulan.ts`
+- **Thin community `Community 236`** (2 nodes): `main()`, `migrate-skp-to-ak-bulanan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 233`** (2 nodes): `recordAuditLog()`, `audit-log.ts`
+- **Thin community `Community 237`** (2 nodes): `hitungAkUsulan()`, `hitung-ak-usulan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 234`** (2 nodes): `RootLayout()`, `layout.tsx`
+- **Thin community `Community 238`** (2 nodes): `recordAuditLog()`, `audit-log.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 235`** (2 nodes): `Home()`, `page.tsx`
+- **Thin community `Community 239`** (2 nodes): `RootLayout()`, `layout.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 236`** (2 nodes): `PegawaiDetailActions()`, `pegawai-detail-actions.tsx`
+- **Thin community `Community 240`** (2 nodes): `Home()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 237`** (2 nodes): `PegawaiEditForm()`, `pegawai-edit-form.tsx`
+- **Thin community `Community 241`** (2 nodes): `PegawaiDetailActions()`, `pegawai-detail-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 238`** (2 nodes): `PegawaiCreateButton()`, `pegawai-create-button.tsx`
+- **Thin community `Community 242`** (2 nodes): `PegawaiEditForm()`, `pegawai-edit-form.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 239`** (2 nodes): `PegawaiFilterBar()`, `filter-bar.tsx`
+- **Thin community `Community 243`** (2 nodes): `PegawaiCreateButton()`, `pegawai-create-button.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 240`** (2 nodes): `PegawaiLoading()`, `loading.tsx`
+- **Thin community `Community 244`** (2 nodes): `PegawaiFilterBar()`, `filter-bar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 241`** (2 nodes): `PegawaiRowActions()`, `pegawai-row-actions.tsx`
+- **Thin community `Community 245`** (2 nodes): `PegawaiLoading()`, `loading.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 242`** (2 nodes): `KesehatanDataFilterBar()`, `kesehatan-data-filter-bar.tsx`
+- **Thin community `Community 246`** (2 nodes): `PegawaiRowActions()`, `pegawai-row-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 243`** (2 nodes): `PegawaiEditPage()`, `page.tsx`
+- **Thin community `Community 247`** (2 nodes): `KesehatanDataFilterBar()`, `kesehatan-data-filter-bar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 244`** (2 nodes): `PeriodeChips()`, `periode-chips.tsx`
+- **Thin community `Community 248`** (2 nodes): `PegawaiEditPage()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 245`** (2 nodes): `ModulTabs()`, `modul-tabs.tsx`
+- **Thin community `Community 249`** (2 nodes): `PeriodeChips()`, `periode-chips.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 246`** (2 nodes): `useBulkRescore()`, `bulk-rescore-buttons.tsx`
+- **Thin community `Community 250`** (2 nodes): `ModulTabs()`, `modul-tabs.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 247`** (2 nodes): `MutasiPegawaiFilterBar()`, `filter-bar.tsx`
+- **Thin community `Community 251`** (2 nodes): `useBulkRescore()`, `bulk-rescore-buttons.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 248`** (2 nodes): `emptyToNull()`, `profil-form.tsx`
+- **Thin community `Community 252`** (2 nodes): `MutasiPegawaiFilterBar()`, `filter-bar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 249`** (2 nodes): `tahun-chips.tsx`, `TahunChips()`
+- **Thin community `Community 253`** (2 nodes): `emptyToNull()`, `profil-form.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 250`** (2 nodes): `KenaikanPangkatLoading()`, `loading.tsx`
+- **Thin community `Community 254`** (2 nodes): `deleteTrigger()`, `score-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 251`** (2 nodes): `status-chips.tsx`, `countFor()`
+- **Thin community `Community 255`** (2 nodes): `tahun-chips.tsx`, `TahunChips()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 252`** (2 nodes): `PakPegawaiFilterBar()`, `filter-bar.tsx`
+- **Thin community `Community 256`** (2 nodes): `KenaikanPangkatLoading()`, `loading.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 253`** (2 nodes): `dateOrNull()`, `penetapan-pak-form.tsx`
+- **Thin community `Community 257`** (2 nodes): `status-chips.tsx`, `countFor()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 254`** (2 nodes): `DetailTabs()`, `detail-tabs.tsx`
+- **Thin community `Community 258`** (2 nodes): `PakPegawaiFilterBar()`, `filter-bar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 255`** (2 nodes): `SimulasiSkenarioPage()`, `page.tsx`
+- **Thin community `Community 259`** (2 nodes): `deleteTrigger()`, `pak-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 256`** (2 nodes): `PeriodeForm()`, `periode-actions.tsx`
+- **Thin community `Community 260`** (2 nodes): `dateOrNull()`, `penetapan-pak-form.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 257`** (2 nodes): `KepalaScopeEmptyState()`, `scope-empty-state.tsx`
+- **Thin community `Community 261`** (2 nodes): `DetailTabs()`, `detail-tabs.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 258`** (2 nodes): `KepalaLoading()`, `loading.tsx`
+- **Thin community `Community 262`** (2 nodes): `SimulasiSkenarioPage()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 259`** (2 nodes): `PersetujuanForm()`, `persetujuan-actions.tsx`
+- **Thin community `Community 263`** (2 nodes): `PeriodeForm()`, `periode-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 260`** (2 nodes): `RekomendasiButton()`, `rekomendasi-button.tsx`
+- **Thin community `Community 264`** (2 nodes): `KepalaScopeEmptyState()`, `scope-empty-state.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 261`** (2 nodes): `fmtSelisih()`, `abk-charts.tsx`
+- **Thin community `Community 265`** (2 nodes): `KepalaLoading()`, `loading.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 262`** (2 nodes): `PerencanaanLoading()`, `loading.tsx`
+- **Thin community `Community 266`** (2 nodes): `PersetujuanForm()`, `persetujuan-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 263`** (2 nodes): `PetaJabatanFilterBar()`, `peta-jabatan-filter.tsx`
+- **Thin community `Community 267`** (2 nodes): `RekomendasiButton()`, `rekomendasi-button.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 264`** (2 nodes): `FormasiFilterBar()`, `formasi-filter-bar.tsx`
+- **Thin community `Community 268`** (2 nodes): `fmtSelisih()`, `abk-charts.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 265`** (2 nodes): `FormasiRowActions()`, `formasi-row-actions.tsx`
+- **Thin community `Community 269`** (2 nodes): `PerencanaanLoading()`, `loading.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 266`** (2 nodes): `FormasiCreateForm()`, `formasi-create-form.tsx`
+- **Thin community `Community 270`** (2 nodes): `FormasiFilterBar()`, `formasi-filter-bar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 267`** (2 nodes): `FormasiBaruPage()`, `page.tsx`
+- **Thin community `Community 271`** (2 nodes): `FormasiRowActions()`, `formasi-row-actions.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 268`** (2 nodes): `DeleteFormasiButton()`, `inline-buttons.tsx`
+- **Thin community `Community 272`** (2 nodes): `FormasiCreateForm()`, `formasi-create-form.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 269`** (2 nodes): `dateOrNull()`, `penugasan-form.tsx`
+- **Thin community `Community 273`** (2 nodes): `FormasiBaruPage()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 270`** (2 nodes): `PenugasanPage()`, `page.tsx`
+- **Thin community `Community 274`** (2 nodes): `dateOrNull()`, `penugasan-form.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 271`** (2 nodes): `KebutuhanPage()`, `page.tsx`
+- **Thin community `Community 275`** (2 nodes): `PenugasanPage()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 272`** (2 nodes): `formatWaktu()`, `activity-timeline.tsx`
+- **Thin community `Community 276`** (2 nodes): `KebutuhanPage()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 273`** (2 nodes): `DashboardClient()`, `dashboard-client.tsx`
+- **Thin community `Community 277`** (2 nodes): `formatWaktu()`, `activity-timeline.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 274`** (2 nodes): `DashboardLoading()`, `loading.tsx`
+- **Thin community `Community 278`** (2 nodes): `DashboardClient()`, `dashboard-client.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 275`** (2 nodes): `sapaanWaktu()`, `page.tsx`
+- **Thin community `Community 279`** (2 nodes): `DashboardLoading()`, `loading.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 276`** (2 nodes): `KelolaPenggunaPage()`, `page.tsx`
+- **Thin community `Community 280`** (2 nodes): `sapaanWaktu()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 277`** (2 nodes): `fmtDateTime()`, `page.tsx`
+- **Thin community `Community 281`** (2 nodes): `KelolaPenggunaPage()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 278`** (2 nodes): `KepalaEditForm()`, `kepala-edit-drawer.tsx`
+- **Thin community `Community 282`** (2 nodes): `fmtDateTime()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 279`** (2 nodes): `handleSubmit()`, `page.tsx`
+- **Thin community `Community 283`** (2 nodes): `KepalaEditForm()`, `kepala-edit-drawer.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 280`** (2 nodes): `cn()`, `cn.ts`
+- **Thin community `Community 284`** (2 nodes): `handleSubmit()`, `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 281`** (2 nodes): `use-filter-navigation.ts`, `useFilterNavigation()`
+- **Thin community `Community 285`** (2 nodes): `use-filter-navigation.ts`, `useFilterNavigation()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 282`** (2 nodes): `use-count-up.ts`, `useCountUp()`
+- **Thin community `Community 286`** (2 nodes): `use-count-up.ts`, `useCountUp()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 283`** (2 nodes): `resolveKepalaUnitScope()`, `kepala-scope.ts`
+- **Thin community `Community 287`** (2 nodes): `resolveKepalaUnitScope()`, `kepala-scope.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 284`** (2 nodes): `unwrap.ts`, `unwrap()`
+- **Thin community `Community 288`** (2 nodes): `unwrap.ts`, `unwrap()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 285`** (2 nodes): `with-error-mapping.ts`, `withErrorMapping()`
+- **Thin community `Community 289`** (2 nodes): `with-error-mapping.ts`, `withErrorMapping()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 286`** (2 nodes): `RoleGuard()`, `RoleGuard.tsx`
+- **Thin community `Community 290`** (2 nodes): `RoleGuard()`, `RoleGuard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 287`** (2 nodes): `FormDialog()`, `form-dialog.tsx`
+- **Thin community `Community 291`** (2 nodes): `AppProviders()`, `providers.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 288`** (2 nodes): `HeaderSkeleton()`, `page-skeleton.tsx`
+- **Thin community `Community 292`** (2 nodes): `FormDialog()`, `form-dialog.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 289`** (2 nodes): `svgProps()`, `detail-hero-theme.tsx`
+- **Thin community `Community 293`** (2 nodes): `HeaderSkeleton()`, `page-skeleton.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 290`** (2 nodes): `BackLink()`, `back-link.tsx`
+- **Thin community `Community 294`** (2 nodes): `svgProps()`, `detail-hero-theme.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 291`** (2 nodes): `LinkButton()`, `link-button.tsx`
+- **Thin community `Community 295`** (2 nodes): `BackLink()`, `back-link.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 292`** (2 nodes): `handleConfirm()`, `confirm-delete-dialog.tsx`
+- **Thin community `Community 296`** (2 nodes): `NavLinkButton()`, `nav-link-button.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 293`** (2 nodes): `FormDrawer()`, `form-drawer.tsx`
+- **Thin community `Community 297`** (2 nodes): `FormDrawer()`, `form-drawer.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 294`** (2 nodes): `BadgeTooltip()`, `badge-tooltip.tsx`
+- **Thin community `Community 298`** (2 nodes): `BadgeTooltip()`, `badge-tooltip.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 295`** (2 nodes): `EventReveal()`, `event-reveal.tsx`
+- **Thin community `Community 299`** (2 nodes): `EventReveal()`, `event-reveal.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 296`** (2 nodes): `cn()`, `detail-hero.tsx`
+- **Thin community `Community 300`** (2 nodes): `cn()`, `detail-hero.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 297`** (2 nodes): `SubmitButton.tsx`, `SubmitButton()`
+- **Thin community `Community 301`** (2 nodes): `SubmitButton.tsx`, `SubmitButton()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 298`** (2 nodes): `useApiSubmit.ts`, `useApiSubmit()`
+- **Thin community `Community 302`** (2 nodes): `useApiSubmit.ts`, `useApiSubmit()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 299`** (2 nodes): `StatusBanner.tsx`, `StatusBanner()`
+- **Thin community `Community 303`** (2 nodes): `StatusBanner.tsx`, `StatusBanner()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 300`** (2 nodes): `topbar.tsx`, `Topbar()`
+- **Thin community `Community 304`** (2 nodes): `SetBreadcrumbLabel()`, `set-breadcrumb-label.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 301`** (2 nodes): `SetBreadcrumbLabel()`, `set-breadcrumb-label.tsx`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 302`** (2 nodes): `buildCrumbs()`, `breadcrumb-config.ts`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 303`** (2 nodes): `DashboardShell()`, `dashboard-shell.tsx`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 304`** (2 nodes): `toggleSidebar()`, `sidebar.tsx`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 305`** (2 nodes): `isActive()`, `sidebar-nav.tsx`
+- **Thin community `Community 305`** (2 nodes): `buildCrumbs()`, `breadcrumb-config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 306`** (2 nodes): `buatOption()`, `pyramid-chart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -2738,23 +2740,23 @@ Nodes (1): Window Icon
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 311`** (2 nodes): `ADR 0002 - Reference-data tables`, `Reference data moved from enums to tables`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 312`** (2 nodes): `CONTRIBUTING Getting Started steps`, `README Quick Start steps`
+- **Thin community `Community 312`** (2 nodes): `v0.1.0 initial release`, `Authorization roles (SUPER_ADMIN/HR_ADMIN/HR_VIEWER)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 313`** (2 nodes): `Response timeline SLAs`, `Reporting a vulnerability process`
+- **Thin community `Community 313`** (2 nodes): `CONTRIBUTING Getting Started steps`, `README Quick Start steps`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 314`** (2 nodes): `v0.1.0 initial release`, `Authorization roles (SUPER_ADMIN/HR_ADMIN/HR_VIEWER)`
+- **Thin community `Community 314`** (2 nodes): `Response timeline SLAs`, `Reporting a vulnerability process`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 315`** (2 nodes): `Health checks (missing endpoint, TODO)`, `Runbook: Service overview`
+- **Thin community `Community 315`** (2 nodes): `Rollback procedures`, `P1: Application completely down`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 316`** (2 nodes): `Rollback procedures`, `P1: Application completely down`
+- **Thin community `Community 316`** (2 nodes): `Health checks (missing endpoint, TODO)`, `Runbook: Service overview`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 317`** (2 nodes): `Seeding (db:seed)`, `Dev: Initial setup`
+- **Thin community `Community 317`** (2 nodes): `Entity relationship diagram (original scaffold)`, `Key relationships summary`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 318`** (2 nodes): `Original enums (AdminRole, OrganizationRole, ...)`, `New enums (JenisKelamin, StatusKepegawaian, ...)`
+- **Thin community `Community 318`** (2 nodes): `Seeding (db:seed)`, `Dev: Initial setup`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 319`** (2 nodes): `Indexing strategy`, `P5: Slow API responses`
+- **Thin community `Community 319`** (2 nodes): `Original enums (AdminRole, OrganizationRole, ...)`, `New enums (JenisKelamin, StatusKepegawaian, ...)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 320`** (2 nodes): `Entity relationship diagram (original scaffold)`, `Key relationships summary`
+- **Thin community `Community 320`** (2 nodes): `Indexing strategy`, `P5: Slow API responses`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 321`** (1 nodes): `prisma.config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -2762,355 +2764,359 @@ Nodes (1): Window Icon
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 323`** (1 nodes): `vitest.config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 324`** (1 nodes): `next.config.ts`
+- **Thin community `Community 324`** (1 nodes): `vitest.sync.config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 325`** (1 nodes): `pak-engine.test.ts`
+- **Thin community `Community 325`** (1 nodes): `next.config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 326`** (1 nodes): `pak-projection-use-cases.test.ts`
+- **Thin community `Community 326`** (1 nodes): `dashboard-shell.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 327`** (1 nodes): `pegawai-sync-template.test.ts`
+- **Thin community `Community 327`** (1 nodes): `pak-engine.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 328`** (1 nodes): `dashboard-redesign.test.ts`
+- **Thin community `Community 328`** (1 nodes): `pegawai-sync-routes.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 329`** (1 nodes): `ringkasan-dss.test.ts`
+- **Thin community `Community 329`** (1 nodes): `pak-projection-use-cases.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 330`** (1 nodes): `ubah-status-usulan.test.ts`
+- **Thin community `Community 330`** (1 nodes): `pegawai-sync-template.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 331`** (1 nodes): `import-buffer-parsers.test.ts`
+- **Thin community `Community 331`** (1 nodes): `dashboard-redesign.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 332`** (1 nodes): `pagination.test.ts`
+- **Thin community `Community 332`** (1 nodes): `ringkasan-dss.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 333`** (1 nodes): `pak-import-plan.test.ts`
+- **Thin community `Community 333`** (1 nodes): `ubah-status-usulan.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 334`** (1 nodes): `pak-anchor-boundary.test.ts`
+- **Thin community `Community 334`** (1 nodes): `import-buffer-parsers.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 335`** (1 nodes): `map-error-to-http.test.ts`
+- **Thin community `Community 335`** (1 nodes): `pagination.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 336`** (1 nodes): `roles.test.ts`
+- **Thin community `Community 336`** (1 nodes): `pak-import-plan.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 337`** (1 nodes): `pegawai-form-shared.test.ts`
+- **Thin community `Community 337`** (1 nodes): `pak-anchor-boundary.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 338`** (1 nodes): `result.test.ts`
+- **Thin community `Community 338`** (1 nodes): `map-error-to-http.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 339`** (1 nodes): `usulan-gate-actor.test.ts`
+- **Thin community `Community 339`** (1 nodes): `roles.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 340`** (1 nodes): `browser.ts`
+- **Thin community `Community 340`** (1 nodes): `pegawai-form-shared.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 341`** (1 nodes): `client.ts`
+- **Thin community `Community 341`** (1 nodes): `result.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 342`** (1 nodes): `models.ts`
+- **Thin community `Community 342`** (1 nodes): `usulan-gate-actor.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 343`** (1 nodes): `commonInputTypes.ts`
+- **Thin community `Community 343`** (1 nodes): `pegawai-sync-contract.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 344`** (1 nodes): `enums.ts`
+- **Thin community `Community 344`** (1 nodes): `browser.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 345`** (1 nodes): `prismaNamespace.ts`
+- **Thin community `Community 345`** (1 nodes): `client.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 346`** (1 nodes): `prismaNamespaceBrowser.ts`
+- **Thin community `Community 346`** (1 nodes): `models.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 347`** (1 nodes): `PredikatSkp.ts`
+- **Thin community `Community 347`** (1 nodes): `commonInputTypes.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 348`** (1 nodes): `PenetapanPak.ts`
+- **Thin community `Community 348`** (1 nodes): `enums.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 349`** (1 nodes): `SkenarioProyeksi.ts`
+- **Thin community `Community 349`** (1 nodes): `prismaNamespace.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 350`** (1 nodes): `PenilaianMutasi.ts`
+- **Thin community `Community 350`** (1 nodes): `prismaNamespaceBrowser.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 351`** (1 nodes): `JenjangJabatan.ts`
+- **Thin community `Community 351`** (1 nodes): `PredikatSkp.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 352`** (1 nodes): `RekomendasiKepala.ts`
+- **Thin community `Community 352`** (1 nodes): `PenetapanPak.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 353`** (1 nodes): `DokumenKepegawaian.ts`
+- **Thin community `Community 353`** (1 nodes): `SkenarioProyeksi.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 354`** (1 nodes): `PakImportBatch.ts`
+- **Thin community `Community 354`** (1 nodes): `PenilaianMutasi.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 355`** (1 nodes): `DetailSkenarioProyeksi.ts`
+- **Thin community `Community 355`** (1 nodes): `JenjangJabatan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 356`** (1 nodes): `AuditLog.ts`
+- **Thin community `Community 356`** (1 nodes): `RekomendasiKepala.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 357`** (1 nodes): `PenilaianTugasBelajar.ts`
+- **Thin community `Community 357`** (1 nodes): `DokumenKepegawaian.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 358`** (1 nodes): `KebutuhanPegawai.ts`
+- **Thin community `Community 358`** (1 nodes): `PakImportBatch.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 359`** (1 nodes): `Golongan.ts`
+- **Thin community `Community 359`** (1 nodes): `DetailSkenarioProyeksi.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 360`** (1 nodes): `RiwayatJabatan.ts`
+- **Thin community `Community 360`** (1 nodes): `AuditLog.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 361`** (1 nodes): `AkBulanan.ts`
+- **Thin community `Community 361`** (1 nodes): `PenilaianTugasBelajar.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 362`** (1 nodes): `ParameterPoin.ts`
+- **Thin community `Community 362`** (1 nodes): `KebutuhanPegawai.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 363`** (1 nodes): `UsulanStatusHistory.ts`
+- **Thin community `Community 363`** (1 nodes): `Golongan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 364`** (1 nodes): `ApiClient.ts`
+- **Thin community `Community 364`** (1 nodes): `RiwayatJabatan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 365`** (1 nodes): `KebutuhanPegawaiDetail.ts`
+- **Thin community `Community 365`** (1 nodes): `AkBulanan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 366`** (1 nodes): `AkFungsional.ts`
+- **Thin community `Community 366`** (1 nodes): `ParameterPoin.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 367`** (1 nodes): `UsulanKenaikanPangkat.ts`
+- **Thin community `Community 367`** (1 nodes): `UsulanStatusHistory.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 368`** (1 nodes): `UserRole.ts`
+- **Thin community `Community 368`** (1 nodes): `ApiClient.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 369`** (1 nodes): `PeriodeKenaikanPangkat.ts`
+- **Thin community `Community 369`** (1 nodes): `KebutuhanPegawaiDetail.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 370`** (1 nodes): `ProfilPengembangan.ts`
+- **Thin community `Community 370`** (1 nodes): `AkFungsional.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 371`** (1 nodes): `Pegawai.ts`
+- **Thin community `Community 371`** (1 nodes): `UsulanKenaikanPangkat.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 372`** (1 nodes): `User.ts`
+- **Thin community `Community 372`** (1 nodes): `UserRole.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 373`** (1 nodes): `PenugasanJabatan.ts`
+- **Thin community `Community 373`** (1 nodes): `PeriodeKenaikanPangkat.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 374`** (1 nodes): `FormasiJabatan.ts`
+- **Thin community `Community 374`** (1 nodes): `ProfilPengembangan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 375`** (1 nodes): `PegawaiChangeLog.ts`
+- **Thin community `Community 375`** (1 nodes): `Pegawai.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 376`** (1 nodes): `UnitKerja.ts`
+- **Thin community `Community 376`** (1 nodes): `User.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 377`** (1 nodes): `next-auth.d.ts`
+- **Thin community `Community 377`** (1 nodes): `PenugasanJabatan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 378`** (1 nodes): `IUsulanKenaikanPangkatRepository.ts`
+- **Thin community `Community 378`** (1 nodes): `FormasiJabatan.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 379`** (1 nodes): `IRekomendasiKepalaRepository.ts`
+- **Thin community `Community 379`** (1 nodes): `PegawaiChangeLog.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 380`** (1 nodes): `IPetaJabatanRepository.ts`
+- **Thin community `Community 380`** (1 nodes): `UnitKerja.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 381`** (1 nodes): `IPenilaianMutasiRepository.ts`
+- **Thin community `Community 381`** (1 nodes): `next-auth.d.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 382`** (1 nodes): `IPenetapanPakRepository.ts`
+- **Thin community `Community 382`** (1 nodes): `IUsulanKenaikanPangkatRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 383`** (1 nodes): `IAkBulananRepository.ts`
+- **Thin community `Community 383`** (1 nodes): `IRekomendasiKepalaRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 384`** (1 nodes): `IPenugasanJabatanRepository.ts`
+- **Thin community `Community 384`** (1 nodes): `IPetaJabatanRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 385`** (1 nodes): `IKebutuhanPegawaiRepository.ts`
+- **Thin community `Community 385`** (1 nodes): `IPenilaianMutasiRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 386`** (1 nodes): `IPenilaianTugasBelajarRepository.ts`
+- **Thin community `Community 386`** (1 nodes): `IPenetapanPakRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 387`** (1 nodes): `IProfilPengembanganRepository.ts`
+- **Thin community `Community 387`** (1 nodes): `IAkBulananRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 388`** (1 nodes): `IPeriodeKenaikanPangkatRepository.ts`
+- **Thin community `Community 388`** (1 nodes): `IPenugasanJabatanRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 389`** (1 nodes): `IDokumenKepegawaianRepository.ts`
+- **Thin community `Community 389`** (1 nodes): `IKebutuhanPegawaiRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 390`** (1 nodes): `IPegawaiRepository.ts`
+- **Thin community `Community 390`** (1 nodes): `IPenilaianTugasBelajarRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 391`** (1 nodes): `IRiwayatJabatanRepository.ts`
+- **Thin community `Community 391`** (1 nodes): `IProfilPengembanganRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 392`** (1 nodes): `ISkenarioProyeksiRepository.ts`
+- **Thin community `Community 392`** (1 nodes): `IPeriodeKenaikanPangkatRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 393`** (1 nodes): `IFormasiJabatanRepository.ts`
+- **Thin community `Community 393`** (1 nodes): `IDokumenKepegawaianRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 394`** (1 nodes): `IUnitKerjaRepository.ts`
+- **Thin community `Community 394`** (1 nodes): `IPegawaiRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 395`** (1 nodes): `import-types.ts`
+- **Thin community `Community 395`** (1 nodes): `IRiwayatJabatanRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 396`** (1 nodes): `import-types.ts`
+- **Thin community `Community 396`** (1 nodes): `ISkenarioProyeksiRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 397`** (1 nodes): `route.ts`
+- **Thin community `Community 397`** (1 nodes): `IFormasiJabatanRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 398`** (1 nodes): `layout.tsx`
+- **Thin community `Community 398`** (1 nodes): `IUnitKerjaRepository.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 399`** (1 nodes): `pegawai-form-step-fields.tsx`
+- **Thin community `Community 399`** (1 nodes): `import-types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 400`** (1 nodes): `page.tsx`
+- **Thin community `Community 400`** (1 nodes): `import-types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 401`** (1 nodes): `top-skor-chart.tsx`
+- **Thin community `Community 401`** (1 nodes): `route.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 402`** (1 nodes): `page.tsx`
+- **Thin community `Community 402`** (1 nodes): `layout.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 403`** (1 nodes): `score-forms.tsx`
+- **Thin community `Community 403`** (1 nodes): `pegawai-form-step-fields.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 404`** (1 nodes): `kp-pipeline.tsx`
+- **Thin community `Community 404`** (1 nodes): `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 405`** (1 nodes): `distribusi-bulan-chart.tsx`
+- **Thin community `Community 405`** (1 nodes): `top-skor-chart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 406`** (1 nodes): `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 407`** (1 nodes): `page.tsx`
+- **Thin community `Community 407`** (1 nodes): `score-forms.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 408`** (1 nodes): `rekonsiliasi-pegawai-panel.tsx`
+- **Thin community `Community 408`** (1 nodes): `kp-pipeline.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 409`** (1 nodes): `kebutuhan-form.tsx`
+- **Thin community `Community 409`** (1 nodes): `distribusi-bulan-chart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 410`** (1 nodes): `agenda-card.tsx`
+- **Thin community `Community 410`** (1 nodes): `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 411`** (1 nodes): `dashboard-hero.tsx`
+- **Thin community `Community 411`** (1 nodes): `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 412`** (1 nodes): `komposisi-panels.tsx`
+- **Thin community `Community 412`** (1 nodes): `peta-jabatan-filter.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 413`** (1 nodes): `user-management.tsx`
+- **Thin community `Community 413`** (1 nodes): `rekonsiliasi-pegawai-panel.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 414`** (1 nodes): `page.tsx`
+- **Thin community `Community 414`** (1 nodes): `kebutuhan-form.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 415`** (1 nodes): `page.tsx`
+- **Thin community `Community 415`** (1 nodes): `agenda-card.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 416`** (1 nodes): `index.ts`
+- **Thin community `Community 416`** (1 nodes): `dashboard-hero.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 417`** (1 nodes): `kebutuhan-pegawai.validation.ts`
+- **Thin community `Community 417`** (1 nodes): `komposisi-panels.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 418`** (1 nodes): `penugasan-jabatan.validation.ts`
+- **Thin community `Community 418`** (1 nodes): `user-management.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 419`** (1 nodes): `penilaian-tugas-belajar.validation.ts`
+- **Thin community `Community 419`** (1 nodes): `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 420`** (1 nodes): `usulan-kp.validation.ts`
+- **Thin community `Community 420`** (1 nodes): `page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 421`** (1 nodes): `profil-pengembangan.validation.ts`
+- **Thin community `Community 421`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 422`** (1 nodes): `formasi-jabatan.validation.ts`
+- **Thin community `Community 422`** (1 nodes): `kebutuhan-pegawai.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 423`** (1 nodes): `pak.validation.ts`
+- **Thin community `Community 423`** (1 nodes): `penugasan-jabatan.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 424`** (1 nodes): `ak-bulanan.validation.ts`
+- **Thin community `Community 424`** (1 nodes): `penilaian-tugas-belajar.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 425`** (1 nodes): `pegawai.validation.ts`
+- **Thin community `Community 425`** (1 nodes): `usulan-kp.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 426`** (1 nodes): `dokumen-kepegawaian.validation.ts`
+- **Thin community `Community 426`** (1 nodes): `profil-pengembangan.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 427`** (1 nodes): `kelayakan.validation.ts`
+- **Thin community `Community 427`** (1 nodes): `formasi-jabatan.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 428`** (1 nodes): `penetapan-pak.validation.ts`
+- **Thin community `Community 428`** (1 nodes): `pak.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 429`** (1 nodes): `periode-kp.validation.ts`
+- **Thin community `Community 429`** (1 nodes): `ak-bulanan.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 430`** (1 nodes): `rescore-batch.validation.ts`
+- **Thin community `Community 430`** (1 nodes): `pegawai.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 431`** (1 nodes): `penilaian-mutasi.validation.ts`
+- **Thin community `Community 431`** (1 nodes): `dokumen-kepegawaian.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 432`** (1 nodes): `zod-locale.ts`
+- **Thin community `Community 432`** (1 nodes): `kelayakan.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 433`** (1 nodes): `unit-kerja.validation.ts`
+- **Thin community `Community 433`** (1 nodes): `penetapan-pak.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 434`** (1 nodes): `riwayat-jabatan.validation.ts`
+- **Thin community `Community 434`** (1 nodes): `periode-kp.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 435`** (1 nodes): `rekomendasi.validation.ts`
+- **Thin community `Community 435`** (1 nodes): `rescore-batch.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 436`** (1 nodes): `skenario-proyeksi.validation.ts`
+- **Thin community `Community 436`** (1 nodes): `penilaian-mutasi.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 437`** (1 nodes): `motion.ts`
+- **Thin community `Community 437`** (1 nodes): `zod-locale.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 438`** (1 nodes): `section-card.tsx`
+- **Thin community `Community 438`** (1 nodes): `unit-kerja.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 439`** (1 nodes): `table-empty.tsx`
+- **Thin community `Community 439`** (1 nodes): `riwayat-jabatan.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 440`** (1 nodes): `insight-band.tsx`
+- **Thin community `Community 440`** (1 nodes): `rekomendasi.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 441`** (1 nodes): `list-pagination.tsx`
+- **Thin community `Community 441`** (1 nodes): `skenario-proyeksi.validation.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 442`** (1 nodes): `form-stepper.tsx`
+- **Thin community `Community 442`** (1 nodes): `motion.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 443`** (1 nodes): `page-header.tsx`
+- **Thin community `Community 443`** (1 nodes): `section-card.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 444`** (1 nodes): `filter-toolbar.tsx`
+- **Thin community `Community 444`** (1 nodes): `insight-band.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 445`** (1 nodes): `term-abbr.tsx`
+- **Thin community `Community 445`** (1 nodes): `form-stepper.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 446`** (1 nodes): `stat-card.tsx`
+- **Thin community `Community 446`** (1 nodes): `term-abbr.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 447`** (1 nodes): `FormField.tsx`
+- **Thin community `Community 447`** (1 nodes): `stat-card.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 448`** (1 nodes): `notification-bell.tsx`
+- **Thin community `Community 448`** (1 nodes): `FormField.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 449`** (1 nodes): `nav-config.tsx`
+- **Thin community `Community 449`** (1 nodes): `notification-bell.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 450`** (1 nodes): `app-breadcrumb.tsx`
+- **Thin community `Community 450`** (1 nodes): `nav-config.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 451`** (1 nodes): `non-fungsional-chart.tsx`
+- **Thin community `Community 451`** (1 nodes): `sidebar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 452`** (1 nodes): `golongan-stacked-chart.tsx`
+- **Thin community `Community 452`** (1 nodes): `app-breadcrumb.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 453`** (1 nodes): `donut-chart.tsx`
+- **Thin community `Community 453`** (1 nodes): `non-fungsional-chart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 454`** (1 nodes): `AppError.ts`
+- **Thin community `Community 454`** (1 nodes): `golongan-stacked-chart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 455`** (1 nodes): `ValidationError.ts`
+- **Thin community `Community 455`** (1 nodes): `donut-chart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 456`** (1 nodes): `AuthenticationError.ts`
+- **Thin community `Community 456`** (1 nodes): `AppError.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 457`** (1 nodes): `ConflictError.ts`
+- **Thin community `Community 457`** (1 nodes): `ValidationError.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 458`** (1 nodes): `index.ts`
+- **Thin community `Community 458`** (1 nodes): `AuthenticationError.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 459`** (1 nodes): `AuthorizationError.ts`
+- **Thin community `Community 459`** (1 nodes): `ConflictError.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 460`** (1 nodes): `NotFoundError.ts`
+- **Thin community `Community 460`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 461`** (1 nodes): `auth.config.ts`
+- **Thin community `Community 461`** (1 nodes): `AuthorizationError.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 462`** (1 nodes): `index.ts`
+- **Thin community `Community 462`** (1 nodes): `NotFoundError.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 463`** (1 nodes): `Ringkasan Statistik SDM (use-case)`
+- **Thin community `Community 463`** (1 nodes): `auth.config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 464`** (1 nodes): `ADR 0004 - Computed projections`
+- **Thin community `Community 464`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 465`** (1 nodes): `ADR 0005 - Data-import strategy`
+- **Thin community `Community 465`** (1 nodes): `Ringkasan Statistik SDM (use-case)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 466`** (1 nodes): `Menara HR (project overview)`
+- **Thin community `Community 466`** (1 nodes): `ADR 0004 - Computed projections`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 467`** (1 nodes): `README Folder Structure`
+- **Thin community `Community 467`** (1 nodes): `ADR 0005 - Data-import strategy`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 468`** (1 nodes): `Branching strategy (main/develop/feat/fix/chore)`
+- **Thin community `Community 468`** (1 nodes): `Menara HR (project overview)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 469`** (1 nodes): `Conventional Commits convention`
+- **Thin community `Community 469`** (1 nodes): `README Folder Structure`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 470`** (1 nodes): `Pull request checklist`
+- **Thin community `Community 470`** (1 nodes): `Branching strategy (main/develop/feat/fix/chore)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 471`** (1 nodes): `Code review process`
+- **Thin community `Community 471`** (1 nodes): `Conventional Commits convention`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 472`** (1 nodes): `Interaction, Accessibility & Responsive Rules`
+- **Thin community `Community 472`** (1 nodes): `Pull request checklist`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 473`** (1 nodes): `TODO: NIP BPS missing from pegawai list table`
+- **Thin community `Community 473`** (1 nodes): `Code review process`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 474`** (1 nodes): `Supported versions table`
+- **Thin community `Community 474`** (1 nodes): `Interaction, Accessibility & Responsive Rules`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 475`** (1 nodes): `Input validation (Zod at boundary)`
+- **Thin community `Community 475`** (1 nodes): `TODO: NIP BPS missing from pegawai list table`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 476`** (1 nodes): `Data protection (soft deletes, .gitignore secrets)`
+- **Thin community `Community 476`** (1 nodes): `Supported versions table`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 477`** (1 nodes): `Dashboard UI (RSC)`
+- **Thin community `Community 477`** (1 nodes): `Input validation (Zod at boundary)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 478`** (1 nodes): `Auth pages (client components)`
+- **Thin community `Community 478`** (1 nodes): `Data protection (soft deletes, .gitignore secrets)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 479`** (1 nodes): `Escalation paths (L1/L2/L3)`
+- **Thin community `Community 479`** (1 nodes): `Dashboard UI (RSC)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 480`** (1 nodes): `Phase 6 — Refinement (next)`
+- **Thin community `Community 480`** (1 nodes): `Auth pages (client components)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 481`** (1 nodes): `Deployment: Environments table`
+- **Thin community `Community 481`** (1 nodes): `Escalation paths (L1/L2/L3)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 482`** (1 nodes): `Docker deployment (TODO)`
+- **Thin community `Community 482`** (1 nodes): `Phase 6 — Refinement (next)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 483`** (1 nodes): `Vercel deployment`
+- **Thin community `Community 483`** (1 nodes): `Deployment: Environments table`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 484`** (1 nodes): `Post-deploy verification checklist`
+- **Thin community `Community 484`** (1 nodes): `Docker deployment (TODO)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 485`** (1 nodes): `Recommended consumer pattern (initial load + periodic sync)`
+- **Thin community `Community 485`** (1 nodes): `Vercel deployment`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 486`** (1 nodes): `predikat_skp table`
+- **Thin community `Community 486`** (1 nodes): `Post-deploy verification checklist`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 487`** (1 nodes): `ak_fungsional table`
+- **Thin community `Community 487`** (1 nodes): `Recommended consumer pattern (initial load + periodic sync)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 488`** (1 nodes): `Dev: Prerequisites (Node 20+, Postgres 15+)`
+- **Thin community `Community 488`** (1 nodes): `predikat_skp table`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 489`** (1 nodes): `Dev: Database setup options (local/Docker)`
+- **Thin community `Community 489`** (1 nodes): `ak_fungsional table`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 490`** (1 nodes): `Dev: Import aliases (@/* -> src/*)`
+- **Thin community `Community 490`** (1 nodes): `Dev: Prerequisites (Node 20+, Postgres 15+)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 491`** (1 nodes): `Dev: Debugging (Prisma logging, NextAuth debug)`
+- **Thin community `Community 491`** (1 nodes): `Dev: Database setup options (local/Docker)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 492`** (1 nodes): `Existing Decisions To Backfill`
+- **Thin community `Community 492`** (1 nodes): `Dev: Import aliases (@/* -> src/*)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 493`** (1 nodes): `DaftarKenaikanPangkat use-case`
+- **Thin community `Community 493`** (1 nodes): `Dev: Debugging (Prisma logging, NextAuth debug)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 494`** (1 nodes): `File Icon`
+- **Thin community `Community 494`** (1 nodes): `Existing Decisions To Backfill`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 495`** (1 nodes): `Vercel Logo`
+- **Thin community `Community 495`** (1 nodes): `DaftarKenaikanPangkat use-case`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 496`** (1 nodes): `Next.js Logo`
+- **Thin community `Community 496`** (1 nodes): `File Icon`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 497`** (1 nodes): `Globe Icon`
+- **Thin community `Community 497`** (1 nodes): `Vercel Logo`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 498`** (1 nodes): `Window Icon`
+- **Thin community `Community 498`** (1 nodes): `Next.js Logo`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 499`** (1 nodes): `Globe Icon`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 500`** (1 nodes): `Window Icon`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
