@@ -320,7 +320,7 @@ export const SelectInput = forwardRef<
       </select>
       <Select
         value={toRadixValue(selectedValue)}
-        onValueChange={(nextValue) => notifyChange(fromRadixValue(nextValue))}
+        onValueChange={(nextValue: string) => notifyChange(fromRadixValue(nextValue))}
         disabled={disabled}
       >
         <SelectTrigger
@@ -432,7 +432,7 @@ export const Checkbox = forwardRef<
         checked={isChecked}
         disabled={disabled}
         className={className}
-        onCheckedChange={(next) => setChecked(next === true)}
+        onCheckedChange={(next: boolean | "indeterminate") => setChecked(next === true)}
       />
       {label ? (
         <button

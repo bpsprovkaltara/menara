@@ -268,7 +268,7 @@ export function PegawaiSyncButton({
           <RadioGroup
             value={mode}
             disabled={busy}
-            onValueChange={(next) => {
+            onValueChange={(next: string) => {
               setMode(next as SyncMode);
               resetPreview();
             }}

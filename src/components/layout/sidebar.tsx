@@ -37,7 +37,7 @@ const ROLE_LABELS: Record<string, string> = {
   PEGAWAI: "Pegawai",
 };
 
-function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed: boolean }) {
+export function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed: boolean }) {
   if (user.roles.length <= 1) return null;
 
   if (collapsed) {
@@ -88,6 +88,52 @@ function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed: boole
           );
         })}
       </div>
+    </div>
+  );
+}
+
+export function SidebarFooter({ user, collapsed }: { user: SidebarUser; collapsed: boolean }) {
+  return (
+    <div className={cn("flex flex-col gap-2", collapsed && "items-center")}>
+      <RoleSwitcher user={user} collapsed={collapsed} />
+      {collapsed ? (
+        <div className="flex flex-col items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Avatar className="size-8 ring-1 ring-sidebar-active/40">
+                <AvatarFallback className="bg-brand-primary text-[10px] font-semibold text-white">
+                  {user.name.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </TooltipTrigger>
+            <TooltipContent side="right">{user.name}</TooltipContent>
+          </Tooltip>
+          <form action={signOutAction}>
+            <button type="submit" aria-label="Keluar" className="flex size-8 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-white">
+              <LogOut className="size-4" />
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-2 ring-1 ring-white/10">
+          <div className="flex min-w-0 items-center gap-2">
+            <Avatar className="size-8 shrink-0">
+              <AvatarFallback className="bg-brand-primary text-xs font-semibold text-white">
+                {user.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+              <p className="truncate text-[10px] text-sidebar-muted/80">{user.role}</p>
+            </div>
+          </div>
+          <form action={signOutAction}>
+            <button type="submit" aria-label="Keluar" className="flex size-8 items-center justify-center rounded-lg text-sidebar-muted hover:bg-white/10 hover:text-white">
+              <LogOut className="size-4" />
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
