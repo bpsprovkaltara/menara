@@ -15,6 +15,10 @@ npm install
 # 2. Set up environment
 cp .env.example .env   # then fill in real values
 
+# Development and tests use PostgreSQL installed on the host.
+createdb menara_dev
+createdb menara_test
+
 # 3. Generate Prisma client
 npm run db:generate
 
@@ -60,6 +64,13 @@ Default login: `admin@menara.dev` / `Admin123!`
 | `NODE_ENV` | — | `development` | `development` / `production` |
 | `UPLOAD_DIR` | — | `./uploads` | Directory for file uploads |
 | `PORT` | — | `3001` | Server port |
+
+Development and test databases must be host-local and separate:
+
+- `.env`: `postgresql://localhost:5432/menara_dev?schema=public`
+- test commands requiring PostgreSQL: copy `.env.test.example` to an ignored
+  `.env.test`, whose database name must remain exactly `menara_test`
+- `docker-compose.yml` is retained for staging/production deployment only
 
 ## NPM scripts
 

@@ -23,6 +23,9 @@ async function main() {
   const pegawai = await prisma.pegawai.findMany({
     where: { deletedAt: null },
     orderBy: { nip: "asc" },
+    include: {
+      unitKerja: { select: { id: true, code: true, kodeBps: true, name: true } },
+    },
   });
 
   await prisma.pegawaiChangeLog.createMany({

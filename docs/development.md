@@ -5,7 +5,7 @@
 | Tool | Version | Install |
 |---|---|---|
 | Node.js | 20+ | [nodejs.org](https://nodejs.org/) or `nvm install 20` |
-| PostgreSQL | 15+ | `brew install postgresql@15` or Docker |
+| PostgreSQL | 15+ | Host-local installation, e.g. `brew install postgresql@15` |
 | npm | ships with Node | |
 
 ## Initial setup
@@ -21,6 +21,10 @@ npm install
 # Copy environment file
 cp .env.example .env
 # Edit .env — at minimum set DATABASE_URL
+
+# Create separate host-local development and test databases
+createdb menara_dev
+createdb menara_test
 
 # Generate Prisma client (outputs to src/generated/prisma/)
 npm run db:generate
@@ -39,29 +43,48 @@ The app starts at **http://localhost:3001** (port configured in `package.json` s
 
 Default credentials: `admin@menara.dev` / `Admin123!`
 
-## Database setup options
+## Host-local database setup
 
-### Option A: local PostgreSQL
+Development and tests use PostgreSQL installed directly on the host. Docker is
+reserved for staging/production deployment and is not a development dependency.
 
 ```bash
 # macOS
 brew install postgresql@15
 brew services start postgresql@15
-createdb menara_db
+createdb menara_dev
+createdb menara_test
 ```
-
-### Option B: Docker
 
 ```bash
-docker run -d \
-  --name menara-postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=menara_db \
-  -p 5432:5432 \
-  postgres:15-alpine
+cp .env.test.example .env.test
 ```
 
-Set `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/menara_db?schema=public` in `.env`.
+Set `DATABASE_URL=postgresql://localhost:5432/menara_dev?schema=public` in
+`.env`. Database-backed tests must load `.env.test` and fail closed unless the
+parsed PostgreSQL database name is exactly `menara_test`. Never reuse
+`menara_dev`, a staging database, or a production database for tests that
+truncate, migrate, or exercise concurrent transactions.
+
+Load the dedicated test environment explicitly for database integration tests:
+
+```bash
+set -a
+source .env.test
+set +a
+pnpm exec vitest run tests/<database-integration-test>.test.ts
+```
+
+The test itself must still inspect `new URL(process.env.DATABASE_URL).pathname`
+and refuse all database writes unless it equals `/menara_test`; the shell file
+alone is not a safety boundary.
+
+Outbox commit-order concurrency dapat diverifikasi dengan dua koneksi nyata:
+
+```bash
+set -a; source .env.test; set +a
+pnpm test:sync:concurrency
+```
 
 ## Available scripts
 
@@ -139,7 +162,7 @@ All API routes return structured JSON errors. Check the `details` array for Zod 
 
 - Check PostgreSQL is running: `pg_isready`
 - Verify `DATABASE_URL` in `.env`
-- Ensure the database exists: `psql -l | grep menara_db`
+- Ensure the databases exist: `psql -l | grep -E 'menara_(dev|test)'`
 
 ### `Module not found: @/generated/prisma/client`
 

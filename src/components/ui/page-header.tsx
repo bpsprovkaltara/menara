@@ -1,5 +1,8 @@
 import * as React from "react";
-import { cn } from "@bpsprovkaltara/design-system";
+import {
+  PageHeader as DsPageHeader,
+  cn,
+} from "@bpsprovkaltara/design-system";
 
 interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -8,9 +11,9 @@ interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Wrapper lokal atas DS PageHeader.
- * Satu perbedaan: <h1> memakai `.font-display` (Fraunces) — judul halaman editorial.
- * API identik dengan DS asli agar migrasi import murni mekanis.
+ * Thin Menara wrapper around DS `PageHeader`.
+ * Adds Fraunces (`.font-display`) on the title via a descendant selector —
+ * the only Menara-specific delta.
  */
 export function PageHeader({
   title,
@@ -20,20 +23,12 @@ export function PageHeader({
   ...props
 }: PageHeaderProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 border-b pb-4 md:flex-row md:items-end md:justify-between",
-        className,
-      )}
+    <DsPageHeader
+      title={title}
+      description={description}
+      action={action}
+      className={cn("[&_h1]:font-display", className)}
       {...props}
-    >
-      <div>
-        <h1 className="h2 font-display text-foreground">{title}</h1>
-        {description && (
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-        )}
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
+    />
   );
 }

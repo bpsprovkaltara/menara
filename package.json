@@ -20,10 +20,12 @@
     "api-client:create": "tsx prisma/create-api-client.ts",
     "db:studio": "prisma studio",
     "test": "vitest run",
+    "test:sync:concurrency": "vitest run tests/pegawai-outbox-concurrency.integration.test.ts",
+    "test:sync:coverage": "vitest run --config vitest.sync.config.ts --coverage",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@bpsprovkaltara/design-system": "^4.3.0",
+    "@bpsprovkaltara/design-system": "^4.5.0",
     "@e965/xlsx": "^0.20.3",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/adapter-pg": "^7.8.0",
@@ -71,6 +73,9 @@
       "unrs-resolver"
     ],
     "overrides": {
+      "esbuild": ">=0.28.1",
+      "hono": ">=4.12.25",
+      "js-yaml": "4.2.0",
       "@hono/node-server": "^1.19.13",
       "postcss": "^8.5.15"
     }

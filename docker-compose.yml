@@ -9,6 +9,8 @@ services:
     env_file:
       - .env
     environment:
+      # Compose is production-only; override host-local development defaults.
+      NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-menara}:${POSTGRES_PASSWORD:-menara}@db:5432/${POSTGRES_DB:-menara}
       PORT: 3001
       NEXTAUTH_URL: http://localhost:3001

@@ -4,6 +4,7 @@ import { requireApiClient } from "@/infrastructure/auth/api-client.middleware";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
+import { parseSyncCursor } from "@/core/services/pegawai-change-log";
 
 const DEFAULT_LIMIT = 500;
 const MAX_LIMIT = 1000;
@@ -21,12 +22,7 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = req.nextUrl;
 
-  let since: bigint;
-  try {
-    since = BigInt(searchParams.get("since") ?? "0");
-  } catch {
-    throw new ValidationError("Parameter since harus berupa angka cursor");
-  }
+  const since = parseSyncCursor(searchParams.get("since") ?? "0", "since");
 
   const rawLimit = Number(searchParams.get("limit") ?? DEFAULT_LIMIT);
   const limit = Number.isInteger(rawLimit)
@@ -35,6 +31,17 @@ export async function GET(req: NextRequest) {
 
   // Pengecualian sadar: read-projection change-log (cursor pagination),
   // bukan CRUD domain; query Prisma langsung dipertahankan di sini.
+  const highWaterMark = await prisma.pegawaiChangeLog.findFirst({
+    orderBy: { id: "desc" },
+    select: { id: true },
+  });
+  if (since > (highWaterMark?.id ?? BigInt(0))) {
+    throw new ValidationError(
+      "Cursor since berada di depan high-water mark",
+      { highWaterMark: (highWaterMark?.id ?? BigInt(0)).toString() },
+    );
+  }
+
   const rows = await prisma.pegawaiChangeLog.findMany({
     where: { id: { gt: since } },
     orderBy: { id: "asc" },
