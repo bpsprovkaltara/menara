@@ -23,6 +23,8 @@ describe("dashboard shell adapters", () => {
     );
 
     assert.match(shellSource, /desktopBreakpoint="md"/);
+    assert.match(shellSource, /mainClassName="menara-main-scroll overflow-x-hidden/);
+    assert.match(shellSource, /menara\.sidebarCollapsed\.v1/);
   });
 
   it("maps serializable navigation to titled DS groups in declared order", () => {
@@ -50,11 +52,11 @@ describe("dashboard shell adapters", () => {
     assert.equal(findActiveNavId("/tidak-ada", items), undefined);
   });
 
-  it("inverts the legacy sidebarExpanded preference", () => {
-    assert.equal(parseStoredCollapsed("true"), false);
-    assert.equal(parseStoredCollapsed("false"), true);
+  it("reads the versioned collapsed preference directly", () => {
+    assert.equal(parseStoredCollapsed("true"), true);
+    assert.equal(parseStoredCollapsed("false"), false);
     assert.equal(parseStoredCollapsed(null), false);
-    assert.equal(serializeCollapsed(true), "false");
-    assert.equal(serializeCollapsed(false), "true");
+    assert.equal(serializeCollapsed(true), "true");
+    assert.equal(serializeCollapsed(false), "false");
   });
 });

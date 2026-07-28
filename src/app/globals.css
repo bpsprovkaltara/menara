@@ -135,6 +135,23 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Keep the native scrollbar affordance while blending its track into the app
+   canvas, so classic Chrome scrollbars do not look like white layout gaps. */
+.menara-main-scroll {
+  scrollbar-color: hsl(var(--content-tertiary)) hsl(var(--background));
+}
+
+/* Some browser extensions inject an unlayered `.hidden { display: none }`.
+   Unlayered author CSS outranks every @layer, so it beats Tailwind v4's
+   `md:block` and the AppShell desktop sidebar (`hidden md:block`) never
+   appears — leaving the app with no navigation at all. Re-assert the
+   breakpoint with enough specificity (0,3,0) to win without !important. */
+@media (min-width: 48rem) {
+  [data-slot="app-shell"] > .hidden.md\:block {
+    display: block;
+  }
+}
+
 /* Mengubah kursor menjadi pointer (tangan) untuk semua tombol aktif dan select */
 button,
 select,

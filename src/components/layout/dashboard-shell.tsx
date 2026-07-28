@@ -17,7 +17,7 @@ import {
   serializeCollapsed,
 } from "./dashboard-shell-helpers";
 
-const STORAGE_KEY = "sidebarExpanded";
+const STORAGE_KEY = "menara.sidebarCollapsed.v1";
 
 function MenaraLogo({ compact = false }: { compact?: boolean }) {
   return (
@@ -73,7 +73,7 @@ export function DashboardShell({
           desktopBreakpoint="md"
           topbarStart={<AppBreadcrumb navItems={navItems} />}
           topbarEnd={<NotificationBell role={user.role} />}
-          mainClassName="p-4 sm:p-6 lg:p-8"
+          mainClassName="menara-main-scroll overflow-x-hidden p-4 sm:p-6 lg:p-8"
         >
           {children}
         </AppShell>

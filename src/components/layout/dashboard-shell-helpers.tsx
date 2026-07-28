@@ -32,9 +32,9 @@ export function findActiveNavId(
 }
 
 export function parseStoredCollapsed(value: string | null): boolean {
-  return value === null ? false : value !== "true";
+  return value === "true";
 }
 
 export function serializeCollapsed(collapsed: boolean): string {
-  return String(!collapsed);
+  return String(collapsed);
 }
