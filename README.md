@@ -1,160 +1,338 @@
-# Menara HR
+# Menara — Sistem Informasi Kepegawaian
 
-Menara is the **HR management backend** for BPS (Badan Pusat Statistik). It manages employee records (pegawai), organizational units (unit kerja), position history (riwayat jabatan), and personnel documents (dokumen kepegawaian).
+Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara. Ia
+mengelola data pegawai, ABK dan formasi jabatan, kenaikan pangkat beserta PAK,
+mutasi, tugas belajar, dokumen kepegawaian, dan dashboard pimpinan.
 
-Built as a companion service to **Kinara** (the employee-facing app), Menara exposes both admin-facing REST APIs and internal service-to-service endpoints.
+Menara adalah **source of truth data pegawai**. Aplikasi lain — terutama
+[Kinara](../kinara) — mengonsumsi datanya lewat Sync API, bukan menyalin
+database.
 
-## Quick start
+## Fitur
+
+- **Data pegawai** dengan riwayat jabatan, unit kerja berjenjang, dan dokumen
+  kepegawaian.
+- **ABK dan formasi**: kebutuhan pegawai per jenjang, penugasan jabatan, dan
+  rekap ABK.
+- **Kenaikan pangkat dan PAK**: penetapan PAK, AK bulanan, periode kenaikan
+  pangkat, usulan, rekomendasi, dan proyeksi PAK.
+- **Penilaian mutasi dan tugas belajar** dengan skor terhitung serta rescore
+  batch.
+- **Impor Excel ABK dan PAK** dua tahap — `preview` lalu `apply` — dengan
+  deteksi konflik, blocker, dan idempotensi berbasis SHA-256 berkas.
+- **Dashboard pimpinan**: statistik SDM, rekap ABK, dan proyeksi kenaikan
+  pangkat.
+- **Sync API** untuk konsumen eksternal: snapshot berpaginasi keyset ditambah
+  aliran perubahan berbasis cursor, dengan transactional outbox dan tombstone.
+- **RBAC empat peran** dengan pembatasan subtree unit kerja untuk peran KEPALA.
+
+## Teknologi
+
+| Area | Pilihan |
+|---|---|
+| Framework | Next.js 16.2.6 (App Router) + React 19.2.4 |
+| Bahasa | TypeScript strict |
+| Runtime | Node.js ≥20; image deployment memakai Node 22 |
+| Paket | pnpm 10.30 |
+| Basis data | PostgreSQL, Prisma 7.8 + `@prisma/adapter-pg` |
+| Prisma Client | Digenerate ke `src/generated/prisma`, diimpor via `@/generated/prisma/client` |
+| Auth | NextAuth v5 beta, bcryptjs |
+| UI | `@bpsprovkaltara/design-system` 4.6, Tailwind CSS v4, `lucide-react`, `motion` |
+| Grafik | ECharts 6, selalu lewat `src/components/charts/echart.tsx` |
+| Form | React Hook Form + Zod 4 |
+| Workbook | `@e965/xlsx` untuk impor ABK dan PAK |
+| Uji | Vitest 4, environment Node |
+
+Alias `@/*` menunjuk `src/*`.
+
+### Arsitektur
+
+Clean Architecture. Domain adalah lapisan terdalam dan tidak mengetahui Next.js,
+UI, HTTP, maupun repository Prisma konkret.
+
+| Lapisan | Lokasi |
+|---|---|
+| Domain | `src/core/` — entities, repositories (port), use-cases, errors, services |
+| Result | `src/shared-kernel/result.ts` — use case mengembalikan `Promise<Result<T, DomainError>>` |
+| Application | `src/application/composition/<domain>.ts` — composition root |
+| Adapter HTTP | `src/interface-adapters/http/` — error mapping, `unwrap`, response helper |
+| Infrastructure | `src/infrastructure/` — implementasi Prisma, auth, pipeline impor |
+| Delivery/UI | `src/app/`, `src/components/`, `src/shared/` |
+
+Alur request:
+
+```text
+proxy.ts → route → guard → Zod → composition resolver → use case
+        → repository port → Prisma adapter → unwrap → response helper
+```
+
+> Konvensi `middleware.ts` **sudah tidak dipakai**; gate kasar ada di `proxy.ts`
+> di root. Proxy hanya gate kasar — otorisasi tingkat objek tetap wajib di setiap
+> route dan Server Function.
+
+Kegagalan bisnis yang terduga dikembalikan sebagai `Result`, bukan exception.
+Route handler tidak mengimpor `NextResponse`; ia memakai `ok()`, `created()`,
+atau `noContent()` di dalam `withErrorMapping()`.
+
+## Peran dan akses
+
+| Peran | Akses |
+|---|---|
+| `SUPER_ADMIN` | Administrasi dan tulis penuh, termasuk aksi khusus superadmin |
+| `ADMIN` | Baca/tulis HR; dapat mengelola peran KEPALA dan PEGAWAI |
+| `KEPALA` | Dashboard dan alur kerja pimpinan yang eksplisit. **Bukan** peran tulis umum |
+| `PEGAWAI` | Area employee-facing, terutama `/saya` |
+
+Untuk KEPALA, cakupan unit dibaca lewat `resolveUnitScopeForSession()`. Nilai
+`[]` berarti cakupan kosong dan harus menghasilkan empty state eksplisit — jangan
+pernah diubah menjadi query tanpa batas. Guard membaca ulang `activeRole` dari
+database dan menolak pengguna nonaktif atau ter-soft-delete.
+
+## Prasyarat
+
+- Node.js ≥20 dan pnpm 10.30.
+- PostgreSQL di host, dengan database pengembangan dan pengujian terpisah.
+- `GITHUB_TOKEN` untuk mengambil paket `@bpsprovkaltara/design-system` dari
+  GitHub Packages (lihat `.npmrc`).
+
+`docker-compose.yml` hanya untuk staging dan produksi.
+
+## Mulai cepat
 
 ```bash
-# 1. Clone and install
-git clone https://github.com/bpsprovkaltara/menara.git
-cd menara
-npm install
+# 1. Pasang dependency
+pnpm install
 
-# 2. Set up environment
-cp .env.example .env   # then fill in real values
+# 2. Siapkan environment
+cp .env.example .env        # lalu isi nilai sebenarnya
 
-# Development and tests use PostgreSQL installed on the host.
+# 3. Buat database lokal
 createdb menara_dev
 createdb menara_test
 
-# 3. Generate Prisma client
-npm run db:generate
+# 4. Prisma client dan skema
+pnpm db:generate
+pnpm db:push                # atau pnpm db:migrate
 
-# 4. Push schema to database (or run migrations)
-npm run db:push
+# 5. Data awal
+pnpm db:seed
 
-# 5. Seed initial data
-npm run db:seed
-
-# 6. Start dev server
-npm run dev
+# 6. Jalankan
+pnpm dev
 ```
 
-The app starts at **http://localhost:3001**.  
-Default login: `admin@menara.dev` / `Admin123!`
+Dev server berjalan di **http://localhost:3002**; build produksi (`pnpm start`)
+berjalan di port **3001**.
 
-## Tech stack
+Login awal hasil seed: `admin@menara.dev` / `Admin123!`
 
-| Layer | Technology | Version |
-|---|---|---|
-| Framework | Next.js (App Router) | 16.2.4 |
-| Language | TypeScript | ^5 |
-| Runtime | React | 19.2.4 |
-| Database | PostgreSQL via Prisma | Prisma 7.8.0 |
-| Auth | NextAuth.js v5 (beta) | ^5.0.0-beta.31 |
-| Styling | Tailwind CSS v4 | ^4 |
-| Validation | Zod | ^4.4.3 |
-| Data fetching | TanStack React Query | ^5.100.9 |
-| Forms | React Hook Form + resolvers | ^7.75.0 |
-| Fonts | Geist Sans / Geist Mono | ^1.7.0 |
-| Icons | Lucide React | ^1.14.0 |
-| Crypto | bcryptjs | ^3.0.3 |
-| DB driver | pg + @prisma/adapter-pg | ^8.20.0 |
+## Variabel lingkungan
 
-## Environment variables
-
-| Variable | Required | Default | Description |
+| Variabel | Wajib | Default | Keterangan |
 |---|---|---|---|
-| `DATABASE_URL` | ✅ | — | PostgreSQL connection string |
-| `NEXTAUTH_SECRET` | ✅ | — | Secret for JWT signing (generate with `openssl rand -base64 32`) |
-| `NEXTAUTH_URL` | ✅ | `http://localhost:3001` | Canonical URL of the app |
-| `INTERNAL_API_KEY` | ✅ | — | Shared secret for Kinara → Menara service calls |
-| `NODE_ENV` | — | `development` | `development` / `production` |
-| `UPLOAD_DIR` | — | `./uploads` | Directory for file uploads |
-| `PORT` | — | `3001` | Server port |
+| `DATABASE_URL` | ya | — | Koneksi PostgreSQL |
+| `NEXTAUTH_SECRET` | ya | — | Kunci penandatangan JWT (`openssl rand -base64 32`) |
+| `NEXTAUTH_URL` | ya | — | URL kanonis aplikasi |
+| `INTERNAL_API_KEY` | ya | — | Secret bersama untuk panggilan service-to-service |
+| `GITHUB_TOKEN` | ya saat install | — | Akses GitHub Packages untuk design system |
+| `NODE_ENV` | tidak | `development` | `development` / `production` |
+| `PORT` | tidak | `3001` | Port server produksi |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | tidak | — | Dipakai deployment container |
 
-Development and test databases must be host-local and separate:
+Database pengembangan dan pengujian harus host-local dan terpisah. Untuk
+pengujian, salin `.env.test.example` menjadi `.env.test` yang di-ignore; nama
+databasenya harus tetap persis `menara_test`.
 
-- `.env`: `postgresql://localhost:5432/menara_dev?schema=public`
-- test commands requiring PostgreSQL: copy `.env.test.example` to an ignored
-  `.env.test`, whose database name must remain exactly `menara_test`
-- `docker-compose.yml` is retained for staging/production deployment only
+Secret hanya boleh datang dari environment — jangan di-hardcode, ditampilkan,
+di-log, atau di-commit.
 
-## NPM scripts
+## Perintah
 
-| Script | Description |
+| Perintah | Kegunaan |
 |---|---|
-| `npm run dev` | Start dev server on port 3001 |
-| `npm run build` | Production build |
-| `npm run start` | Start production server |
-| `npm run lint` | Run ESLint |
-| `npm run type-check` | TypeScript type checking (`tsc --noEmit`) |
-| `npm run db:generate` | Generate Prisma client |
-| `npm run db:push` | Push schema to database |
-| `npm run db:migrate` | Create and apply migrations |
-| `npm run db:seed` | Seed database with sample data |
-| `npm run db:studio` | Open Prisma Studio GUI |
+| `pnpm dev` | Dev server pada port 3002 |
+| `pnpm build` / `pnpm start` | Build dan jalankan produksi (port 3001) |
+| `pnpm lint` | ESLint |
+| `pnpm type-check` | `tsc --noEmit` |
+| `pnpm test` / `pnpm test:watch` | Vitest |
+| `pnpm test:sync:concurrency` | Uji konkurensi outbox pegawai |
+| `pnpm test:sync:coverage` | Coverage khusus jalur sync (gate 80%) |
+| `pnpm db:generate` | Generate Prisma client |
+| `pnpm db:push` / `pnpm db:migrate` | Terapkan skema |
+| `pnpm db:seed` | Isi data awal |
+| `pnpm db:studio` | Prisma Studio |
+| `pnpm db:import` | Impor pegawai |
+| `pnpm db:import-abk` / `pnpm db:import-pak` | Impor workbook ABK / PAK |
+| `pnpm db:backfill-changelog` | Backfill `PegawaiChangeLog` |
+| `pnpm db:migrate-skp` | Migrasi SKP ke AK bulanan |
+| `pnpm api-client:create` | Buat API client beserta kuncinya |
 
-## Folder structure
+> Perintah database dan `api-client:create` **mengubah state**. Verifikasi target
+> database sebelum menjalankannya.
 
-```
+## Struktur direktori
+
+```text
 menara/
-├── prisma/
-│   ├── schema.prisma          # Database schema (5 models, 5 enums)
-│   └── seed.ts                # Seed data (admin user, sample org + employees)
+├── proxy.ts                   # Gate kasar /dashboard, /api/v1, /api/internal
+├── prisma/                    # schema.prisma, migrasi, seed, skrip impor
 ├── src/
-│   ├── app/                   # Next.js App Router
-│   │   ├── layout.tsx         # Root layout (Geist fonts)
-│   │   ├── page.tsx           # Landing page (default Next.js)
-│   │   ├── login/             # Login page (credentials auth)
-│   │   ├── (dashboard)/       # Authenticated dashboard group
-│   │   │   ├── layout.tsx     # Navbar + session guard
-│   │   │   └── dashboard/     # Stats overview page
+│   ├── app/
+│   │   ├── (dashboard)/       # Halaman terautentikasi
+│   │   ├── login/
 │   │   └── api/
-│   │       ├── auth/          # NextAuth handlers
-│   │       ├── v1/            # Public REST API (session-protected)
-│   │       │   ├── dashboard/         # statistik-sdm, rekap-abk, kenaikan-pangkat
-│   │       │   ├── pegawai/           # incl. [id]/proyeksi-pak
-│   │       │   ├── unit-kerja/
-│   │       │   ├── riwayat-jabatan/
-│   │       │   ├── dokumen-kepegawaian/
-│   │       │   ├── formasi-jabatan/
-│   │       │   ├── kebutuhan-pegawai/   # upsert
-│   │       │   ├── penugasan-jabatan/
-│   │       │   ├── penetapan-pak/
-│   │       │   ├── skp-tahunan/         # upsert
-│   │       │   ├── profil-pengembangan/ # upsert
-│   │       │   ├── penilaian-mutasi/    # computed upsert
-│   │       │   ├── penilaian-tugas-belajar/  # computed upsert
-│   │       │   └── ranking/
-│   │       └── internal/      # Service-to-service API (API key-protected)
-│   │           └── pegawai/
-│   ├── core/                  # Domain layer (framework-agnostic)
-│   │   ├── entities/          # Domain entities with immutable patterns
-│   │   ├── repositories/      # Repository interfaces (ports)
-│   │   └── use-cases/         # Application logic per aggregate
-│   ├── infrastructure/        # Framework adapters
-│   │   ├── auth/              # NextAuth config + internal API middleware
-│   │   └── database/
-│   │       ├── prisma/        # Prisma client singleton
-│   │       └── repositories/  # Prisma repository implementations
-│   ├── shared/                # Cross-cutting utilities
-│   │   ├── constants/         # App-wide constants and label maps
-│   │   ├── lib/               # API client, HTTP helpers
-│   │   ├── utils/             # cn(), password hashing
-│   │   └── validations/       # Zod schemas for each resource
-│   ├── types/                 # Module augmentations (NextAuth types)
-│   └── generated/             # Auto-generated Prisma client (gitignored)
-├── middleware.ts               # Route-level auth enforcement
-├── next.config.ts
-├── tsconfig.json
-├── eslint.config.mjs
-├── postcss.config.mjs
-└── prisma.config.ts
+│   │       ├── auth/          # Handler NextAuth
+│   │       ├── health/
+│   │       ├── v1/            # REST API admin (dilindungi session)
+│   │       ├── internal/      # Service-to-service (dilindungi API key)
+│   │       └── sync/v1/       # Sync API pegawai (Bearer key + scope)
+│   ├── core/                  # entities/, repositories/, use-cases/, errors/, services/
+│   ├── application/           # composition/ — perangkaian use case ke adapter
+│   ├── interface-adapters/    # http/ — error mapping, unwrap, response helper
+│   ├── infrastructure/        # database/ (Prisma), auth/, pipeline impor
+│   ├── components/            # ui/, layout/, charts/echart.tsx
+│   ├── shared/                # constants/, lib/, utils/, validations/ (Zod)
+│   ├── shared-kernel/         # result.ts
+│   ├── types/                 # Augmentasi tipe NextAuth
+│   └── generated/prisma/      # Prisma client (gitignored)
+├── tests/                     # Vitest
+├── docs/                      # Dokumentasi + decisions/ (ADR) + modules/
+├── scripts/                   # import-abk, import-pak, migrate-skp
+└── vitest.config.ts, vitest.sync.config.ts
 ```
 
-## Architecture
+## API
 
-Menara follows **Clean Architecture** with three layers:
+Tiga permukaan dengan trust boundary berbeda:
 
-1. **Core** — domain entities, repository interfaces, use cases. No framework imports.
-2. **Infrastructure** — Prisma implementations, NextAuth config. Depends on Core.
-3. **App** — Next.js routes and pages. Wires Infrastructure into Core use cases per request.
+| Permukaan | Base path | Autentikasi |
+|---|---|---|
+| Admin | `/api/v1/` | Session NextAuth + policy per route |
+| Internal | `/api/internal/` | `INTERNAL_API_KEY` |
+| Sync | `/api/sync/v1/` | Bearer key per client, hash tersimpan di database, butuh scope `pegawai:read` |
 
-See [docs/architecture.md](docs/architecture.md) for diagrams and design decisions.
+Domain `/api/v1/`: `pegawai`, `unit-kerja`, `riwayat-jabatan`,
+`dokumen-kepegawaian`, `formasi-jabatan`, `kebutuhan-pegawai`,
+`penugasan-jabatan`, `penetapan-pak`, `ak-bulanan`, `periode-kenaikan-pangkat`,
+`usulan-kenaikan-pangkat`, `rekomendasi`, `penilaian-mutasi`,
+`penilaian-tugas-belajar`, `profil-pengembangan`, `skenario-proyeksi`,
+`ranking`, `notifikasi`, `audit`, `import/{abk,pak}`, dan
+`dashboard/{statistik-sdm,rekap-abk,kenaikan-pangkat}`.
 
-## Related projects
+Kontrak lengkap ada di [docs/api.md](docs/api.md); kontrak konsumen Sync API di
+[docs/SYNC-API.md](docs/SYNC-API.md).
 
-- **Kinara** — employee-facing frontend that consumes Menara's internal API
+### Sync API
+
+- Snapshot awal lewat `/api/sync/v1/pegawai/snapshot` dengan keyset pagination.
+  `snapshotCursor` dari halaman pertama harus dipertahankan sampai selesai.
+- Perubahan lewat `/api/sync/v1/pegawai/changes?since=<cursor>`. Cursor bersifat
+  monotonik; cursor melewati high-water mark ditolak sebagai validation error.
+- Payload berupa full state snapshot. Konsumen harus melakukan upsert idempoten,
+  commit transaksi lokal, **baru** menyimpan `nextCursor`.
+- Setiap mutasi pegawai menulis `PegawaiChangeLog` dalam transaksi yang sama —
+  ini transactional outbox, jangan dipisah.
+- Soft delete keluar sebagai tombstone `DELETE` / `deleted: true`. Replika tidak
+  boleh melakukan hard delete karena ada relasi historis.
+- Minimisasi data wajib: alamat, tanggal lahir, agama, peran internal, dan
+  identifier internal yang tidak dibutuhkan tidak ikut dikirim. `nomorHp`
+  tergolong data terbatas.
+
+## Impor ABK dan PAK
+
+Unggahan memakai multipart field `file`, ekstensi `.xls`/`.xlsx`, batas 20 MB,
+runtime Node, dan hanya untuk `SUPER_ADMIN`/`ADMIN`. Alurnya selalu `preview`
+lalu `apply`; tahap apply membangun ulang rencana dan menolak bila ada blocker.
+
+- **ABK** — mencocokkan pegawai secara exact atau override, melaporkan konflik
+  satker dan baris tak terpetakan, lalu menerapkan formasi, kebutuhan per
+  jenjang, dan penugasan dalam satu transaksi.
+- **PAK** — memvalidasi anchor, referensi jabatan/golongan/AK, baris ditolak,
+  konflik, dan canonical drift. SHA-256 berkas mengidentifikasi batch; batch
+  berstatus `APPLIED` yang diunggah ulang kembali sebagai `alreadyApplied`.
+
+NIP dan PII dimasking pada preview maupun laporan tersimpan.
+
+## Pengujian
+
+```bash
+pnpm test
+pnpm test:sync:coverage
+pnpm type-check
+pnpm lint
+```
+
+| Jenis perubahan | Verifikasi |
+|---|---|
+| Entity / helper / use case | Unit test terarah termasuk input invalid dan boundary; `type-check` |
+| Route / validasi / auth | Test route dan guard: status, envelope, typed error; type-check dan lint |
+| Prisma / skema / migrasi | Test mapper dan integritas; generate bila skema berubah; integrasi hanya pada `menara_test`; review SQL |
+| Sync / outbox | Contract dan route test; `pnpm test:sync:coverage`; uji konkurensi bila lock atau transaksi berubah |
+| ABK / PAK | Parser, plan, boundary, impor database; preview/apply, blocker, idempotensi, atomisitas, masking PII |
+| KEPALA | Authz, peran, transisi actor, cakupan subtree, dan uji empty-scope eksplisit |
+| UI / chart / form | Test presenter dan helper; type-check/lint; cek manual responsif, keyboard, loading, empty, error |
+| Lintas fitur | Uji terarah dulu, lalu `pnpm test`, `pnpm type-check`, `pnpm lint` |
+
+`vitest.sync.config.ts` menegakkan threshold 80% (lines/functions/statements/
+branches) **hanya** pada `pegawai-change-log.ts` dan route sync
+snapshot/changes. Konfigurasi umum tidak punya threshold global — target ≥80%
+berlaku untuk kode baru atau berubah, tapi jangan mengklaim ada gate global.
+
+Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
+persis `menara_test`.
+
+## Keamanan
+
+- Secret hanya dari environment. Jangan hardcode, tampilkan, log, atau commit
+  `.env`.
+- Gunakan Prisma atau query berparameter; raw SQL wajib parameterized.
+- Validasi autentikasi, peran aktif, cakupan tingkat objek, dan status soft
+  delete di setiap route.
+- Jangan melemahkan proxy, guard, scope API client, validasi unggahan, atau
+  masking demi meloloskan test.
+- Mutasi terkait PAK/ABK, audit, outbox, dan status harus atomik.
+- Error publik tidak boleh membocorkan stack, SQL, kredensial, atau PII. Jangan
+  me-log API key, payload PII, atau NIP utuh.
+
+Pelaporan kerentanan: [SECURITY.md](SECURITY.md).
+
+## Dokumentasi
+
+| Berkas | Isi |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md) | Invariant, matriks test, Definition of Done |
+| [docs/architecture.md](docs/architecture.md) | Diagram dan keputusan desain |
+| [docs/api.md](docs/api.md) | Kontrak endpoint |
+| [docs/SYNC-API.md](docs/SYNC-API.md) | Kontrak konsumen Sync API |
+| [docs/data-model.md](docs/data-model.md), [docs/database.md](docs/database.md) | Model data dan basis data |
+| [docs/development.md](docs/development.md) | Setup lanjutan dan debugging |
+| [docs/deployment.md](docs/deployment.md), [docs/runbook.md](docs/runbook.md) | Deploy dan operasional |
+| [docs/roadmap.md](docs/roadmap.md), [docs/modules/](docs/modules/), [docs/decisions/](docs/decisions/) | Rencana, modul, ADR |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) | Proses kontribusi dan riwayat rilis |
+| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Konteks produk dan desain |
+
+Knowledge graph kode ada di `graphify-out/GRAPH_REPORT.md`.
+
+## Proyek terkait
+
+- [Kinara](../kinara) — aplikasi kinerja pegawai yang mengonsumsi Sync API Menara.
+- [`@bpsprovkaltara/design-system`](../bpskaltara-design-system) — komponen UI
+  bersama.
+
+## Kontribusi
+
+Baca [CONTRIBUTING.md](CONTRIBUTING.md). Ringkasnya:
+
+- Terapkan perubahan minimum; jangan refactor, rename, atau reformat bagian yang
+  tidak diperlukan.
+- Untuk bug dan logika baru, mulai dari uji gagal yang membuktikan kebutuhan.
+- Bangun UI dari design system; semua chart lewat wrapper
+  `src/components/charts/echart.tsx`, jangan mengimpor `echarts` langsung.
+- Jangan mengadopsi `@tanstack/react-query` di `src/` tanpa keputusan eksplisit —
+  paketnya terpasang tapi belum dipakai.
+- Perbarui dokumentasi atau ADR bila kontrak dan keputusan berubah.
+
+## Lisensi
+
+Privat — penggunaan internal BPS Provinsi Kalimantan Utara. Tidak ada lisensi
+publik yang diberikan.
