@@ -52,3 +52,10 @@ next-env.d.ts
 /.playwright-mcp/
 /dashboard-*.png
 /.claude/
+
+# Snapshot graphify bertanggal: besar dan selalu dihasilkan ulang.
+/graphify-out/20*/
+
+# Hasil konversi workbook ke Markdown. Memuat PII pegawai (NIP, tanggal lahir,
+# nama pasangan dan orang tua) dalam bentuk teks yang mudah di-grep dan di-diff.
+/graphify-out/converted/
