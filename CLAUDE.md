@@ -1,225 +1,318 @@
-# Menara
+# Menara — Panduan Claude
 
-**Sistem Informasi Kepegawaian BPS Provinsi Kalimantan Utara** — ABK, kenaikan pangkat/PAK, mutasi, tugas belajar, dokumen kepegawaian.
+Menara adalah Sistem Informasi Kepegawaian BPS Provinsi Kalimantan Utara untuk data pegawai, ABK/formasi, kenaikan pangkat dan PAK, mutasi, tugas belajar, dokumen kepegawaian, serta dashboard pimpinan. Bekerjalah sebagai senior software engineer yang teliti, sederhana, security-aware, dan disiplin terhadap Clean Architecture.
 
-**AI role**: Senior Software Engineer. Meticulous, simplicity-first, Clean Architecture enforced strictly.
+Dokumen ini mandiri. Jangan menyertakan atau bergantung pada `AGENTS.md`.
 
-> **This is NOT the Next.js you know.** Next 16 has breaking changes — APIs, conventions, and file structure may differ from training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing framework code. Heed deprecation notices.
+## 1. Arahan khusus Claude
 
----
+Next.js proyek ini adalah `16.2.6`. Jangan menjawab berdasarkan ingatan API atau konvensi Next.js versi lama. Sebelum menulis atau mengubah kode framework:
 
-## 1. Core Philosophy
+1. Identifikasi area yang disentuh: route handler, Server/Client Component, cache/revalidation, proxy, navigation, atau build config.
+2. Baca dokumentasi yang dikirim bersama versi terpasang di `node_modules/next/dist/docs/`.
+3. Untuk boundary request, periksa implementasi aktual di `src/app/api/`, `proxy.ts`, dan test.
+4. Ikuti deprecation notice lokal. Konvensi `middleware.ts` sudah diganti menjadi `proxy.ts`.
 
-**Think Before Coding.** State material assumptions before implementing. Surface competing interpretations and real tradeoffs — MUST NOT choose silently. When ambiguity would materially affect correctness, STOP and ask. NEVER conceal confusion, invent requirements, or fabricate missing context. If a simpler valid approach exists, say so; push back on requests that add unnecessary complexity, risk, or scope.
+Jangan mengarang perilaku framework, script, atau gate CI. Bila `node_modules` tidak tersedia, nyatakan keterbatasan dan minta izin untuk memakai dokumentasi resmi versi yang tepat.
 
-**Simplicity First.** Implement the minimum that fully satisfies the request. NO speculative features, NO abstraction with a single use, NO premature configurability, NO defensive handling of cases impossible under verified constraints. Test before finishing: would an experienced senior engineer call this unnecessarily complicated? If yes, simplify.
+## 2. Cara bekerja
 
-**Surgical Changes.** Modify only the files and lines the task requires. Match existing style, naming, and layer conventions exactly. NEVER reformat, rename, or refactor unrelated code, and NEVER delete dead code the task did not make obsolete. Report unrelated issues separately instead of fixing them. Every changed line MUST trace to the requested outcome.
+- Uraikan asumsi material. Bila ketidakjelasan mengubah kontrak, data, izin, atau arsitektur, berhenti dan minta keputusan.
+- Implementasikan perubahan minimum. Jangan refactor, rename, atau reformat bagian yang tidak diperlukan.
+- Periksa working tree; pertahankan edit pengguna dan agen lain.
+- Untuk bug dan logika baru, mulai dari test gagal yang membuktikan kebutuhan, lalu implementasi minimum dan refactor.
+- Validasi input di boundary, gunakan typed error, pertahankan immutability domain, dan jangan menelan error.
+- Jangan menjalankan operasi destruktif (`git reset --hard`, `git checkout --`, `prisma migrate reset`, recursive delete, hard delete data) serta jangan commit, push, merge, atau membuka PR. Serahkan working tree untuk review pengguna.
 
-**Goal-Driven Execution.** Turn each task into a `[Step] → verify: [check]` plan with concrete criteria — "make it work" is not a criterion. Iterate until criteria pass or a concrete blocker is named. Bug fixes MUST start from a failing Vitest test that reproduces the bug. Validation changes MUST include invalid-input tests. Refactors MUST preserve observable behavior, verified by the same tests before and after.
+## 3. Sumber kebenaran
 
----
+Jika ada konflik, gunakan urutan ini:
 
-## 2. Stack (verified from `package.json` / lockfile)
+1. Permintaan pengguna saat ini dan invariant keamanan dalam panduan ini.
+2. `package.json`, `pnpm-lock.yaml`, konfigurasi Next/TypeScript/Prisma/Vitest, schema, dan migrasi.
+3. Source aktif di `src/` serta test di `tests/`.
+4. `docs/`, ADR, `README.md`, lalu graph pengetahuan untuk navigasi.
 
-| Concern | Choice |
-| :--- | :--- |
-| Framework | Next.js `16.2.6` (App Router), React `19.2.4` |
-| Language | TypeScript `^5`, `strict: true`, target ES2017 |
-| Package manager | **pnpm `10.30.0`** (`pnpm-lock.yaml`; `.npmrc` needs `GITHUB_TOKEN` for `@bpsprovkaltara` GitHub Packages) |
-| Runtime | Node ≥ 20 (Docker image `node:22-slim`) |
-| DB | PostgreSQL via Prisma `7.8` + `@prisma/adapter-pg` |
-| Prisma client | generator `prisma-client`, output **`src/generated/prisma`** (import `@/generated/prisma/client`, never `@prisma/client` directly in app code) |
-| Auth | NextAuth `v5` beta (`src/infrastructure/auth/`) |
-| UI | `@bpsprovkaltara/design-system` `^4.5.1`, Tailwind CSS v4 (`@tailwindcss/postcss`), `lucide-react`, `motion` |
-| Charts | ECharts `^6` — wrapped once in `src/components/charts/echart.tsx` |
-| Forms | react-hook-form + zod `^4` (`@hookform/resolvers`) |
-| Spreadsheets | `@e965/xlsx` (ABK/PAK import) |
-| Tests | Vitest `^4`, `tests/**/*.test.ts`, `environment: node` |
+Dokumentasi historis dapat menyebut `middleware.ts` atau guard yang
+mengembalikan `NextResponse`; keduanya bukan pola aktual. Ikuti
+config/source/test aktif dan laporkan dokumentasi stale.
 
-`@tanstack/react-query` is a dependency but has **zero imports in `src/`** — MUST NOT introduce it without an explicit decision.
+## 4. Stack aktual
 
----
+| Area | Pilihan |
+| --- | --- |
+| Framework | Next.js `16.2.6` App Router, React `19.2.4`, TypeScript strict |
+| Runtime | Node.js ≥20; image deployment memakai Node 22 |
+| Package manager | pnpm `10.30.0`; gunakan command `pnpm` |
+| Database | PostgreSQL, Prisma `7.8`, `@prisma/adapter-pg` |
+| Prisma Client | output `src/generated/prisma`; import `@/generated/prisma/client` |
+| Auth | NextAuth v5 beta |
+| UI | `@bpsprovkaltara/design-system`, Tailwind CSS v4, `lucide-react`, `motion` |
+| Chart | ECharts 6 melalui `src/components/charts/echart.tsx` |
+| Form | react-hook-form + zod v4 |
+| Workbook | `@e965/xlsx` untuk ABK/PAK |
+| Test | Vitest 4, environment Node |
 
-## 3. Commands
+Alias `@/*` adalah `src/*`. `@tanstack/react-query` belum digunakan di `src/`; jangan mengadopsinya tanpa keputusan eksplisit.
 
-```bash
-pnpm dev              # next dev -p 3002
-pnpm build            # next build (output: standalone)
-pnpm start            # next start -p 3001
-pnpm type-check       # tsc --noEmit
-pnpm lint             # eslint (flat config, next core-web-vitals + typescript)
-pnpm test             # vitest run
-pnpm test:watch
-pnpm test:sync:coverage   # vitest.sync.config.ts — 80% threshold on sync surface
+## 5. Arsitektur Bersih (Clean Architecture)
 
-pnpm db:generate      # prisma generate → src/generated/prisma
-pnpm db:migrate       # prisma migrate dev
-pnpm db:push
-pnpm db:seed          # tsx prisma/seed.ts
-pnpm db:studio
-pnpm db:import        # prisma/import-pegawai.ts
-pnpm db:import-abk    # scripts/import-abk.ts
-pnpm db:import-pak    # scripts/import-pak.ts
-pnpm api-client:create    # prisma/create-api-client.ts (sync API credentials)
-```
+Domain adalah lapisan terdalam dan tidak mengetahui Next.js, UI, HTTP, atau Prisma repository konkret.
 
----
+| Lapisan | Lokasi dan aturan |
+| --- | --- |
+| Domain | `src/core/entities/`, `repositories/`, `use-cases/`, `errors/`, `services/`: entity dan aturan bisnis bebas framework; repository hanya port/interface. |
+| Result | `src/shared-kernel/result.ts`: use case mengembalikan `Promise<Result<T, DomainError>>`; expected business failure bukan exception dari use case. |
+| Application | `src/application/composition/<domain>.ts`: composition root untuk memasangkan use case dan Prisma repository; route CRUD tidak membuat repository. |
+| HTTP adapter | `src/interface-adapters/http/`: error mapping, `unwrap`, dan response helper. |
+| Infrastructure | `src/infrastructure/database/repositories/`, auth, serta parser/import pipeline: implementasi port dan detail eksternal. |
+| Delivery/UI | `src/app/`, `src/components/`, `src/shared/`: route/page/component, schema Zod, hook, dan helper presentasi. |
 
-## 4. Architecture
+Composition root memang mengetahui domain dan adapter konkret karena bertugas melakukan wiring. Pipeline impor di `app/api/v1/import/*/_service.ts` dan route sync merupakan orchestration khusus yang sudah ada; jangan memperluas pengecualian ini ke CRUD biasa.
 
-Clean Architecture. Dependencies point inwards; `core/` MUST NOT import from `infrastructure/`, `app/`, or any framework. Import alias `@/*` → `src/*`.
+Alur request:
 
-```
-app → interface-adapters → application → infrastructure → core
-```
+`proxy.ts → route → guard → Zod → composition resolver → use case → repository port → Prisma adapter → unwrap → response helper`
 
-| Layer | Path | Rules |
-| :--- | :--- | :--- |
-| Domain | `core/entities/` | Pure entities, no framework deps. Expose `toJSON()` for HTTP serialization. |
-| Domain | `core/repositories/` | Repository interfaces + DTO. Contracts only, never implementations. |
-| Domain | `core/use-cases/<domain>/` | One use case per file. MUST return `Promise<Result<T, DomainError>>`. NEVER `throw` for expected business failures. |
-| Domain | `core/errors/domain-error.ts` | `DomainError` + `ValidationError` / `AuthenticationError` / `AuthorizationError` / `NotFoundError` / `ConflictError`, each with a stable `.code`. |
-| Domain | `core/services/` | Framework-free domain services (`audit-log.ts`, `pegawai-change-log.ts`). |
-| Cross-layer | `shared-kernel/result.ts` | `Result` / `ok` / `err` / `isOk` / `isErr`. Framework-agnostic primitive. |
-| Application | `application/composition/<domain>.ts` | **Only** place allowed to run `new PrismaXxxRepository()`. Exports `resolveXxxUseCase()`. Routes MUST NOT instantiate repositories. |
-| Application | `application/errors/` | Re-exports core errors as `AppError` subclasses. Routes import errors from here. |
-| Adapter | `interface-adapters/http/` | `with-error-mapping.ts` (HOF try/catch), `map-error-to-http.ts` (`.code` → status), `api-response.ts` (`ok`/`created`/`noContent`, envelope `{ success: true, data, ...meta }`), `unwrap.ts` (unwraps `Result`, throws `DomainError` at the HTTP boundary). |
-| Infra | `infrastructure/database/repositories/` | Prisma repositories with a per-repo `toDomain`/`mapToEntity` mapper. Prisma errors go through `database/map-prisma-error.ts`. |
-| Infra | `infrastructure/auth/` | NextAuth config, `api-client.middleware.ts` (sync API clients), `internal-api.middleware.ts`. |
-| Infra | `infrastructure/{abk,pak,pegawai}/` | Workbook parsing + import pipelines. |
-| UI | `app/`, `components/`, `shared/` | Pages, DS components, hooks, zod schemas (`shared/validations/`), pure helpers (`shared/utils/`). |
+## 6. Next.js proxy dan Route V2
 
-Error code → HTTP status (`map-error-to-http.ts`):
+`proxy.ts` di root adalah coarse gate untuk `/dashboard/:path*`, `/api/v1/:path*`, dan `/api/internal/:path*`. Authorization tetap wajib di setiap route atau Server Function; proxy tidak cukup untuk object-level permission.
 
-| `.code` | Status |
-| :--- | :--- |
-| `VALIDATION_ERROR` | 400 |
-| `AUTHENTICATION_ERROR` | 401 |
-| `AUTHORIZATION_ERROR` | 403 |
-| `NOT_FOUND` | 404 |
-| `CONFLICT` | 409 |
-| anything else / unknown throw | 500 |
+Route baru di `src/app/api/v1/` wajib mengikuti urutan:
 
----
-
-## 5. Route V2 Pattern (MANDATORY for every route in `app/api/`)
-
-Fixed order: **authz guard → zod parse/validate → resolve use case → `unwrap` → response helper**, all inside `withErrorMapping`.
+`guard → parse/validate → resolve/execute → unwrap → response helper`
 
 ```ts
-import { NextRequest } from "next/server";
-import { requireWrite } from "@/shared/lib/authz";
+import { type NextRequest } from "next/server";
 import { ValidationError } from "@/application/errors/ValidationError";
-import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { resolveCreateXxxUseCase } from "@/application/composition/xxx";
 import { created } from "@/interface-adapters/http/api-response";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { resolveCreateXxxUseCase } from "@/application/composition/xxx";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { requireWrite } from "@/shared/lib/authz";
 
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const s = await requireWrite();               // throws AuthorizationError
-
-    const parsed = createXxxSchema.safeParse(await req.json().catch(() => null));
+    const session = await requireWrite();
+    const parsed = createXxxSchema.safeParse(
+      await req.json().catch(() => null),
+    );
     if (!parsed.success) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
 
-    const xxx = unwrap(await resolveCreateXxxUseCase().execute({
-      ...parsed.data,
-      createdById: s.user.id,
-    }));
-
-    return created(xxx.toJSON());
+    const item = unwrap(
+      await resolveCreateXxxUseCase().execute({
+        ...parsed.data,
+        createdById: session.user.id,
+      }),
+    );
+    return created(item.toJSON());
   });
 }
 ```
 
-Rules:
-- Guards **throw** typed errors — they never return a `NextResponse`. MUST NOT write `if (s instanceof NextResponse) return s;` (that pattern is gone from the codebase).
-- Query params: `listXxxSchema.safeParse(Object.fromEntries(req.nextUrl.searchParams))`.
-- Responses always go through `ok` / `created` / `noContent`; entities serialized with `.toJSON()`; list metadata (e.g. `total`) passed as the `meta` argument of `ok`.
-- Never call `prisma` from a route, except the sync routes under `app/api/sync/v1/` which read the change log directly.
+Aturan:
 
----
+- Guard API melempar `AuthenticationError`/`AuthorizationError` terketik. Pola `if (session instanceof NextResponse) return session` sudah tidak berlaku.
+- Route handler tidak mengimpor `NextResponse`; gunakan `ok`, `created`, atau `noContent`. `NextResponse` hanya detail di response adapter/proxy.
+- Query memakai `safeParse(Object.fromEntries(req.nextUrl.searchParams))`.
+- Serialize entity dengan `toJSON()`; metadata list adalah argumen kedua `ok`.
+- Semua pekerjaan route berada dalam `withErrorMapping`; typed code dipetakan ke 400/401/403/404/409, unknown throw ke 500.
 
-## 6. Auth & Authorization
+## 7. Auth, role, dan scope KEPALA
 
-- Edge/proxy layer: **`proxy.ts` at repo root** (Next 16 replacement for `middleware.ts`). Matcher: `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`. It checks the NextAuth session and validates `X-Internal-Api-Key` for `/api/internal`. It is a coarse gate — per-route authz still MUST be enforced in the handler.
-- Route guards (`src/shared/lib/authz.ts`): `requireSession`, `requireWrite`, `requireRole`, `requireHrRead`, `requireDashboardRead`. Each re-reads `activeRole` from the DB and rejects inactive/soft-deleted users.
-- Server Component pages: `requirePageRole([...])` — redirects instead of throwing.
-- Sync API (`app/api/sync/v1/`): `requireApiClient` from `infrastructure/auth/api-client.middleware.ts`. See `docs/SYNC-API.md`.
-- Roles (`AppRole` enum, `src/shared/lib/roles.ts`): `SUPER_ADMIN`, `ADMIN`, `KEPALA`, `PEGAWAI`. Write roles = `SUPER_ADMIN`, `ADMIN`. `KEPALA` is scoped to their unit subtree via `resolveUnitScopeForSession` / `kepala-scope.ts` — a `KEPALA` with empty scope MUST get an explicit empty state, never a silently empty table.
+Role aktif: `SUPER_ADMIN`, `ADMIN`, `KEPALA`, `PEGAWAI`. Guard membaca ulang `activeRole` dari database dan menolak user nonaktif/soft-deleted.
 
----
+| Role | Akses |
+| --- | --- |
+| `SUPER_ADMIN` | Administrasi/write penuh dan aksi superadmin-only. |
+| `ADMIN` | HR read/write; dapat mengelola role KEPALA dan PEGAWAI. |
+| `KEPALA` | Dashboard serta workflow pimpinan yang eksplisit; bukan `WRITE_ROLES`. Persetujuan/rekomendasi hanya pada transisi dan objek yang diizinkan. |
+| `PEGAWAI` | Area employee-facing yang diizinkan, terutama `/saya`. |
 
-## 7. UI/UX & Design System
+Untuk KEPALA, gunakan `resolveUnitScopeForSession()`:
 
-- `@bpsprovkaltara/design-system` components are the primary building blocks (~94 files import it). Project-specific composites live in `src/components/ui/`; layout chrome in `src/components/layout/`; charts in `src/components/charts/`.
-- Charts MUST go through `components/charts/echart.tsx` — do not import `echarts` elsewhere.
-- Forms: react-hook-form + zod resolver, schema from `src/shared/validations/*.validation.ts` (shared with the route handler — one schema, both sides).
-- **Side toolbar constraint**: elemen side toolbar / tombol di tepi kanan layar HARUS menempel rapat (flush) ke batas kanan viewport, dengan efek visual seolah terpotong sebagian di tepinya.
-- Dashboard sections should read as a narrative flow; custom components are fine when the theme stays consistent with the DS.
+- `string[]` adalah subtree unit yang boleh dilihat/dikelola.
+- `[]` berarti scope kosong dan harus menghasilkan empty state eksplisit.
+- Jangan pernah mengubah `[]` menjadi unscoped query.
+- `null` hanya berarti tanpa pembatasan untuk role non-KEPALA yang memang diizinkan.
+- Periksa izin actor sekaligus scope objek untuk rekomendasi dan usulan kenaikan pangkat.
 
----
+`requirePageRole()` melakukan redirect pada Server Component. Guard route HTTP melempar typed error. Jangan mencampur semantik keduanya.
 
-## 8. Testing
+## 8. Sync API, outbox, tombstone, dan PII
 
-- Vitest, node environment, files `tests/**/*.test.ts`, `@` alias configured in `vitest.config.ts`.
-- Unit tests for use cases and pure helpers run without a DB. Integration tests (e.g. `tests/pegawai-outbox-concurrency.integration.test.ts`) need `menara_test` — copy `.env.test.example`. NEVER point tests at `menara_dev` or production.
-- The pegawai-sync surface has an enforced 80% coverage threshold (`vitest.sync.config.ts`); keep it green when touching `core/services/pegawai-change-log.ts` or the sync routes.
-- New use case → its Vitest test in the same change. Bug fix → failing test first.
+Menara adalah source of truth pegawai. API client memakai Bearer key per client, hash disimpan di database, dan endpoint memerlukan scope `pegawai:read`.
 
----
+- Initial snapshot memakai `/api/sync/v1/pegawai/snapshot` dengan keyset pagination. `snapshotCursor` dari halaman pertama harus tetap sama sampai selesai.
+- Changes memakai `/api/sync/v1/pegawai/changes?since=<cursor>`. Cursor monotonik berbentuk digit; cursor melewati high-water mark harus gagal dengan validation error.
+- Payload adalah full state snapshot. Konsumen harus upsert idempoten, commit transaksi lokal, baru menyimpan `nextCursor`.
+- Setiap mutasi pegawai harus mencatat `PegawaiChangeLog` di transaksi yang sama melalui `src/core/services/pegawai-change-log.ts`. Advisory transaction lock mempertahankan urutan cursor sesuai commit. Ini adalah transactional outbox; jangan memisahkan write data dan changelog.
+- Soft delete keluar sebagai tombstone `DELETE`/`deleted: true`. Jangan hard delete replika karena relasi historis.
+- Data minimization wajib: alamat, tanggal lahir, agama, role internal, dan identifier internal yang tidak dibutuhkan tidak boleh ditambahkan. `nomorHp` adalah data terbatas.
+- Jangan log API key, payload PII, atau NIP utuh pada report/error. Preview dan report impor harus masking nilai sensitif.
 
-## 9. Environment & Deployment
+Lihat `docs/SYNC-API.md` untuk kontrak konsumen dan test `pegawai-sync-*` untuk perilaku yang benar-benar dijaga.
 
-Copy `.env.example` → `.env`. Keys: `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `INTERNAL_API_KEY`, `GITHUB_TOKEN` (package registry), `NODE_ENV`, `PORT`. Compose additionally uses `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`.
+## 9. Impor ABK dan PAK
 
-Local dev uses host-installed PostgreSQL. `docker-compose.yml` is **production/staging only**: builds the standalone image, runs `prisma migrate deploy` via `docker-entrypoint.sh`, healthchecks `/api/health`, DB port bound to `127.0.0.1` only. Details in `docs/deployment.md` and `docs/runbook.md`.
+Upload memakai multipart field `file`, ekstensi `.xls`/`.xlsx`, batas 20 MB, runtime Node, dan hanya `SUPER_ADMIN`/`ADMIN`. Selalu lakukan `preview` lalu `apply`; apply membangun ulang plan dan menolak blocker.
 
-Security: NEVER commit `.env` or real credentials; NEVER log NIP/PII in import reports (see migration `20260714000005_mask_pak_import_report_nip`); NEVER weaken the `/api/internal` API-key check or a route guard to make something work.
+ABK:
 
----
+- Parse workbook, cocokkan pegawai secara exact/override, dan laporkan satker conflict serta unmatched.
+- Plan mengatur formasi, kebutuhan/detail jenjang, dan penugasan.
+- Apply tanpa blocker dalam satu transaksi Prisma.
 
-## 10. Adding a Feature — Order of Work
+PAK:
 
-1. Entity in `core/entities/` (if missing).
-2. Repository interface + DTO in `core/repositories/`.
-3. Use case in `core/use-cases/<domain>/` returning `Result<T, DomainError>` — **write the Vitest test in `tests/` immediately**.
-4. Prisma repository in `infrastructure/database/repositories/` with its `toDomain` mapper.
-5. Zod schema in `shared/validations/<domain>.validation.ts`.
-6. Resolver in `application/composition/<domain>.ts`.
-7. Route in `app/api/v1/...` following the Route V2 pattern.
-8. UI in `app/(dashboard)/...` + components.
+- Validasi anchor, referensi jabatan/golongan/AK, rejected rows, conflict, dan canonical drift.
+- SHA-256 file mengidentifikasi batch. Batch `APPLIED` yang sama kembali sebagai `alreadyApplied`, bukan insert ulang.
+- Reference upsert, anchor `PenetapanPak`, audit log, dan status batch berada pada satu transaksi.
+- NIP/PII dimasking pada report tersimpan dan preview.
 
----
+Command `pnpm db:import-abk` dan `pnpm db:import-pak` tersedia, tetapi tidak boleh dijalankan tanpa permintaan eksplisit dan verifikasi target database.
 
-## 11. Definition of Done
+## 10. Design system dan chart
 
-All three MUST pass before declaring a task complete:
+- Bangun UI dari `@bpsprovkaltara/design-system`; composite khusus di `src/components/ui/` dan chrome di `src/components/layout/`.
+- Semua chart melewati wrapper `src/components/charts/echart.tsx`; jangan import `echarts` langsung di feature/page.
+- Pakai schema `src/shared/validations/*.validation.ts` bersama antara form dan route bila kontraknya sama.
+- Pastikan semantic HTML, label, keyboard/focus, kontras, loading, empty, error, responsive, dan reduced-motion.
+- Side toolbar/tombol kanan harus flush ke tepi kanan viewport dengan efek seolah sebagian terpotong.
+- Batasi data di server/use case sebelum dikirim ke Client Component.
+
+## 11. Keamanan dan invariant
+
+- Secret hanya dari environment; jangan hardcode, tampilkan, log, atau commit `.env`.
+- Gunakan Prisma/parameterized query; raw SQL harus parameterized.
+- Validasi authentication, role aktif, object-level scope, dan soft-delete status.
+- Jangan melemahkan proxy, guard, API-client scope, upload validation, atau masking agar test lolos.
+- Mutasi terkait PAK/ABK, audit, outbox, dan status harus atomik.
+- Error publik tidak boleh membocorkan stack, SQL, credential, atau PII.
+- Integration test database hanya pada localhost/127.0.0.1 dengan nama persis `menara_test`, bukan development bersama atau production.
+
+## 12. Alur kerja implementasi
+
+1. Baca source/config/test yang relevan dan periksa working tree.
+2. Tulis rencana dengan kriteria verifikasi untuk perubahan kompleks.
+3. Buat/ubah entity dan repository port hanya bila domain membutuhkannya.
+4. Buat test use case/helper dahulu.
+5. Implementasikan Prisma adapter dan mapper.
+6. Tambahkan schema Zod.
+7. Wiring di `application/composition/`.
+8. Tambahkan Route V2, lalu UI.
+9. Jalankan test paling sempit, kemudian pemeriksaan proporsional.
+10. Review diff dan laporkan command yang benar-benar dijalankan, skip, serta blocker.
+
+## 13. Command kanonis
+
+Command ini berasal dari `package.json`:
 
 ```bash
-pnpm type-check   # zero TS errors
-pnpm lint         # zero ESLint errors
-pnpm test         # full Vitest suite green
+pnpm dev
+pnpm build
+pnpm start
+pnpm type-check
+pnpm lint
+pnpm test
+pnpm test:watch
+pnpm test:sync:concurrency
+pnpm test:sync:coverage
+
+pnpm db:generate
+pnpm db:migrate
+pnpm db:push
+pnpm db:seed
+pnpm db:studio
+pnpm db:import
+pnpm db:import-abk
+pnpm db:import-pak
+pnpm db:backfill-changelog
+pnpm db:migrate-skp
+pnpm api-client:create
 ```
 
-Plus: every documented success criterion verified, no unrelated diff noise, and any failure or skipped step reported explicitly rather than glossed over.
+Command database dan API-client mengubah state. Keberadaannya di daftar bukan
+izin eksekusi; gunakan command `pnpm` yang terverifikasi di atas.
 
----
+## 14. Matriks test
 
-## 12. Reference Docs
+| Jenis perubahan | Verifikasi |
+| --- | --- |
+| Entity/helper/use case | Unit test terarah termasuk invalid dan boundary; `pnpm type-check` |
+| Route/validation/auth | Test route/guard, status, envelope, typed error; type-check dan lint |
+| Prisma/schema/migrasi | Test mapper/integritas; generate bila schema berubah; integration hanya pada `menara_test`; review SQL |
+| Sync/outbox | Contract dan route test; `pnpm test:sync:coverage`; concurrency test bila lock/transaksi berubah |
+| ABK/PAK | Parser, plan, boundary, database-import; preview/apply, blocker, idempotensi, atomisitas, masking PII |
+| KEPALA | Authz, role, actor transition, subtree scope, dan explicit empty-scope test |
+| UI/chart/form | Presenter/helper test yang relevan, type-check/lint, serta manual responsive/keyboard/loading/empty/error |
+| Lintas fitur | Targeted tests dahulu; lalu `pnpm test`, `pnpm type-check`, `pnpm lint` |
 
-`docs/architecture.md`, `docs/api.md`, `docs/data-model.md`, `docs/database.md`, `docs/development.md`, `docs/deployment.md`, `docs/runbook.md`, `docs/SYNC-API.md`, `docs/decisions/`, `docs/modules/`.
+`vitest.sync.config.ts` menegakkan threshold 80% lines/functions/statements/branches hanya pada `pegawai-change-log.ts` dan route sync snapshot/changes. Config umum tidak memiliki global threshold. Target proyek adalah **≥80% coverage untuk kode baru atau berubah**, tetapi jangan mengklaim ada gate global sampai konfigurasi benar-benar menegakkannya.
 
-## graphify
+## 15. Definition of Done
 
-This project has a graphify knowledge graph at `graphify-out/`.
+Tugas baru boleh disebut selesai jika:
 
-- Before answering architecture or codebase questions, read `graphify-out/GRAPH_REPORT.md` for god nodes and community structure.
-- If `graphify-out/wiki/index.md` exists, navigate it instead of reading raw files.
-- After modifying code files in a session, run:
-  ```bash
-  python3 -c "from graphify.watch import _rebuild_code; from pathlib import Path; _rebuild_code(Path('.'))"
-  ```
+- requirement terpenuhi dengan diff yang kecil dan relevan;
+- input, authz, object scope, typed error, transaksi, dan PII ditangani sesuai risiko;
+- happy path, invalid input, dan edge case relevan memiliki test;
+- target ≥80% kode baru/berubah dinilai dan gate sync 80% hijau bila sync disentuh;
+- test terarah lulus, pemeriksaan type-check/lint/full test dijalankan sesuai matrix, atau setiap skip dilaporkan jujur;
+- diff bebas whitespace error, secret, PII, dan generated/unrelated noise;
+- kontrak/keputusan yang berubah diikuti pembaruan dokumentasi/ADR;
+- tidak ada commit, push, merge, operasi destruktif, atau mutasi database oleh Claude;
+- ringkasan akhir menyebut file berubah dan bukti verifikasi aktual.
+
+## 16. Dokumen rujukan
+
+Konteks domain tersedia di `docs/architecture.md`, `docs/api.md`, `docs/data-model.md`, `docs/database.md`, `docs/development.md`, `docs/deployment.md`, `docs/runbook.md`, `docs/SYNC-API.md`, `docs/decisions/`, dan `docs/modules/`. Verifikasi kembali setiap klaim terhadap config/source/test.
+
+## Graphify
+
+Graph tersedia di `graphify-out/`. Untuk pertanyaan arsitektur, baca `graphify-out/GRAPH_REPORT.md` dan gunakan `graphify-out/wiki/index.md` bila tersedia. Bandingkan commit report dengan `git rev-parse --short HEAD`; graph stale hanya petunjuk navigasi. Setelah perubahan **kode** (bukan dokumentasi saja), jalankan `graphify update .` bila tool tersedia dan review generated diff sebelum menyertakannya.
+
+<!-- SKILL-ROUTING:START -->
+## Skill Routing
+
+Katalog lengkap ada di level user dan tidak dipangkas. Blok ini cuma menunjuk
+yang relevan untuk repo ini. Regenerasi: `/skill-routing`.
+Terakhir diperbarui: 2026-07-28
+
+### NOW
+| Skill | Untuk apa di repo ini | Frasa pemicu |
+|---|---|---|
+| `everything-claude-code:hexagonal-architecture` | repo memakai Clean Architecture eksplisit: `application/composition`, `interface-adapters`, use-case | "taruh di layer mana", "bikin use-case", "composition root" |
+| agent `everything-claude-code:security-reviewer` | PII pegawai, scope KEPALA, sync API dengan outbox/tombstone | "cek keamanan", "PII bocor?", "scope role kepala" |
+| agent `everything-claude-code:database-reviewer` | Prisma + adapter `pg`, banyak migrasi impor ABK/PAK | "review schema", "cek migrasi", "backfill" |
+| `everything-claude-code:postgres-patterns` | query dashboard pimpinan dan agregasi formasi | "query lambat", "tambah index", "agregasi berat" |
+| `dataviz` | dashboard memakai `echarts`; warna seri dan pilihan chart harus satu sistem | "tambah chart", "warna grafik", "ganti tipe chart" |
+| `document-skills:xlsx` | impor ABK dan PAK dari file Excel via `@e965/xlsx` | "impor xlsx", "baca file excel", "format kolom ABK" |
+| `impeccable` | riwayat panjang `fix(ui)` konsistensi tabel/detail/dashboard setelah adopsi DS | "konsistensi halaman", "rapikan form", "polish dashboard" |
+| agent `everything-claude-code:typescript-reviewer` | TypeScript strict lintas layer, kontrak DTO ↔ domain | "review tipe", "DTO nggak cocok" |
+| `everything-claude-code:test-coverage` | vitest + `@vitest/coverage-v8`, ada `test:sync:coverage` khusus | "cek coverage", "test sync kurang" |
+| `everything-claude-code:build-fix` | Next 16 + `type-check` mudah pecah setelah perubahan layer | "build gagal", "typecheck merah" |
+| `superpowers:systematic-debugging` | bug sinkronisasi dan konkurensi outbox butuh isolasi bertahap | "kenapa sync gagal", "data nggak sinkron", "race condition" |
+| `graphify` | `graphify-out/` ada dan sudah biasa di-rebuild (`docs: rebuild Menara code graph`) | "rebuild graph", "peta kode" |
+| `superpowers:verification-before-completion` | DoD 15 poin + matriks test di `CLAUDE.md` | "sudah selesai?", "cek DoD" |
+| `commit-commands:commit` | Conventional Commits berbahasa Indonesia | "commit", "buat commit" |
+
+### LATER
+- `everything-claude-code:e2e-testing` — aktifkan kalau `@playwright/test` masuk `devDependencies`; sekarang belum ada.
+- `ui-ux-pro-max` — aktifkan saat merancang halaman baru dari nol; untuk penyelarasan ke DS, `impeccable` lebih tepat.
+- `everything-claude-code:docker-patterns` — aktifkan saat menyentuh `Dockerfile`, `docker-entrypoint.sh`, atau compose.
+- agent `everything-claude-code:performance-optimizer` — aktifkan kalau render dashboard chart melewati ~2s.
+- `mattpocock-skills:domain-modeling` — aktifkan saat menambah agregat domain baru (mis. modul mutasi penuh).
+- `everything-claude-code:accessibility` — aktifkan saat audit a11y sebelum akses dibuka lebih luas.
+- `everything-claude-code:architecture-decision-records` — aktifkan kalau keputusan layer mulai diperdebatkan ulang antar-PR.
+
+### NEVER
+Bahasa lain (Go, Rust, Java/Spring, Kotlin, C++, C#, Python, Perl, Dart/Flutter, Swift), mobile native, framework frontend lain (Vue, Svelte, Angular, Laravel, Django), domain bisnis lain (healthcare, logistik, finance, energy, customs, investor/market research, web3/DeFi) — tetap terpasang untuk proyek lain.
+
+### BROKEN
+- `everything-claude-code:docs-lookup` (agent) — frontmatter `tools:` menyebut `mcp__context7__*`, nama nyata di harness `mcp__plugin_everything-claude-code_context7__*`; agent tidak bisa memanggil MCP-nya.
+- `~/.claude/skills/learned/` — direktori kosong tanpa `SKILL.md`, tidak pernah termuat.
+- Sebagian besar command `everything-claude-code:*` (mis. `jira`, `instinct-*`, `pm2`) tidak punya `description`, jadi tidak pernah tersaring otomatis — panggil eksplisit atau abaikan.
+<!-- SKILL-ROUTING:END -->
