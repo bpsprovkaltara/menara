@@ -60,7 +60,7 @@ export default async function PegawaiEditPage({
   const initialValues = mapApiToFormValues(pegawai);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-6">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <div className="mb-4">
         <BackLink href={`/pegawai/${id}`} label="Detail Pegawai" />

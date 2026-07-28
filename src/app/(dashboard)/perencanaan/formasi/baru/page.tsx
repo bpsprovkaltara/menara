@@ -21,7 +21,7 @@ export default async function FormasiBaruPage() {
   ]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
         <BackLink href="/perencanaan/formasi" label="Daftar Formasi" />
       </div>

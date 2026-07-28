@@ -116,15 +116,14 @@ export default async function FormasiListPage({
   };
 
   return (
-    <div>
-      <div className="mb-4">
+    <div className="space-y-6">
+      <div>
         <BackLink href="/perencanaan" label="Perencanaan" />
       </div>
       <PageHeader
         titleClassName="font-display"
         title="Formasi Jabatan"
         description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
-        className="mb-6"
         action={
           <FormasiFormDrawer
             options={formOptions}
@@ -137,7 +136,7 @@ export default async function FormasiListPage({
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           title="Total Formasi"
           value={String(totalFormasiAktif)}

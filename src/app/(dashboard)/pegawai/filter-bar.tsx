@@ -7,7 +7,7 @@ import {
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { FilterBar } from "@bpsprovkaltara/design-system";
+import { PageFilterBar } from "@/components/ui/page-filter-bar";
 
 interface SatkerOption {
   id: string;
@@ -25,10 +25,9 @@ export function PegawaiFilterBar({
   const filterActive = hasFilter("search", "unitKerjaId", "jenisJabatan", "statusKepegawaian");
 
   return (
-    <FilterBar onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+    <PageFilterBar columns={4} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
       { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
       { type: "custom", id: "pegawai-satker", label: "Satker", content: <SelectInput
-          className="w-auto"
           value={sp.get("unitKerjaId") ?? ""}
           onChange={(e) => navigate({ unitKerjaId: e.target.value })}
         >
@@ -40,7 +39,6 @@ export function PegawaiFilterBar({
           ))}
         </SelectInput> },
       { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
-          className="w-auto"
           value={sp.get("jenisJabatan") ?? ""}
           onChange={(e) => navigate({ jenisJabatan: e.target.value })}
         >
@@ -52,7 +50,6 @@ export function PegawaiFilterBar({
           ))}
         </SelectInput> },
       { type: "custom", id: "pegawai-status", label: "Status", content: <SelectInput
-          className="w-auto"
           value={sp.get("statusKepegawaian") ?? ""}
           onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
         >

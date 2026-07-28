@@ -24,7 +24,18 @@ export type NavItem = {
   href: string;
   label: string;
   icon: NavIconKey;
+  group: NavGroupKey;
 };
+
+export type NavGroupKey = "ringkasan" | "kepegawaian" | "proses" | "sistem";
+
+/** Render order of sidebar sections. Empty sections are dropped per role. */
+export const NAV_GROUPS: { key: NavGroupKey; title?: string }[] = [
+  { key: "ringkasan" },
+  { key: "kepegawaian", title: "Kepegawaian" },
+  { key: "proses", title: "Proses" },
+  { key: "sistem", title: "Sistem" },
+];
 
 export type NavIconKey =
   | "dashboard"

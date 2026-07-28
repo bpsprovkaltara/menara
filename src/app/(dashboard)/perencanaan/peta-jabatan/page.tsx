@@ -114,7 +114,7 @@ export default async function PetaJabatanPage({
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {metrics.map((metric) => (
           <StatCard
             key={metric.label}

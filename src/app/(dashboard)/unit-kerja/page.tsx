@@ -33,12 +33,11 @@ export default async function UnitKerjaPage() {
   ]);
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         titleClassName="font-display"
         title="Unit Kerja"
         description={`${units.length} unit kerja — tetapkan kepala satker untuk membuka fitur KEPALA`}
-        className="mb-6"
       />
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">

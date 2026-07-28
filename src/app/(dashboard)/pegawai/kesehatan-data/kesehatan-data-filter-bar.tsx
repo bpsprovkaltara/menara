@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FilterBar, Input } from "@bpsprovkaltara/design-system";
+import { Input } from "@bpsprovkaltara/design-system";
+import { PageFilterBar } from "@/components/ui/page-filter-bar";
 import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
 
@@ -23,10 +24,9 @@ export function KesehatanDataFilterBar({
   const [tahun, setTahun] = useState(sp.get("tahun") ?? "");
 
   return (
-    <FilterBar onReset={hasFilter("search", "satkerId", "tahun") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+    <PageFilterBar onReset={hasFilter("search", "satkerId", "tahun") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
       { type: "search", id: "kesehatan-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama, NIP, atau jabatan" },
       { type: "custom", id: "kesehatan-satker", label: "Satker", content: <SelectInput
-          className="w-auto"
           value={sp.get("satkerId") ?? ""}
           onChange={(e) => navigate({ satkerId: e.target.value })}
         >
@@ -44,7 +44,6 @@ export function KesehatanDataFilterBar({
           value={tahun}
           onChange={(e) => setTahun(e.target.value)}
           onBlur={() => navigate({ tahun })}
-          className="w-24"
         /> },
     ]} />
   );

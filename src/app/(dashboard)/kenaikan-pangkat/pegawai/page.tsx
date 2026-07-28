@@ -90,18 +90,17 @@ export default async function PakPegawaiListPage({
   };
 
   return (
-    <div>
-      <div className="mb-4">
+    <div className="space-y-6">
+      <div>
         <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       </div>
       <PageHeader
         titleClassName="font-display"
         title="Data PAK per Pegawai"
         description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
-        className="mb-6"
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard
           title="Total Pegawai"
           value={String(totalPegawaiAktif)}

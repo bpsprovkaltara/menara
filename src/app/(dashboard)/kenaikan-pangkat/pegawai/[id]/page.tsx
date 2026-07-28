@@ -115,7 +115,7 @@ export default async function PakPegawaiDetailPage({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Override label leaf breadcrumb dengan nama pegawai (topbar breadcrumb) */}
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
 

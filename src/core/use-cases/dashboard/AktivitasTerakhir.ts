@@ -32,6 +32,7 @@ export class AktivitasTerakhir {
 
   async execute(): Promise<Result<AktivitasItem[], DomainError>> {
     const logs = await this.prisma.auditLog.findMany({
+      where: { entity: { in: ["ak_bulanan", "usulan_kp"] } },
       orderBy: { occurredAt: "desc" },
       take: 8,
     });
@@ -61,12 +62,13 @@ export class AktivitasTerakhir {
     for (const r of usulanRows) namaById.set(r.id, r.pegawai.namaLengkap);
 
     return ok(
-      logs.map((l) => ({
-        aksi: AKSI_LABELS[l.action] ?? l.action,
-        entitas: ENTITAS_LABELS[l.entity] ?? l.entity,
-        nama: namaById.get(l.entityId) ?? "—",
-        waktu: l.occurredAt,
-      }))
+      logs.flatMap((l) => {
+        const nama = namaById.get(l.entityId);
+        const aksi = AKSI_LABELS[l.action];
+        const entitas = ENTITAS_LABELS[l.entity];
+        if (!nama || !aksi || !entitas) return [];
+        return [{ aksi, entitas, nama, waktu: l.occurredAt }];
+      })
     );
   }
 }

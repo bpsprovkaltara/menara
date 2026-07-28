@@ -93,10 +93,17 @@ export function PageSkeleton({
     return (
       <div className={cn("space-y-6", className)}>
         <HeaderSkeleton />
-        <div className="flex flex-wrap gap-3">
-          <Skeleton className="h-9 w-64 rounded-lg" />
-          <Skeleton className="h-9 w-40 rounded-lg" />
-          <Skeleton className="h-9 w-40 rounded-lg" />
+        {/* Bentuknya mengikuti PageFilterBar (kartu + grid berlabel), bukan deretan
+            pil — kalau berbeda, layout melompat saat data selesai dimuat. */}
+        <div className="rounded-2xl border border-border-subtle bg-surface-raised p-4 shadow-elevation-1">
+          <div className="grid gap-4 md:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-2.5">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+            ))}
+          </div>
         </div>
         <TableSkeleton rows={8} cols={6} />
         <div className="flex items-center justify-between gap-3">

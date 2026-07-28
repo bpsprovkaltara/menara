@@ -4,7 +4,7 @@ import { useState } from "react";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { FilterBar } from "@bpsprovkaltara/design-system";
+import { PageFilterBar } from "@/components/ui/page-filter-bar";
 
 export function FormasiFilterBar({
   satkerOptions,
@@ -17,10 +17,9 @@ export function FormasiFilterBar({
   const filterActive = hasFilter("search", "satkerId", "jenisJabatan");
 
   return (
-    <FilterBar onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+    <PageFilterBar onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
       { type: "search", id: "formasi-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama jabatan…" },
       { type: "custom", id: "formasi-satker", label: "Satker", content: <SelectInput
-          className="w-auto"
           value={sp.get("satkerId") ?? ""}
           onChange={(e) => navigate({ satkerId: e.target.value })}
         >
@@ -32,7 +31,6 @@ export function FormasiFilterBar({
           ))}
         </SelectInput> },
       { type: "custom", id: "formasi-jenis", label: "Jenis Jabatan", content: <SelectInput
-          className="w-auto"
           value={sp.get("jenisJabatan") ?? ""}
           onChange={(e) => navigate({ jenisJabatan: e.target.value })}
         >

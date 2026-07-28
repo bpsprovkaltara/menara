@@ -1,24 +1,24 @@
 "use client";
 
-import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Check,
   UserPlus,
   Send,
   ClipboardList,
   ArrowLeftRight,
   type LucideIcon,
 } from "lucide-react";
-import { cn } from "@bpsprovkaltara/design-system";
+import {
+  Button,
+  LinkButton,
+  cn,
+} from "@bpsprovkaltara/design-system";
 import { DonutChart } from "@/components/charts/donut-chart";
 import { useCountUp } from "@/shared/hooks/use-count-up";
 import { STATUS_KEPEGAWAIAN_LABELS } from "@/shared/constants";
-import {
-  hoverLift,
-  swapContent,
-  tapScale,
-  transitionBase,
-} from "@/shared/lib/motion";
+import { swapContent } from "@/shared/lib/motion";
+import { labelSingkatSatker } from "./dashboard-presenters";
 import type { SatkerAgregat, SatkerInfo } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
 
 // Urutan tetap 2×2 (baris 1: PNS, CPNS — baris 2: PPPK, PNS TB), bukan urutan
@@ -29,8 +29,8 @@ const STATUS_ORDER = ["PNS", "CPNS", "PPPK", "PNS_TB"] as const;
 // server→client) — page hanya mengirim flag showQuickActions. Rute Master
 // Unit Kerja belum punya halaman — diganti Mutasi Pegawai.
 const QUICK_ACTIONS: { label: string; href: string; icon: LucideIcon }[] = [
-  { label: "Tambah Pegawai", href: "/pegawai", icon: UserPlus },
-  { label: "Usulan Kenaikan", href: "/kenaikan-pangkat/usulan", icon: Send },
+  { label: "Kelola Pegawai", href: "/pegawai", icon: UserPlus },
+  { label: "Usulan KP", href: "/kenaikan-pangkat/usulan", icon: Send },
   { label: "Rekap ABK", href: "/perencanaan", icon: ClipboardList },
   { label: "Mutasi Pegawai", href: "/mutasi/pegawai", icon: ArrowLeftRight },
 ];
@@ -39,37 +39,30 @@ function SatkerChip({
   selected,
   onClick,
   children,
-  layoutId,
+  accessibleName,
 }: {
   selected: boolean;
   onClick: () => void;
   children: React.ReactNode;
-  layoutId: string;
+  accessibleName: string;
 }) {
   return (
-    <motion.button
+    <Button
       type="button"
       onClick={onClick}
-      whileTap={tapScale}
+      aria-pressed={selected}
+      aria-label={accessibleName}
+      variant={selected ? "default" : "outline"}
+      iconLeft={selected ? <Check className="h-4 w-4" /> : undefined}
       className={cn(
-        "relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium",
+        "min-h-11 shrink-0 rounded-full border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[hsl(var(--warm-accent))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--warm-900))] sm:px-4",
         selected
-          ? "text-[hsl(var(--warm-950))]"
-          : "text-[hsl(var(--warm-fg-muted))] hover:text-[hsl(var(--warm-fg))]"
+          ? "border-[hsl(var(--warm-accent))] bg-[hsl(var(--warm-accent))] text-[hsl(var(--warm-950))] hover:bg-[hsl(var(--warm-accent))]/90 active:bg-[hsl(var(--warm-accent))]/80"
+          : "border-[hsl(var(--warm-cream))]/70 bg-transparent text-[hsl(var(--warm-fg))] hover:border-[hsl(var(--warm-cream))] hover:bg-[hsl(var(--warm-cream))]/10 active:bg-[hsl(var(--warm-cream))]/20"
       )}
     >
-      {selected && (
-        <motion.span
-          layoutId={layoutId}
-          className="absolute inset-0 rounded-full bg-[hsl(var(--warm-accent))]"
-          transition={transitionBase}
-        />
-      )}
-      {!selected && (
-        <span className="absolute inset-0 rounded-full bg-[hsl(var(--warm-fg))]/12 transition-colors hover:bg-[hsl(var(--warm-fg))]/20" />
-      )}
-      <span className="relative z-10">{children}</span>
-    </motion.button>
+      {children}
+    </Button>
   );
 }
 
@@ -117,33 +110,32 @@ export function DashboardHero({
         </h1>
       </div>
 
-      {/* Chips satker — layoutId memindahkan pill aktif antar opsi. */}
-      <div className="mt-5 flex flex-wrap gap-2">
-        <SatkerChip
-          selected={satkerId === null}
-          onClick={() => onSelectSatker(null)}
-          layoutId="satker-chip-pill"
-        >
-          Seluruh Kaltara
-        </SatkerChip>
-        {satkerList.map((s) => (
+      <fieldset className="mt-5 min-w-0">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
+          Cakupan data
+        </legend>
+        <div className="flex min-w-0 flex-wrap gap-2">
           <SatkerChip
-            key={s.id}
-            selected={satkerId === s.id}
-            onClick={() => onSelectSatker(s.id)}
-            layoutId="satker-chip-pill"
+            selected={satkerId === null}
+            onClick={() => onSelectSatker(null)}
+            accessibleName="Seluruh Kalimantan Utara"
           >
-            {s.name}
+            Seluruh Kaltara
           </SatkerChip>
-        ))}
-      </div>
+          {satkerList.map((s) => (
+            <SatkerChip
+              key={s.id}
+              selected={satkerId === s.id}
+              onClick={() => onSelectSatker(s.id)}
+              accessibleName={s.name}
+            >
+              {labelSingkatSatker(s.name)}
+            </SatkerChip>
+          ))}
+        </div>
+      </fieldset>
 
-      <div
-        className={cn(
-          "mt-8 grid grid-cols-1 gap-8 sm:grid-cols-[1fr_auto] sm:items-center",
-          showQuickActions && "lg:grid-cols-[auto_1fr_auto]"
-        )}
-      >
+      <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-[1fr_auto] sm:items-center">
         <AnimatePresence mode="wait">
           <motion.div
             key={sliceKey}
@@ -155,29 +147,11 @@ export function DashboardHero({
             <p className="text-xs font-medium uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
               Total Pegawai
             </p>
-            <p className="mt-1 font-display text-5xl font-semibold tabular-nums">
+            <p className="mt-1 font-mono text-5xl font-semibold tabular-nums">
               {totalDisplay}
             </p>
           </motion.div>
         </AnimatePresence>
-
-        {/* Aksi Cepat — di mobile/tablet turun ke bawah statistik (order-last),
-            di lg duduk di antara total dan donut. Style selaras chips hero. */}
-        {showQuickActions && (
-          <div className="order-last grid grid-cols-2 gap-3 lg:order-none lg:mx-auto lg:w-fit">
-            {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
-              <motion.div key={href} whileHover={hoverLift} whileTap={tapScale}>
-                <Link
-                  href={href}
-                  className="flex items-center gap-2.5 rounded-xl bg-[hsl(var(--warm-fg))]/12 px-3.5 py-2.5 text-sm font-medium text-[hsl(var(--warm-fg))] transition-colors duration-200 hover:bg-[hsl(var(--warm-fg))]/20"
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {label}
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        )}
 
         <AnimatePresence mode="wait">
           <motion.div
@@ -197,7 +171,7 @@ export function DashboardHero({
                 trackColor="hsl(0 0% 100% / 0.12)"
                 center={
                   <>
-                    <span className="font-display text-xl font-semibold tabular-nums">
+                    <span className="font-mono text-xl font-semibold tabular-nums">
                       {totalDisplay}
                     </span>
                     <span className="text-[10px] text-[hsl(var(--warm-fg-muted))]">pegawai</span>
@@ -236,7 +210,7 @@ export function DashboardHero({
                     <p className="whitespace-nowrap text-[11px] text-[hsl(var(--warm-fg-muted))]">
                       {STATUS_KEPEGAWAIAN_LABELS[kode]}
                     </p>
-                    <p className="font-display text-lg font-semibold tabular-nums">
+                    <p className="font-mono text-lg font-semibold tabular-nums">
                       {statusByKode.get(kode) ?? 0}
                     </p>
                   </div>
@@ -246,6 +220,28 @@ export function DashboardHero({
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {showQuickActions && (
+        <div className="mt-8 border-t border-[hsl(var(--warm-cream))]/30 pt-5">
+          <nav aria-label="Aksi cepat">
+            <p className="mb-2 text-right text-xs font-semibold uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
+              Aksi cepat
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+              {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
+                <LinkButton
+                  key={href}
+                  href={href}
+                  iconLeft={<Icon className="h-4 w-4" />}
+                  className="min-h-11 justify-center border border-[hsl(var(--warm-cream))] bg-[hsl(var(--warm-cream))] px-3 text-[hsl(var(--warm-950))] hover:bg-white sm:px-4"
+                >
+                  {label}
+                </LinkButton>
+              ))}
+            </div>
+          </nav>
+        </div>
+      )}
     </div>
   );
 }

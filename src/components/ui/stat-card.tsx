@@ -67,7 +67,7 @@ export function StatCard({
         {icon && (
           <span
             className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl [&_svg]:h-5 [&_svg]:w-5",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl [&_svg]:h-4 [&_svg]:w-4",
               ACCENT_CHIP[accent]
             )}
           >

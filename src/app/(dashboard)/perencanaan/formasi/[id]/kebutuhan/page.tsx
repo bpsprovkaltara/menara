@@ -43,7 +43,7 @@ export default async function KebutuhanPage({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <div>
         <BackLink href={`/perencanaan/formasi/${id}`} label={formasi.namaJabatan} />

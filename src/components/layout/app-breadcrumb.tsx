@@ -24,8 +24,10 @@ export function AppBreadcrumb({ navItems }: { navItems: NavItem[] }) {
 
   return (
     <Breadcrumb>
-      {/* Override lokal: lebih compact dari default DS (gap-1.5 sm:gap-2.5 + text-caption) */}
-      <BreadcrumbList className="gap-1 text-xs sm:gap-1.5">
+      {/* Override lokal: lebih compact dari default DS (gap-1.5 sm:gap-2.5 + text-caption).
+          flex-nowrap membatalkan flex-wrap DS — di dalam topbar setinggi tetap, path
+          yang membungkus akan meluber keluar dari header. */}
+      <BreadcrumbList className="flex-nowrap gap-1 overflow-hidden text-xs sm:gap-1.5">
         {crumbs.map((crumb) => (
           // Separator adalah sibling <li> dari item (pola DS), bukan anak — hindari li-dalam-li
           <Fragment key={crumb.href}>

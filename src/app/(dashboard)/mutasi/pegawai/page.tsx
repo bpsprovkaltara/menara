@@ -87,18 +87,17 @@ export default async function MutasiPegawaiListPage({
   };
 
   return (
-    <div>
-      <div className="mb-4">
+    <div className="space-y-6">
+      <div>
         <BackLink href="/mutasi" label="Mutasi & Tugas Belajar" />
       </div>
       <PageHeader
         titleClassName="font-display"
         title="Profil & Penilaian per Pegawai"
         description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
-        className="mb-6"
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard
           title="Total Pegawai"
           value={String(totalPegawaiAktif)}

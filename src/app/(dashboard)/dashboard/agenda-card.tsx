@@ -1,42 +1,23 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "motion/react";
 import { Award, Palmtree } from "lucide-react";
-import { cn } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
-import {
-  fadeUp,
-  hoverLift,
-  staggerContainer,
-  staggerItem,
-  tapScale,
-} from "@/shared/lib/motion";
 import type { AgendaKepegawaianResult } from "@/core/use-cases/dashboard/AgendaKepegawaian";
 
 function AgendaMiniCard({
   title,
   icon,
-  borderClass,
   item,
   emptyText,
 }: {
   title: string;
   icon: ReactNode;
-  borderClass: string;
   item: { count: number; namaTeratas: string[] };
   emptyText: string;
 }) {
   return (
-    <motion.div
-      variants={staggerItem}
-      whileHover={hoverLift}
-      whileTap={tapScale}
-      className={cn(
-        "rounded-xl border border-l-4 border-border-subtle bg-surface-raised p-4",
-        borderClass
-      )}
-    >
+    <div className="p-1 sm:p-2">
       <div className="flex items-center gap-2 text-sm font-medium text-content-primary">
         {icon}
         {title}
@@ -55,7 +36,7 @@ function AgendaMiniCard({
       ) : (
         <p className="mt-2 text-xs text-content-tertiary">{emptyText}</p>
       )}
-    </motion.div>
+    </div>
   );
 }
 
@@ -65,33 +46,26 @@ function AgendaMiniCard({
  */
 export function AgendaSection({ agenda }: { agenda: AgendaKepegawaianResult }) {
   return (
-    <motion.div variants={fadeUp} initial="hidden" animate="visible">
+    <div>
       <SectionCard
         title="Agenda Kepegawaian"
         description="Yang akan datang dalam waktu dekat"
       >
-        <motion.div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-          variants={staggerContainer}
-          initial="hidden"
-          animate="visible"
-        >
+        <div className="grid grid-cols-1 divide-y divide-border-default sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <AgendaMiniCard
             title="Naik Pangkat ≤ 3 Bulan"
             icon={<Award className="h-4 w-4 text-feedback-success" />}
-            borderClass="border-l-feedback-success"
             item={agenda.kenaikanPangkat}
             emptyText="Tidak ada pegawai yang layak naik pangkat dalam 3 bulan ke depan."
           />
           <AgendaMiniCard
             title="Pensiun ≤ 6 Bulan"
             icon={<Palmtree className="h-4 w-4 text-feedback-warning" />}
-            borderClass="border-l-feedback-warning"
             item={agenda.pensiun}
             emptyText="Tidak ada pegawai yang memasuki masa pensiun dalam 6 bulan ke depan."
           />
-        </motion.div>
+        </div>
       </SectionCard>
-    </motion.div>
+    </div>
   );
 }

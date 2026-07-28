@@ -46,6 +46,8 @@ export function DonutChart({
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         className="-rotate-90"
+        aria-hidden="true"
+        focusable="false"
       >
         <circle
           cx={size / 2}
@@ -66,7 +68,7 @@ export function DonutChart({
             strokeWidth={strokeWidth}
             strokeDasharray={`${dash} ${gap}`}
             strokeDashoffset={dashoffset}
-            className="transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out"
+            className="transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
           />
         ))}
       </svg>

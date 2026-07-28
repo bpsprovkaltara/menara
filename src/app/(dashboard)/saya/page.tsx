@@ -166,7 +166,7 @@ export default async function DataSayaPage({
     );
 
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="mx-auto max-w-4xl space-y-8">
       <PageHeader
         titleClassName="font-display"
         title="Data Saya"

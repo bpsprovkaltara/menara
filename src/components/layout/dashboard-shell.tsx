@@ -25,7 +25,12 @@ function MenaraLogo({ compact = false }: { compact?: boolean }) {
       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-active/20 text-sidebar-active ring-1 ring-sidebar-active/40">
         <span className="text-sm font-bold">M</span>
       </div>
-      {!compact && <div><div className="text-sm font-semibold text-white">Menara</div><div className="text-[11px] text-sidebar-muted">BPS Kaltara</div></div>}
+      {!compact && (
+        <div className="min-w-0 leading-tight">
+          <div className="truncate text-sm font-semibold text-white">Menara</div>
+          <div className="truncate text-[11px] text-sidebar-muted">BPS Kaltara</div>
+        </div>
+      )}
     </div>
   );
 }
@@ -65,6 +70,7 @@ export function DashboardShell({
           collapsedLogo={<MenaraLogo compact />}
           sidebarFooter={<SidebarFooter user={user} collapsed={collapsed} />}
           mobileSidebarFooter={<SidebarFooter user={user} collapsed={false} />}
+          desktopBreakpoint="md"
           topbarStart={<AppBreadcrumb navItems={navItems} />}
           topbarEnd={<NotificationBell role={user.role} />}
           mainClassName="p-4 sm:p-6 lg:p-8"

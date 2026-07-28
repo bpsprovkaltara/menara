@@ -1,20 +1,21 @@
 import type { AppSidebarNavGroup } from "@bpsprovkaltara/design-system";
-import { NAV_ICONS, type NavItem } from "./nav-config";
+import { NAV_GROUPS, NAV_ICONS, type NavItem } from "./nav-config";
 
 export function buildSidebarGroups(items: readonly NavItem[]): AppSidebarNavGroup[] {
-  return [
-    {
-      items: items.map((item) => {
+  return NAV_GROUPS.map(({ key, title }) => ({
+    title,
+    items: items
+      .filter((item) => item.group === key)
+      .map((item) => {
         const Icon = NAV_ICONS[item.icon];
         return {
           id: item.href,
           href: item.href,
           label: item.label,
-          icon: <Icon className="size-5" aria-hidden />,
+          icon: <Icon aria-hidden />,
         };
       }),
-    },
-  ];
+  })).filter((group) => group.items.length > 0);
 }
 
 export function findActiveNavId(

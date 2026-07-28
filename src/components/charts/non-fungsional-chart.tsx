@@ -58,7 +58,7 @@ export function NonFungsionalChart({ data }: { data: KategoriJumlah[] }) {
           </span>
           <div className="h-4 flex-1 rounded bg-surface-sunken">
             <div
-              className="h-full rounded transition-[width] duration-500 ease-out"
+              className="h-full rounded transition-[width] duration-500 ease-out motion-reduce:transition-none"
               style={{
                 width: `${Math.max((r.jumlah / max) * 100, 4)}%`,
                 backgroundColor: r.color,

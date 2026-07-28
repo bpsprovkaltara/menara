@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { FilterBar } from "@bpsprovkaltara/design-system";
+import { PageFilterBar } from "@/components/ui/page-filter-bar";
 
 export function PakPegawaiFilterBar({
   satkerOptions,
@@ -16,13 +16,13 @@ export function PakPegawaiFilterBar({
   const filterActive = hasFilter("search", "satkerId");
 
   return (
-    <FilterBar
+    <PageFilterBar
+      columns={2}
       onReset={filterActive ? reset : undefined}
       onSubmit={() => navigate({ search })}
       filters={[
         { type: "search", id: "pak-pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP…" },
         { type: "custom", id: "pak-pegawai-satker", label: "Satker", content: <SelectInput
-          className="w-auto"
           value={sp.get("satkerId") ?? ""}
           onChange={(e) => navigate({ satkerId: e.target.value })}
         >

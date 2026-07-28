@@ -277,7 +277,7 @@ export default async function PegawaiDetailPage({
   const usia = hitungUsia(p.tanggalLahir);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <SetBreadcrumbLabel label={p.namaLengkap} />
       <DetailHero
         backHref="/pegawai"

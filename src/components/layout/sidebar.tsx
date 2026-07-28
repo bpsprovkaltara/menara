@@ -31,9 +31,14 @@ export function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-active/10 text-sidebar-active ring-1 ring-sidebar-active/30">
+          {/* Harus fokusabel — tooltip di atas <div> tidak terjangkau keyboard. */}
+          <button
+            type="button"
+            aria-label="Profil aktif"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-active/10 text-sidebar-active ring-1 ring-sidebar-active/30"
+          >
             <ShieldCheck className="h-4 w-4" />
-          </div>
+          </button>
         </TooltipTrigger>
         <TooltipContent side="right">
           <div className="space-y-1">
@@ -64,9 +69,11 @@ export function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed
                 disabled={active}
                 className={cn(
                   "h-8 w-full rounded-lg px-2 text-xs font-medium transition-colors",
+                  // Selaras dengan item nav aktif: alas terang tipis + teks putih.
+                  // Amber sebagai alas teks hanya mencapai ~2:1 (gagal WCAG AA).
                   active
-                    ? "bg-sidebar-active text-white"
-                    : "text-sidebar-muted hover:bg-white/10 hover:text-white"
+                    ? "bg-white/10 text-white ring-1 ring-sidebar-active/50"
+                    : "text-sidebar-muted hover:bg-white/[0.06] hover:text-white"
                 )}
               >
                 {ROLE_LABELS[role] ?? role}

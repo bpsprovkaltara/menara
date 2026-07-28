@@ -60,7 +60,9 @@ export default async function DashboardPage() {
       <AgendaSection agenda={agenda} />
 
       {/* "Apa yang baru terjadi?" — Aksi Cepat kini di hero (dashboard-hero.tsx) */}
-      <ActivityTimeline items={aktivitas} />
+      {session.user.role !== AppRole.KEPALA && (
+        <ActivityTimeline items={aktivitas} />
+      )}
     </div>
   );
 }

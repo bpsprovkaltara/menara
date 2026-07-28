@@ -124,7 +124,7 @@ export default async function PegawaiPage({
   };
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         titleClassName="font-display"
         title="Pegawai"
@@ -148,7 +148,6 @@ export default async function PegawaiPage({
             ) : null}
           </div>
         }
-        className="mb-6"
       />
 
       <PegawaiFilterBar

@@ -144,7 +144,7 @@ export default async function StatusDataKepegawaianPage({
         description={`Kelengkapan dan tindak lanjut data pegawai lintas modul untuk tahun ${tahun}.`}
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <StatCard
           title="Master Siap"
           value={readiness(result.summary.masterSiap)}
