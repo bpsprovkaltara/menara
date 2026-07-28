@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Eye, Trash2 } from "lucide-react";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 
 const iconBtn =
   "flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary";
@@ -32,10 +32,12 @@ export function PegawaiRowActions({
         <Eye className="h-4 w-4" />
       </Link>
 
-      <ConfirmDeleteDialog
+      <ConfirmDialog
+
+        showReason={false}
         title="Hapus pegawai ini?"
         description={`Data "${nama}" akan dihapus. Tindakan ini tidak dapat dibatalkan.`}
-        loading={status === "loading"}
+        busy={status === "loading"}
         error={error}
         onConfirm={() => submit({})}
         trigger={

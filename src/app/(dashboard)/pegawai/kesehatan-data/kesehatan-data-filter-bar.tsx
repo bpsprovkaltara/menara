@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Input } from "@bpsprovkaltara/design-system";
+import { PageFilterBar } from "@/components/ui/page-filter-bar";
 import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { FilterToolbar } from "@/components/ui/filter-toolbar";
 
 interface SatkerOption {
   id: string;
@@ -24,17 +24,9 @@ export function KesehatanDataFilterBar({
   const [tahun, setTahun] = useState(sp.get("tahun") ?? "");
 
   return (
-    <FilterToolbar hasFilter={hasFilter("search", "satkerId", "tahun")} onReset={reset}>
-      <FilterToolbar.Search
-        value={search}
-        onChange={setSearch}
-        onSubmit={() => navigate({ search })}
-        placeholder="Cari nama, NIP, atau jabatan"
-      />
-
-      <FilterToolbar.Field label="Satker">
-        <SelectInput
-          className="w-auto"
+    <PageFilterBar onReset={hasFilter("search", "satkerId", "tahun") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+      { type: "search", id: "kesehatan-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama, NIP, atau jabatan" },
+      { type: "custom", id: "kesehatan-satker", label: "Satker", content: <SelectInput
           value={sp.get("satkerId") ?? ""}
           onChange={(e) => navigate({ satkerId: e.target.value })}
         >
@@ -44,20 +36,15 @@ export function KesehatanDataFilterBar({
               {satker.kodeBps} - {satker.name}
             </option>
           ))}
-        </SelectInput>
-      </FilterToolbar.Field>
-
-      <FilterToolbar.Field label="Tahun">
-        <Input
+        </SelectInput> },
+      { type: "custom", id: "kesehatan-tahun", label: "Tahun", content: <Input
           type="number"
           min={2000}
           max={2200}
           value={tahun}
           onChange={(e) => setTahun(e.target.value)}
           onBlur={() => navigate({ tahun })}
-          className="w-24"
-        />
-      </FilterToolbar.Field>
-    </FilterToolbar>
+        /> },
+    ]} />
   );
 }

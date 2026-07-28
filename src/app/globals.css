@@ -95,11 +95,14 @@
 
   /* --- Sidebar (Kinara) --- */
   --sidebar-bg:         210 54% 10%;
-  --sidebar-foreground: 210 20% 85%;
-  --sidebar-muted:      210 20% 85%;
+  --sidebar-foreground: 210 20% 92%;
+  /* Tier teks sekunder — harus lebih redup dari --sidebar-foreground, kalau
+     tidak group title, label role, dan subteks kehilangan hierarki. */
+  --sidebar-muted:      210 18% 62%;
   --sidebar-active:     38 92% 50%;
   --sidebar-hover:      210 40% 18%;
   --sidebar-ring:       38 92% 50%;
+  --sidebar-border:     210 40% 18%;
 
   /* --- Surface Overrides --- */
   --surface-canvas:  30 33% 97%;

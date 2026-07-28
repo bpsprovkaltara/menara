@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useReducedMotion } from "motion/react";
 import * as echarts from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
 import {
@@ -55,13 +56,19 @@ export function EChart({
   option,
   className,
   style,
+  ariaLabel,
+  reducedMotion,
 }: {
   option: EChartOption;
   className?: string;
   style?: React.CSSProperties;
+  ariaLabel?: string;
+  reducedMotion?: boolean;
 }) {
   const elRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const systemReducedMotion = useReducedMotion();
+  const shouldReduceMotion = reducedMotion ?? Boolean(systemReducedMotion);
 
   useEffect(() => {
     if (!elRef.current) return;
@@ -79,8 +86,19 @@ export function EChart({
   }, []);
 
   useEffect(() => {
-    chartRef.current?.setOption(option, false);
-  }, [option]);
+    chartRef.current?.setOption(
+      shouldReduceMotion ? { ...option, animation: false } : option,
+      false
+    );
+  }, [option, shouldReduceMotion]);
 
-  return <div ref={elRef} className={className} style={style} />;
+  return (
+    <div
+      ref={elRef}
+      className={className}
+      style={style}
+      role={ariaLabel ? "img" : undefined}
+      aria-label={ariaLabel}
+    />
+  );
 }

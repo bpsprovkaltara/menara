@@ -20,10 +20,12 @@
     "api-client:create": "tsx prisma/create-api-client.ts",
     "db:studio": "prisma studio",
     "test": "vitest run",
+    "test:sync:concurrency": "vitest run tests/pegawai-outbox-concurrency.integration.test.ts",
+    "test:sync:coverage": "vitest run --config vitest.sync.config.ts --coverage",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@bpsprovkaltara/design-system": "^4.3.0",
+    "@bpsprovkaltara/design-system": "^4.6.0",
     "@e965/xlsx": "^0.20.3",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/adapter-pg": "^7.8.0",
@@ -31,10 +33,7 @@
     "@tanstack/react-query": "^5.100.9",
     "@types/pg": "^8.20.0",
     "bcryptjs": "^3.0.3",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
     "echarts": "^6.1.0",
-    "geist": "^1.7.0",
     "lucide-react": "^1.14.0",
     "motion": "^12.42.2",
     "next": "16.2.6",
@@ -43,7 +42,6 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "^7.75.0",
-    "tailwind-merge": "^3.5.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -71,6 +69,9 @@
       "unrs-resolver"
     ],
     "overrides": {
+      "esbuild": ">=0.28.1",
+      "hono": ">=4.12.25",
+      "js-yaml": "4.2.0",
       "@hono/node-server": "^1.19.13",
       "postcss": "^8.5.15"
     }

@@ -63,7 +63,7 @@ export function DetailHero({
         {t.pattern?.(tier)}
 
         <div className="relative">
-          <div className="flex flex-col gap-3 px-5 pb-5 pt-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 p-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <motion.div
                 className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-card text-2xl font-semibold uppercase text-brand-primary shadow-elevation-2 ring-1 ring-border-subtle [&_svg]:h-7 [&_svg]:w-7"
@@ -103,7 +103,7 @@ export function DetailHero({
           </div>
           {badges && (
             <motion.div
-              className="px-5 pb-5"
+              className="px-6 pb-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ ...transitionEnter, delay: 0.08 }}

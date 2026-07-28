@@ -2,7 +2,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { AppRole } from "@/generated/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { APP_ROLE_LABELS } from "@/shared/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { UserManagement, type ManagedUser } from "./user-management";
 
 const ROLE_OPTIONS = [
@@ -39,6 +39,7 @@ export default async function KelolaPenggunaPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        titleClassName="font-display"
         title="Kelola Pengguna"
         description="Peran, status akun, dan reset password seluruh pengguna."
       />

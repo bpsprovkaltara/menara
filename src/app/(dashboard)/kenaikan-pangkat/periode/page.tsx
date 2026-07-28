@@ -11,11 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
 import { SectionCard } from "@/components/ui/section-card";
-import { TableEmpty } from "@/components/ui/table-empty";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
   buildPageHref,
   getPageSkip,
@@ -62,6 +62,7 @@ export default async function PeriodeKenaikanPangkatPage({
     <div className="space-y-6">
       <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
+        titleClassName="font-display"
         title="Master Periode Kenaikan Pangkat"
         description="Kelola daftar periode usulan kenaikan pangkat. Sistem akan memetakan bulan memenuhi AK ke periode terdekat berikutnya."
         action={<TambahPeriodeDialog />}
@@ -130,7 +131,8 @@ export default async function PeriodeKenaikanPangkatPage({
             </TableBody>
         </Table>
         </div>
-        <ListPagination
+        <TablePagination
+          hideWhenSinglePage
           page={page}
           total={total}
           pageSize={PAGE_SIZE}

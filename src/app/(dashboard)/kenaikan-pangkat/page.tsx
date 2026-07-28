@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavLinkButton } from "@/components/ui/nav-link-button";
 import {
   CheckCheck,
   FileWarning,
@@ -27,16 +28,16 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { LinkButton } from "@/components/ui/link-button";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { StatCard } from "@/components/ui/stat-card";
 import { InsightBand } from "@/components/ui/insight-band";
 import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
-import { ListPagination } from "@/components/ui/list-pagination";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TablePagination } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import {
   buildPageHref,
   getPageSlice,
@@ -90,6 +91,7 @@ export default async function PakPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        titleClassName="font-display"
         title="Kenaikan Pangkat"
         description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
         action={
@@ -101,27 +103,26 @@ export default async function PakPage({
               previewEndpoint="/api/v1/import/pak/preview"
               applyEndpoint="/api/v1/import/pak/apply"
             />
-            <LinkButton
+            <LinkButton size="sm"
               variant="outline"
               href="/kenaikan-pangkat/periode"
               iconLeft={<CalendarRange className="h-4 w-4" />}
             >
               Master Periode
             </LinkButton>
-            <LinkButton
+            <LinkButton size="sm"
               variant="outline"
               href="/kenaikan-pangkat/usulan"
               iconLeft={<ClipboardList className="h-4 w-4" />}
             >
               Usulan KP
             </LinkButton>
-            <LinkButton
-              variant="nav"
+            <NavLinkButton
               href="/kenaikan-pangkat/pegawai"
               iconRight={<ArrowRight className="h-4 w-4" />}
             >
               Data per Pegawai
-            </LinkButton>
+            </NavLinkButton>
           </div>
         }
       />
@@ -310,7 +311,8 @@ export default async function PakPage({
               ))}
             </TableBody>
         </Table>
-        <ListPagination
+        <TablePagination
+          hideWhenSinglePage
           page={page}
           total={hasil.baris.length}
           pageSize={PAGE_SIZE}

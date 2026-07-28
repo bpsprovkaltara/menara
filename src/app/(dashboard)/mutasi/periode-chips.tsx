@@ -1,4 +1,4 @@
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 
 /**
  * Chip navigasi periode untuk halaman Mutasi & Tugas Belajar.
@@ -17,7 +17,7 @@ export function PeriodeChips({
     <div className="mb-6 flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted-foreground">Periode:</span>
       {periodes.map((p) => (
-        <LinkButton
+        <LinkButton size="sm"
           key={p}
           variant={p === periodeAktif ? "default" : "outline"}
           href={`/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`}

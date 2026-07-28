@@ -18,7 +18,7 @@ import {
 import { DetailHero } from "@/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
 import { SectionCard } from "@/components/ui/section-card";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import {
   StatusBadge,
@@ -29,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 
 const PAGE_SIZE = 10;
 
@@ -195,7 +195,8 @@ export default async function MutasiPegawaiDetailPage({
               </TableBody>
           </Table>
           </div>
-          <ListPagination
+          <TablePagination
+            hideWhenSinglePage
             page={mutasiPage}
             total={totalMutasi}
             pageSize={PAGE_SIZE}
@@ -246,7 +247,8 @@ export default async function MutasiPegawaiDetailPage({
               </TableBody>
           </Table>
           </div>
-          <ListPagination
+          <TablePagination
+            hideWhenSinglePage
             page={tbPage}
             total={totalTb}
             pageSize={PAGE_SIZE}

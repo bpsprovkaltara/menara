@@ -11,8 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { Building2 } from "lucide-react";
 import { KepalaEditDrawer } from "./kepala-edit-drawer";
 
@@ -33,11 +33,11 @@ export default async function UnitKerjaPage() {
   ]);
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
+        titleClassName="font-display"
         title="Unit Kerja"
         description={`${units.length} unit kerja — tetapkan kepala satker untuk membuka fitur KEPALA`}
-        className="mb-6"
       />
 
       <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">

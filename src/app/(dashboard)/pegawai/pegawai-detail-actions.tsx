@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 
 export function PegawaiDetailActions({ pegawaiId }: { pegawaiId: string }) {
   return (

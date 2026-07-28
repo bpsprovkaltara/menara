@@ -9,7 +9,7 @@ import {
 
 /**
  * Polished wrapper around the DS Card. Centralizes the app's card look
- * (softer radius, subtle elevation that lifts on hover) and offers an optional
+ * (softer radius, subtle elevation) and offers an optional
  * leading icon chip + header action slot. Open/closed: forwards `className`
  * through `cn` so any instance can still override.
  */
@@ -35,7 +35,7 @@ export function SectionCard({
   return (
     <Card
       className={cn(
-        "overflow-hidden rounded-2xl border-border-subtle shadow-elevation-1 transition-shadow duration-200 hover:shadow-elevation-2",
+        "overflow-hidden rounded-2xl border-border-subtle shadow-elevation-1",
         className
       )}
     >

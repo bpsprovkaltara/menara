@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 
 /** Hapus (soft-delete) formasi, lalu kembali ke daftar. */
 export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
@@ -15,11 +15,12 @@ export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
   });
 
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+      showReason={false}
       title="Hapus formasi ini?"
       description="Kebutuhan dan penugasan terkait akan ikut hilang. Tindakan ini tidak dapat dibatalkan."
       confirmLabel="Hapus formasi"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={
@@ -45,11 +46,12 @@ export function TutupPenugasanButton({ penugasanId }: { penugasanId: string }) {
   });
 
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+      showReason={false}
       title="Tutup penugasan ini?"
       description="Penugasan akan ditutup dengan tanggal hari ini."
       confirmLabel="Tutup"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() =>
         submit({ tglSelesai: new Date().toISOString().slice(0, 10) })
@@ -82,9 +84,10 @@ export function DeletePenugasanButton({
   });
 
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+      showReason={false}
       title="Hapus penugasan ini?"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={

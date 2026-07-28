@@ -10,13 +10,18 @@
 
 Hosting: Docker Compose di VPS (lihat `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`). URL staging/prod diisi tim setelah provisioning.
 
+Docker Compose adalah surface deployment staging/production. Development dan
+test memakai PostgreSQL host-local sebagaimana dijelaskan di
+`docs/development.md`; jangan menjalankan service `db` Compose sebagai database
+development/test.
+
 ## Environment variables
 
 All environments need these variables. See `.env` for local defaults.
 
 | Variable | Dev default | Production notes |
 |---|---|---|
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/menara_db?schema=public` | Use connection pooler URL |
+| `DATABASE_URL` | `postgresql://localhost:5432/menara_dev?schema=public` | Container app overrides this to service `db`; use the production secret/pooler where applicable |
 | `NEXTAUTH_SECRET` | placeholder | Generate: `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | `http://localhost:3001` | Must match the deployed domain |
 | `INTERNAL_API_KEY` | placeholder | Generate: `openssl rand -hex 32` |

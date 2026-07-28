@@ -2,7 +2,7 @@
 
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 
 function deleteTrigger(loading: boolean) {
   return (
@@ -29,9 +29,10 @@ export function DeletePenetapanButton({
     refresh: true,
   });
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+      showReason={false}
       title="Hapus penetapan PAK ini?"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}
@@ -46,9 +47,10 @@ export function DeleteAkBulananButton({ akBulananId }: { akBulananId: string }) 
     refresh: true,
   });
   return (
-    <ConfirmDeleteDialog
+    <ConfirmDialog
+      showReason={false}
       title="Hapus capaian AK bulan ini?"
-      loading={status === "loading"}
+      busy={status === "loading"}
       error={error}
       onConfirm={() => submit({})}
       trigger={deleteTrigger(status === "loading")}

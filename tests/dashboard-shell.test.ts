@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "vitest";
+import {
+  buildSidebarGroups,
+  findActiveNavId,
+  parseStoredCollapsed,
+  serializeCollapsed,
+} from "../src/components/layout/dashboard-shell-helpers";
+import type { NavItem } from "../src/components/layout/nav-config";
+
+const items: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "ringkasan" },
+  { href: "/pegawai", label: "Pegawai", icon: "pegawai", group: "kepegawaian" },
+  { href: "/sistem/pengguna", label: "Pengguna", icon: "pengguna", group: "sistem" },
+];
+
+describe("dashboard shell adapters", () => {
+  it("keeps the persistent sidebar visible from the tablet breakpoint", () => {
+    const shellSource = readFileSync(
+      new URL("../src/components/layout/dashboard-shell.tsx", import.meta.url),
+      "utf8",
+    );
+
+    assert.match(shellSource, /desktopBreakpoint="md"/);
+  });
+
+  it("maps serializable navigation to titled DS groups in declared order", () => {
+    const groups = buildSidebarGroups(items);
+
+    assert.deepEqual(
+      groups.map((group) => group.title),
+      [undefined, "Kepegawaian", "Sistem"],
+    );
+    assert.equal(groups[1]?.items[0]?.id, "/pegawai");
+    assert.equal(groups[1]?.items[0]?.href, "/pegawai");
+    assert.ok(groups[1]?.items[0]?.icon);
+  });
+
+  it("drops groups no nav item belongs to", () => {
+    const groups = buildSidebarGroups([items[0]!]);
+
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0]?.items.length, 1);
+  });
+
+  it("uses the longest matching route and keeps dashboard exact", () => {
+    assert.equal(findActiveNavId("/pegawai/123", items), "/pegawai");
+    assert.equal(findActiveNavId("/dashboard/ringkasan", items), undefined);
+    assert.equal(findActiveNavId("/tidak-ada", items), undefined);
+  });
+
+  it("inverts the legacy sidebarExpanded preference", () => {
+    assert.equal(parseStoredCollapsed("true"), false);
+    assert.equal(parseStoredCollapsed("false"), true);
+    assert.equal(parseStoredCollapsed(null), false);
+    assert.equal(serializeCollapsed(true), "false");
+    assert.equal(serializeCollapsed(false), "true");
+  });
+});

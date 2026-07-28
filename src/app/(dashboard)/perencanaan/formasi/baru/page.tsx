@@ -3,7 +3,7 @@ import { FormasiCreateForm } from "./formasi-create-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
 
 export default async function FormasiBaruPage() {
@@ -21,11 +21,12 @@ export default async function FormasiBaruPage() {
   ]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
         <BackLink href="/perencanaan/formasi" label="Daftar Formasi" />
       </div>
       <PageHeader
+        titleClassName="font-display"
         title="Tambah Formasi Jabatan"
         description="Definisikan jabatan baru pada satu satuan kerja. Angka kebutuhan tahunan dan penugasan pegawai diisi setelah formasi tersimpan."
       />

@@ -20,15 +20,15 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { ListPagination } from "@/components/ui/list-pagination";
-import { TableEmpty } from "@/components/ui/table-empty";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { TablePagination } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { Activity, SearchX } from "lucide-react";
 import { PegawaiRowActions } from "./pegawai-row-actions";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 
 const PAGE_SIZE = 20;
 
@@ -124,8 +124,9 @@ export default async function PegawaiPage({
   };
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
+        titleClassName="font-display"
         title="Pegawai"
         description={`${total} pegawai terdaftar`}
         action={
@@ -135,7 +136,7 @@ export default async function PegawaiPage({
                 canFullSnapshot={session.user.role === AppRole.SUPER_ADMIN}
               />
             ) : null}
-            <LinkButton
+            <LinkButton size="sm"
               href="/pegawai/status-data"
               variant="outline"
               iconLeft={<Activity className="h-4 w-4" />}
@@ -147,7 +148,6 @@ export default async function PegawaiPage({
             ) : null}
           </div>
         }
-        className="mb-6"
       />
 
       <PegawaiFilterBar
@@ -210,7 +210,9 @@ export default async function PegawaiPage({
         </Table>
       </Card>
 
-      <ListPagination
+      <TablePagination
+
+        hideWhenSinglePage
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

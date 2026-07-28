@@ -4,7 +4,7 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
 import {
@@ -60,13 +60,15 @@ export default async function PegawaiEditPage({
   const initialValues = mapApiToFormValues(pegawai);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-6">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <div className="mb-4">
         <BackLink href={`/pegawai/${id}`} label="Detail Pegawai" />
       </div>
 
       <PageHeader
+
+        titleClassName="font-display"
         title={`Edit ${pegawai.namaLengkap}`}
         description="Perbarui data pegawai melalui langkah-langkah berikut."
       />

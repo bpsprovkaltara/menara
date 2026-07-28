@@ -1,4 +1,4 @@
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 
 /**
  * Chip navigasi tahun untuk halaman Kenaikan Pangkat.
@@ -17,7 +17,7 @@ export function TahunChips({
     <div className="mb-6 flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted-foreground">Tahun proyeksi:</span>
       {pilihanTahun.map((t) => (
-        <LinkButton
+        <LinkButton size="sm"
           key={t}
           variant={t === tahunAktif ? "default" : "outline"}
           href={`${basePath}?tahun=${t}`}

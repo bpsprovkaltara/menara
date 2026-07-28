@@ -27,15 +27,20 @@ Key hanya ditampilkan sekali; database menyimpan hash-nya. Kesalahan auth:
 
 ## Endpoint
 
-### `GET /api/sync/v1/pegawai/snapshot?page=1&limit=500`
+### `GET /api/sync/v1/pegawai/snapshot?afterId=&snapshotCursor=&limit=500`
 
-Full snapshot untuk initial load atau recovery.
+Full snapshot untuk initial load atau recovery. Konsumen baru wajib memakai
+keyset pagination: kirim `afterId=` pada halaman pertama, lalu teruskan
+`nextAfterId` dan `snapshotCursor` dari respons. Parameter `page` lama tetap
+tersedia untuk kompatibilitas konsumen existing.
 
 ```json
 {
   "success": true,
   "data": [ { ...payload pegawai... } ],
   "cursor": "1234",
+  "snapshotCursor": "1234",
+  "nextAfterId": "clx-pegawai-terakhir",
   "page": 1,
   "limit": 500,
   "total": 743,
@@ -43,13 +48,16 @@ Full snapshot untuk initial load atau recovery.
 }
 ```
 
-`cursor` diambil **sebelum** data dibaca — simpan setelah seluruh halaman
-selesai dimuat, lalu lanjutkan dengan endpoint changes. Perubahan yang terjadi
-selama snapshot akan terkirim ulang lewat changes (aman, upsert idempoten).
+`snapshotCursor` diambil pada halaman pertama dan wajib diteruskan tanpa
+perubahan ke seluruh halaman berikutnya. Simpan setelah seluruh halaman selesai
+dimuat, lalu lanjutkan dengan endpoint changes. Perubahan yang terjadi selama
+snapshot akan terkirim ulang lewat changes (aman, upsert idempoten).
 
 ### `GET /api/sync/v1/pegawai/changes?since=<cursor>&limit=500`
 
 Perubahan setelah cursor `since`, terurut menaik. `limit` maksimum 1000.
+Cursor harus berupa digit desimal non-negatif. Cursor di depan high-water mark
+ditolak dengan `VALIDATION_ERROR`, bukan dianggap sebagai respons kosong.
 
 ```json
 {
@@ -82,7 +90,9 @@ Snapshot penuh field publik (state-based, bukan diff):
 | `id` | string (UUID) | ID pegawai di Menara — stabil, pakai sebagai foreign key |
 | `nip` | string | NIP 18 digit, unik |
 | `nipBps`, `namaLengkap`, `email`, `username` | string/null | Identitas |
+| `nomorHp`, `foto` | string/null | Kontak terbatas dan URL HTTPS foto |
 | `unitKerjaId` | string | ID unit kerja di Menara |
+| `unitKerja` | object | Descriptor `{ id, code, kodeBps, name }` untuk crosswalk |
 | `atasanId` | string/null | Merujuk `id` pegawai lain (resolvable dari replika sendiri) |
 | `jabatan`, `jabatanPenugasan`, `jenisJabatan`, `jenjangJabatanId` | — | Posisi |
 | `golongan`, `golonganId`, `eselon` | — | Kepangkatan |
@@ -92,8 +102,10 @@ Snapshot penuh field publik (state-based, bukan diff):
 | `updatedAt` | ISO datetime | |
 | `deleted` | boolean | `true` = soft-deleted, perlakukan sebagai tombstone |
 
-Data pribadi sensitif (alamat, nomor HP, tanggal lahir, agama) **tidak**
-diekspos.
+`nomorHp` adalah data terbatas dan hanya tersedia melalui API client yang
+memiliki scope `pegawai:read`. Data pribadi lain (alamat, tanggal lahir, agama)
+tidak diekspos. Changelog lama dapat tidak memiliki field baru; field absent
+berarti konsumen mempertahankan nilai lokal, sedangkan `null` mengosongkannya.
 
 ## Pola konsumen yang direkomendasikan
 
@@ -113,7 +125,21 @@ diekspos.
 
 - Changelog ditulis **dalam transaksi yang sama** dengan mutasi data
   (transactional outbox) — tidak ada perubahan yang lolos tanpa tercatat.
+  Penulisan diserialkan dengan advisory transaction lock sehingga urutan cursor
+  juga merupakan urutan commit.
   Helper: `src/core/services/pegawai-change-log.ts`.
 - Setelah deploy pertama, jalankan sekali: `pnpm db:backfill-changelog`.
 - Endpoint legacy `GET /api/internal/pegawai` (lookup by nip/ids) kini juga
   menerima Bearer key; header `X-Internal-Api-Key` deprecated.
+
+### Verifikasi konkurensi outbox
+
+`tests/pegawai-outbox-concurrency.integration.test.ts` memakai dua koneksi
+PostgreSQL nyata untuk membuktikan transaksi kedua menunggu commit transaksi
+pertama sebelum mengalokasikan cursor. Test fail-closed dan hanya aktif untuk
+host `localhost`/`127.0.0.1` dengan nama database persis `menara_test`:
+
+```bash
+set -a; source .env.test; set +a
+pnpm test:sync:concurrency
+```

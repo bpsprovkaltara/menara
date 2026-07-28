@@ -23,6 +23,16 @@ export function GolonganStackedChart({ data }: { data: GolonganSubJumlah[] }) {
   }, []);
 
   const subs = useMemo(() => [...new Set(data.map((d) => d.sub))].sort(), [data]);
+  const ringkasan = useMemo(
+    () =>
+      `Komposisi golongan: ${KELOMPOK_GOLONGAN.map((utama) => {
+        const jumlah = data
+          .filter((item) => item.utama === utama)
+          .reduce((total, item) => total + item.jumlah, 0);
+        return `Golongan ${utama} ${jumlah} pegawai`;
+      }).join(", ")}.`,
+    [data]
+  );
 
   const option = useMemo<EChartOption | null>(() => {
     if (!colors) return null;
@@ -80,7 +90,11 @@ export function GolonganStackedChart({ data }: { data: GolonganSubJumlah[] }) {
           </span>
         ))}
       </div>
-      <EChart option={option} style={{ height: 196, width: "100%" }} />
+      <EChart
+        option={option}
+        ariaLabel={ringkasan}
+        style={{ height: 196, width: "100%" }}
+      />
     </div>
   );
 }

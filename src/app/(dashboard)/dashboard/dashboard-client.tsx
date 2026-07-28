@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "motion/react";
 import { DashboardHero } from "./dashboard-hero";
 import { KomposisiPanels } from "./komposisi-panels";
-import { fadeUp, staggerContainer, staggerItem } from "@/shared/lib/motion";
 import type {
   SatkerAgregat,
   SatkerInfo,
@@ -36,13 +34,8 @@ export function DashboardClient({
   const agregat = satkerId ? (perSatker[satkerId] ?? totalAgregat) : totalAgregat;
 
   return (
-    <motion.div
-      className="space-y-6"
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
-      <motion.div variants={staggerItem}>
+    <div className="space-y-6">
+      <div>
         <DashboardHero
           sapaan={sapaan}
           namaUser={namaUser}
@@ -52,13 +45,13 @@ export function DashboardClient({
           agregat={agregat}
           showQuickActions={showQuickActions}
         />
-      </motion.div>
-      <motion.div variants={fadeUp}>
+      </div>
+      <div>
         <h2 className="font-display mb-3 text-lg font-semibold text-content-primary">
           Komposisi Pegawai
         </h2>
         <KomposisiPanels agregat={agregat} satkerKey={satkerId ?? "kaltara"} />
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

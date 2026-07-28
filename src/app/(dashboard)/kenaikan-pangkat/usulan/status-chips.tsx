@@ -1,4 +1,4 @@
-import { LinkButton } from "@/components/ui/link-button";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 
 const STATUS_FILTER_OPTIONS = [
   { value: "", label: "Semua Status" },
@@ -34,7 +34,7 @@ export function StatusChips({
           const aktif = statusAktif === (opt.value || undefined);
           const n = opt.value ? countFor(opt.value) : totalCount;
           return (
-            <LinkButton
+            <LinkButton size="sm"
               key={opt.value}
               href={
                 opt.value

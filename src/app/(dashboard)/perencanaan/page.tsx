@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { NavLinkButton } from "@/components/ui/nav-link-button";
 import { ArrowRight, MapPinned, Plus } from "lucide-react";
 import {
   resolveRekapSelisihUseCase,
@@ -15,13 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
-import { LinkButton } from "@/components/ui/link-button";
+import { PageHeader } from "@bpsprovkaltara/design-system";
+import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { InsightBand } from "@/components/ui/insight-band";
 import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
 import { SelisihSatkerChart, KebutuhanTrenChart } from "./abk-charts";
-import { ListPagination } from "@/components/ui/list-pagination";
+import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
   buildPageHref,
   getPageSlice,
@@ -163,6 +164,7 @@ export default async function PerencanaanPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        titleClassName="font-display"
         title="Perencanaan Kebutuhan (ABK)"
         description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
         action={
@@ -174,20 +176,19 @@ export default async function PerencanaanPage({
               previewEndpoint="/api/v1/import/abk/preview"
               applyEndpoint="/api/v1/import/abk/apply"
             />
-            <LinkButton
+            <LinkButton size="sm"
               variant="outline"
               href="/perencanaan/peta-jabatan"
               iconLeft={<MapPinned className="h-4 w-4" />}
             >
               Peta Jabatan
             </LinkButton>
-            <LinkButton
-              variant="nav"
+            <NavLinkButton
               href="/perencanaan/formasi"
               iconRight={<ArrowRight className="h-4 w-4" />}
             >
               Daftar Formasi
-            </LinkButton>
+            </NavLinkButton>
           </div>
         }
       />
@@ -196,7 +197,7 @@ export default async function PerencanaanPage({
         <nav className="flex flex-wrap items-center gap-2" aria-label="Tahun kebutuhan ABK">
           <span className="mr-1 text-sm text-muted-foreground">Tahun kebutuhan:</span>
           {rekap.tahunTersedia.map((tahun) => (
-            <LinkButton
+            <LinkButton size="sm"
               key={tahun}
               href={`/perencanaan?tahun=${tahun}`}
               variant={tahun === rekap.tahunDipilih ? "default" : "outline"}
@@ -219,13 +220,13 @@ export default async function PerencanaanPage({
             compact
           />
           <div className="flex flex-wrap justify-center gap-2 pb-2">
-            <LinkButton
+            <LinkButton size="sm"
               href="/perencanaan/formasi/baru"
               iconLeft={<Plus className="h-4 w-4" />}
             >
               Tambah Formasi
             </LinkButton>
-            <LinkButton variant="outline" href="/perencanaan/formasi">
+            <LinkButton size="sm" variant="outline" href="/perencanaan/formasi">
               Lihat Daftar Formasi
             </LinkButton>
           </div>
@@ -354,7 +355,8 @@ export default async function PerencanaanPage({
               </TableBody>
             </Table>
             </div>
-            <ListPagination
+            <TablePagination
+              hideWhenSinglePage
               page={abkPage}
               total={satkers.length}
               pageSize={MATRIX_PAGE_SIZE}
@@ -374,7 +376,7 @@ export default async function PerencanaanPage({
               <div><div className="text-xs text-muted-foreground">Status belum lengkap</div><div className="text-xl font-semibold">{rekap.total.statusTidakLengkap}</div></div>
             </div>
             <div className="mt-4">
-              <LinkButton
+              <LinkButton size="sm"
                 variant="outline"
                 href={`/perencanaan/peta-jabatan?tahun=${rekap.tahunDipilih}`}
                 iconLeft={<MapPinned className="h-4 w-4" />}
@@ -442,7 +444,8 @@ export default async function PerencanaanPage({
                 </Table>
               )}
               {!validasi.cocok && (
-                <ListPagination
+                <TablePagination
+                  hideWhenSinglePage
                   page={validasiPage}
                   total={validasi.ketidaksesuaian.length}
                   pageSize={VALIDASI_PAGE_SIZE}

@@ -7,7 +7,7 @@ import {
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { FilterToolbar } from "@/components/ui/filter-toolbar";
+import { PageFilterBar } from "@/components/ui/page-filter-bar";
 
 interface SatkerOption {
   id: string;
@@ -25,17 +25,9 @@ export function PegawaiFilterBar({
   const filterActive = hasFilter("search", "unitKerjaId", "jenisJabatan", "statusKepegawaian");
 
   return (
-    <FilterToolbar hasFilter={filterActive} onReset={reset}>
-      <FilterToolbar.Search
-        value={search}
-        onChange={setSearch}
-        onSubmit={() => navigate({ search })}
-        placeholder="Cari nama / NIP / jabatan…"
-      />
-
-      <FilterToolbar.Field label="Satker">
-        <SelectInput
-          className="w-auto"
+    <PageFilterBar columns={4} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+      { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
+      { type: "custom", id: "pegawai-satker", label: "Satker", content: <SelectInput
           value={sp.get("unitKerjaId") ?? ""}
           onChange={(e) => navigate({ unitKerjaId: e.target.value })}
         >
@@ -45,12 +37,8 @@ export function PegawaiFilterBar({
               {s.nama}
             </option>
           ))}
-        </SelectInput>
-      </FilterToolbar.Field>
-
-      <FilterToolbar.Field label="Jenis Jabatan">
-        <SelectInput
-          className="w-auto"
+        </SelectInput> },
+      { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
           value={sp.get("jenisJabatan") ?? ""}
           onChange={(e) => navigate({ jenisJabatan: e.target.value })}
         >
@@ -60,12 +48,8 @@ export function PegawaiFilterBar({
               {label}
             </option>
           ))}
-        </SelectInput>
-      </FilterToolbar.Field>
-
-      <FilterToolbar.Field label="Status">
-        <SelectInput
-          className="w-auto"
+        </SelectInput> },
+      { type: "custom", id: "pegawai-status", label: "Status", content: <SelectInput
           value={sp.get("statusKepegawaian") ?? ""}
           onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
         >
@@ -75,8 +59,7 @@ export function PegawaiFilterBar({
               {label}
             </option>
           ))}
-        </SelectInput>
-      </FilterToolbar.Field>
-    </FilterToolbar>
+        </SelectInput> },
+    ]} />
   );
 }

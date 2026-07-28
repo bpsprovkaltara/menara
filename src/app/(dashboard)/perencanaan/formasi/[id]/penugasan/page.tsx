@@ -3,7 +3,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { PenugasanForm } from "./penugasan-form";
 import { StatusPegawai } from "@/generated/prisma/enums";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 import { BackLink } from "@/components/ui/back-link";
 import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
 
@@ -37,7 +37,7 @@ export default async function PenugasanPage({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <div>
         <BackLink href={`/perencanaan/formasi/${id}`} label={formasi.namaJabatan} />

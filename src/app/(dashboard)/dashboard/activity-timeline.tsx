@@ -1,10 +1,9 @@
 "use client";
 
-import { motion } from "motion/react";
 import { History } from "lucide-react";
 import { EmptyState } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
-import { fadeUp, staggerContainer, staggerItem } from "@/shared/lib/motion";
+import { buatKalimatAktivitas } from "./dashboard-presenters";
 import type { AktivitasItem } from "@/core/use-cases/dashboard/AktivitasTerakhir";
 
 const formatWaktu = (d: Date | string) =>
@@ -19,7 +18,7 @@ const formatWaktu = (d: Date | string) =>
  */
 export function ActivityTimeline({ items }: { items: AktivitasItem[] }) {
   return (
-    <motion.div variants={fadeUp} initial="hidden" animate="visible">
+    <div>
       <SectionCard title="Aktivitas Terakhir" icon={<History className="h-4 w-4" />}>
         {items.length === 0 ? (
           <EmptyState
@@ -29,19 +28,13 @@ export function ActivityTimeline({ items }: { items: AktivitasItem[] }) {
             compact
           />
         ) : (
-          <motion.ol
-            className="space-y-0"
-            variants={staggerContainer}
-            initial="hidden"
-            animate="visible"
-          >
+          <ol className="space-y-0">
             {items.map((item, i) => {
               const waktu =
                 typeof item.waktu === "string" ? new Date(item.waktu) : item.waktu;
               return (
-              <motion.li
+              <li
                 key={`${waktu.getTime()}-${item.nama}-${i}`}
-                variants={staggerItem}
                 className="relative flex gap-3 pb-5 last:pb-0"
               >
                 {i < items.length - 1 && (
@@ -53,20 +46,18 @@ export function ActivityTimeline({ items }: { items: AktivitasItem[] }) {
                 <span className="relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-brand-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-content-primary">
-                    <span className="font-medium">{item.nama}</span> — {item.aksi.toLowerCase()}
-                    {" "}
-                    <span className="text-content-tertiary">({item.entitas})</span>
+                    {buatKalimatAktivitas(item)}
                   </p>
                   <p className="mt-0.5 text-xs text-content-tertiary">
                     {formatWaktu(waktu)}
                   </p>
                 </div>
-              </motion.li>
+              </li>
               );
             })}
-          </motion.ol>
+          </ol>
         )}
       </SectionCard>
-    </motion.div>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { Activity, Building2, ScrollText, Database } from "lucide-react";
 import { AppRole } from "@/generated/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@bpsprovkaltara/design-system";
 
 const LINKS = [
   {
@@ -38,6 +38,7 @@ export default async function KesehatanSistemPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        titleClassName="font-display"
         title="Kesehatan Sistem"
         description="Pusat pemantauan data dan master data aplikasi."
       />

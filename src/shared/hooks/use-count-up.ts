@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 
 /**
  * Animasikan angka dari nilai sebelumnya ke `value` lewat requestAnimationFrame
@@ -10,11 +11,13 @@ import { useEffect, useRef, useState } from "react";
 export function useCountUp(value: number, durationMs = 500): number {
   const [display, setDisplay] = useState(value);
   const fromRef = useRef(value);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const from = fromRef.current;
     const to = value;
     if (from === to) return;
+    if (prefersReducedMotion) return;
 
     let raf = 0;
     const start = performance.now();
@@ -32,7 +35,7 @@ export function useCountUp(value: number, durationMs = 500): number {
     raf = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(raf);
-  }, [value, durationMs]);
+  }, [value, durationMs, prefersReducedMotion]);
 
-  return display;
+  return prefersReducedMotion ? value : display;
 }

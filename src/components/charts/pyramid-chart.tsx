@@ -28,6 +28,9 @@ export function PyramidChart({ data }: { data: UsiaGenderJumlah[] }) {
   }, []);
 
   const max = Math.max(1, ...data.map((d) => Math.max(d.lk, d.pr)));
+  const ringkasan = `Piramida usia menurut jenis kelamin: ${data
+    .map((item) => `${item.kelompok}, laki-laki ${item.lk}, perempuan ${item.pr}`)
+    .join("; ")}.`;
 
   const buatOption = (sisi: "lk" | "pr"): EChartOption => ({
     tooltip: {
@@ -93,8 +96,12 @@ export function PyramidChart({ data }: { data: UsiaGenderJumlah[] }) {
           />
         </span>
       </div>
-      <div className="flex items-stretch">
-        <EChart option={optionLk} className="min-w-0 flex-1" style={{ height: TINGGI }} />
+      <div className="flex items-stretch" role="img" aria-label={ringkasan}>
+        <EChart
+          option={optionLk}
+          className="min-w-0 flex-1"
+          style={{ height: TINGGI }}
+        />
         {/* Kolom label tengah: flex-col-reverse meniru urutan kategori ECharts
             (indeks 0 di bawah); tiap label flex-1 center = tengah band bar. */}
         <div

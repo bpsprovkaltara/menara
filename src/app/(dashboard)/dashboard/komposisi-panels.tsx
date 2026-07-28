@@ -10,8 +10,6 @@ import {
   hasNonFungsionalData,
 } from "@/components/charts/non-fungsional-chart";
 import {
-  staggerContainer,
-  staggerItem,
   swapContent,
 } from "@/shared/lib/motion";
 import type { SatkerAgregat } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
@@ -33,16 +31,12 @@ export function KomposisiPanels({
   satkerKey: string;
 }) {
   const showNonFungsional = hasNonFungsionalData(agregat.perJenisJabatan);
+  const cakupan = satkerKey === "kaltara" ? "seluruh Kalimantan Utara" : "cakupan terpilih";
 
   return (
-    <motion.div
-      className="space-y-4"
-      variants={staggerContainer}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <motion.div variants={staggerItem}>
+        <div>
           <SectionCard title="Komposisi Golongan">
             <AnimatePresence mode="wait">
               <motion.div
@@ -53,15 +47,17 @@ export function KomposisiPanels({
                 exit="exit"
               >
                 {agregat.golonganDetail.length === 0 ? (
-                  <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+                  <p className="text-sm text-content-tertiary">
+                    Belum ada data golongan untuk {cakupan}.
+                  </p>
                 ) : (
                   <GolonganStackedChart data={agregat.golonganDetail} />
                 )}
               </motion.div>
             </AnimatePresence>
           </SectionCard>
-        </motion.div>
-        <motion.div variants={staggerItem}>
+        </div>
+        <div>
           <SectionCard title="Piramida Usia">
             <AnimatePresence mode="wait">
               <motion.div
@@ -72,17 +68,19 @@ export function KomposisiPanels({
                 exit="exit"
               >
                 {agregat.perUsiaGender.every((u) => u.lk === 0 && u.pr === 0) ? (
-                  <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+                  <p className="text-sm text-content-tertiary">
+                    Belum ada data usia dan jenis kelamin untuk {cakupan}.
+                  </p>
                 ) : (
                   <PyramidChart data={agregat.perUsiaGender} />
                 )}
               </motion.div>
             </AnimatePresence>
           </SectionCard>
-        </motion.div>
+        </div>
       </div>
 
-      <motion.div variants={staggerItem}>
+      <div>
         <SectionCard title="Rincian Jabatan Fungsional">
           <AnimatePresence mode="wait">
             <motion.div
@@ -93,7 +91,9 @@ export function KomposisiPanels({
               exit="exit"
             >
               {agregat.rumpunJenjang.length === 0 ? (
-                <p className="text-sm text-content-tertiary">Tidak ada data.</p>
+                <p className="text-sm text-content-tertiary">
+                  Belum ada data jabatan fungsional untuk {cakupan}.
+                </p>
               ) : (
                 <FungsionalRincian data={agregat.rumpunJenjang} />
               )}
@@ -108,7 +108,7 @@ export function KomposisiPanels({
             </motion.div>
           </AnimatePresence>
         </SectionCard>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
