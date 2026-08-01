@@ -18,6 +18,9 @@ export type HeroTheme = {
   bg: string;
   /** light = teks putih/cream di atas gradient gelap; dark = token content-*. */
   fg: "light" | "dark";
+};
+
+type HeroThemeDefinition = HeroTheme & {
   /** Overlay SVG dekoratif; undefined = polos. */
   pattern?: (tier: HeroTier) => ReactNode;
 };
@@ -41,7 +44,7 @@ function svgProps(tier: HeroTier) {
   } as const;
 }
 
-const statistisi: HeroTheme = {
+const statistisi: HeroThemeDefinition = {
   key: "statistisi",
   bg: "bg-gradient-to-br from-[#132a4a] via-[#1d3a5f] to-[#334155]",
   fg: "light",
@@ -64,7 +67,7 @@ const statistisi: HeroTheme = {
   ),
 };
 
-const pranataKomputer: HeroTheme = {
+const pranataKomputer: HeroThemeDefinition = {
   key: "pranata-komputer",
   bg: "bg-gradient-to-br from-[#164e63] via-[#4c1d95] to-[#1e3a8a]",
   fg: "light",
@@ -88,7 +91,7 @@ const pranataKomputer: HeroTheme = {
   },
 };
 
-const pengelolaKeuangan: HeroTheme = {
+const pengelolaKeuangan: HeroThemeDefinition = {
   key: "pengelola-keuangan",
   bg: "bg-gradient-to-br from-[#14532d] to-[#166534]",
   fg: "light",
@@ -102,7 +105,7 @@ const pengelolaKeuangan: HeroTheme = {
   ),
 };
 
-const analisAnggaran: HeroTheme = {
+const analisAnggaran: HeroThemeDefinition = {
   key: "analis-anggaran",
   bg: "bg-gradient-to-br from-[#0f766e] to-[#1f2937]",
   fg: "light",
@@ -118,7 +121,7 @@ const analisAnggaran: HeroTheme = {
   ),
 };
 
-const analisSdm: HeroTheme = {
+const analisSdm: HeroThemeDefinition = {
   key: "analis-sdm",
   bg: "bg-gradient-to-br from-[#fdba9f] via-[#fde5cf] to-[#fff7ed]",
   fg: "dark",
@@ -132,7 +135,7 @@ const analisSdm: HeroTheme = {
   ),
 };
 
-const pranataSdm: HeroTheme = {
+const pranataSdm: HeroThemeDefinition = {
   key: "pranata-sdm",
   bg: "bg-gradient-to-br from-[#ffe4d6] to-[#fecdd3]",
   fg: "dark",
@@ -145,7 +148,7 @@ const pranataSdm: HeroTheme = {
   ),
 };
 
-const fungsionalStatistik: HeroTheme = {
+const fungsionalStatistik: HeroThemeDefinition = {
   key: "fungsional-statistik",
   bg: "bg-gradient-to-br from-brand-primary to-brand-accent",
   fg: "light",
@@ -162,7 +165,7 @@ const fungsionalStatistik: HeroTheme = {
 };
 
 // Struktural (JPT/Administrator/Pengawas) — selaras hero dashboard (warm scale).
-const struktural: HeroTheme = {
+const struktural: HeroThemeDefinition = {
   key: "struktural",
   bg: "bg-gradient-to-br from-[hsl(var(--warm-950))] via-[hsl(var(--warm-900))] to-[hsl(var(--warm-800))]",
   fg: "light",
@@ -184,7 +187,7 @@ export const DEFAULT_HERO_THEME: HeroTheme = {
 };
 
 // Urutan penting: rule spesifik sebelum catch-all /statisti/.
-const THEME_RULES: { match: RegExp; theme: HeroTheme }[] = [
+const THEME_RULES: { match: RegExp; theme: HeroThemeDefinition }[] = [
   { match: /statistisi/i, theme: statistisi },
   { match: /pranata komputer/i, theme: pranataKomputer },
   { match: /pengelola(an)? keuangan/i, theme: pengelolaKeuangan },
@@ -193,6 +196,25 @@ const THEME_RULES: { match: RegExp; theme: HeroTheme }[] = [
   { match: /pranata .*(sdm|sumber daya manusia)/i, theme: pranataSdm },
   { match: /statisti/i, theme: fungsionalStatistik },
 ];
+
+const THEME_DEFINITIONS = new Map(
+  [...THEME_RULES.map(({ theme }) => theme), struktural].map((theme) => [
+    theme.key,
+    theme,
+  ])
+);
+
+export function renderHeroPattern(key: string, tier: HeroTier): ReactNode {
+  return THEME_DEFINITIONS.get(key)?.pattern?.(tier);
+}
+
+function serializeTheme(theme: HeroThemeDefinition): HeroTheme {
+  return {
+    key: theme.key,
+    bg: theme.bg,
+    fg: theme.fg,
+  };
+}
 
 function tierFromJenjang(jenjang: string | null): HeroTier {
   if (!jenjang) return 2;
@@ -214,10 +236,10 @@ export function resolveHeroTheme(
   const matched = jabatan
     ? THEME_RULES.find((r) => r.match.test(jabatan))?.theme
     : undefined;
-  if (matched) return { theme: matched, tier };
+  if (matched) return { theme: serializeTheme(matched), tier };
 
   if (jenisJabatan && ["JPT", "ADMINISTRATOR", "PENGAWAS"].includes(jenisJabatan)) {
-    return { theme: struktural, tier };
+    return { theme: serializeTheme(struktural), tier };
   }
   return { theme: DEFAULT_HERO_THEME, tier };
 }

@@ -6,6 +6,7 @@ import { Card, cn } from "@bpsprovkaltara/design-system";
 import { BackLink } from "./back-link";
 import {
   DEFAULT_HERO_THEME,
+  renderHeroPattern,
   type HeroTheme,
   type HeroTier,
 } from "./detail-hero-theme";
@@ -60,7 +61,7 @@ export function DetailHero({
       <Card className="relative overflow-hidden rounded-2xl border-border-subtle shadow-elevation-1">
         {/* Layer gradient + pattern; konten relative di atasnya */}
         <div className={cn("absolute inset-0", t.bg)} />
-        {t.pattern?.(tier)}
+        {renderHeroPattern(t.key, tier)}
 
         <div className="relative">
           <div className="flex flex-col gap-3 p-6 sm:flex-row sm:items-end sm:justify-between">
