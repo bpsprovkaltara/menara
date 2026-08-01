@@ -5,11 +5,12 @@
 | Property | Value |
 |---|---|
 | Service | Menara HR |
-| Port | 3001 |
+| Port | 3001 (app listens/health-checks here) |
 | Runtime | Node.js 20+ / Next.js 16 |
 | Database | PostgreSQL 15+ |
 | Auth | NextAuth v5 (JWT) |
 | Repo | `bpsprovkaltara/menara` |
+| Deploy target | Coolify (production), Docker buildpack |
 
 ## Monitoring
 

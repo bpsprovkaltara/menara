@@ -897,17 +897,21 @@ async function seedDemoData(adminId: string) {
 async function main() {
   console.log("Seeding Menara — data referensi dan contoh modul...");
 
+  // Override kredensial admin dari env untuk produksi; fallback ke nilai dev.
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@menara.dev";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin123!";
+
   // 1. Super Admin (akun dashboard)
   const admin = await prisma.user.upsert({
-    where: { email: "admin@menara.dev", deletedAt: null },
+    where: { email: adminEmail, deletedAt: null },
     update: {
       legacyRole: AdminRole.SUPER_ADMIN,
       activeRole: AppRole.SUPER_ADMIN,
     },
     create: {
       id: "00000000-0000-0000-0000-000000000001",
-      email: "admin@menara.dev",
-      password: await bcrypt.hash("Admin123!", 12),
+      email: adminEmail,
+      password: await bcrypt.hash(adminPassword, 12),
       name: "Super Admin",
       legacyRole: AdminRole.SUPER_ADMIN,
       activeRole: AppRole.SUPER_ADMIN,
@@ -1067,7 +1071,9 @@ async function main() {
   }
 
   console.log("\nSeed selesai.");
-  console.log("Login admin    : admin@menara.dev / Admin123!");
+  console.log(
+    `Login admin    : ${adminEmail} / ${process.env.SEED_ADMIN_PASSWORD ? "<from SEED_ADMIN_PASSWORD>" : adminPassword}`,
+  );
   if (shouldSeedDemoData()) {
     console.log("Login employee : pegawai@menara.dev / Pegawai123!");
   }

@@ -26,8 +26,7 @@ All environments need these variables. See `.env` for local defaults.
 | `NEXTAUTH_URL` | `http://localhost:3001` | Must match the deployed domain |
 | `INTERNAL_API_KEY` | placeholder | Generate: `openssl rand -hex 32` |
 | `NODE_ENV` | `development` | `production` |
-| `UPLOAD_DIR` | `./uploads` | Persistent volume path |
-| `PORT` | `3001` | Usually `3000` in production |
+| `PORT` | `3001` | `3001` (matches `Dockerfile` `EXPOSE`/`ENV PORT`) |
 
 ## Build and deploy
 
@@ -50,18 +49,41 @@ docker compose up -d --build
 
 Catatan:
 
-- Build butuh `GITHUB_TOKEN` di `.env` (dipakai sebagai Docker secret `github_token`) — token ini yang mengautentikasi `pnpm install` ke GitHub Packages untuk paket privat `@bpsprovkaltara/design-system`. Tanpa token, `pnpm install` gagal dengan 401.
+- Build butuh `GITHUB_TOKEN` di `.env` (dipakai sebagai Docker secret `GITHUB_TOKEN`) — token ini yang mengautentikasi `pnpm install` ke GitHub Packages untuk paket privat `@bpsprovkaltara/design-system`. Tanpa token, `pnpm install` gagal dengan 401.
 - Saat container `app` start, `docker-entrypoint.sh` otomatis menjalankan `prisma migrate deploy` sebelum `node server.js` — jadi tidak perlu migrate manual di deploy biasa.
 - Service `db` (Postgres 17) punya volume persisten `db-data`; `app` menunggu `db` sehat (`service_healthy`) sebelum start.
 
-### Vercel
+### Coolify
 
-The project has Vercel-related files in `.gitignore`. If deploying to Vercel:
+Buildpack: **Dockerfile** (bukan Docker Compose) — database dipisah ke resource Coolify-managed.
 
-1. Connect the GitHub repository
-2. Set environment variables in Vercel dashboard
-3. Build command: `prisma generate && next build`
-4. Output directory: `.next`
+1. **Resource Postgres:** buat Postgres di project Coolify yang sama; catat connection string internal (hostname internal Coolify, bukan `localhost`).
+2. **Resource Application:** source = repo GitHub `bpsprovkaltara/menara`, branch `main`, Build Pack = `Dockerfile`, Ports Exposes = `3001`.
+3. **Environment variables:**
+
+   | Variable | Nilai | Catatan |
+   |---|---|---|
+   | `DATABASE_URL` | connection string internal Postgres Coolify | tambahkan `?schema=public` |
+   | `NEXTAUTH_SECRET` | `openssl rand -base64 32` | |
+   | `NEXTAUTH_URL` | `https://menara.kaltarastats.id` | |
+   | `AUTH_TRUST_HOST` | `true` | wajib di belakang Traefik |
+   | `INTERNAL_API_KEY` | `openssl rand -hex 32` | dipakai `proxy.ts` untuk `/api/internal` |
+   | `NODE_ENV` | `production` | |
+   | `PORT` | `3001` | cocok `EXPOSE` |
+   | `GITHUB_TOKEN` | PAT scope `read:packages` | tandai **Build Variable**, aktifkan **Use Docker Build Secrets** |
+
+4. **Domain:** `https://menara.kaltarastats.id`, aktifkan Let's Encrypt.
+5. **Seed sekali** dari mesin lokal (image `runner` tidak punya `tsx`/devDependencies) setelah akses DB dibuka sementara:
+
+   ```bash
+   NODE_ENV=production \
+   SEED_ADMIN_EMAIL="<email-admin-asli>" \
+   SEED_ADMIN_PASSWORD="<password-kuat>" \
+   DATABASE_URL="<connection-string>" \
+   pnpm db:seed
+   ```
+
+   Tutup kembali akses publik DB setelah selesai.
 
 ## Database deployment
 

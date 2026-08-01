@@ -9,3 +9,12 @@ tests
 coverage
 .vscode
 .claude
+graphify-out
+.playwright-mcp
+.pnpm-store
+.codex
+*.tsbuildinfo
+*.png
+docs/*.xlsx
+docs/*.xls
+.DS_Store
