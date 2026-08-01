@@ -93,7 +93,7 @@ export function GolonganStackedChart({ data }: { data: GolonganSubJumlah[] }) {
       <EChart
         option={option}
         ariaLabel={ringkasan}
-        style={{ height: 196, width: "100%" }}
+        style={{ height: 220, width: "100%" }}
       />
     </div>
   );

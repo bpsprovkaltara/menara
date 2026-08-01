@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SectionCard } from "@/components/ui/section-card";
 import { GolonganStackedChart } from "@/components/charts/golongan-stacked-chart";
@@ -9,6 +10,7 @@ import {
   NonFungsionalChart,
   hasNonFungsionalData,
 } from "@/components/charts/non-fungsional-chart";
+import { normalisasiRumpun } from "@/shared/utils/jabatan";
 import {
   swapContent,
 } from "@/shared/lib/motion";
@@ -33,11 +35,26 @@ export function KomposisiPanels({
   const showNonFungsional = hasNonFungsionalData(agregat.perJenisJabatan);
   const cakupan = satkerKey === "kaltara" ? "seluruh Kalimantan Utara" : "cakupan terpilih";
 
+  // Skala bersama: total group terbesar (rumpun fungsional atau non-fungsional)
+  // → panjang bar comparable lintas kategori. Normalisasi rumpun dulu supaya
+  // "Penugasan Pranata Keuangan" dan "Pranata Keuangan" terhitung satu.
+  const skalaMax = useMemo(() => {
+    const rumpunTotals = new Map<string, number>();
+    for (const r of agregat.rumpunJenjang) {
+      const norm = normalisasiRumpun(r.rumpun);
+      rumpunTotals.set(norm, (rumpunTotals.get(norm) ?? 0) + r.jumlah);
+    }
+    const nonFungTotal = agregat.perJenisJabatan
+      .filter((j) => j.kode !== "FUNGSIONAL")
+      .reduce((a, j) => a + j.jumlah, 0);
+    return Math.max(1, ...rumpunTotals.values(), nonFungTotal);
+  }, [agregat]);
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div>
-          <SectionCard title="Komposisi Golongan">
+        <div className="h-full">
+          <SectionCard title="Komposisi Golongan" className="h-full">
             <AnimatePresence mode="wait">
               <motion.div
                 key={satkerKey}
@@ -57,8 +74,8 @@ export function KomposisiPanels({
             </AnimatePresence>
           </SectionCard>
         </div>
-        <div>
-          <SectionCard title="Piramida Usia">
+        <div className="h-full">
+          <SectionCard title="Piramida Usia" className="h-full">
             <AnimatePresence mode="wait">
               <motion.div
                 key={satkerKey}
@@ -90,19 +107,13 @@ export function KomposisiPanels({
               animate="animate"
               exit="exit"
             >
-              {agregat.rumpunJenjang.length === 0 ? (
-                <p className="text-sm text-content-tertiary">
-                  Belum ada data jabatan fungsional untuk {cakupan}.
-                </p>
-              ) : (
-                <FungsionalRincian data={agregat.rumpunJenjang} />
-              )}
+              <FungsionalRincian data={agregat.rumpunJenjang} skalaMax={skalaMax} />
               {showNonFungsional && (
                 <div className="mt-4 border-t border-border-default pt-4">
                   <p className="mb-2 text-xs font-semibold text-content-secondary">
                     Non-fungsional
                   </p>
-                  <NonFungsionalChart data={agregat.perJenisJabatan} />
+                  <NonFungsionalChart data={agregat.perJenisJabatan} skalaMax={skalaMax} />
                 </div>
               )}
             </motion.div>

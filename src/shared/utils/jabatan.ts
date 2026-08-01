@@ -62,3 +62,29 @@ export function pisahkanRumpunJenjang(
 
   return { rumpun, jenjang: jenjangRelasional ?? match.keyword };
 }
+
+/**
+ * Daftar rumpun jabatan fungsional BPS yang ada/mungkin ada — dasar canonical
+ * untuk chart rincian supaya semua JF BPS tampil meski 0 pegawai (selaras
+ * dengan KELOMPOK_GOLONGAN yang selalu render I–IV). Disusun dari inventaris
+ * JF yang dipakai di seed data Menara.
+ */
+export const RUMPUN_JABATAN_FUNGSIONAL_BPS = [
+  "Statistisi",
+  "Pranata Komputer",
+  "Pranata Humas",
+  "Arsiparis",
+  "Analis SDM Aparatur",
+  "Analis Pengelolaan Keuangan APBN",
+  "Pengelola Pengadaan Barang dan Jasa",
+  "Pranata Keuangan APBN",
+] as const;
+
+/**
+ * Normalisasi teks rumpun hasil parse — hilangkan prefix noise ("Penugasan
+ * Pranata Keuangan APBN" → "Pranata Keuangan APBN") supaya JF yang sama
+ * terdeteksi di agregasi walau teks `Pegawai.jabatan` berbeda format.
+ */
+export function normalisasiRumpun(rumpun: string): string {
+  return rumpun.replace(/^Penugasan\s+/, "").trim();
+}

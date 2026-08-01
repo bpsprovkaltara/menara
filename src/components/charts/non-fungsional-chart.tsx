@@ -30,8 +30,15 @@ const SHORT_LABELS: Record<(typeof NON_FUNGSIONAL_ORDER)[number], string> = {
  * horizontal — pola visual selaras dengan FungsionalRincian, cocok untuk
  * bandingkan absolut di ≤4 kategori hierarki.
  */
-export function NonFungsionalChart({ data }: { data: KategoriJumlah[] }) {
-  const { rows, max } = useMemo(() => {
+export function NonFungsionalChart({
+  data,
+  skalaMax,
+}: {
+  data: KategoriJumlah[];
+  /** Skala bar terpanjang lintas group (fungsional + non-fungsional); kosong → fallback internal. */
+  skalaMax?: number;
+}) {
+  const { rows, total, max } = useMemo(() => {
     const byKode = new Map(data.map((d) => [d.kode, d.jumlah]));
     const rows = NON_FUNGSIONAL_ORDER.filter((kode) => (byKode.get(kode) ?? 0) > 0).map(
       (kode) => ({
@@ -42,34 +49,55 @@ export function NonFungsionalChart({ data }: { data: KategoriJumlah[] }) {
         fullLabel: JENIS_JABATAN_LABELS[kode],
       })
     );
-    const max = Math.max(1, ...rows.map((r) => r.jumlah));
-    return { rows, max };
+    const total = rows.reduce((a, r) => a + r.jumlah, 0);
+    const max = Math.max(1, total, ...rows.map((r) => r.jumlah));
+    return { rows, total, max };
   }, [data]);
 
+  const skala = skalaMax ?? max;
+  const fillPct = (total / skala) * 100;
+
   return (
-    <div className="space-y-2">
-      {rows.map((r) => (
-        <div key={r.kode} className="flex items-center gap-2">
-          <span
-            className="w-28 shrink-0 truncate text-[11px] text-content-tertiary"
-            title={r.fullLabel}
-          >
-            {r.shortLabel}
-          </span>
-          <div className="h-4 flex-1 rounded bg-surface-sunken">
-            <div
-              className="h-full rounded transition-[width] duration-500 ease-out motion-reduce:transition-none"
-              style={{
-                width: `${Math.max((r.jumlah / max) * 100, 4)}%`,
-                backgroundColor: r.color,
-              }}
-            />
-          </div>
-          <span className="w-6 shrink-0 text-right text-[11px] font-semibold tabular-nums text-content-primary">
-            {r.jumlah}
-          </span>
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <span className="text-xs font-semibold text-content-secondary">Non-fungsional</span>
+        <span className="font-mono text-[11px] tabular-nums text-content-tertiary">{total}</span>
+      </div>
+      <div
+        className="h-5 w-full overflow-hidden rounded bg-surface-sunken"
+        role="img"
+        aria-label={`Non-fungsional: ${total} pegawai, ${rows.map((r) => `${r.fullLabel} ${r.jumlah}`).join(", ")}`}
+      >
+        <div
+          className="flex h-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `${fillPct}%` }}
+        >
+          {rows.map((r) => {
+            const share = r.jumlah / Math.max(1, total);
+            return (
+              <div
+                key={r.kode}
+                className="h-full"
+                style={{ flexGrow: r.jumlah, backgroundColor: r.color }}
+              >
+                {share >= 0.15 && (
+                  <span className="flex h-full items-center justify-center text-[10px] font-semibold text-white/95">
+                    {r.jumlah}
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </div>
-      ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[11px] font-medium text-content-tertiary">
+        {rows.map((r) => (
+          <span key={r.kode} className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: r.color }} />
+            {r.shortLabel} <span className="tabular-nums">{r.jumlah}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
