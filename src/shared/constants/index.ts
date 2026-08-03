@@ -65,3 +65,10 @@ export const JENIS_SATKER_LABELS = {
   KABUPATEN: "Kabupaten",
   KOTA: "Kota",
 } as const;
+
+export const JENIS_RENCANA_LABELS = {
+  PROMOSI: "Promosi",
+  MUTASI: "Mutasi",
+  PEGAWAI_BARU: "Pegawai Baru",
+  KELUAR: "Keluar",
+} as const;

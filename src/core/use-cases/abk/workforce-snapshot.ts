@@ -48,8 +48,8 @@ export interface AbkWorkforceSnapshot {
   totals: AbkWorkforceTotals;
 }
 
-function effectiveOnDate(
-  row: AbkWorkforceAssignmentInput,
+export function effectiveOnDate(
+  row: { tglMulai: Date | null; tglSelesai: Date | null },
   tanggalAcuan: Date
 ): boolean {
   const target = formatAbkSnapshotDate(tanggalAcuan);
@@ -165,6 +165,15 @@ export function selectAbkYear(
   }
   if (tahunTersedia.includes(currentYear)) return currentYear;
   return tahunTersedia.length > 0 ? Math.max(...tahunTersedia) : null;
+}
+
+/**
+ * "Existing tahun X" adalah snapshot titik-waktu 31 Des tahun X. Untuk tahun
+ * berjalan (== currentYear versi Asia/Makassar), pakai `now` apa adanya.
+ */
+export function referenceDateForYear(tahun: number, now: Date): Date {
+  const currentYear = Number(formatAbkSnapshotDate(now).slice(0, 4));
+  return tahun === currentYear ? now : new Date(Date.UTC(tahun, 11, 31));
 }
 
 export interface AbkRecapSnapshotRow {

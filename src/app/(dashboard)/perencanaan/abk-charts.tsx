@@ -108,7 +108,8 @@ export function SelisihSatkerChart({
 }
 
 /**
- * Bar kebutuhan (alpha 0.35) + line pegawai tersedia saat ini per tahun.
+ * Bar kebutuhan (alpha 0.35) + line existing aktual (headcount terpetakan
+ * pada snapshot 31 Des tiap tahun — bukan "pegawai tersedia saat ini").
  * merender SectionCard ini bila `tahunTersedia.length > 1`.
  */
 export function KebutuhanTrenChart({
@@ -150,7 +151,7 @@ export function KebutuhanTrenChart({
           itemStyle: { color: hslUntukECharts(colors.navy, 0.35) },
         },
         {
-          name: "Pegawai Tersedia",
+          name: "Existing Aktual (31 Des)",
           type: "line",
           data: data.map((d) => d.existingAktual),
           itemStyle: { color: hslUntukECharts(colors.amber) },
@@ -177,7 +178,7 @@ export function KebutuhanTrenChart({
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: "hsl(var(--chart-2))" }}
           />
-          Pegawai Tersedia
+          Existing Aktual (31 Des)
         </span>
       </div>
       <EChart option={option} style={{ height: 220, width: "100%" }} />

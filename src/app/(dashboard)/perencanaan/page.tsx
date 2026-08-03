@@ -153,7 +153,7 @@ export default async function PerencanaanPage({
   const trenData = rekap.tren.map((row) => ({
     tahun: row.tahun,
     kebutuhan: row.kebutuhan,
-    existingAktual: row.pegawaiTersedia,
+    existingAktual: row.existingAktual,
   }));
 
   const maxAbsSelisih = Math.max(
@@ -260,7 +260,7 @@ export default async function PerencanaanPage({
             {trenData.length > 1 && (
               <SectionCard
                 title="Tren Kebutuhan vs Existing"
-                description={`Kebutuhan per tahun dibanding kondisi pegawai per ${rekap.tanggalAcuan}.`}
+                description="Kebutuhan per tahun dibanding existing aktual (headcount terpetakan) pada snapshot 31 Des tahun itu."
               >
                 <KebutuhanTrenChart data={trenData} />
               </SectionCard>

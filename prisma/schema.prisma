@@ -81,6 +81,13 @@ enum StatusPengisian {
   PLT
 }
 
+enum JenisRencana {
+  PROMOSI
+  MUTASI
+  PEGAWAI_BARU
+  KELUAR
+}
+
 enum JenisSatker {
   PROVINSI
   KABUPATEN
@@ -159,6 +166,7 @@ model User {
   roles            UserRole[]           @relation("UserRoles")
   unitKerjaCreated UnitKerja[]          @relation("UnitKerjaCreatedBy")
   dokumen          DokumenKepegawaian[] @relation("DokumenUploadedBy")
+  rencanaPenugasanCreated RencanaPenugasan[] @relation("RencanaPenugasanCreatedBy")
 
   @@map("users")
 }
@@ -339,6 +347,7 @@ model Pegawai {
   dokumen               DokumenKepegawaian[]
   profilPengembangan    ProfilPengembangan?
   penugasanJabatan      PenugasanJabatan[]
+  rencanaPenugasan      RencanaPenugasan[]
   penetapanPak          PenetapanPak[]
   akBulanan                AkBulanan[]
   skenarioProyeksi         SkenarioProyeksi[]
@@ -428,6 +437,7 @@ model FormasiJabatan {
   jenjangJabatan JenjangJabatan?    @relation(fields: [jenjangJabatanId], references: [id])
   kebutuhan      KebutuhanPegawai[]
   penugasan      PenugasanJabatan[]
+  rencanaPenugasan RencanaPenugasan[]
 
   @@index([satkerId])
   @@map("formasi_jabatan")
@@ -480,6 +490,35 @@ model PenugasanJabatan {
   @@index([pegawaiId])
   @@index([formasiJabatanId])
   @@map("penugasan_jabatan")
+}
+
+// RencanaPenugasan hidup di tabel terpisah dari PenugasanJabatan yang sudah
+// ada — rencana bukan penugasan aktual dan tidak boleh memengaruhi lima
+// pembaca penugasan yang sudah ada. `jenis` adalah label, bukan kontrak:
+// tidak ada validasi "PROMOSI harus satker sama" karena itu akan memblokir
+// kasus gabungan naik jenjang + pindah yang justru harus bisa dicatat.
+model RencanaPenugasan {
+  id               String       @id @default(uuid())
+  tahun            Int
+  jenis            JenisRencana
+  pegawaiId        String?      @map("pegawai_id") // null hanya untuk PEGAWAI_BARU
+  formasiJabatanId String?      @map("formasi_jabatan_id") // null hanya untuk KELUAR
+  tanggalEfektif   DateTime?    @map("tanggal_efektif") @db.Date
+  jumlah           Int          @default(1)
+  catatan          String?
+  createdById      String?      @map("created_by_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  deletedAt        DateTime?    @map("deleted_at")
+
+  pegawai        Pegawai?        @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  formasiJabatan FormasiJabatan? @relation(fields: [formasiJabatanId], references: [id], onDelete: Restrict)
+  createdBy      User?           @relation("RencanaPenugasanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([tahun])
+  @@index([formasiJabatanId])
+  @@index([pegawaiId])
+  @@map("rencana_penugasan")
 }
 
 // ─── Modul Proyeksi Angka Kredit (PAK) ───────────────────────────────────────

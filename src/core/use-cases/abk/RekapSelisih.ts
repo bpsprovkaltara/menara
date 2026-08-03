@@ -2,6 +2,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import {
   classifyWorkforceSnapshot,
   formatAbkSnapshotDate,
+  referenceDateForYear,
   selectAbkYear,
   type AbkWorkforceBucket,
 } from "./workforce-snapshot";
@@ -63,7 +64,12 @@ export interface RekapSelisihTotal {
 
 export interface RekapSelisihResult {
   baris: RekapSelisihBaris[];
-  tren: Array<{ tahun: number; kebutuhan: number; pegawaiTersedia: number }>;
+  tren: Array<{
+    tahun: number;
+    kebutuhan: number;
+    pegawaiTersedia: number;
+    existingAktual: number;
+  }>;
   tahunTersedia: number[];
   tahunDipilih: number | null;
   tanggalAcuan: string;
@@ -85,7 +91,6 @@ export class RekapSelisih {
   ) {}
 
   async execute(filter: RekapSelisihFilter = {}): Promise<Result<RekapSelisihResult, DomainError>> {
-    const tanggalAcuan = this.clock();
     const [rows, pegawai, formasi, penugasan] = await Promise.all([
       this.prisma.kebutuhanPegawai.findMany({
       where: {
@@ -150,33 +155,56 @@ export class RekapSelisih {
       }),
     ]);
 
-    const workforce = classifyWorkforceSnapshot({
-      tanggalAcuan,
-      formasi,
-      pegawai,
-      penugasan,
-      conflictEmployeeIds: new Set(
-        pegawai
-          .filter((employee) => this.knownConflictNips.has(employee.nip))
-          .map((employee) => employee.id)
-      ),
-    });
-    const classifications = Object.values(workforce.byEmployeeId);
-    const countSatker = (satkerId: string, bucket?: AbkWorkforceBucket) =>
-      classifications.filter(
+    const tahunTersediaList = [...new Set(rows.map((row) => row.tahun))].sort(
+      (a, b) => a - b
+    );
+    const tahunDipilih = selectAbkYear(
+      tahunTersediaList,
+      filter.tahun,
+      Number(formatAbkSnapshotDate(this.clock()).slice(0, 4))
+    );
+    const tanggalAcuan =
+      tahunDipilih === null
+        ? this.clock()
+        : referenceDateForYear(tahunDipilih, this.clock());
+
+    // Setiap tahun tersedia punya snapshot titik-waktu sendiri (31 Des tahun
+    // itu, atau "hari ini" untuk tahun berjalan) — bukan satu snapshot yang
+    // dipakai bersama untuk semua baris tahun, supaya tren per tahun berbeda.
+    const conflictEmployeeIds = new Set(
+      pegawai
+        .filter((employee) => this.knownConflictNips.has(employee.nip))
+        .map((employee) => employee.id)
+    );
+    const classificationByYear = new Map(
+      tahunTersediaList.map((tahun) => [
+        tahun,
+        classifyWorkforceSnapshot({
+          tanggalAcuan: referenceDateForYear(tahun, this.clock()),
+          formasi,
+          pegawai,
+          penugasan,
+          conflictEmployeeIds,
+        }),
+      ])
+    );
+    const countSatker = (
+      tahun: number,
+      satkerId: string,
+      bucket?: AbkWorkforceBucket
+    ) =>
+      Object.values(classificationByYear.get(tahun)?.byEmployeeId ?? {}).filter(
         (row) => row.satkerId === satkerId && (!bucket || row.bucket === bucket)
       ).length;
-    const countFormasi = (formasiId: string) =>
-      classifications.filter(
+    const countFormasi = (tahun: number, formasiId: string) =>
+      Object.values(classificationByYear.get(tahun)?.byEmployeeId ?? {}).filter(
         (row) =>
           row.bucket === "terpetakan" && row.formasiJabatanId === formasiId
       ).length;
 
     const peta = new Map<string, RekapSelisihBaris>();
-    const tahunTersedia = new Set<number>();
 
     for (const row of rows) {
-      tahunTersedia.add(row.tahun);
       const satker = row.formasiJabatan.satker;
       const kunci = `${satker.id}::${row.tahun}`;
 
@@ -194,20 +222,24 @@ export class RekapSelisih {
           selisihManual: 0,
           selisih: 0,
           jumlahJabatan: 0,
-          pegawaiAktif: countSatker(satker.id),
+          pegawaiAktif: countSatker(row.tahun, satker.id),
           pegawaiTersedia:
-            countSatker(satker.id, "terpetakan") +
-            countSatker(satker.id, "belumTerpetakan") +
-            countSatker(satker.id, "konflik"),
-          terpetakanFormasi: countSatker(satker.id, "terpetakan"),
-          belumTerpetakan: countSatker(satker.id, "belumTerpetakan"),
-          konflik: countSatker(satker.id, "konflik"),
-          tugasBelajar: countSatker(satker.id, "tugasBelajar"),
-          statusTidakLengkap: countSatker(satker.id, "statusTidakLengkap"),
+            countSatker(row.tahun, satker.id, "terpetakan") +
+            countSatker(row.tahun, satker.id, "belumTerpetakan") +
+            countSatker(row.tahun, satker.id, "konflik"),
+          terpetakanFormasi: countSatker(row.tahun, satker.id, "terpetakan"),
+          belumTerpetakan: countSatker(row.tahun, satker.id, "belumTerpetakan"),
+          konflik: countSatker(row.tahun, satker.id, "konflik"),
+          tugasBelajar: countSatker(row.tahun, satker.id, "tugasBelajar"),
+          statusTidakLengkap: countSatker(
+            row.tahun,
+            satker.id,
+            "statusTidakLengkap"
+          ),
           selisihRiil: 0,
         } satisfies RekapSelisihBaris);
 
-      const existingAktual = countFormasi(row.formasiJabatan.id);
+      const existingAktual = countFormasi(row.tahun, row.formasiJabatan.id);
 
       baris.kebutuhan += row.kebutuhan;
       baris.existing += row.existing;
@@ -226,12 +258,6 @@ export class RekapSelisih {
         (a.satkerKode ?? "").localeCompare(b.satkerKode ?? "")
     );
 
-    const tahunTersediaList = [...tahunTersedia].sort((a, b) => a - b);
-    const tahunDipilih = selectAbkYear(
-      tahunTersediaList,
-      filter.tahun,
-      Number(formatAbkSnapshotDate(tanggalAcuan).slice(0, 4))
-    );
     const baris = semuaBaris.filter((row) => row.tahun === tahunDipilih);
     const tren = tahunTersediaList.map((tahun) => {
       const rows = semuaBaris.filter((row) => row.tahun === tahun);
@@ -242,6 +268,7 @@ export class RekapSelisih {
           (sum, row) => sum + row.pegawaiTersedia,
           0
         ),
+        existingAktual: rows.reduce((sum, row) => sum + row.existingAktual, 0),
       };
     });
     const totalRows = semuaBaris.filter((row) => row.tahun === tahunDipilih);

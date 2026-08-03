@@ -1,4 +1,5 @@
 import { StatusPegawai } from "@/generated/prisma/enums";
+import { effectiveOnDate } from "./workforce-snapshot";
 
 export interface PenugasanTahunInput {
   tglMulai: Date | null;
@@ -13,26 +14,6 @@ export interface ExistingAktualInput extends PenugasanTahunInput {
   };
 }
 
-export function getYearBounds(tahun: number): { start: Date; end: Date } {
-  return {
-    start: new Date(Date.UTC(tahun, 0, 1)),
-    end: new Date(Date.UTC(tahun, 11, 31, 23, 59, 59, 999)),
-  };
-}
-
-export function isPenugasanEffectiveInYear(
-  penugasan: PenugasanTahunInput,
-  tahun: number
-): boolean {
-  const { start, end } = getYearBounds(tahun);
-  const startsBeforeYearEnds =
-    penugasan.tglMulai === null || penugasan.tglMulai <= end;
-  const endsAfterYearStarts =
-    penugasan.tglSelesai === null || penugasan.tglSelesai >= start;
-
-  return startsBeforeYearEnds && endsAfterYearStarts;
-}
-
 export function isPegawaiAktifUntukAbk(pegawai: {
   status: StatusPegawai;
   deletedAt: Date | null;
@@ -42,14 +23,14 @@ export function isPegawaiAktifUntukAbk(pegawai: {
 
 export function countExistingAktualByFormasi(
   penugasan: ExistingAktualInput[],
-  tahun: number
+  tanggalAcuan: Date
 ): Map<string, number> {
   const counts = new Map<string, number>();
 
   for (const row of penugasan) {
     if (
       !isPegawaiAktifUntukAbk(row.pegawai) ||
-      !isPenugasanEffectiveInYear(row, tahun)
+      !effectiveOnDate(row, tanggalAcuan)
     ) {
       continue;
     }

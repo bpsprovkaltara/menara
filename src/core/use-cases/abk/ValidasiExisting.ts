@@ -1,5 +1,8 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { classifyWorkforceSnapshot } from "./workforce-snapshot";
+import {
+  classifyWorkforceSnapshot,
+  referenceDateForYear,
+} from "./workforce-snapshot";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
@@ -92,7 +95,7 @@ export class ValidasiExisting {
     ]);
 
     const ketidaksesuaian: ValidasiExistingBaris[] = [];
-    const tanggalAcuan = new Date();
+    const tanggalAcuan = referenceDateForYear(targetTahun, new Date());
     const workforce = classifyWorkforceSnapshot({
       tanggalAcuan,
       formasi: allFormasi,

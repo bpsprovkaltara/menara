@@ -15,6 +15,7 @@ import { ok, type Result } from "@/shared-kernel/result";
 import {
   classifyWorkforceSnapshot,
   formatAbkSnapshotDate,
+  referenceDateForYear,
 } from "./workforce-snapshot";
 
 export const PETA_JABATAN_STATUSES = [
@@ -33,6 +34,12 @@ export interface PetaJabatanFilter {
   satkerId?: string;
   search?: string;
   status?: PetaJabatanStatus;
+  /**
+   * Lewati default "satu satker aktif" dan kembalikan seluruh satker.
+   * Hanya untuk konsumen internal (mis. KesehatanDataPegawai) yang butuh
+   * snapshot lintas-satker; halaman peta jabatan tidak memakainya.
+   */
+  allSatker?: boolean;
 }
 
 export type PetaPegawaiStatus =
@@ -95,7 +102,14 @@ export interface PetaJabatanRingkasan {
 export interface PetaJabatanResult {
   tahun: number;
   tahunTersedia: number[];
-  satkerOptions: Array<{ id: string; nama: string; kode: string | null }>;
+  satkerOptions: Array<{
+    id: string;
+    nama: string;
+    kode: string | null;
+    totalKebutuhan: number;
+    totalAktual: number;
+  }>;
+  satkerAktif: string | null;
   satker: PetaSatker[];
   ringkasan: PetaJabatanRingkasan;
 }
@@ -474,15 +488,39 @@ export class PetaJabatan {
       : (tahunTersedia.at(-1) ?? this.currentYear());
     const tahun = filter.tahun ?? defaultYear;
     const snapshot = await this.repository.loadSnapshot(tahun);
-    const classified = classifyEmployees(snapshot, this.clock());
+    const classified = classifyEmployees(
+      snapshot,
+      referenceDateForYear(tahun, this.clock())
+    );
     const fullMap = buildFullMap(snapshot, classified);
+    const fullMapById = new Map(fullMap.map((satker) => [satker.id, satker]));
+
+    const satkerOptions = snapshot.satker.map((satker) => {
+      const totals = fullMapById.get(satker.id);
+      return {
+        ...satker,
+        totalKebutuhan:
+          totals?.formasi.reduce((sum, formasi) => sum + formasi.kebutuhan, 0) ?? 0,
+        totalAktual:
+          totals?.formasi.reduce((sum, formasi) => sum + formasi.existingAktual, 0) ?? 0,
+      };
+    });
+
+    const satkerAktif =
+      filter.satkerId && satkerOptions.some((option) => option.id === filter.satkerId)
+        ? filter.satkerId
+        : (satkerOptions[0]?.id ?? null);
+    const scopedSatkerId = filter.allSatker
+      ? filter.satkerId
+      : (satkerAktif ?? undefined);
 
     return ok({
       tahun,
       tahunTersedia,
-      satkerOptions: snapshot.satker.map((satker) => ({ ...satker })),
-      satker: filterMap(fullMap, filter),
-      ringkasan: summarize(classified, filter.satkerId),
+      satkerOptions,
+      satkerAktif,
+      satker: filterMap(fullMap, { ...filter, satkerId: scopedSatkerId }),
+      ringkasan: summarize(classified, scopedSatkerId),
     });
   }
 }

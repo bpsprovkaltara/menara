@@ -153,7 +153,9 @@ function allEmployeeIds(result: PetaJabatanResult): string[] {
 describe("peta jabatan", () => {
   it("places every active employee exactly once using employee satker as authority", async () => {
     const result = unwrap(
-      await new PetaJabatan(makeRepository(), () => 2026).execute()
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        allSatker: true,
+      })
     );
 
     const employeeIds = allEmployeeIds(result);
@@ -188,7 +190,9 @@ describe("peta jabatan", () => {
 
   it("calculates actual headcount from valid mapped employees, not cross-satker assignments", async () => {
     const result = unwrap(
-      await new PetaJabatan(makeRepository(), () => 2026).execute()
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        allSatker: true,
+      })
     );
     const formasi = result.satker
       .flatMap((satker) => satker.formasi)
@@ -201,10 +205,56 @@ describe("peta jabatan", () => {
     assert.equal(formasi?.gapManual, 0);
   });
 
-  it("defaults to the current year and supports status, satker, and search filters", async () => {
-    const useCase = new PetaJabatan(makeRepository(), () => 2026);
+  it("snapshots a past year at 31 Dec: an assignment starting after that date is not yet effective", async () => {
+    const result = unwrap(
+      await new PetaJabatan(
+        makeRepository(),
+        () => 2026,
+        () => new Date("2026-06-15")
+      ).execute({ tahun: 2024, allSatker: true })
+    );
 
-    const kosong = unwrap(await useCase.execute({ status: "KOSONG" }));
+    const tarakan = result.satker.find(
+      (satker) => satker.id === satkerTarakan.id
+    );
+    assert.deepEqual(
+      tarakan?.belumTerpetakan.map((pegawai) => pegawai.id),
+      ["pegawai-budi"]
+    );
+    const formasiPranata = tarakan?.formasi.find(
+      (row) => row.id === "formasi-pranata"
+    );
+    assert.equal(formasiPranata?.existingAktual, 0);
+  });
+
+  it("snapshots a future year at 31 Dec: budi's assignment (started 2025) is still effective", async () => {
+    const result = unwrap(
+      await new PetaJabatan(
+        makeRepository(),
+        () => 2026,
+        () => new Date("2026-06-15")
+      ).execute({ tahun: 2027, allSatker: true })
+    );
+
+    const tarakan = result.satker.find(
+      (satker) => satker.id === satkerTarakan.id
+    );
+    const formasiPranata = tarakan?.formasi.find(
+      (row) => row.id === "formasi-pranata"
+    );
+    assert.equal(formasiPranata?.existingAktual, 1);
+    assert.deepEqual(
+      formasiPranata?.pegawai.map((pegawai) => pegawai.id),
+      ["pegawai-budi"]
+    );
+  });
+
+  it("defaults to the current year and supports status, satker, and search filters", async () => {
+    const useCase = new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15"));
+
+    const kosong = unwrap(
+      await useCase.execute({ status: "KOSONG", allSatker: true })
+    );
     assert.equal(kosong.tahun, 2026);
     assert.deepEqual(
       kosong.satker.flatMap((satker) => satker.formasi.map((formasi) => formasi.id)),
@@ -220,5 +270,76 @@ describe("peta jabatan", () => {
     );
     assert.deepEqual(allEmployeeIds(konflik), ["pegawai-konflik"]);
     assert.equal(konflik.satker.length, 1);
+  });
+
+  it("scopes to a single satker by default when no satkerId is given", async () => {
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute()
+    );
+
+    assert.equal(result.satkerAktif, satkerProvinsi.id);
+    assert.equal(result.satker.length, 1);
+    assert.equal(result.satker[0].id, satkerProvinsi.id);
+    assert.deepEqual(result.ringkasan, {
+      pegawaiAktif: 3,
+      terpetakan: 1,
+      belumTerpetakan: 1,
+      konflik: 0,
+      tugasBelajar: 1,
+      statusTidakLengkap: 0,
+    });
+  });
+
+  it("falls back to the first satker when satkerId is unknown", async () => {
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        satkerId: "satker-tidak-ada",
+      })
+    );
+
+    assert.equal(result.satkerAktif, satkerProvinsi.id);
+    assert.equal(result.satker.length, 1);
+    assert.equal(result.satker[0].id, satkerProvinsi.id);
+  });
+
+  it("keeps satkerOptions totals unaffected by search or status filters", async () => {
+    const useCase = new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15"));
+    const baseline = unwrap(await useCase.execute());
+    const filtered = unwrap(
+      await useCase.execute({ search: "tidak-ada-yang-cocok", status: "KOSONG" })
+    );
+
+    assert.deepEqual(
+      filtered.satkerOptions,
+      baseline.satkerOptions
+    );
+    const tarakanOption = baseline.satkerOptions.find(
+      (option) => option.id === satkerTarakan.id
+    );
+    assert.deepEqual(tarakanOption, {
+      id: satkerTarakan.id,
+      nama: satkerTarakan.nama,
+      kode: satkerTarakan.kode,
+      totalKebutuhan: 2,
+      totalAktual: 1,
+    });
+  });
+
+  it("returns satkerAktif null and empty satker when there is no satker at all", async () => {
+    const emptyRepository: IPetaJabatanRepository = {
+      async findTahunTersedia() {
+        return [2026];
+      },
+      async loadSnapshot() {
+        return { ...snapshot, satker: [], formasi: [], pegawai: [] };
+      },
+    };
+    const result = unwrap(
+      await new PetaJabatan(emptyRepository, () => 2026, () => new Date("2026-06-15")).execute()
+    );
+
+    assert.equal(result.satkerAktif, null);
+    assert.deepEqual(result.satker, []);
+    assert.deepEqual(result.satkerOptions, []);
   });
 });

@@ -3,6 +3,8 @@ import { describe, it } from "vitest";
 import {
   buildAbkRecapSnapshot,
   classifyWorkforceSnapshot,
+  formatAbkSnapshotDate,
+  referenceDateForYear,
   selectAbkYear,
 } from "../src/core/use-cases/abk/workforce-snapshot";
 import {
@@ -228,5 +230,36 @@ describe("ABK recap snapshot", () => {
     assert.equal(recap.total.selisihFormasi, 4);
     assert.equal(recap.total.kekuranganBruto, 2);
     assert.equal(recap.total.kelebihanBruto, 0);
+  });
+});
+
+describe("referenceDateForYear", () => {
+  it("passes the current year (Asia/Makassar) through as-is", () => {
+    const now = new Date("2026-06-15T03:00:00.000Z"); // 11:00 Makassar, still 2026
+    assert.equal(referenceDateForYear(2026, now), now);
+  });
+
+  it("renders any other requested year as 31 Dec in Asia/Makassar", () => {
+    const now = new Date("2026-06-15T00:00:00.000Z");
+    assert.equal(
+      formatAbkSnapshotDate(referenceDateForYear(2024, now)),
+      "2024-12-31"
+    );
+    assert.equal(
+      formatAbkSnapshotDate(referenceDateForYear(2027, now)),
+      "2027-12-31"
+    );
+  });
+
+  it("uses the Makassar calendar boundary, not UTC, at the year edge", () => {
+    // 2025-12-31T20:00Z is already 2026-01-01 in Asia/Makassar (+8)
+    const now = new Date("2025-12-31T20:00:00.000Z");
+    assert.equal(formatAbkSnapshotDate(now), "2026-01-01");
+
+    assert.equal(referenceDateForYear(2026, now), now);
+    assert.equal(
+      formatAbkSnapshotDate(referenceDateForYear(2025, now)),
+      "2025-12-31"
+    );
   });
 });

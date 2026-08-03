@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Plus, Briefcase } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { countExistingAktualByFormasi } from "@/core/use-cases/abk/effective-assignment";
+import { referenceDateForYear } from "@/core/use-cases/abk/workforce-snapshot";
 import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
 import {
   buildPageHref,
@@ -244,7 +245,7 @@ export default async function FormasiDetailPage({
                 const existingAktual =
                   countExistingAktualByFormasi(
                     penugasanAktual,
-                    k.tahun
+                    referenceDateForYear(k.tahun, new Date())
                   ).get(formasi.id) ?? 0;
                 const selisih = k.kebutuhan - existingAktual;
                 return (
