@@ -26,6 +26,17 @@ describe("bupTahun (Agenda Kepegawaian)", () => {
     assert.equal(bupTahun("PELAKSANA"), 58);
     assert.equal(bupTahun("FUNGSIONAL"), 58);
   });
+
+  it("JPT menang atas jenjang manapun (60 tahun)", () => {
+    assert.equal(bupTahun("JPT", "Ahli Utama"), 60);
+  });
+
+  it("fungsional Ahli Utama → 65 tahun, Ahli Madya → 60 tahun per ADR", () => {
+    assert.equal(bupTahun("FUNGSIONAL", "Ahli Utama"), 65);
+    assert.equal(bupTahun("FUNGSIONAL", "Ahli Madya"), 60);
+    assert.equal(bupTahun("FUNGSIONAL", "Ahli Muda"), 58);
+    assert.equal(bupTahun("FUNGSIONAL", null), 58);
+  });
 });
 
 describe("hitungTanggalPensiun (Agenda Kepegawaian)", () => {
@@ -36,6 +47,15 @@ describe("hitungTanggalPensiun (Agenda Kepegawaian)", () => {
 
     const tglPensiunJpt = hitungTanggalPensiun(lahir, "JPT");
     assert.equal(tglPensiunJpt.getUTCFullYear(), 1968 + 60);
+  });
+
+  it("meneruskan jenjang ke bupTahun untuk fungsional Ahli Madya/Utama", () => {
+    const lahir = new Date("1968-03-15T00:00:00.000Z");
+    const tglPensiunMadya = hitungTanggalPensiun(lahir, "FUNGSIONAL", "Ahli Madya");
+    assert.equal(tglPensiunMadya.getUTCFullYear(), 1968 + 60);
+
+    const tglPensiunUtama = hitungTanggalPensiun(lahir, "FUNGSIONAL", "Ahli Utama");
+    assert.equal(tglPensiunUtama.getUTCFullYear(), 1968 + 65);
   });
 });
 

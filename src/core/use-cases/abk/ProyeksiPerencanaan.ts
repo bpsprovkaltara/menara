@@ -1,0 +1,340 @@
+/**
+ * Use case: proyeksi kebutuhan vs ketersediaan pegawai multi-tahun, dengan
+ * rencana penugasan (promosi/mutasi/pegawai baru/keluar) dan BUP di-overlay
+ * di atas snapshot ABK aktual. Lihat ADR 2026-08-03, bagian 3c.
+ */
+
+import type { DomainError } from "@/core/errors/domain-error";
+import type {
+  IPetaJabatanRepository,
+  PetaJabatanFormasiSnapshot,
+  PetaJabatanPegawaiSnapshot,
+  PetaJabatanSatkerSnapshot,
+} from "@/core/repositories/IPetaJabatanRepository";
+import type { IRencanaPenugasanRepository } from "@/core/repositories/IRencanaPenugasanRepository";
+import { StatusPegawai } from "@/generated/prisma/enums";
+import { ok, type Result } from "@/shared-kernel/result";
+import { hitungTanggalPensiun } from "@/shared/utils/masa-kerja";
+import {
+  classifyWorkforceSnapshot,
+  referenceDateForYear,
+} from "./workforce-snapshot";
+import {
+  applyRencanaOverlay,
+  type RencanaOverlayEmployee,
+  type RencanaOverlayIgnored,
+  type RencanaOverlayRencanaInput,
+} from "./rencana-overlay";
+
+export interface ProyeksiOrangSel {
+  pegawaiId: string;
+  namaLengkap: string;
+  nip: string;
+  asal: "aktual" | "rencana";
+  rencanaId?: string;
+}
+
+export interface ProyeksiAnonimSel {
+  jumlah: number;
+  rencanaId: string;
+}
+
+export interface ProyeksiSelTahun {
+  kebutuhan: number;
+  proyeksiTerisi: number;
+  detail: { orang: ProyeksiOrangSel[]; anonim: ProyeksiAnonimSel[] };
+}
+
+export interface ProyeksiFormasiRow {
+  id: string;
+  namaJabatan: string;
+  jenjangJabatan: string | null;
+  /** null = tidak ada baris `KebutuhanPegawai` untuk tahun itu → tampilkan "—". */
+  perTahun: Record<number, ProyeksiSelTahun | null>;
+}
+
+export interface ProyeksiFooterTahun {
+  belumTerpetakan: number;
+  konflik: number;
+}
+
+export interface ProyeksiSatkerOption {
+  id: string;
+  nama: string;
+  kode: string | null;
+  totalKebutuhan: number;
+  totalAktual: number;
+}
+
+export interface ProyeksiSatker {
+  id: string;
+  nama: string;
+  kode: string | null;
+  formasi: ProyeksiFormasiRow[];
+  footerPerTahun: Record<number, ProyeksiFooterTahun>;
+}
+
+export interface ProyeksiRencanaDiabaikan {
+  rencanaId: string;
+  alasan: RencanaOverlayIgnored["alasan"];
+}
+
+export interface ProyeksiPerencanaanResult {
+  tahunBerjalan: number;
+  tahunKolom: number[];
+  satkerOptions: ProyeksiSatkerOption[];
+  satkerAktif: string | null;
+  satker: ProyeksiSatker[];
+  rencanaDiabaikan: ProyeksiRencanaDiabaikan[];
+}
+
+export interface ProyeksiPerencanaanFilter {
+  satkerId?: string;
+  /**
+   * Scope KEPALA (subtree unit, aturan satu ujung). `[]` eksplisit berarti
+   * tidak ada satker yang boleh dilihat — JANGAN diteruskan ke repository
+   * tanpa batas. `undefined` = tanpa batas (SUPER_ADMIN/ADMIN).
+   */
+  satkerIds?: string[];
+}
+
+const EMPTY_RESULT = (tahunBerjalan: number): ProyeksiPerencanaanResult => ({
+  tahunBerjalan,
+  tahunKolom: [],
+  satkerOptions: [],
+  satkerAktif: null,
+  satker: [],
+  rencanaDiabaikan: [],
+});
+
+/** Pensiun (BUP) sebelum tanggal acuan → dibuang dari himpunan tahun itu. */
+function pensiunSebelum(
+  pegawai: Pick<
+    PetaJabatanPegawaiSnapshot,
+    "tanggalLahir" | "jenisJabatan" | "jenjangJabatan"
+  >,
+  tanggalAcuan: Date
+): boolean {
+  if (!pegawai.tanggalLahir) return false;
+  const tglPensiun = hitungTanggalPensiun(
+    pegawai.tanggalLahir,
+    pegawai.jenisJabatan,
+    pegawai.jenjangJabatan
+  );
+  return tglPensiun.getTime() < tanggalAcuan.getTime();
+}
+
+export class ProyeksiPerencanaan {
+  constructor(
+    private readonly petaRepo: IPetaJabatanRepository,
+    private readonly rencanaRepo: IRencanaPenugasanRepository,
+    private readonly currentYear: () => number = () => new Date().getFullYear(),
+    private readonly clock: () => Date = () => new Date()
+  ) {}
+
+  async execute(
+    filter: ProyeksiPerencanaanFilter = {}
+  ): Promise<Result<ProyeksiPerencanaanResult, DomainError>> {
+    const tahunBerjalan = this.currentYear();
+
+    // Scope KEPALA kosong ([]) — hasil kosong eksplisit, jangan diteruskan
+    // ke repository sebagai "tanpa batas".
+    if (filter.satkerIds && filter.satkerIds.length === 0) {
+      return ok(EMPTY_RESULT(tahunBerjalan));
+    }
+
+    const tahunTersediaSemua = await this.petaRepo.findTahunTersedia();
+    const tahunKolom = tahunTersediaSemua
+      .filter((tahun) => tahun >= tahunBerjalan)
+      .sort((a, b) => a - b);
+    if (tahunKolom.length === 0) {
+      return ok(EMPTY_RESULT(tahunBerjalan));
+    }
+
+    // ponytail: satu halaman untuk semua rencana relevan — skala BPS Kaltara
+    // kecil (puluhan formasi). Naikkan ke pagination internal kalau volume
+    // rencana membesar jauh melampaui itu.
+    const { data: rencanaRows } = await this.rencanaRepo.findAll({
+      satkerIds: filter.satkerIds,
+      limit: 10_000,
+    });
+    const rencanaInput: RencanaOverlayRencanaInput[] = rencanaRows.map((r) => ({
+      id: r.id,
+      tahun: r.tahun,
+      pegawaiId: r.pegawaiId,
+      formasiJabatanId: r.formasiJabatanId,
+      tanggalEfektif: r.tanggalEfektif,
+      jumlah: r.jumlah,
+      createdAt: r.createdAt,
+    }));
+
+    const ignoredById = new Map<string, RencanaOverlayIgnored>();
+    const overlayByYear = new Map<
+      number,
+      { employees: RencanaOverlayEmployee[]; kebutuhanByFormasi: Map<string, { kebutuhan: number; ada: boolean }> }
+    >();
+    let referenceSatker: PetaJabatanSatkerSnapshot[] = [];
+    let referenceFormasi: PetaJabatanFormasiSnapshot[] = [];
+    const pegawaiById = new Map<string, PetaJabatanPegawaiSnapshot>();
+
+    for (const tahun of tahunKolom) {
+      const snapshot = await this.petaRepo.loadSnapshot(tahun);
+      if (tahun === tahunKolom[0]) {
+        referenceSatker = snapshot.satker;
+        referenceFormasi = snapshot.formasi;
+      }
+      for (const pegawai of snapshot.pegawai) {
+        if (!pegawaiById.has(pegawai.id)) pegawaiById.set(pegawai.id, pegawai);
+      }
+
+      const tanggalAcuan = referenceDateForYear(tahun, this.clock());
+      const classification = classifyWorkforceSnapshot({
+        tanggalAcuan,
+        formasi: snapshot.formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
+        pegawai: snapshot.pegawai
+          .filter((p) => !pensiunSebelum(p, tanggalAcuan))
+          .map((p) => ({
+            id: p.id,
+            unitKerjaId: p.unitKerjaId,
+            status: StatusPegawai.AKTIF,
+            statusKepegawaian: p.statusKepegawaian,
+            deletedAt: null,
+          })),
+        penugasan: snapshot.formasi.flatMap((f) =>
+          f.penugasan.map((pen) => ({
+            id: pen.id,
+            pegawaiId: pen.pegawaiId,
+            formasiJabatanId: f.id,
+            tglMulai: pen.tglMulai,
+            tglSelesai: pen.tglSelesai,
+          }))
+        ),
+        conflictEmployeeIds: new Set(
+          snapshot.pegawai
+            .filter((p) => snapshot.conflicts.some((c) => c.nip === p.nip))
+            .map((p) => p.id)
+        ),
+      });
+
+      const overlay = applyRencanaOverlay(
+        {
+          employees: Object.values(classification.byEmployeeId),
+          formasi: snapshot.formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
+        },
+        rencanaInput,
+        tahun,
+        tahunBerjalan
+      );
+      for (const ig of overlay.ignored) ignoredById.set(ig.rencanaId, ig);
+
+      overlayByYear.set(tahun, {
+        employees: overlay.employees,
+        kebutuhanByFormasi: new Map(
+          snapshot.formasi.map((f) => [
+            f.id,
+            { kebutuhan: f.kebutuhan, ada: f.adaKebutuhanTahunIni },
+          ])
+        ),
+      });
+    }
+
+    const satkerPool = filter.satkerIds
+      ? referenceSatker.filter((s) => filter.satkerIds!.includes(s.id))
+      : referenceSatker;
+
+    const totalsByYear0 = overlayByYear.get(tahunKolom[0])!;
+    const satkerOptions: ProyeksiSatkerOption[] = satkerPool.map((s) => {
+      const formasiIds = new Set(
+        referenceFormasi.filter((f) => f.satkerId === s.id).map((f) => f.id)
+      );
+      const totalKebutuhan = [...formasiIds].reduce(
+        (sum, id) => sum + (totalsByYear0.kebutuhanByFormasi.get(id)?.kebutuhan ?? 0),
+        0
+      );
+      const totalAktual = totalsByYear0.employees
+        .filter((e) => e.formasiJabatanId && formasiIds.has(e.formasiJabatanId) && e.bucket === "terpetakan")
+        .reduce((sum, e) => sum + e.jumlah, 0);
+      return { id: s.id, nama: s.nama, kode: s.kode, totalKebutuhan, totalAktual };
+    });
+
+    const satkerAktifId =
+      filter.satkerId && satkerOptions.some((o) => o.id === filter.satkerId)
+        ? filter.satkerId
+        : (satkerOptions[0]?.id ?? null);
+
+    let satker: ProyeksiSatker[] = [];
+    if (satkerAktifId) {
+      const formasiRows = referenceFormasi
+        .filter((f) => f.satkerId === satkerAktifId)
+        .sort((a, b) => a.namaJabatan.localeCompare(b.namaJabatan, "id-ID"))
+        .map<ProyeksiFormasiRow>((f) => {
+          const perTahun: Record<number, ProyeksiSelTahun | null> = {};
+          for (const tahun of tahunKolom) {
+            const yearData = overlayByYear.get(tahun)!;
+            const keb = yearData.kebutuhanByFormasi.get(f.id);
+            if (!keb || !keb.ada) {
+              perTahun[tahun] = null;
+              continue;
+            }
+            const disini = yearData.employees.filter(
+              (e) => e.formasiJabatanId === f.id && e.bucket === "terpetakan"
+            );
+            const proyeksiTerisi = disini.reduce((sum, e) => sum + e.jumlah, 0);
+            const orang: ProyeksiOrangSel[] = disini
+              .filter((e): e is RencanaOverlayEmployee & { pegawaiId: string } => e.pegawaiId !== null)
+              .map((e) => {
+                const p = pegawaiById.get(e.pegawaiId);
+                return {
+                  pegawaiId: e.pegawaiId,
+                  namaLengkap: p?.namaLengkap ?? e.pegawaiId,
+                  nip: p?.nip ?? "",
+                  asal: e.asal.tipe,
+                  ...(e.asal.tipe === "rencana" ? { rencanaId: e.asal.rencanaId } : {}),
+                };
+              });
+            const anonim: ProyeksiAnonimSel[] = disini
+              .filter((e) => e.pegawaiId === null && e.asal.tipe === "rencana")
+              .map((e) => ({
+                jumlah: e.jumlah,
+                rencanaId: (e.asal as { tipe: "rencana"; rencanaId: string }).rencanaId,
+              }));
+            perTahun[tahun] = { kebutuhan: keb.kebutuhan, proyeksiTerisi, detail: { orang, anonim } };
+          }
+          return { id: f.id, namaJabatan: f.namaJabatan, jenjangJabatan: f.jenjangJabatan, perTahun };
+        });
+
+      const footerPerTahun: Record<number, ProyeksiFooterTahun> = {};
+      for (const tahun of tahunKolom) {
+        const yearData = overlayByYear.get(tahun)!;
+        const inSatker = yearData.employees.filter((e) => e.satkerId === satkerAktifId);
+        footerPerTahun[tahun] = {
+          belumTerpetakan: inSatker.filter((e) => e.bucket === "belumTerpetakan").length,
+          konflik: inSatker.filter((e) => e.bucket === "konflik").length,
+        };
+      }
+
+      const satkerRef = satkerPool.find((s) => s.id === satkerAktifId)!;
+      satker = [
+        {
+          id: satkerRef.id,
+          nama: satkerRef.nama,
+          kode: satkerRef.kode,
+          formasi: formasiRows,
+          footerPerTahun,
+        },
+      ];
+    }
+
+    return ok({
+      tahunBerjalan,
+      tahunKolom,
+      satkerOptions,
+      satkerAktif: satkerAktifId,
+      satker,
+      rencanaDiabaikan: [...ignoredById.values()].map((i) => ({
+        rencanaId: i.rencanaId,
+        alasan: i.alasan,
+      })),
+    });
+  }
+}

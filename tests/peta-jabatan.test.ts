@@ -37,6 +37,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatan: "Ahli Muda",
       kebutuhan: 2,
       existing: 2,
+      adaKebutuhanTahunIni: true,
       penugasan: [
         {
           id: "penugasan-ayu",
@@ -55,6 +56,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatan: "Ahli Pertama",
       kebutuhan: 1,
       existing: 1,
+      adaKebutuhanTahunIni: true,
       penugasan: [
         {
           id: "penugasan-budi",
@@ -73,6 +75,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatan: null,
       kebutuhan: 1,
       existing: 0,
+      adaKebutuhanTahunIni: true,
       penugasan: [],
     },
   ],
@@ -84,6 +87,9 @@ const snapshot: PetaJabatanSnapshot = {
       nip: "198901012010012001",
       jabatan: "Statistisi Ahli Muda",
       statusKepegawaian: StatusKepegawaian.PNS,
+      tanggalLahir: new Date("1989-01-01T00:00:00.000Z"),
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatan: "Ahli Muda",
     },
     {
       id: "pegawai-budi",
@@ -92,6 +98,9 @@ const snapshot: PetaJabatanSnapshot = {
       nip: "199001012011011001",
       jabatan: "Pranata Komputer Ahli Pertama",
       statusKepegawaian: StatusKepegawaian.PNS,
+      tanggalLahir: new Date("1990-01-01T00:00:00.000Z"),
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatan: "Ahli Pertama",
     },
     {
       id: "pegawai-belum",
@@ -100,6 +109,9 @@ const snapshot: PetaJabatanSnapshot = {
       nip: "199101012012012001",
       jabatan: "Statistisi Ahli Pertama",
       statusKepegawaian: StatusKepegawaian.PNS,
+      tanggalLahir: new Date("1991-01-01T00:00:00.000Z"),
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatan: "Ahli Pertama",
     },
     {
       id: "pegawai-konflik",
@@ -108,6 +120,9 @@ const snapshot: PetaJabatanSnapshot = {
       nip: "199201012013012001",
       jabatan: "Statistisi Ahli Muda",
       statusKepegawaian: StatusKepegawaian.PNS,
+      tanggalLahir: new Date("1992-01-01T00:00:00.000Z"),
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatan: "Ahli Muda",
     },
     {
       id: "pegawai-tb",
@@ -116,6 +131,9 @@ const snapshot: PetaJabatanSnapshot = {
       nip: "199301012014012001",
       jabatan: "Statistisi Ahli Pertama",
       statusKepegawaian: StatusKepegawaian.PNS_TB,
+      tanggalLahir: new Date("1993-01-01T00:00:00.000Z"),
+      jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatan: "Ahli Pertama",
     },
   ],
   conflicts: [

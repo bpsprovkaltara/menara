@@ -183,6 +183,9 @@ export default async function PerencanaanPage({
             >
               Peta Jabatan
             </LinkButton>
+            <LinkButton size="sm" variant="outline" href="/perencanaan/proyeksi">
+              Proyeksi
+            </LinkButton>
             <NavLinkButton
               href="/perencanaan/formasi"
               iconRight={<ArrowRight className="h-4 w-4" />}

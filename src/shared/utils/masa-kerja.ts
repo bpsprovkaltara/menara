@@ -56,21 +56,29 @@ export function formatDurasi(durasi: Durasi | null): string {
 }
 
 /**
- * Batas Usia Pensiun (BUP) dalam tahun, dari jenis jabatan.
- * ponytail: 58 default / 60 JPT — aturan riil punya jenjang lebih rinci
- * (mis. fungsional ahli utama 65 tahun). Naikkan ke tabel BUP per jenjang
- * jabatan bila dashboard Agenda Kepegawaian butuh akurasi itu.
+ * Batas Usia Pensiun (BUP) dalam tahun, dari jenis jabatan dan (untuk
+ * fungsional) nama jenjang. Tabel per ADR 2026-08-03:
+ * JPT → 60; fungsional Ahli Utama → 65; fungsional Ahli Madya → 60;
+ * selain itu → 58. `jenjangNama` opsional agar pemanggil lama (yang belum
+ * tahu jenjang pegawai) tetap kompilasi dan jatuh ke default 58/60.
  */
-export function bupTahun(jenisJabatan: string): number {
-  return jenisJabatan === "JPT" ? 60 : 58;
+export function bupTahun(
+  jenisJabatan: string,
+  jenjangNama?: string | null
+): number {
+  if (jenisJabatan === "JPT") return 60;
+  if (jenjangNama === "Ahli Utama") return 65;
+  if (jenjangNama === "Ahli Madya") return 60;
+  return 58;
 }
 
-/** Tanggal pensiun (ulang tahun ke-BUP) dari tanggal lahir + jenis jabatan. */
+/** Tanggal pensiun (ulang tahun ke-BUP) dari tanggal lahir + jenis jabatan + jenjang. */
 export function hitungTanggalPensiun(
   tanggalLahir: Date,
-  jenisJabatan: string
+  jenisJabatan: string,
+  jenjangNama?: string | null
 ): Date {
   const tgl = new Date(tanggalLahir);
-  tgl.setFullYear(tgl.getFullYear() + bupTahun(jenisJabatan));
+  tgl.setFullYear(tgl.getFullYear() + bupTahun(jenisJabatan, jenjangNama));
   return tgl;
 }

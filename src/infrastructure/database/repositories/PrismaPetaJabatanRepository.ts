@@ -61,6 +61,9 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           nip: true,
           jabatan: true,
           statusKepegawaian: true,
+          tanggalLahir: true,
+          jenisJabatan: true,
+          jenjangJabatanId: true,
         },
         orderBy: { namaLengkap: "asc" },
       });
@@ -109,6 +112,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           : null,
         kebutuhan: kebutuhanByFormasi.get(row.id)?.kebutuhan ?? 0,
         existing: kebutuhanByFormasi.get(row.id)?.existing ?? 0,
+        adaKebutuhanTahunIni: kebutuhanByFormasi.has(row.id),
         penugasan: (penugasanByFormasi.get(row.id) ?? []).map((item) => ({
           id: item.id,
           pegawaiId: item.pegawaiId,
@@ -117,7 +121,19 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           tglSelesai: item.tglSelesai,
         })),
       })),
-      pegawai,
+      pegawai: pegawai.map((row) => ({
+        id: row.id,
+        unitKerjaId: row.unitKerjaId,
+        namaLengkap: row.namaLengkap,
+        nip: row.nip,
+        jabatan: row.jabatan,
+        statusKepegawaian: row.statusKepegawaian,
+        tanggalLahir: row.tanggalLahir,
+        jenisJabatan: row.jenisJabatan,
+        jenjangJabatan: row.jenjangJabatanId
+          ? (jenjangById.get(row.jenjangJabatanId) ?? null)
+          : null,
+      })),
       conflicts: ABK_CONFLICTS.map((row) => ({
         nip: row.nip,
         kodeBpsSumber: row.kodeBpsSumber,

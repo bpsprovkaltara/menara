@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { PetaJabatanResult } from "@/core/use-cases/abk/PetaJabatan";
 
 function buildHref(
+  basePath: string,
   params: { [key: string]: string | string[] | undefined },
   satkerId: string
 ): string {
@@ -11,17 +12,20 @@ function buildHref(
   }
   sp.set("satkerId", satkerId);
   sp.delete("page");
-  return `/perencanaan/peta-jabatan?${sp.toString()}`;
+  return `${basePath}?${sp.toString()}`;
 }
 
 export function PetaJabatanSatkerRail({
   options,
   satkerAktif,
   params,
+  basePath = "/perencanaan/peta-jabatan",
 }: {
   options: PetaJabatanResult["satkerOptions"];
   satkerAktif: string | null;
   params: { [key: string]: string | string[] | undefined };
+  /** Rute tujuan link — dipakai ulang oleh /perencanaan/proyeksi. */
+  basePath?: string;
 }) {
   if (options.length === 0) return null;
 
@@ -33,7 +37,7 @@ export function PetaJabatanSatkerRail({
           return (
             <li key={option.id}>
               <Link
-                href={buildHref(params, option.id)}
+                href={buildHref(basePath, params, option.id)}
                 aria-current={active ? "page" : undefined}
                 aria-label={`${option.nama}, ${option.totalAktual} dari ${option.totalKebutuhan} kebutuhan terisi`}
                 className={`flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${

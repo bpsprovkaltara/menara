@@ -27,6 +27,13 @@ export interface PetaJabatanFormasiSnapshot {
   kebutuhan: number;
   existing: number;
   penugasan: PetaJabatanPenugasanSnapshot[];
+  /**
+   * Stage 3 (proyeksi multi-tahun): apakah formasi ini punya baris
+   * `KebutuhanPegawai` untuk tahun yang diminta — beda dengan
+   * `kebutuhan === 0`, yang berarti barisnya ADA tapi bernilai nol.
+   * Konsumen lama (PetaJabatan, RekapSelisih) tidak memakai field ini.
+   */
+  adaKebutuhanTahunIni: boolean;
 }
 
 export interface PetaJabatanPegawaiSnapshot {
@@ -36,6 +43,14 @@ export interface PetaJabatanPegawaiSnapshot {
   nip: string;
   jabatan: string;
   statusKepegawaian: StatusKepegawaian | null;
+  /**
+   * Stage 3 (proyeksi multi-tahun/BUP): dipakai `ProyeksiPerencanaan` untuk
+   * mengeluarkan pegawai yang pensiun sebelum tahun target. Konsumen lama
+   * (PetaJabatan) tidak memakai field ini.
+   */
+  tanggalLahir: Date | null;
+  jenisJabatan: JenisJabatan;
+  jenjangJabatan: string | null;
 }
 
 export interface PetaJabatanConflictSnapshot {

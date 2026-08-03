@@ -3,7 +3,8 @@
 - Tanggal: 2026-08-03
 - Status: Diterima, implementasi bertahap
 - Stage 1 dan Stage 2: selesai (commit `be4c3f6`)
-- Stage 3: belum dikerjakan
+- Stage 3: selesai
+- Stage 4 dan Stage 5: ditunda
 
 ## Konteks
 
@@ -78,7 +79,22 @@ Aturan konflik `workforce-snapshot.ts` (`formasi.satkerId !== employee.unitKerja
 
 Dua langkah di tahun yang sama tidak mengubah satu angka pun; 31 Des hanya melihat hasil akhir. Baris perantara adalah dokumentasi jalur, dan baru berdampak kalau langkahnya jatuh di tahun berbeda.
 
-## Sisa pekerjaan Stage 3
+## Stage 3 — sudah dikerjakan
+
+Rinciannya di bawah tetap berlaku sebagai spesifikasi. Yang perlu dicatat dari hasil implementasi:
+
+- `applyRencanaOverlay` (`src/core/use-cases/abk/rencana-overlay.ts`) bercabang murni dari null-ness `pegawaiId`/`formasiJabatanId`, tidak pernah membaca `jenis`.
+- Pengecualian BUP hidup di `ProyeksiPerencanaan`, bukan di dalam `applyRencanaOverlay` — fungsi murni itu tetap terbatas pada aritmatika rencana.
+- `IPetaJabatanRepository` ditambah field secara aditif: `pegawai.tanggalLahir/jenisJabatan/jenjangJabatan` (masukan BUP) dan `formasi.adaKebutuhanTahunIni` (membedakan "tidak ada baris kebutuhan" dari "kebutuhan = 0", Keputusan 2). Output `PetaJabatan` dan `RekapSelisih` tidak berubah.
+- Matriks multi-tahun ditulis sebagai komponen sendiri (`proyeksi-matrix.tsx`), bukan memakai ulang `FormasiTable` dari peta jabatan — bentuk datanya tidak kompatibel. Primitive design system tetap sama.
+
+### Caveat yang diterima sadar
+
+1. **Slot `PEGAWAI_BARU` bisa dobel di tahun berjalan.** Kalau orangnya benar-benar direkrut di tengah tahun, snapshot 31 Des menghitungnya sebagai pegawai nyata *dan* slot rencana masih menambah satu kepala. Bersih sendiri setelah tahun itu lewat (Keputusan 7). Penanganannya administratif: hapus slot begitu terealisasi.
+2. **Batas BUP memakai `<` ketat.** Pegawai yang tanggal pensiunnya jatuh persis 31 Des masih terhitung di tahun itu — bacaan harfiah "pensiun sebelum 31 Des".
+3. `ProyeksiPerencanaan` mengambil rencana lewat satu `findAll({ limit: 10_000 })` tanpa paginasi, ditandai komentar `ponytail:`. Memadai untuk skala BPS Kaltara.
+
+## Spesifikasi Stage 3
 
 ### 3a. Perbaiki BUP
 

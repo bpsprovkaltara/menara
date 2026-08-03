@@ -58,14 +58,23 @@ export class AgendaKepegawaian {
           status: { in: ["AKTIF", "CUTI"] },
           ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
         },
-        select: { namaLengkap: true, tanggalLahir: true, jenisJabatan: true },
+        select: {
+          namaLengkap: true,
+          tanggalLahir: true,
+          jenisJabatan: true,
+          jenjangJabatan: { select: { nama: true } },
+        },
       }),
     ]);
 
     const pensiunTerdekat = pegawaiPensiun
       .map((p) => ({
         nama: p.namaLengkap,
-        tglPensiun: hitungTanggalPensiun(p.tanggalLahir!, p.jenisJabatan),
+        tglPensiun: hitungTanggalPensiun(
+          p.tanggalLahir!,
+          p.jenisJabatan,
+          p.jenjangJabatan?.nama
+        ),
       }))
       .filter((p) => p.tglPensiun >= now && p.tglPensiun <= batas6Bulan)
       .sort((a, b) => a.tglPensiun.getTime() - b.tglPensiun.getTime());

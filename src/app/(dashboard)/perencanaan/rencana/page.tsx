@@ -7,6 +7,7 @@ import { JENIS_RENCANA_LABELS } from "@/shared/constants";
 import {
   Card,
   EmptyState,
+  LinkButton,
   Table,
   TableBody,
   TableCell,
@@ -190,7 +191,14 @@ export default async function RencanaPenugasanPage({
         titleClassName="font-display"
         title="Rencana Penugasan"
         description={`${total} rencana tercatat untuk perencanaan promosi, mutasi, pengadaan, dan keluar.`}
-        action={formOptions ? <RencanaFormDrawer options={formOptions} /> : undefined}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <LinkButton size="sm" variant="outline" href="/perencanaan/proyeksi">
+              Lihat Proyeksi
+            </LinkButton>
+            {formOptions && <RencanaFormDrawer options={formOptions} />}
+          </div>
+        }
       />
 
       <RencanaFilterBar satkerOptions={satkerOptions} tahunOptions={tahunOptions} />

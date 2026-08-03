@@ -72,3 +72,10 @@ export const JENIS_RENCANA_LABELS = {
   PEGAWAI_BARU: "Pegawai Baru",
   KELUAR: "Keluar",
 } as const;
+
+export const RENCANA_OVERLAY_IGNORE_LABELS = {
+  pegawai_tidak_ditemukan:
+    "Pegawai tidak ditemukan di himpunan tahun ini (kemungkinan sudah pensiun, keluar, atau non-aktif)",
+  formasi_tidak_ditemukan: "Formasi tujuan tidak ditemukan atau sudah dihapus",
+  data_tidak_valid: "Data rencana tidak valid",
+} as const;
