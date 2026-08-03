@@ -17,43 +17,192 @@ import {
 import { DonutChart } from "@/components/charts/donut-chart";
 import { useCountUp } from "@/shared/hooks/use-count-up";
 import { STATUS_KEPEGAWAIAN_LABELS } from "@/shared/constants";
-import { swapContent } from "@/shared/lib/motion";
-import { labelSingkatSatker } from "./dashboard-presenters";
+import { swapContent, staggerContainer, staggerItem, tapScale } from "@/shared/lib/motion";
+import {
+  labelSingkatSatker,
+  hitungPemenuhan,
+  hitungRataUsia,
+  bandUsiaDominan,
+  LABEL_BAND_USIA,
+  type PemenuhanSlice,
+  type SegmenPemenuhan,
+} from "./dashboard-presenters";
 import type { SatkerAgregat, SatkerInfo } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
 
 // Urutan tetap 2×2 (baris 1: PNS, CPNS — baris 2: PPPK, PNS TB), bukan urutan
 // kemunculan di data (Map bisa datang dalam urutan apa saja).
 const STATUS_ORDER = ["PNS", "CPNS", "PPPK", "PNS_TB"] as const;
 
-// Midpoint tiap band usia (dari RingkasanStatistikSDM.KELOMPOK_USIA) untuk
-// mengaproksimasi rata-rata usia dari agregat band. Band terbuka (≤30, ≥51)
-// pakai asumsi rentang kerja realistis (bukan 0/200) supaya tidak bias ekstrem.
-const MID_USIA: Record<string, number> = {
-  "≤ 30 tahun": 25,
-  "31–40 tahun": 35.5,
-  "41–50 tahun": 45.5,
-  "≥ 51 tahun": 54.5,
+/** Kelas kartu bersama untuk kedua tile kolom tengah — dipertahankan dari v1. */
+const KPI_TILE_CLASS =
+  "rounded-xl border border-[hsl(var(--warm-cream))]/20 bg-white/5 px-4 py-2";
+
+/**
+ * Warna tiap kode segmen bar pemenuhan — dipakai bar dan legenda. Diketik ke
+ * `SegmenPemenuhan["kode"]` supaya penambahan kode segmen baru gagal di
+ * type-check, bukan diam-diam merender segmen tanpa warna.
+ */
+const WARNA_SEGMEN_PEMENUHAN: Record<SegmenPemenuhan["kode"], string> = {
+  terpetakan: "hsl(var(--warm-accent))",
+  belumDipetakan: "hsl(var(--warm-cream))",
+  konflik: "hsl(var(--warm-cream) / 0.45)",
 };
 
-/** Tile KPI ringkas untuk kolom tengah hero: angka besar + label kecil. */
-function KpiTile({
-  value,
-  unit,
-  label,
+/**
+ * Tile "Pemenuhan jabatan": bar horizontal bertumpuk (terpetakan / belum
+ * dipetakan / konflik dari ABK), sisa track = gap tak berlabel (lihat
+ * `SelisihTile` untuk angka gap itu). Ring donut dibuang di iterasi ini —
+ * cuma menyampaikan satu rasio, menyembunyikan kualitas pemetaan di baliknya.
+ */
+function PemenuhanTile({
+  pemenuhan,
+  tahunAbk,
 }: {
-  value: number | null;
-  unit?: string;
-  label: string;
+  pemenuhan: PemenuhanSlice | null;
+  tahunAbk: number | null;
 }) {
+  const hasil = hitungPemenuhan(pemenuhan);
+  const persenDisplay = useCountUp(hasil?.persen ?? 0);
+
   return (
-    <div className="rounded-xl border border-[hsl(var(--warm-cream))]/20 bg-white/5 px-4 py-2">
-      <p className="font-mono text-2xl font-semibold tabular-nums text-[hsl(var(--warm-fg))]">
-        {value === null ? "—" : value}
-        {value !== null && unit && (
-          <span className="ml-0.5 text-sm font-normal text-[hsl(var(--warm-fg-muted))]">{unit}</span>
-        )}
-      </p>
-      <p className="text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]">{label}</p>
+    <div className={cn(KPI_TILE_CLASS, "flex flex-col gap-1.5")}>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[11px] font-medium leading-tight text-[hsl(var(--warm-fg))]">
+          Pemenuhan jabatan
+        </p>
+        <p className="font-mono text-sm font-semibold tabular-nums text-[hsl(var(--warm-fg))]">
+          {hasil ? `${persenDisplay}%` : "—"}
+        </p>
+      </div>
+
+      {/* Legenda di bawah membawa seluruh angka secara semantik, jadi bar
+          murni dekoratif — aria-hidden, bukan role="img" + aria-label
+          (pola itu di kolom kanan mengumumkan angka dua kali). */}
+      <div
+        className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10"
+        aria-hidden="true"
+      >
+        {hasil?.segmen.map((s, i) => (
+          <div
+            key={s.kode}
+            className={cn(
+              "h-full min-w-[2px] transition-[width] duration-500 ease-out motion-reduce:transition-none",
+              // --warm-accent vs --warm-cream ≈ 1.57:1 (WCAG relative luminance),
+              // jauh di bawah 3:1 — pembatas garis wajib supaya batas segmen
+              // tetap terbaca tanpa bergantung pada beda warna semata.
+              i > 0 && "border-l border-[hsl(var(--warm-950))]/30",
+            )}
+            style={{ width: `${s.lebar}%`, backgroundColor: WARNA_SEGMEN_PEMENUHAN[s.kode] }}
+          />
+        ))}
+      </div>
+
+      {hasil ? (
+        <>
+          <ul className="space-y-0.5">
+            {hasil.segmen.map((s) => (
+              <li
+                key={s.kode}
+                className="flex items-center gap-1.5 text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]"
+              >
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: WARNA_SEGMEN_PEMENUHAN[s.kode] }}
+                />
+                <span className="flex-1">{s.label}</span>
+                <span className="font-mono tabular-nums text-[hsl(var(--warm-fg))]">{s.jumlah}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]">
+            ABK {tahunAbk} · kebutuhan {pemenuhan!.kebutuhan}
+          </p>
+        </>
+      ) : (
+        <p className="text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]">
+          Belum ada data ABK
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Tile "Kekurangan/kelebihan pegawai": pemegang tunggal angka gap (net,
+ * `kebutuhan − tersedia` pada slice yang sama dengan bar di atasnya) supaya
+ * tidak tercetak dua kali berdekatan dengan legenda `PemenuhanTile`.
+ */
+function SelisihTile({ pemenuhan }: { pemenuhan: PemenuhanSlice | null }) {
+  const hasil = hitungPemenuhan(pemenuhan);
+  const angka = hasil ? (hasil.kekurangan > 0 ? hasil.kekurangan : hasil.kelebihan) : 0;
+  const angkaDisplay = useCountUp(angka);
+  const label = !hasil
+    ? "Belum ada data ABK"
+    : hasil.kekurangan > 0
+      ? "Kekurangan pegawai"
+      : hasil.kelebihan > 0
+        ? "Kelebihan pegawai"
+        : "Kebutuhan terpenuhi";
+
+  return (
+    <div className={KPI_TILE_CLASS}>
+      <div className="flex items-baseline gap-2">
+        <p className="font-mono text-2xl font-semibold tabular-nums text-[hsl(var(--warm-fg))]">
+          {hasil ? angkaDisplay : "—"}
+        </p>
+        {/* Label teks membedakan kurang/lebih, bukan cuma warna. */}
+        <p className="text-[11px] font-medium leading-tight text-[hsl(var(--warm-fg))]">{label}</p>
+      </div>
+      {hasil && (
+        <p className="text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]">
+          kebutuhan {pemenuhan!.kebutuhan} − tersedia {pemenuhan!.tersedia}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Tile "Rata-rata usia": angka + histogram 4 band, band aktif disorot. */
+function UsiaTile({ perUsiaGender }: { perUsiaGender: SatkerAgregat["perUsiaGender"] }) {
+  const rataUsia = hitungRataUsia(perUsiaGender);
+  const rataUsiaDisplay = useCountUp(rataUsia ?? 0);
+  const bandAktif = bandUsiaDominan(perUsiaGender, rataUsia);
+  const maxBand = Math.max(1, ...perUsiaGender.map((u) => u.lk + u.pr));
+  const ariaLabel = `Sebaran usia: ${perUsiaGender
+    .map((u) => `${u.kelompok} ${u.lk + u.pr} orang`)
+    .join(", ")}${rataUsia !== null ? `, rata-rata ${rataUsia} tahun` : ""}`;
+
+  return (
+    <div className={KPI_TILE_CLASS}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-mono text-2xl font-semibold tabular-nums text-[hsl(var(--warm-fg))]">
+          {rataUsia === null ? "—" : rataUsiaDisplay}
+          {rataUsia !== null && (
+            <span className="ml-0.5 text-sm font-normal text-[hsl(var(--warm-fg-muted))]">th</span>
+          )}
+        </p>
+        {/* Label sumbu wajib: tanpa itu pembaca awas hanya melihat empat bar
+            tanpa identitas, dan sorotan band rata-rata jadi tak bermakna. */}
+        <div className="flex items-end gap-1.5" role="img" aria-label={ariaLabel}>
+          {perUsiaGender.map((u, i) => (
+            <div key={u.kelompok} className="flex flex-col items-center gap-1">
+              <div className="flex h-6 w-5 items-end overflow-hidden rounded-sm bg-white/10">
+                <div
+                  className={cn(
+                    "w-full bg-[hsl(var(--warm-accent))] transition-[height] duration-500 ease-out motion-reduce:transition-none",
+                    i === bandAktif ? "opacity-100" : "opacity-50",
+                  )}
+                  style={{ height: `${((u.lk + u.pr) / maxBand) * 100}%` }}
+                />
+              </div>
+              <span className="text-[10px] leading-none text-[hsl(var(--warm-fg-muted))]">
+                {LABEL_BAND_USIA[u.kelompok] ?? u.kelompok}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]">Rata-rata usia</p>
     </div>
   );
 }
@@ -114,6 +263,8 @@ export function DashboardHero({
   satkerId,
   onSelectSatker,
   agregat,
+  pemenuhan,
+  tahunAbk,
   showQuickActions,
 }: {
   sapaan: string;
@@ -122,6 +273,8 @@ export function DashboardHero({
   satkerId: string | null;
   onSelectSatker: (id: string | null) => void;
   agregat: SatkerAgregat;
+  pemenuhan: PemenuhanSlice | null;
+  tahunAbk: number | null;
   showQuickActions?: boolean;
 }) {
   const totalDisplay = useCountUp(agregat.total);
@@ -136,22 +289,6 @@ export function DashboardHero({
   // dominan. statusMax = bar terpanjang, statusTotal = denominator persen.
   const statusMax = Math.max(1, ...STATUS_ORDER.map((k) => statusByKode.get(k) ?? 0));
   const statusTotal = Math.max(1, [...statusByKode.values()].reduce((a, b) => a + b, 0));
-
-  // KPI kolom tengah: % PNS, jumlah fungsional, rata-rata usia (aproksimasi
-  // dari band usia — bukan tanggal lahir mentah, jadi aman dari sisi PII).
-  const persenPns = Math.round(
-    ((statusByKode.get("PNS") ?? 0) / Math.max(1, agregat.total)) * 100,
-  );
-  const fungsionalJumlah =
-    agregat.perJenisJabatan.find((j) => j.kode === "FUNGSIONAL")?.jumlah ?? 0;
-  let totalUsia = 0;
-  let hitungUsia = 0;
-  for (const u of agregat.perUsiaGender) {
-    const c = u.lk + u.pr;
-    totalUsia += (MID_USIA[u.kelompok] ?? 0) * c;
-    hitungUsia += c;
-  }
-  const rataUsia = hitungUsia > 0 ? Math.round(totalUsia / hitungUsia) : null;
 
   return (
     <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[hsl(var(--warm-950))] via-[hsl(var(--warm-900))] to-[hsl(var(--warm-800))] p-6 text-[hsl(var(--warm-fg))] shadow-elevation-2 sm:p-8">
@@ -248,9 +385,9 @@ export function DashboardHero({
             animate="animate"
             exit="exit"
           >
-            <KpiTile value={persenPns} unit="%" label="PNS dari total" />
-            <KpiTile value={fungsionalJumlah} label="Jabatan fungsional" />
-            <KpiTile value={rataUsia} unit="th" label="Rata-rata usia" />
+            <PemenuhanTile pemenuhan={pemenuhan} tahunAbk={tahunAbk} />
+            <SelisihTile pemenuhan={pemenuhan} />
+            <UsiaTile perUsiaGender={agregat.perUsiaGender} />
           </motion.div>
         </AnimatePresence>
 
@@ -300,18 +437,24 @@ export function DashboardHero({
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[hsl(var(--warm-fg-muted))]">
                 Aksi cepat
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <motion.div
+                className="grid grid-cols-2 gap-2"
+                variants={staggerContainer}
+                initial="hidden"
+                animate="visible"
+              >
                 {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
-                  <LinkButton
-                    key={href}
-                    href={href}
-                    iconLeft={<Icon className="h-4 w-4" />}
-                    className="min-h-11 justify-center border border-[hsl(var(--warm-cream))] bg-[hsl(var(--warm-cream))] px-3 text-[hsl(var(--warm-950))] hover:bg-white"
-                  >
-                    {label}
-                  </LinkButton>
+                  <motion.div key={href} variants={staggerItem} whileTap={tapScale}>
+                    <LinkButton
+                      href={href}
+                      iconLeft={<Icon className="h-4 w-4 text-[hsl(var(--warm-accent))]" />}
+                      className="min-h-11 w-full justify-center border border-[hsl(var(--warm-cream))]/15 bg-[hsl(var(--warm-cream))]/10 px-3 text-[hsl(var(--warm-fg))] backdrop-blur-sm transition-colors hover:border-[hsl(var(--warm-cream))]/25 hover:bg-[hsl(var(--warm-cream))]/20 focus-visible:ring-2 focus-visible:ring-[hsl(var(--warm-accent))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--warm-900))]"
+                    >
+                      {label}
+                    </LinkButton>
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
             </nav>
           )}
         </div>

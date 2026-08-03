@@ -100,7 +100,7 @@ export function SidebarFooter({ user, collapsed }: { user: SidebarUser; collapse
                 </AvatarFallback>
               </Avatar>
             </TooltipTrigger>
-            <TooltipContent side="right">{user.name}</TooltipContent>
+            <TooltipContent side="righr">{user.name}</TooltipContent>
           </Tooltip>
           <form action={signOutAction}>
             <button type="submit" aria-label="Keluar" className="flex size-8 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-white">

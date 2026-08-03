@@ -4,6 +4,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -70,6 +71,16 @@ function AssignedEmployees({ employees }: { employees: PetaPegawai[] }) {
 function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
   if (rows.length === 0) return null;
 
+  const totals = rows.reduce(
+    (acc, formasi) => ({
+      kebutuhan: acc.kebutuhan + formasi.kebutuhan,
+      existingManual: acc.existingManual + formasi.existingManual,
+      existingAktual: acc.existingAktual + formasi.existingAktual,
+      gapAktual: acc.gapAktual + formasi.gapAktual,
+    }),
+    { kebutuhan: 0, existingManual: 0, existingAktual: 0, gapAktual: 0 }
+  );
+
   return (
     <div className="overflow-x-auto">
       <Table className="table-polished min-w-[880px]">
@@ -103,17 +114,17 @@ function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
               <TableCell className="align-top">
                 <AssignedEmployees employees={formasi.pegawai} />
               </TableCell>
-              <TableCell className="text-center align-top font-medium">
+              <TableCell className="text-center align-top font-medium tabular-nums">
                 {formasi.kebutuhan}
               </TableCell>
-              <TableCell className="text-center align-top text-muted-foreground">
+              <TableCell className="text-center align-top text-muted-foreground tabular-nums">
                 {formasi.existingManual}
               </TableCell>
-              <TableCell className="text-center align-top font-medium">
+              <TableCell className="text-center align-top font-medium tabular-nums">
                 {formasi.existingAktual}
               </TableCell>
               <TableCell
-                className={`text-center align-top font-semibold ${gapClass(
+                className={`text-center align-top font-semibold tabular-nums ${gapClass(
                   formasi.gapAktual
                 )}`}
               >
@@ -127,6 +138,29 @@ function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
             </TableRow>
           ))}
         </TableBody>
+        <TableFooter>
+          <TableRow>
+            <TableCell colSpan={2} className="font-semibold">
+              Total {rows.length} formasi
+            </TableCell>
+            <TableCell className="text-center font-semibold tabular-nums">
+              {totals.kebutuhan}
+            </TableCell>
+            <TableCell className="text-center font-semibold text-muted-foreground tabular-nums">
+              {totals.existingManual}
+            </TableCell>
+            <TableCell className="text-center font-semibold tabular-nums">
+              {totals.existingAktual}
+            </TableCell>
+            <TableCell
+              className={`text-center font-semibold tabular-nums ${gapClass(
+                totals.gapAktual
+              )}`}
+            >
+              {formatGap(totals.gapAktual)}
+            </TableCell>
+          </TableRow>
+        </TableFooter>
       </Table>
     </div>
   );
@@ -180,36 +214,8 @@ function ExceptionList({
 }
 
 export function PetaJabatanSatker({ satker }: { satker: PetaSatker }) {
-  const totalAktual = satker.formasi.reduce(
-    (total, formasi) => total + formasi.existingAktual,
-    0
-  );
-  const totalKebutuhan = satker.formasi.reduce(
-    (total, formasi) => total + formasi.kebutuhan,
-    0
-  );
-
   return (
     <section className="overflow-hidden rounded-lg border border-border-subtle bg-card shadow-elevation-1">
-      <header className="flex flex-col gap-2 border-b border-border-subtle bg-surface-sunken px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="text-xs font-semibold text-content-tertiary">
-            {satker.kode ?? "SATKER"}
-          </div>
-          <h2 className="mt-0.5 text-base font-semibold text-foreground">
-            {satker.nama}
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded bg-background px-2 py-1 text-muted-foreground">
-            {satker.formasi.length} formasi
-          </span>
-          <span className="rounded bg-background px-2 py-1 text-muted-foreground">
-            {totalAktual}/{totalKebutuhan} pegawai
-          </span>
-        </div>
-      </header>
-
       <FormasiTable rows={satker.formasi} />
       <ExceptionList
         title="Belum Terpetakan"

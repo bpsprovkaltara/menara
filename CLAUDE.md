@@ -275,44 +275,40 @@ Konteks domain tersedia di `docs/architecture.md`, `docs/api.md`, `docs/data-mod
 Graph tersedia di `graphify-out/`. Untuk pertanyaan arsitektur, baca `graphify-out/GRAPH_REPORT.md` dan gunakan `graphify-out/wiki/index.md` bila tersedia. Bandingkan commit report dengan `git rev-parse --short HEAD`; graph stale hanya petunjuk navigasi. Setelah perubahan **kode** (bukan dokumentasi saja), jalankan `graphify update .` bila tool tersedia dan review generated diff sebelum menyertakannya.
 
 <!-- SKILL-ROUTING:START -->
-## Skill Routing
+## Skill Routing — Claude Code
 
-Katalog lengkap ada di level user dan tidak dipangkas. Blok ini cuma menunjuk
-yang relevan untuk repo ini. Regenerasi: `/skill-routing`.
-Terakhir diperbarui: 2026-07-28
+Terakhir diaudit: 2026-07-29
 
-### NOW
-| Skill | Untuk apa di repo ini | Frasa pemicu |
+Repository instructions override skills. Classify effects as `READ_ONLY`, `LOCAL_WRITE`, `EXTERNAL_WRITE`, or `DESTRUCTIVE`; the last two need explicit approval. Lifecycle: `everything-claude-code:coding-standards`/context → `superpowers:brainstorming` or `superpowers:writing-plans` → `superpowers:test-driven-development` or `superpowers:systematic-debugging` → domain work → review → `superpowers:verification-before-completion`.
+
+### Skills
+
+`hexagonal-architecture`, `api-design`, `database-migrations`, `postgres-patterns`, `everything-claude-code:documentation-lookup`, `frontend-patterns`, `impeccable`, `vercel-react-best-practices`, `vercel-composition-patterns`, `accessibility`, `browser-qa`, `nextjs-turbopack`, `docker-patterns`, `deployment-patterns`, dan `graphify`. `document-skills:xlsx` hanya untuk artefak/kontrak workbook, bukan pipeline impor ABK/PAK.
+
+### Pemicu repo
+
+| Kelompok | Pemicu repo | Rute dan alasan |
 |---|---|---|
-| `everything-claude-code:hexagonal-architecture` | repo memakai Clean Architecture eksplisit: `application/composition`, `interface-adapters`, use-case | "taruh di layer mana", "bikin use-case", "composition root" |
-| agent `everything-claude-code:security-reviewer` | PII pegawai, scope KEPALA, sync API dengan outbox/tombstone | "cek keamanan", "PII bocor?", "scope role kepala" |
-| agent `everything-claude-code:database-reviewer` | Prisma + adapter `pg`, banyak migrasi impor ABK/PAK | "review schema", "cek migrasi", "backfill" |
-| `everything-claude-code:postgres-patterns` | query dashboard pimpinan dan agregasi formasi | "query lambat", "tambah index", "agregasi berat" |
-| `dataviz` | dashboard memakai `echarts`; warna seri dan pilihan chart harus satu sistem | "tambah chart", "warna grafik", "ganti tipe chart" |
-| `document-skills:xlsx` | impor ABK dan PAK dari file Excel via `@e965/xlsx` | "impor xlsx", "baca file excel", "format kolom ABK" |
-| `impeccable` | riwayat panjang `fix(ui)` konsistensi tabel/detail/dashboard setelah adopsi DS | "konsistensi halaman", "rapikan form", "polish dashboard" |
-| agent `everything-claude-code:typescript-reviewer` | TypeScript strict lintas layer, kontrak DTO ↔ domain | "review tipe", "DTO nggak cocok" |
-| `everything-claude-code:test-coverage` | vitest + `@vitest/coverage-v8`, ada `test:sync:coverage` khusus | "cek coverage", "test sync kurang" |
-| `everything-claude-code:build-fix` | Next 16 + `type-check` mudah pecah setelah perubahan layer | "build gagal", "typecheck merah" |
-| `superpowers:systematic-debugging` | bug sinkronisasi dan konkurensi outbox butuh isolasi bertahap | "kenapa sync gagal", "data nggak sinkron", "race condition" |
-| `graphify` | `graphify-out/` ada dan sudah biasa di-rebuild (`docs: rebuild Menara code graph`) | "rebuild graph", "peta kode" |
-| `superpowers:verification-before-completion` | DoD 15 poin + matriks test di `CLAUDE.md` | "sudah selesai?", "cek DoD" |
-| `commit-commands:commit` | Conventional Commits berbahasa Indonesia | "commit", "buat commit" |
+| Arsitektur/backend | “layer use-case”, “outbox”, “API pegawai” | Clean/hexagonal dan `api-design`. |
+| Data/security | “migrasi Prisma”, “PII”, “impor ABK/PAK” | PostgreSQL/migrasi; review keamanan. |
+| Frontend | “tabel/dashboard BPS”, “polish form” | UI visual mengikuti konteks desain produk. |
+| QA/ops | “sync gagal”, “Docker”, “peta kode” | debugging, deploy, atau Graphify. |
+
+### Agents
+
+Use `everything-claude-code:code-reviewer` and `everything-claude-code:typescript-reviewer` for JS/TS; use `everything-claude-code:database-reviewer` for PostgreSQL/Prisma; use `everything-claude-code:security-reviewer` for sensitive work.
+
+### Commands
+
+Explicit-only: `/everything-claude-code:build-fix`, `/everything-claude-code:test-coverage`, `/everything-claude-code:refactor-clean`, `/everything-claude-code:code-review`; `/commit-commands:commit` only on an explicit commit request.
 
 ### LATER
-- `everything-claude-code:e2e-testing` — aktifkan kalau `@playwright/test` masuk `devDependencies`; sekarang belum ada.
-- `ui-ux-pro-max` — aktifkan saat merancang halaman baru dari nol; untuk penyelarasan ke DS, `impeccable` lebih tepat.
-- `everything-claude-code:docker-patterns` — aktifkan saat menyentuh `Dockerfile`, `docker-entrypoint.sh`, atau compose.
-- agent `everything-claude-code:performance-optimizer` — aktifkan kalau render dashboard chart melewati ~2s.
-- `mattpocock-skills:domain-modeling` — aktifkan saat menambah agregat domain baru (mis. modul mutasi penuh).
-- `everything-claude-code:accessibility` — aktifkan saat audit a11y sebelum akses dibuka lebih luas.
-- `everything-claude-code:architecture-decision-records` — aktifkan kalau keputusan layer mulai diperdebatkan ulang antar-PR.
 
-### NEVER
-Bahasa lain (Go, Rust, Java/Spring, Kotlin, C++, C#, Python, Perl, Dart/Flutter, Swift), mobile native, framework frontend lain (Vue, Svelte, Angular, Laravel, Django), domain bisnis lain (healthcare, logistik, finance, energy, customs, investor/market research, web3/DeFi) — tetap terpasang untuk proyek lain.
+- `e2e-testing` hanya setelah suite Playwright dipelihara.
+- `document-skills:xlsx` hanya ketika deliverable workbook/kontrak workbook benar-benar diminta.
+- Regenerasi `graphify` hanya jika pengguna meminta tindakan `LOCAL_WRITE`.
 
-### BROKEN
-- `everything-claude-code:docs-lookup` (agent) — frontmatter `tools:` menyebut `mcp__context7__*`, nama nyata di harness `mcp__plugin_everything-claude-code_context7__*`; agent tidak bisa memanggil MCP-nya.
-- `~/.claude/skills/learned/` — direktori kosong tanpa `SKILL.md`, tidak pernah termuat.
-- Sebagian besar command `everything-claude-code:*` (mis. `jira`, `instinct-*`, `pm2`) tidak punya `description`, jadi tidak pernah tersaring otomatis — panggil eksplisit atau abaikan.
+### Conditional and anti-routing rules
+
+Frontend order when relevant: `frontend-patterns` → `impeccable` → `vercel-react-best-practices` → `vercel-composition-patterns` for component APIs → `accessibility` → `browser-qa` → `superpowers:verification-before-completion`. `impeccable` is for visual/UX work and requires product/design context (initialize it when absent), not nonvisual client API, transforms, state, or types. Do not default-route `tdd-workflow`; use `test-driven-development`. `verification-loop` is broad-QA explicit-only. Graphify reports are read-only; regeneration is explicit `LOCAL_WRITE`. Do not default-route AI/eval/content/media/social/investor skills. `security-scan` audits agent configuration; dashboard skills are not product UI; notification-ops skills operate live services.
 <!-- SKILL-ROUTING:END -->

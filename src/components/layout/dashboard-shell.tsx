@@ -2,12 +2,14 @@
 
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AppShell } from "@bpsprovkaltara/design-system";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
 import { AppBreadcrumb } from "./app-breadcrumb";
+import { GlobalSearch } from "./global-search";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
 import type { NavItem } from "./nav-config";
 import {
@@ -20,18 +22,28 @@ import {
 const STORAGE_KEY = "menara.sidebarCollapsed.v1";
 
 function MenaraLogo({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <Image
+        src="/logos/menara_sms.svg"
+        alt="Menara"
+        width={29}
+        height={36}
+        unoptimized
+        className="shrink-0"
+      />
+    );
+  }
+
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-active/20 text-sidebar-active ring-1 ring-sidebar-active/40">
-        <span className="text-sm font-bold">M</span>
-      </div>
-      {!compact && (
-        <div className="min-w-0 leading-tight">
-          <div className="truncate text-sm font-semibold text-white">Menara</div>
-          <div className="truncate text-[11px] text-sidebar-muted">BPS Kaltara</div>
-        </div>
-      )}
-    </div>
+    <Image
+      src="/logos/menara_lg.svg"
+      alt="Menara — BPS Kalimantan Utara"
+      width={95}
+      height={32}
+      unoptimized
+      className="max-w-full"
+    />
   );
 }
 
@@ -71,10 +83,13 @@ export function DashboardShell({
           sidebarFooter={<SidebarFooter user={user} collapsed={collapsed} />}
           mobileSidebarFooter={<SidebarFooter user={user} collapsed={false} />}
           desktopBreakpoint="md"
-          topbarStart={<AppBreadcrumb navItems={navItems} />}
+          topbarStart={<GlobalSearch navItems={navItems} role={user.role} />}
           topbarEnd={<NotificationBell role={user.role} />}
           mainClassName="menara-main-scroll overflow-x-hidden p-4 sm:p-6 lg:p-8"
         >
+          {/* Breadcrumb hidup di area konten, bukan topbar: di sini ia punya
+              lebar untuk wrap alih-alih dipotong setinggi header. */}
+          <AppBreadcrumb navItems={navItems} />
           {children}
         </AppShell>
       </BreadcrumbLabelProvider>

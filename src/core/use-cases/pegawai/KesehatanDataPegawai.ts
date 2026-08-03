@@ -205,7 +205,7 @@ export class KesehatanDataPegawai {
     private readonly loadPetaJabatan: PetaJabatanLoader = async (tahun) => {
       const result = await new PetaJabatan(
         new PrismaPetaJabatanRepository(prisma)
-      ).execute({ tahun });
+      ).execute({ tahun, allSatker: true });
       if (!result.ok) throw result.error;
       return result.value;
     }

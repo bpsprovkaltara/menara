@@ -7,6 +7,9 @@ import { pisahkanRumpunJenjang } from "../src/shared/utils/jabatan";
 import {
   buatKalimatAktivitas,
   labelSingkatSatker,
+  hitungPemenuhan,
+  hitungRataUsia,
+  bandUsiaDominan,
 } from "../src/app/(dashboard)/dashboard/dashboard-presenters";
 
 describe("kelompokGolongan (dashboard komposisi)", () => {
@@ -93,6 +96,112 @@ describe("buatKalimatAktivitas", () => {
       }),
       "Rina mengubah AK Bulanan"
     );
+  });
+});
+
+describe("hitungPemenuhan", () => {
+  it("kasus normal: persen, kekurangan, dan lebar segmen dari rincian pemetaan", () => {
+    // 78 terpetakan + 12 belum + 4 konflik = 94 tersedia (invarian).
+    const slice = { kebutuhan: 120, tersedia: 94, terpetakan: 78, belumTerpetakan: 12, konflik: 4 };
+    const hasil = hitungPemenuhan(slice);
+    assert.ok(hasil);
+    assert.equal(hasil.persen, 78);
+    assert.equal(hasil.kekurangan, 26);
+    assert.equal(hasil.kelebihan, 0);
+    assert.deepEqual(
+      hasil.segmen.map((s) => s.kode),
+      ["terpetakan", "belumDipetakan", "konflik"],
+    );
+    const totalLebarSegmen = hasil.segmen.reduce((total, s) => total + s.lebar, 0);
+    assert.ok(Math.abs(totalLebarSegmen - (100 - hasil.lebarSisa)) < 1e-9);
+  });
+
+  it("invarian: tersedia === terpetakan + belumTerpetakan + konflik", () => {
+    const slice = { kebutuhan: 120, tersedia: 94, terpetakan: 78, belumTerpetakan: 12, konflik: 4 };
+    assert.equal(slice.tersedia, slice.terpetakan + slice.belumTerpetakan + slice.konflik);
+  });
+
+  it("kebutuhan 0 → null (hindari bagi nol)", () => {
+    assert.equal(
+      hitungPemenuhan({ kebutuhan: 0, tersedia: 5, terpetakan: 5, belumTerpetakan: 0, konflik: 0 }),
+      null,
+    );
+  });
+
+  it("slice null (satker tanpa data ABK) → null", () => {
+    assert.equal(hitungPemenuhan(null), null);
+  });
+
+  it("tersedia > kebutuhan → persen > 100, lebarSisa 0, kelebihan benar, kekurangan 0, total lebar 100", () => {
+    // skala = max(100, 120) = 120, supaya total lebar segmen (120/120) tidak meluber.
+    const slice = { kebutuhan: 100, tersedia: 120, terpetakan: 100, belumTerpetakan: 15, konflik: 5 };
+    const hasil = hitungPemenuhan(slice);
+    assert.ok(hasil);
+    assert.equal(hasil.persen, 120);
+    assert.equal(hasil.lebarSisa, 0);
+    assert.equal(hasil.kelebihan, 20);
+    assert.equal(hasil.kekurangan, 0);
+    const totalLebarSegmen = hasil.segmen.reduce((total, s) => total + s.lebar, 0);
+    assert.ok(Math.abs(totalLebarSegmen - 100) < 1e-9);
+  });
+
+  it("segmen ber-jumlah 0 dibuang dari array", () => {
+    const slice = { kebutuhan: 50, tersedia: 40, terpetakan: 40, belumTerpetakan: 0, konflik: 0 };
+    const hasil = hitungPemenuhan(slice);
+    assert.ok(hasil);
+    assert.deepEqual(
+      hasil.segmen.map((s) => s.kode),
+      ["terpetakan"],
+    );
+  });
+
+  it("tersedia 0 → persen 0, segmen kosong, lebarSisa 100", () => {
+    const slice = { kebutuhan: 50, tersedia: 0, terpetakan: 0, belumTerpetakan: 0, konflik: 0 };
+    const hasil = hitungPemenuhan(slice);
+    assert.deepEqual(hasil, { persen: 0, kekurangan: 50, kelebihan: 0, segmen: [], lebarSisa: 100 });
+  });
+});
+
+describe("hitungRataUsia", () => {
+  it("sebaran normal: rata-rata tertimbang dari midpoint tiap band", () => {
+    // 10 org di ≤30 (mid 25), 5 org di 31-40 (mid 35.5)
+    // total = 10*25 + 5*35.5 = 250 + 177.5 = 427.5, /15 = 28.5 → round 29
+    const rata = hitungRataUsia([
+      { kelompok: "≤ 30 tahun", lk: 6, pr: 4 },
+      { kelompok: "31–40 tahun", lk: 3, pr: 2 },
+    ]);
+    assert.equal(rata, 29);
+  });
+
+  it("array kosong → null", () => {
+    assert.equal(hitungRataUsia([]), null);
+  });
+
+  it("satu band saja → sama dengan midpoint band itu", () => {
+    const rata = hitungRataUsia([{ kelompok: "41–50 tahun", lk: 2, pr: 1 }]);
+    assert.equal(rata, 46); // round(45.5)
+  });
+});
+
+describe("bandUsiaDominan", () => {
+  const perUsiaGender = [
+    { kelompok: "≤ 30 tahun", lk: 1, pr: 0 },
+    { kelompok: "31–40 tahun", lk: 1, pr: 0 },
+    { kelompok: "41–50 tahun", lk: 1, pr: 0 },
+    { kelompok: "≥ 51 tahun", lk: 1, pr: 0 },
+  ];
+
+  it("rata-rata tepat di batas band (40 → band 1, 41 → band 2)", () => {
+    assert.equal(bandUsiaDominan(perUsiaGender, 40), 1);
+    assert.equal(bandUsiaDominan(perUsiaGender, 41), 2);
+  });
+
+  it("rata-rata null → null", () => {
+    assert.equal(bandUsiaDominan(perUsiaGender, null), null);
+  });
+
+  it("perUsiaGender kosong → null meski rata-rata ada", () => {
+    assert.equal(bandUsiaDominan([], 35), null);
   });
 });
 

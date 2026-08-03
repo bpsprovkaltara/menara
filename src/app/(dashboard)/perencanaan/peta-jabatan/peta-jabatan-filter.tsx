@@ -17,10 +17,8 @@ const STATUS_OPTIONS: Array<{ value: PetaJabatanStatus; label: string }> = [
 
 export function PetaJabatanFilterBar({
   tahunTersedia,
-  satkerOptions,
 }: {
   tahunTersedia: number[];
-  satkerOptions: Array<{ id: string; nama: string; kode: string | null }>;
 }) {
   const { navigate, reset, hasFilter, sp } = useFilterNavigation(
     "/perencanaan/peta-jabatan"
@@ -29,8 +27,8 @@ export function PetaJabatanFilterBar({
 
   return (
     <PageFilterBar
-      columns={4}
-      onReset={hasFilter("tahun", "satkerId", "search", "status") ? reset : undefined}
+      columns={3}
+      onReset={hasFilter("tahun", "search", "status") ? reset : undefined}
       onSubmit={() => navigate({ search })}
       filters={[
         { type: "search", id: "peta-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari pegawai, NIP, atau jabatan..." },
@@ -42,18 +40,6 @@ export function PetaJabatanFilterBar({
           {tahunTersedia.map((tahun) => (
             <option key={tahun} value={tahun}>
               {tahun}
-            </option>
-          ))}
-        </SelectInput> },
-        { type: "custom", id: "peta-satker", label: "Satuan Kerja", content: <SelectInput
-          value={sp.get("satkerId") ?? ""}
-          onChange={(event) => navigate({ satkerId: event.target.value })}
-        >
-          <option value="">Semua Satker</option>
-          {satkerOptions.map((satker) => (
-            <option key={satker.id} value={satker.id}>
-              {satker.kode ? `${satker.kode} - ` : ""}
-              {satker.nama}
             </option>
           ))}
         </SelectInput> },

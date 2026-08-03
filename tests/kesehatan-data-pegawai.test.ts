@@ -11,7 +11,8 @@ const satker = { id: "satker-1", nama: "BPS Provinsi", kode: "6500" };
 const petaJabatan: PetaJabatanResult = {
   tahun: 2026,
   tahunTersedia: [2026],
-  satkerOptions: [satker],
+  satkerOptions: [{ ...satker, totalKebutuhan: 1, totalAktual: 1 }],
+  satkerAktif: satker.id,
   ringkasan: {
     pegawaiAktif: 3,
     terpetakan: 1,

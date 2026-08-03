@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Button,
@@ -105,32 +106,23 @@ export default function LoginPage() {
 
         {/* Logo */}
         <div className="relative z-10 flex items-center justify-center gap-3 login-enter login-enter-1">
-          <div className="w-9 h-9 rounded-xl bg-navy-100 ring-1 ring-navy-200 flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-navy-700">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-          </div>
-          <span className="text-content-secondary font-semibold text-sm tracking-wide">BPS Kalimantan Utara</span>
+          <Image src="/logos/menara_lg.svg" alt="Menara" width={107} height={36} unoptimized />
         </div>
 
         {/* Headline */}
         <div className="relative z-10 space-y-6 text-center">
           <div className="space-y-3 login-enter login-enter-2">
             <h1 className="font-display text-5xl xl:text-6xl font-semibold text-content-primary leading-[1.05] tracking-tight">
-              <span className="italic text-amber-500">Manajemen Terencana</span>{" "}
+              <span className="text-amber-500">Manajemen Terencana</span>{" "}
               Kaltara
             </h1>
-            <p className="text-content-secondary text-base leading-relaxed pt-1">
-              Sistem manajemen kepegawaian terintegrasi untuk BPS Provinsi Kalimantan Utara.
-            </p>
           </div>
 
           {/* Stats row */}
           <div className="flex justify-center gap-8 pt-2 login-enter login-enter-3">
             {[
-              { label: "Modul Aktif", value: "5" },
-              { label: "Jabatan Fungsional", value: "ABK" },
+              { label: "Pegawai", value: "Database" },
+              { label: "Jabatan", value: "Formasi" },
               { label: "Basis Regulasi", value: "Perban" },
             ].map((stat) => (
               <div key={stat.label} className="border-l border-border-subtle pl-4 first:border-0 first:pl-0">
@@ -154,15 +146,14 @@ export default function LoginPage() {
 
         <div className="w-full max-w-[400px] space-y-8 relative login-enter login-enter-1">
           {/* Mobile logo */}
-          <div className="lg:hidden text-center space-y-1">
-            <h1 className="font-display text-3xl font-semibold text-content-primary">Menara</h1>
+          <div className="lg:hidden flex flex-col items-center gap-1">
+            <Image src="/logos/menara_lg_new.svg" alt="Menara" width={119} height={40} unoptimized />
             <p className="text-content-tertiary text-sm">BPS Kalimantan Utara</p>
           </div>
 
           {/* Form header */}
           <div className="space-y-1">
-            <h2 className="font-display text-3xl font-semibold text-content-primary tracking-tight">Selamat datang</h2>
-            <p className="text-content-tertiary text-sm">Masuk menggunakan akun portal Anda</p>
+            <h2 className="text-3xl font-semibold text-content-primary tracking-tight">Login</h2>
           </div>
 
           <Suspense

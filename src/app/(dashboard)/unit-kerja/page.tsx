@@ -61,7 +61,9 @@ export default async function UnitKerjaPage() {
               />
             )}
             {units.map((u) => (
-              <TableRow key={u.id}>
+              // Target anchor untuk hasil global search (/unit-kerja#unit-<id>);
+              // halaman ini menampilkan seluruh pohon tanpa filter.
+              <TableRow key={u.id} id={`unit-${u.id}`} className="scroll-mt-24">
                 <TableCell>
                   <span
                     style={{ paddingLeft: `${(u.level - 1) * 1.25}rem` }}

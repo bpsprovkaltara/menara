@@ -7,6 +7,7 @@ import {
   resolveAgendaKepegawaianUseCase,
   resolveAktivitasTerakhirUseCase,
 } from "@/application/composition/dashboard";
+import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
 import { DashboardClient } from "./dashboard-client";
@@ -31,7 +32,7 @@ export default async function DashboardPage() {
       ? await resolveKepalaUnitScope(prisma, session.user.pegawaiId)
       : undefined;
 
-  const [stats, agenda, aktivitas] = await Promise.all([
+  const [stats, agenda, aktivitas, rekap] = await Promise.all([
     resolveRingkasanStatistikSDMUseCase()
       .execute({ unitKerjaIds: scopedUnitIds })
       .then(unwrap),
@@ -41,7 +42,33 @@ export default async function DashboardPage() {
     session.user.role === AppRole.KEPALA
       ? Promise.resolve([])
       : resolveAktivitasTerakhirUseCase().execute().then(unwrap),
+    resolveRekapSelisihUseCase()
+      .execute({ satkerIds: scopedUnitIds })
+      .then(unwrap),
   ]);
+
+  // Bentuk serializable untuk client: tile "Pemenuhan jabatan" di hero (lihat
+  // dashboard-hero.tsx). rekap.total dan rekap.baris sudah difilter ke
+  // tahunDipilih oleh RekapSelisih — tidak dijumlah ulang di sini.
+  const pemenuhanTotal = {
+    kebutuhan: rekap.total.kebutuhan,
+    tersedia: rekap.total.pegawaiTersedia,
+    terpetakan: rekap.total.terpetakanFormasi,
+    belumTerpetakan: rekap.total.belumTerpetakan,
+    konflik: rekap.total.konflik,
+  };
+  const pemenuhanPerSatker = Object.fromEntries(
+    rekap.baris.map((b) => [
+      b.satkerId,
+      {
+        kebutuhan: b.kebutuhan,
+        tersedia: b.pegawaiTersedia,
+        terpetakan: b.terpetakanFormasi,
+        belumTerpetakan: b.belumTerpetakan,
+        konflik: b.konflik,
+      },
+    ]),
+  );
 
   return (
     <div className="space-y-8">
@@ -53,6 +80,9 @@ export default async function DashboardPage() {
         satkerList={stats.satkerList}
         totalAgregat={stats.totalAgregat}
         perSatker={stats.perSatker}
+        pemenuhanTotal={pemenuhanTotal}
+        pemenuhanPerSatker={pemenuhanPerSatker}
+        tahunAbk={rekap.tahunDipilih}
         showQuickActions={session.user.role !== AppRole.KEPALA}
       />
 

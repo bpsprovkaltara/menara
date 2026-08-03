@@ -21,6 +21,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { PetaJabatanFilterBar } from "./peta-jabatan-filter";
+import { PetaJabatanSatkerRail } from "./peta-jabatan-satker-rail";
 import { PetaJabatanSatker } from "./peta-jabatan-view";
 
 function pickString(value: string | string[] | undefined): string | undefined {
@@ -95,6 +96,10 @@ export default async function PetaJabatanPage({
     },
   ];
 
+  const namaSatkerAktif = result.satkerOptions.find(
+    (option) => option.id === result.satkerAktif
+  )?.nama;
+
   return (
     <div className="space-y-6">
       <div>
@@ -103,7 +108,11 @@ export default async function PetaJabatanPage({
       <PageHeader
         titleClassName="font-display"
         title="Peta Jabatan"
-        description={`Sebaran formasi dan pegawai per satuan kerja untuk tahun ${result.tahun}.`}
+        description={
+          namaSatkerAktif
+            ? `${namaSatkerAktif} — tahun ${result.tahun}.`
+            : `Sebaran formasi dan pegawai per satuan kerja untuk tahun ${result.tahun}.`
+        }
         action={
           <NavLinkButton
             href="/perencanaan/formasi"
@@ -126,9 +135,12 @@ export default async function PetaJabatanPage({
         ))}
       </div>
 
-      <PetaJabatanFilterBar
-        tahunTersedia={result.tahunTersedia}
-        satkerOptions={result.satkerOptions}
+      <PetaJabatanFilterBar tahunTersedia={result.tahunTersedia} />
+
+      <PetaJabatanSatkerRail
+        options={result.satkerOptions}
+        satkerAktif={result.satkerAktif}
+        params={params}
       />
 
       {result.satker.length === 0 ? (
@@ -141,11 +153,7 @@ export default async function PetaJabatanPage({
           />
         </div>
       ) : (
-        <div className="space-y-5">
-          {result.satker.map((satker) => (
-            <PetaJabatanSatker key={satker.id} satker={satker} />
-          ))}
-        </div>
+        <PetaJabatanSatker satker={result.satker[0]} />
       )}
 
       <div className="flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground">
