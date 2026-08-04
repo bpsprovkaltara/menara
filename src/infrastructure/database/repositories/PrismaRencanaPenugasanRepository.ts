@@ -3,10 +3,13 @@ import {
   RencanaPenugasanFilter,
   CreateRencanaPenugasanDTO,
   UpdateRencanaPenugasanDTO,
+  RealisasiRencanaPenugasanInput,
+  RealisasiRencanaPenugasanOutput,
 } from "@/core/repositories/IRencanaPenugasanRepository";
 import { RencanaPenugasan } from "@/core/entities/RencanaPenugasan";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
-import { Prisma } from "@/generated/prisma/client";
+import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
+import { ChangeAction, Prisma, StatusPengisian } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `rencana_penugasan` yang dikembalikan Prisma. */
@@ -25,6 +28,8 @@ function mapToEntity(raw: RencanaPenugasanRow): RencanaPenugasan {
     jumlah: raw.jumlah,
     catatan: raw.catatan,
     createdById: raw.createdById,
+    realisasiPada: raw.realisasiPada,
+    realisasiPenugasanId: raw.realisasiPenugasanId,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
     deletedAt: raw.deletedAt,
@@ -123,5 +128,70 @@ export class PrismaRencanaPenugasanRepository
       where: { id },
       data: { deletedAt: new Date() },
     });
+  }
+
+  /**
+   * Realisasi: satu transaksi Prisma untuk tutup penugasan lama, buat
+   * penugasan baru (kalau ada formasi tujuan), pindah unitKerjaId + outbox
+   * (kalau satker berubah), dan tandai rencana. Kalau satu langkah melempar,
+   * Prisma me-rollback semuanya — tidak ada penulisan parsial.
+   */
+  async realisasi(
+    input: RealisasiRencanaPenugasanInput
+  ): Promise<RealisasiRencanaPenugasanOutput> {
+    return withPrismaErrorMapping(() =>
+      this.prisma.$transaction(async (tx) => {
+        const aktif = await tx.penugasanJabatan.findFirst({
+          where: { pegawaiId: input.pegawaiId, tglSelesai: null },
+        });
+        if (aktif) {
+          // Hari sebelum tanggalEfektif — penugasan lama dan baru tidak
+          // pernah aktif bersamaan pada tanggal yang sama.
+          const hariSebelum = new Date(input.tanggalEfektif);
+          hariSebelum.setUTCDate(hariSebelum.getUTCDate() - 1);
+          await tx.penugasanJabatan.update({
+            where: { id: aktif.id },
+            data: { tglSelesai: hariSebelum },
+          });
+        }
+
+        let penugasanBaruId: string | null = null;
+        if (input.formasiJabatanId) {
+          const baru = await tx.penugasanJabatan.create({
+            data: {
+              formasiJabatanId: input.formasiJabatanId,
+              pegawaiId: input.pegawaiId,
+              statusPengisian: StatusPengisian.DEFINITIF,
+              tglMulai: input.tanggalEfektif,
+              tglSelesai: null,
+            },
+          });
+          penugasanBaruId = baru.id;
+
+          if (input.satkerFormasi) {
+            const pegawaiRow = await tx.pegawai.findUniqueOrThrow({
+              where: { id: input.pegawaiId },
+            });
+            if (pegawaiRow.unitKerjaId !== input.satkerFormasi) {
+              const updated = await tx.pegawai.update({
+                where: { id: input.pegawaiId },
+                data: { unitKerjaId: input.satkerFormasi },
+              });
+              await recordPegawaiChange(tx, updated, ChangeAction.UPSERT, "crud-api");
+            }
+          }
+        }
+
+        await tx.rencanaPenugasan.update({
+          where: { id: input.id },
+          data: {
+            realisasiPada: input.realisasiPada,
+            realisasiPenugasanId: penugasanBaruId,
+          },
+        });
+
+        return { penugasanBaruId };
+      })
+    );
   }
 }

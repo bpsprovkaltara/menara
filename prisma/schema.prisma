@@ -486,6 +486,7 @@ model PenugasanJabatan {
 
   formasiJabatan FormasiJabatan @relation(fields: [formasiJabatanId], references: [id], onDelete: Restrict)
   pegawai        Pegawai        @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  rencanaRealisasi RencanaPenugasan[]
 
   @@index([pegawaiId])
   @@index([formasiJabatanId])
@@ -507,13 +508,20 @@ model RencanaPenugasan {
   jumlah           Int          @default(1)
   catatan          String?
   createdById      String?      @map("created_by_id")
+  // Stage 5 — realisasi. `realisasiPada` non-null menandai rencana sudah
+  // dijalankan (idempotency guard); `realisasiPenugasanId` null untuk KELUAR
+  // (tidak ada PenugasanJabatan baru). onDelete: SetNull agar penghapusan
+  // penugasan historis tidak mengunci baris rencana.
+  realisasiPada        DateTime? @map("realisasi_pada")
+  realisasiPenugasanId String?   @map("realisasi_penugasan_id")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
   deletedAt        DateTime?    @map("deleted_at")
 
-  pegawai        Pegawai?        @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
-  formasiJabatan FormasiJabatan? @relation(fields: [formasiJabatanId], references: [id], onDelete: Restrict)
-  createdBy      User?           @relation("RencanaPenugasanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  pegawai            Pegawai?         @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  formasiJabatan     FormasiJabatan?  @relation(fields: [formasiJabatanId], references: [id], onDelete: Restrict)
+  createdBy          User?            @relation("RencanaPenugasanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  realisasiPenugasan PenugasanJabatan? @relation(fields: [realisasiPenugasanId], references: [id], onDelete: SetNull)
 
   @@index([tahun])
   @@index([formasiJabatanId])

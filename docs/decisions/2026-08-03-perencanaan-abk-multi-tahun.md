@@ -5,7 +5,8 @@
 - Stage 1 dan Stage 2: selesai (commit `be4c3f6`)
 - Stage 3: selesai
 - Stage 4: selesai, **tanpa migrasi** (lihat revisi Keputusan 18 di bawah)
-- Stage 5: ditunda
+- Stage 5: sebagian selesai — realisasi rencana (lihat bawah); penghapusan
+  `KebutuhanPegawaiDetail` dan alur usul-setujui KEPALA masih ditunda
 
 ## Konteks
 
@@ -177,9 +178,25 @@ Route read-only `GET /api/v1/saran-promosi`; scope KEPALA lewat `pegawai.unitKer
 
 `HitungSkenarioProyeksi` di-inject lewat port struktural agar test bisa mengontrol `naik` tanpa memalsukan seluruh rantai query PAK. `HitungSkenarioProyeksi` sendiri tidak diubah.
 
+## Stage 5a — realisasi rencana (sudah dikerjakan)
+
+`RealisasiRencanaPenugasan` (`src/core/use-cases/rencana-penugasan/`) mengubah satu rencana jadi `PenugasanJabatan` nyata. Bercabang murni dari null-ness `pegawaiId`/`formasiJabatanId`, konsisten dengan `applyRencanaOverlay` — bukan dari `jenis`:
+
+- Promosi/mutasi (`pegawaiId` + `formasiJabatanId` terisi): tutup penugasan aktif lama (`tglSelesai` = hari sebelum `tanggalEfektif` — dipilih supaya penugasan lama dan baru tidak pernah aktif bersamaan; kalau tidak ada penugasan aktif, tidak ada yang ditutup), buat `PenugasanJabatan` baru (`tglMulai` = `tanggalEfektif`, fallback 1 Januari tahun rencana), pindah `Pegawai.unitKerjaId` + catat `PegawaiChangeLog` kalau satker berubah.
+- Slot pegawai baru (`pegawaiId` null): ditolak — orangnya belum ada di sistem, tidak ada yang bisa direalisasikan otomatis. Pegawai harus dibuat lebih dulu lewat alur pegawai biasa, baru rencananya dihapus.
+- Keluar (`formasiJabatanId` null): tutup penugasan aktif saja; status pegawai tidak disentuh — keluar dari peta jabatan bukan keluar dari kepegawaian.
+
+Fallback `tanggalEfektif` (1 Januari tahun rencana) diterapkan seragam di ketiga bentuk, bukan hanya promosi/mutasi — CHECK bentuk-kolom mengizinkan `tanggalEfektif` null di semua `jenis`, jadi satu aturan lebih sederhana daripada bercabang.
+
+Eksekusi tulis (tutup/buat penugasan, pindah satker, outbox, tandai rencana) satu transaksi Prisma di `IRencanaPenugasanRepository.realisasi` — kalau satu langkah gagal, semuanya batal. Idempotency dijaga di use case: `realisasiPada` non-null menolak realisasi kedua (`ConflictError`).
+
+`applyRencanaOverlay`/`ProyeksiPerencanaan` menyaring rencana ber-`realisasiPada` terisi di use case (bukan di query repository `findAll`, yang tetap dipakai listing `/perencanaan/rencana` — baris terealisasi harus tetap tampak di situ, ditandai dan tombolnya nonaktif). Tanpa penyaringan ini, pergerakan yang sudah jadi kenyataan akan terhitung dua kali di atas snapshot aktual.
+
+Route `POST /api/v1/rencana-penugasan/[id]/realisasi`, `requireWrite()` (ADMIN/SUPER_ADMIN). UI: tombol "Realisasikan" di baris rencana dengan konfirmasi, dinonaktifkan begitu `realisasiPada` terisi.
+
 ## Ditunda
 
-**Stage 5** — hapus `KebutuhanPegawaiDetail` (redundan: tiap `FormasiJabatan` membawa tepat satu `jenjangJabatanId`); aksi realisasi rencana jadi penugasan nyata dalam satu transaksi bersama changelog; alur usul-setujui untuk KEPALA.
+Sisa **Stage 5** — hapus `KebutuhanPegawaiDetail` (redundan: tiap `FormasiJabatan` membawa tepat satu `jenjangJabatanId`); alur usul-setujui untuk KEPALA.
 
 ## Utang yang diketahui
 

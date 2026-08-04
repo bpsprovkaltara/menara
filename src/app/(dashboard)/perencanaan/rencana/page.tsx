@@ -236,7 +236,8 @@ export default async function RencanaPenugasanPage({
             {rows.map((r) => {
               const pegawai = r.pegawaiId ? pegawaiById.get(r.pegawaiId) : undefined;
               const formasi = r.formasiJabatanId ? formasiById.get(r.formasiJabatanId) : undefined;
-              const kedaluwarsa = r.tahun < tahunSekarang;
+              const sudahTerealisasi = r.realisasiPada !== null;
+              const kedaluwarsa = r.tahun < tahunSekarang && !sudahTerealisasi;
               const ringkasan = `${JENIS_RENCANA_LABELS[r.jenis]} — ${
                 pegawai?.namaLengkap ?? "Pegawai baru"
               }${formasi ? ` → ${formasi.namaJabatan}` : ""}`;
@@ -272,6 +273,11 @@ export default async function RencanaPenugasanPage({
                   </TableCell>
                   <TableCell className="text-center">
                     <span className="text-muted-foreground">{r.tahun}</span>
+                    {sudahTerealisasi && (
+                      <div className="mt-1 inline-block rounded bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
+                        terealisasi
+                      </div>
+                    )}
                     {kedaluwarsa && (
                       <div className="mt-1 inline-block rounded bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
                         kedaluwarsa — belum terealisasi
@@ -287,6 +293,7 @@ export default async function RencanaPenugasanPage({
                         id={r.id}
                         jenis={r.jenis}
                         ringkasan={ringkasan}
+                        sudahTerealisasi={sudahTerealisasi}
                         defaults={{
                           tahun: r.tahun,
                           jumlah: r.jumlah,

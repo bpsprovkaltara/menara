@@ -9,6 +9,7 @@ import { CreateRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/Creat
 import { ListRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/ListRencanaPenugasan";
 import { UpdateRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/UpdateRencanaPenugasan";
 import { DeleteRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/DeleteRencanaPenugasan";
+import { RealisasiRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/RealisasiRencanaPenugasan";
 
 function buildRepository() {
   return new PrismaRencanaPenugasanRepository(prisma);
@@ -28,4 +29,8 @@ export function resolveUpdateRencanaPenugasanUseCase() {
 
 export function resolveDeleteRencanaPenugasanUseCase() {
   return new DeleteRencanaPenugasan(buildRepository());
+}
+
+export function resolveRealisasiRencanaPenugasanUseCase() {
+  return new RealisasiRencanaPenugasan(buildRepository());
 }

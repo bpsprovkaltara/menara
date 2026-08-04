@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { Pencil, Trash2 } from "lucide-react";
+import { CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { JenisRencana } from "@/generated/prisma/enums";
 import { FormField } from "@/components/forms/FormField";
 import { NumberInput, DateInput, Textarea } from "@/components/forms/inputs";
@@ -92,12 +92,15 @@ export function RencanaRowActions({
   jenis,
   ringkasan,
   defaults,
+  sudahTerealisasi,
 }: {
   id: string;
   jenis: JenisRencana;
   /** Ringkasan baris untuk konfirmasi hapus, mis. "Promosi — Budi ke Kasi X". */
   ringkasan: string;
   defaults: EditValues;
+  /** Rencana sudah direalisasikan — tombol Realisasikan dinonaktifkan. */
+  sudahTerealisasi: boolean;
 }) {
   const { submit, status, error } = useApiSubmit({
     url: `/api/v1/rencana-penugasan/${id}`,
@@ -105,8 +108,34 @@ export function RencanaRowActions({
     refresh: true,
   });
 
+  const realisasi = useApiSubmit({
+    url: `/api/v1/rencana-penugasan/${id}/realisasi`,
+    method: "POST",
+    refresh: true,
+  });
+
   return (
     <div className="flex items-center justify-end gap-1">
+      <ConfirmDialog
+        showReason={false}
+        title="Realisasikan rencana ini?"
+        description={`Rencana "${ringkasan}" akan diubah menjadi penugasan nyata dan memengaruhi data kepegawaian. Tindakan ini tidak dapat dibatalkan dari sini.`}
+        busy={realisasi.status === "loading"}
+        error={realisasi.error}
+        onConfirm={() => realisasi.submit({})}
+        trigger={
+          <button
+            type="button"
+            aria-label="Realisasikan"
+            title={sudahTerealisasi ? "Sudah direalisasikan" : "Realisasikan"}
+            disabled={sudahTerealisasi}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-success/10 hover:text-success disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-content-secondary"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+          </button>
+        }
+      />
+
       <FormDialog
         title="Edit Rencana Penugasan"
         description="Jenis, pegawai, dan formasi tidak bisa diubah — hapus lalu buat baris baru bila perlu."

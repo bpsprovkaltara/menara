@@ -44,6 +44,8 @@ function entity(overrides: Partial<Parameters<typeof RencanaPenugasan.reconstitu
     jumlah: 1,
     catatan: null,
     createdById: null,
+    realisasiPada: null,
+    realisasiPenugasanId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
@@ -103,6 +105,9 @@ function fakeRepo(opts: {
       });
     },
     async delete() {},
+    async realisasi() {
+      throw new Error("not used");
+    },
   };
 }
 

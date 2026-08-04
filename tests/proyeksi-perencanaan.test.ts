@@ -100,6 +100,8 @@ function rencanaEntity(
     jumlah: 1,
     catatan: null,
     createdById: null,
+    realisasiPada: null,
+    realisasiPenugasanId: null,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     deletedAt: null,
@@ -129,6 +131,9 @@ function buildRencanaRepo(rows: RencanaPenugasan[]): IRencanaPenugasanRepository
       throw new Error("not used");
     },
     async delete() {},
+    async realisasi() {
+      throw new Error("not used");
+    },
   };
 }
 
@@ -254,6 +259,58 @@ describe("ProyeksiPerencanaan", () => {
     assert.equal(formasiB2027?.proyeksiTerisi, 1);
     assert.equal(formasiB2027?.detail.orang[0]?.pegawaiId, "p1");
     assert.equal(formasiB2027?.detail.orang[0]?.asal, "rencana");
+  });
+
+  it("rencana yang sudah realisasiPada (bukan null) tidak di-overlay lagi — sudah tercermin di snapshot aktual", async () => {
+    const repo = buildRepository(
+      [
+        { id: "f1", satkerId: satkerA.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+        { id: "f2", satkerId: satkerB.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+      ],
+      [
+        {
+          id: "p1",
+          unitKerjaId: satkerA.id,
+          namaLengkap: "Citra",
+          nip: "333",
+          jabatan: "Statistisi Ahli Muda",
+          tanggalLahir: new Date("1990-01-01"),
+          jenjangJabatan: "Ahli Muda",
+          penugasanFormasiId: "f1",
+        },
+      ],
+      [2026, 2027]
+    );
+    // Rencana sudah direalisasikan (realisasiPada terisi) — kalau overlay
+    // tetap menerapkannya, pegawai p1 akan terhitung dobel: sekali dari
+    // snapshot aktual (masih di f1 karena repo fixture ini statis), sekali
+    // lagi dari overlay yang memindahkannya ke f2.
+    const rencanaRepo = buildRencanaRepo([
+      rencanaEntity({
+        id: "r1",
+        tahun: 2027,
+        pegawaiId: "p1",
+        formasiJabatanId: "f2",
+        realisasiPada: new Date("2027-01-15"),
+      }),
+    ]);
+
+    const hasilA = unwrap(
+      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute({
+        satkerId: satkerA.id,
+      })
+    );
+    const formasiA2027 = hasilA.satker[0].formasi.find((f) => f.id === "f1")?.perTahun[2027];
+    assert.equal(formasiA2027?.proyeksiTerisi, 1, "p1 tetap di f1 — overlay tidak menerapkan rencana terealisasi");
+
+    const hasilB = unwrap(
+      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute({
+        satkerId: satkerB.id,
+      })
+    );
+    const formasiB2027 = hasilB.satker[0].formasi.find((f) => f.id === "f2")?.perTahun[2027];
+    assert.equal(formasiB2027?.proyeksiTerisi, 0);
+    assert.deepEqual(hasilB.rencanaDiabaikan, []);
   });
 
   it("rencana ke formasi terhapus/tidak ada dilaporkan di rencanaDiabaikan", async () => {

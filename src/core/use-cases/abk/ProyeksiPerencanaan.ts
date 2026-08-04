@@ -158,7 +158,14 @@ export class ProyeksiPerencanaan {
       satkerIds: filter.satkerIds,
       limit: 10_000,
     });
-    const rencanaInput: RencanaOverlayRencanaInput[] = rencanaRows.map((r) => ({
+    // Rencana yang sudah terealisasi (realisasiPada != null) sudah tercermin
+    // di snapshot aktual (PenugasanJabatan nyata) — kalau tetap di-overlay,
+    // pergerakannya terhitung dua kali di atas kenyataan. Disaring di sini
+    // (bukan di query repository) karena `findAll` juga dipakai listing UI
+    // `/perencanaan/rencana`, yang justru harus menampilkan baris
+    // terealisasi (ditandai, tombol nonaktif).
+    const rencanaAktif = rencanaRows.filter((r) => r.realisasiPada === null);
+    const rencanaInput: RencanaOverlayRencanaInput[] = rencanaAktif.map((r) => ({
       id: r.id,
       tahun: r.tahun,
       pegawaiId: r.pegawaiId,

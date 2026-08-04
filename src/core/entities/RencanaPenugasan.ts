@@ -10,6 +10,8 @@ export interface RencanaPenugasanProps {
   jumlah: number;
   catatan: string | null;
   createdById: string | null;
+  realisasiPada: Date | null;
+  realisasiPenugasanId: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -48,6 +50,12 @@ export class RencanaPenugasan {
   }
   get createdById(): string | null {
     return this.props.createdById;
+  }
+  get realisasiPada(): Date | null {
+    return this.props.realisasiPada;
+  }
+  get realisasiPenugasanId(): string | null {
+    return this.props.realisasiPenugasanId;
   }
   get createdAt(): Date {
     return this.props.createdAt;
