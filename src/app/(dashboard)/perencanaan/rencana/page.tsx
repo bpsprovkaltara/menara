@@ -2,6 +2,7 @@ import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz"
 import { AppRole, JenisRencana, StatusPegawai } from "@/generated/prisma/client";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { resolveListRencanaPenugasanUseCase } from "@/application/composition/rencana-penugasan";
+import { resolveSaranPromosiUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { JENIS_RENCANA_LABELS } from "@/shared/constants";
 import {
@@ -22,6 +23,7 @@ import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { RencanaFilterBar } from "./rencana-filter-bar";
 import { RencanaFormDrawer, type RencanaFormOptions } from "./rencana-form-drawer";
 import { RencanaRowActions } from "./rencana-row-actions";
+import { SaranPromosiPanel } from "./saran-promosi-panel";
 
 const PAGE_SIZE = 20;
 
@@ -173,6 +175,12 @@ export default async function RencanaPenugasanPage({
     };
   }
 
+  const saran = unwrap(
+    await resolveSaranPromosiUseCase().execute({
+      unitKerjaIds: scope ?? undefined,
+    })
+  );
+
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
     if (tahunFilter) params.set("tahun", tahunFilter);
@@ -200,6 +208,8 @@ export default async function RencanaPenugasanPage({
           </div>
         }
       />
+
+      <SaranPromosiPanel saran={saran} formOptions={formOptions} />
 
       <RencanaFilterBar satkerOptions={satkerOptions} tahunOptions={tahunOptions} />
 

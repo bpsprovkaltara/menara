@@ -4,7 +4,8 @@
 - Status: Diterima, implementasi bertahap
 - Stage 1 dan Stage 2: selesai (commit `be4c3f6`)
 - Stage 3: selesai
-- Stage 4 dan Stage 5: ditunda
+- Stage 4: selesai, **tanpa migrasi** (lihat revisi Keputusan 18 di bawah)
+- Stage 5: ditunda
 
 ## Konteks
 
@@ -147,9 +148,36 @@ Batas tahun promosi; mutasi memindahkan kepala utuh dan satker asal berlubang, t
 
 Setiap test yang memilih tahun wajib memin `currentYear` **dan** `clock`, atau busuk di pergantian tahun.
 
-## Ditunda
+## Stage 4 — sudah dikerjakan
 
-**Stage 4 — hint PAK → ABK.** Butuh kolom `urutan Int?` pada `JenjangJabatan` + seed backfill, karena jenjang tidak punya urutan. Lalu `SaranPromosi` read-only: jalankan `HitungSkenarioProyeksi` (menghasilkan `naik: {tahun, bulan}`), ambil jenjang berikutnya dari `kategori` sama + `urutan = current + 1`, sajikan dengan tombol "buat rencana" yang memprefill baris PROMOSI. Selalu advisory, tidak pernah auto-apply — PAK memprediksi kecukupan AK, bukan promosi.
+### Revisi Keputusan 18: urutan jenjang diturunkan, bukan disimpan
+
+Rencana semula menambah kolom `urutan Int?` pada `JenjangJabatan` plus migrasi kedua dan seed backfill. **Dibatalkan.** `prisma/seed-data/jenjang-jabatan.json` menunjukkan `koefisienTahunan` sudah menaik ketat dalam tiap kategori:
+
+| KEAHLIAN | koef | KETERAMPILAN | koef |
+|---|---|---|---|
+| Ahli Pertama | 12.5 | Pemula | 3.75 |
+| Ahli Muda | 25.0 | Terampil | 5.0 |
+| Ahli Madya | 37.5 | Mahir | 12.5 |
+| Ahli Utama | 50.0 | Penyelia | 25.0 |
+
+Jenjang berikutnya = dalam `kategori` yang sama, jenjang dengan `koefisienTahunan` terkecil yang masih lebih besar dari koefisien jenjang pegawai sekarang. Nol migrasi, nol backfill.
+
+Kaitannya bukan kebetulan — jenjang lebih tinggi memang berkoefisien AK lebih besar menurut PermenPANRB. Tapi kopling itu tetap harus eksplisit, jadi ada **test penjaga** di `tests/saran-promosi.test.ts` yang membaca `prisma/seed-data/jenjang-jabatan.json` langsung dan gagal keras kalau koefisien tidak lagi menaik ketat per kategori.
+
+Kolom `urutan Int?` ditolak karena punya mode gagal diam sendiri: jenjang baru yang lupa diisi `urutan`-nya menghasilkan null — tidak ada saran, tanpa error — dan menciptakan sumber kebenaran kedua yang harus dijaga sinkron.
+
+### Yang dibangun
+
+`SaranPromosi` (`src/core/use-cases/abk/SaranPromosi.ts`) read-only: menjalankan `HitungSkenarioProyeksi` dengan asumsi predikat "Baik", mengambil `naik.tahun`, meresolusi jenjang berikutnya, dan mencari formasi tujuan di satker pegawai. Saran disembunyikan kalau jenjang null, sudah di puncak kategori, `naik` null, atau pegawai sudah punya rencana di tahun itu. Formasi tujuan boleh tidak ada — sarannya tetap muncul dengan keterangan.
+
+Route read-only `GET /api/v1/saran-promosi`; scope KEPALA lewat `pegawai.unitKerjaId` (bukan aturan satu ujung — saran ini murni tentang pegawai, bukan formasi lintas satker). Panel di `/perencanaan/rencana` dengan tombol "Buat rencana" yang memprefill form rencana yang sudah ada.
+
+**Sifat advisory ditegakkan, bukan sekadar dijanjikan:** tidak ada auto-apply dan tidak ada tombol "terapkan semua"; pengguna tetap menekan simpan sendiri. Test memasang Proxy read-only pada tiap model Prisma yang melempar untuk method apa pun selain `findMany`/`findFirst`/`findUnique`, jadi operasi tulis apa pun akan menggagalkan test. Teks UI menyebut batasannya terang-terangan: yang diproyeksikan adalah kecukupan angka kredit, sementara ketersediaan formasi, uji kompetensi, dan gerbang golongan tidak dimodelkan.
+
+`HitungSkenarioProyeksi` di-inject lewat port struktural agar test bisa mengontrol `naik` tanpa memalsukan seluruh rantai query PAK. `HitungSkenarioProyeksi` sendiri tidak diubah.
+
+## Ditunda
 
 **Stage 5** — hapus `KebutuhanPegawaiDetail` (redundan: tiap `FormasiJabatan` membawa tepat satu `jenjangJabatanId`); aksi realisasi rencana jadi penugasan nyata dalam satu transaksi bersama changelog; alur usul-setujui untuk KEPALA.
 

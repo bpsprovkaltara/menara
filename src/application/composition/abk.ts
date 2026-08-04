@@ -9,6 +9,8 @@ import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
 import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
 import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
 import { ProyeksiPerencanaan } from "@/core/use-cases/abk/ProyeksiPerencanaan";
+import { SaranPromosi } from "@/core/use-cases/abk/SaranPromosi";
+import { HitungSkenarioProyeksi } from "@/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi";
 import { PrismaPetaJabatanRepository } from "@/infrastructure/database/repositories/PrismaPetaJabatanRepository";
 import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
 import abkFixture from "../../../prisma/seed-data/kepka-182-abk.json";
@@ -42,4 +44,8 @@ export function resolveProyeksiPerencanaanUseCase() {
     new PrismaPetaJabatanRepository(prisma),
     new PrismaRencanaPenugasanRepository(prisma)
   );
+}
+
+export function resolveSaranPromosiUseCase() {
+  return new SaranPromosi(prisma, new HitungSkenarioProyeksi(prisma));
 }

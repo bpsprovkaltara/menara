@@ -87,9 +87,11 @@ function useKebutuhanWarning(formasiJabatanId: string, tahun: number, aktif: boo
 
 function RencanaForm({
   options,
+  initial,
   onDone,
 }: {
   options: RencanaFormOptions;
+  initial?: Partial<FormValues>;
   onDone: () => void;
 }) {
   const {
@@ -97,7 +99,7 @@ function RencanaForm({
     watch,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormValues>({ defaultValues: EMPTY });
+  } = useForm<FormValues>({ defaultValues: { ...EMPTY, ...initial } });
 
   const jenis = watch("jenis");
   const formasiJabatanId = watch("formasiJabatanId");
@@ -222,18 +224,35 @@ function RencanaForm({
   );
 }
 
-export function RencanaFormDrawer({ options }: { options: RencanaFormOptions }) {
+export function RencanaFormDrawer({
+  options,
+  initial,
+  trigger,
+  title = "Tambah Rencana Penugasan",
+  description = "Rencana promosi, mutasi, pengadaan pegawai baru, atau keluar. Field bertanda * wajib.",
+}: {
+  options: RencanaFormOptions;
+  /** Prefill nilai form, mis. dari panel saran promosi. Pengguna tetap harus menekan simpan. */
+  initial?: Partial<FormValues>;
+  trigger?: ReactNode;
+  title?: string;
+  description?: string;
+}) {
   return (
     <FormDrawer
       trigger={
-        <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
-          Tambah Rencana
-        </Button>
+        trigger ?? (
+          <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
+            Tambah Rencana
+          </Button>
+        )
       }
-      title="Tambah Rencana Penugasan"
-      description="Rencana promosi, mutasi, pengadaan pegawai baru, atau keluar. Field bertanda * wajib."
+      title={title}
+      description={description}
     >
-      {(close: () => void): ReactNode => <RencanaForm options={options} onDone={close} />}
+      {(close: () => void): ReactNode => (
+        <RencanaForm options={options} initial={initial} onDone={close} />
+      )}
     </FormDrawer>
   );
 }
