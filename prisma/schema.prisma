@@ -801,14 +801,23 @@ model PegawaiChangeLog {
 }
 
 model ApiClient {
-  id         String    @id @default(uuid())
-  name       String    @unique // mis. "kinara", "capaian-kinerja"
-  keyHash    String    @unique @map("key_hash") // SHA-256 hex dari API key
-  scopes     String[] // mis. ["pegawai:read"]
-  isActive   Boolean   @default(true) @map("is_active")
-  lastUsedAt DateTime? @map("last_used_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
+  id          String    @id @default(uuid())
+  name        String    @unique // mis. "suaraku", "kinara", "capaian-kinerja"
+  description String?
+  keyHash     String    @unique @map("key_hash") // SHA-256 hex dari API key
+  // 12 karakter pertama key ("mnr_xxxxxxxx") — identifikasi di UI, bukan rahasia.
+  keyPrefix   String    @map("key_prefix")
+  scopes      String[] // mis. ["pegawai:read"]
+  isActive    Boolean   @default(true) @map("is_active")
+  expiresAt   DateTime? @map("expires_at")
+  // Dicabut, bukan dihapus: jejak audit dan lastUsedAt harus tetap ada.
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String?   @map("created_by_id")
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  @@index([revokedAt])
   @@map("api_clients")
 }
 
