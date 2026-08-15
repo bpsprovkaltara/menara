@@ -12,8 +12,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
-import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
@@ -60,7 +59,6 @@ export default async function PeriodeKenaikanPangkatPage({
 
   return (
     <div className="space-y-6">
-      <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
       <PageHeader
         titleClassName="font-display"
         title="Master Periode Kenaikan Pangkat"
@@ -68,8 +66,18 @@ export default async function PeriodeKenaikanPangkatPage({
         action={<TambahPeriodeDialog />}
       />
 
-      <SectionCard title={`Daftar Periode (${total})`} noPadding>
-        <div className="overflow-x-auto">
+      <DataTableCard
+        title={`Daftar Periode (${total})`}
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
+          />
+        }
+      >
         <Table className="table-polished">
             <TableHeader>
               <TableRow>
@@ -130,16 +138,7 @@ export default async function PeriodeKenaikanPangkatPage({
               })}
             </TableBody>
         </Table>
-        </div>
-        <TablePagination
-          hideWhenSinglePage
-          page={page}
-          total={total}
-          pageSize={PAGE_SIZE}
-          hrefForPage={pageHref}
-          className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
-        />
-      </SectionCard>
+      </DataTableCard>
     </div>
   );
 }

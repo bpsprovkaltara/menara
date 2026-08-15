@@ -89,7 +89,7 @@ export function DashboardShell({
         >
           {/* Breadcrumb hidup di area konten, bukan topbar: di sini ia punya
               lebar untuk wrap alih-alih dipotong setinggi header. */}
-          <AppBreadcrumb navItems={navItems} />
+          <AppBreadcrumb navItems={navItems} role={user.role} />
           {children}
         </AppShell>
       </BreadcrumbLabelProvider>

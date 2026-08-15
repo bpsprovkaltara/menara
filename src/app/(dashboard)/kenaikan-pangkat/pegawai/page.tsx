@@ -5,7 +5,6 @@ import { PakPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
-  Card,
   StatusBadge,
   Table,
   TableBody,
@@ -15,11 +14,10 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
-import { StatCard } from "@/components/ui/stat-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { SearchX, Users, Award, CalendarCheck } from "lucide-react";
+import { SearchX } from "lucide-react";
 
 const PAGE_SIZE = 20;
 
@@ -89,43 +87,38 @@ export default async function PakPegawaiListPage({
     return `/kenaikan-pangkat/pegawai?${params.toString()}`;
   };
 
+  const summary = [
+    { label: "Total pegawai", value: totalPegawaiAktif },
+    { label: "Punya penetapan PAK", value: totalPunyaPak },
+    { label: `AK bulanan terisi ${tahun}`, value: totalAkTahunIni },
+  ];
+
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/kenaikan-pangkat" label="Kenaikan Pangkat" />
-      </div>
-      <PageHeader
-        titleClassName="font-display"
-        title="Data PAK per Pegawai"
-        description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
-      />
+      <div className="space-y-3">
+        <PageHeader
+          titleClassName="font-display"
+          title="Data PAK per Pegawai"
+          description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
+        />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard
-          title="Total Pegawai"
-          value={String(totalPegawaiAktif)}
-          icon={<Users />}
-          accent="brand"
-        />
-        <StatCard
-          title="Punya Penetapan PAK"
-          value={String(totalPunyaPak)}
-          icon={<Award />}
-          accent="info"
-        />
-        <StatCard
-          title={`AK Bulanan Terisi ${tahun}`}
-          value={String(totalAkTahunIni)}
-          icon={<CalendarCheck />}
-          accent="success"
+        <PakPegawaiFilterBar
+          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
         />
       </div>
 
-      <PakPegawaiFilterBar
-        satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-      />
-
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+      <DataTableCard
+        summary={summary}
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
+          />
+        }
+      >
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -189,16 +182,7 @@ export default async function PakPegawaiListPage({
             })}
           </TableBody>
         </Table>
-      </Card>
-
-      <TablePagination
-
-        hideWhenSinglePage
-        page={page}
-        total={total}
-        pageSize={PAGE_SIZE}
-        hrefForPage={pageHref}
-      />
+      </DataTableCard>
     </div>
   );
 }

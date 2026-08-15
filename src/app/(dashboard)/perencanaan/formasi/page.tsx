@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Briefcase, GraduationCap, HardHat, Building2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { Prisma, JenisJabatan } from "@/generated/prisma/client";
 import { FormasiFilterBar } from "./formasi-filter-bar";
@@ -8,7 +8,6 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
   Button,
-  Card,
   Table,
   TableBody,
   TableCell,
@@ -17,8 +16,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
-import { StatCard } from "@/components/ui/stat-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { FormasiFormDrawer, type FormasiFormOptions } from "./formasi-form-drawer";
@@ -115,57 +113,47 @@ export default async function FormasiListPage({
     return `/perencanaan/formasi?${params.toString()}`;
   };
 
+  const summary = [
+    { label: "Total formasi", value: totalFormasiAktif },
+    { label: "Fungsional", value: totalFungsional },
+    { label: "Pelaksana", value: totalPelaksana },
+    { label: "Struktural", value: totalStruktural },
+  ];
+
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/perencanaan" label="Perencanaan" />
+      <div className="space-y-3">
+        <PageHeader
+          titleClassName="font-display"
+          title="Formasi Jabatan"
+          description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
+          action={
+            <FormasiFormDrawer
+              options={formOptions}
+              trigger={
+                <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
+                  Tambah Formasi
+                </Button>
+              }
+            />
+          }
+        />
+
+        <FormasiFilterBar satkerOptions={satkerOptions} />
       </div>
-      <PageHeader
-        titleClassName="font-display"
-        title="Formasi Jabatan"
-        description={`${total} jabatan terdaftar untuk perencanaan ABK.`}
-        action={
-          <FormasiFormDrawer
-            options={formOptions}
-            trigger={
-              <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
-                Tambah Formasi
-              </Button>
-            }
+
+      <DataTableCard
+        summary={summary}
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
           />
         }
-      />
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          title="Total Formasi"
-          value={String(totalFormasiAktif)}
-          icon={<Briefcase />}
-          accent="brand"
-        />
-        <StatCard
-          title="Fungsional"
-          value={String(totalFungsional)}
-          icon={<GraduationCap />}
-          accent="info"
-        />
-        <StatCard
-          title="Pelaksana"
-          value={String(totalPelaksana)}
-          icon={<HardHat />}
-          accent="success"
-        />
-        <StatCard
-          title="Struktural"
-          value={String(totalStruktural)}
-          icon={<Building2 />}
-          accent="warning"
-        />
-      </div>
-
-      <FormasiFilterBar satkerOptions={satkerOptions} />
-
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+      >
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -233,16 +221,7 @@ export default async function FormasiListPage({
             ))}
           </TableBody>
         </Table>
-      </Card>
-
-      <TablePagination
-
-        hideWhenSinglePage
-        page={page}
-        total={total}
-        pageSize={PAGE_SIZE}
-        hrefForPage={pageHref}
-      />
+      </DataTableCard>
     </div>
   );
 }

@@ -127,41 +127,6 @@ function PemenuhanTile({
   );
 }
 
-/**
- * Tile "Kekurangan/kelebihan pegawai": pemegang tunggal angka gap (net,
- * `kebutuhan − tersedia` pada slice yang sama dengan bar di atasnya) supaya
- * tidak tercetak dua kali berdekatan dengan legenda `PemenuhanTile`.
- */
-function SelisihTile({ pemenuhan }: { pemenuhan: PemenuhanSlice | null }) {
-  const hasil = hitungPemenuhan(pemenuhan);
-  const angka = hasil ? (hasil.kekurangan > 0 ? hasil.kekurangan : hasil.kelebihan) : 0;
-  const angkaDisplay = useCountUp(angka);
-  const label = !hasil
-    ? "Belum ada data ABK"
-    : hasil.kekurangan > 0
-      ? "Kekurangan pegawai"
-      : hasil.kelebihan > 0
-        ? "Kelebihan pegawai"
-        : "Kebutuhan terpenuhi";
-
-  return (
-    <div className={KPI_TILE_CLASS}>
-      <div className="flex items-baseline gap-2">
-        <p className="font-mono text-2xl font-semibold tabular-nums text-[hsl(var(--warm-fg))]">
-          {hasil ? angkaDisplay : "—"}
-        </p>
-        {/* Label teks membedakan kurang/lebih, bukan cuma warna. */}
-        <p className="text-[11px] font-medium leading-tight text-[hsl(var(--warm-fg))]">{label}</p>
-      </div>
-      {hasil && (
-        <p className="text-[11px] leading-tight text-[hsl(var(--warm-fg-muted))]">
-          kebutuhan {pemenuhan!.kebutuhan} − tersedia {pemenuhan!.tersedia}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /** Tile "Rata-rata usia": angka + histogram 4 band, band aktif disorot. */
 function UsiaTile({ perUsiaGender }: { perUsiaGender: SatkerAgregat["perUsiaGender"] }) {
   const rataUsia = hitungRataUsia(perUsiaGender);
@@ -174,7 +139,7 @@ function UsiaTile({ perUsiaGender }: { perUsiaGender: SatkerAgregat["perUsiaGend
 
   return (
     <div className={KPI_TILE_CLASS}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between flex-1 gap-3">
         <p className="font-mono text-2xl font-semibold tabular-nums text-[hsl(var(--warm-fg))]">
           {rataUsia === null ? "—" : rataUsiaDisplay}
           {rataUsia !== null && (
@@ -386,7 +351,6 @@ export function DashboardHero({
             exit="exit"
           >
             <PemenuhanTile pemenuhan={pemenuhan} tahunAbk={tahunAbk} />
-            <SelisihTile pemenuhan={pemenuhan} />
             <UsiaTile perUsiaGender={agregat.perUsiaGender} />
           </motion.div>
         </AnimatePresence>

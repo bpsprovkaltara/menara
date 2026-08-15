@@ -110,8 +110,6 @@ export default async function MutasiPegawaiDetailPage({
     <div className="space-y-6">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <DetailHero
-        backHref="/mutasi/pegawai"
-        backLabel="Daftar Pegawai (Mutasi)"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
         theme={resolveHeroTheme(

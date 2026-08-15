@@ -1,17 +1,7 @@
-import {
-  ArrowRight,
-  MapPinned,
-  Users,
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  GraduationCap,
-} from "lucide-react";
-import { NavLinkButton } from "@/components/ui/nav-link-button";
+import { MapPinned } from "lucide-react";
 import { EmptyState } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { StatCard } from "@/components/ui/stat-card";
+import { SectionCard } from "@/components/ui/section-card";
 import {
   PETA_JABATAN_STATUSES,
   type PetaJabatanStatus,
@@ -58,42 +48,12 @@ export default async function PetaJabatanPage({
   );
 
   const metrics = [
-    {
-      label: "Pegawai Aktif",
-      value: result.ringkasan.pegawaiAktif,
-      icon: <Users />,
-      accent: "brand" as const,
-    },
-    {
-      label: "Terpetakan",
-      value: result.ringkasan.terpetakan,
-      icon: <CheckCircle2 />,
-      accent: "success" as const,
-    },
-    {
-      label: "Belum Terpetakan",
-      value: result.ringkasan.belumTerpetakan,
-      icon: <AlertCircle />,
-      accent: "info" as const,
-    },
-    {
-      label: "Konflik",
-      value: result.ringkasan.konflik,
-      icon: <AlertTriangle />,
-      accent: "warning" as const,
-    },
-    {
-      label: "Tugas Belajar",
-      value: result.ringkasan.tugasBelajar,
-      icon: <GraduationCap />,
-      accent: "accent" as const,
-    },
-    {
-      label: "Status Tidak Lengkap",
-      value: result.ringkasan.statusTidakLengkap,
-      icon: <AlertCircle />,
-      accent: "warning" as const,
-    },
+    { label: "Pegawai aktif", value: result.ringkasan.pegawaiAktif },
+    { label: "Terpetakan", value: result.ringkasan.terpetakan },
+    { label: "Belum terpetakan", value: result.ringkasan.belumTerpetakan },
+    { label: "Konflik", value: result.ringkasan.konflik },
+    { label: "Tugas belajar", value: result.ringkasan.tugasBelajar },
+    { label: "Status tidak lengkap", value: result.ringkasan.statusTidakLengkap },
   ];
 
   const namaSatkerAktif = result.satkerOptions.find(
@@ -102,59 +62,51 @@ export default async function PetaJabatanPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/perencanaan" label="Perencanaan" />
-      </div>
-      <PageHeader
-        titleClassName="font-display"
-        title="Peta Jabatan"
-        description={
-          namaSatkerAktif
-            ? `${namaSatkerAktif} — tahun ${result.tahun}.`
-            : `Sebaran formasi dan pegawai per satuan kerja untuk tahun ${result.tahun}.`
-        }
-        action={
-          <NavLinkButton
-            href="/perencanaan/formasi"
-            iconRight={<ArrowRight className="h-4 w-4" />}
-          >
-            Daftar Formasi
-          </NavLinkButton>
-        }
-      />
+      <div className="space-y-3">
+        <PageHeader
+          titleClassName="font-display"
+          title="Peta Jabatan"
+          description={
+            namaSatkerAktif
+              ? `${namaSatkerAktif} — tahun ${result.tahun}.`
+              : `Sebaran formasi dan pegawai per satuan kerja untuk tahun ${result.tahun}.`
+          }
+        />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {metrics.map((metric) => (
-          <StatCard
-            key={metric.label}
-            title={metric.label}
-            value={metric.value}
-            icon={metric.icon}
-            accent={metric.accent}
-          />
-        ))}
+        <PetaJabatanFilterBar tahunTersedia={result.tahunTersedia} />
+
+        <PetaJabatanSatkerRail
+          options={result.satkerOptions}
+          satkerAktif={result.satkerAktif}
+          params={params}
+        />
       </div>
 
-      <PetaJabatanFilterBar tahunTersedia={result.tahunTersedia} />
-
-      <PetaJabatanSatkerRail
-        options={result.satkerOptions}
-        satkerAktif={result.satkerAktif}
-        params={params}
-      />
-
-      {result.satker.length === 0 ? (
-        <div className="rounded-lg border border-border-subtle bg-card py-10">
+      <SectionCard
+        headerExtra={
+          <dl className="flex flex-wrap gap-x-6 gap-y-1">
+            {metrics.map((metric) => (
+              <div key={metric.label}>
+                <dt className="text-xs text-content-tertiary">{metric.label}</dt>
+                <dd className="text-sm font-semibold tabular-nums text-content-primary">
+                  {metric.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        }
+      >
+        {result.satker.length === 0 ? (
           <EmptyState
             illustration="search"
             title="Peta jabatan tidak ditemukan"
             description="Ubah kata pencarian atau reset filter untuk melihat data lainnya."
             compact
           />
-        </div>
-      ) : (
-        <PetaJabatanSatker satker={result.satker[0]} />
-      )}
+        ) : (
+          <PetaJabatanSatker satker={result.satker[0]} />
+        )}
+      </SectionCard>
 
       <div className="flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground">
         <MapPinned className="h-4 w-4" aria-hidden />

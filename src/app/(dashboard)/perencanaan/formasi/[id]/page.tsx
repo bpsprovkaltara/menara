@@ -151,8 +151,6 @@ export default async function FormasiDetailPage({
     <div className="space-y-6">
       <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <DetailHero
-        backHref="/perencanaan/formasi"
-        backLabel="Daftar Formasi"
         title={formasi.namaJabatan}
         icon={<Briefcase />}
         badges={

@@ -48,6 +48,7 @@ next-env.d.ts
 /graphify-out/
 /.playwright-mcp/
 /dashboard-*.png
+/.codegraph/
 /.claude/
 
 # graphify-out: snapshot code graph, selalu dihasilkan ulang via `rtk graphify update .`.

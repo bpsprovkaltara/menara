@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { Card, cn } from "@bpsprovkaltara/design-system";
-import { BackLink } from "./back-link";
 import {
   DEFAULT_HERO_THEME,
   renderHeroPattern,
@@ -13,17 +12,16 @@ import {
 import { fadeUp, transitionEnter } from "@/shared/lib/motion";
 
 /**
- * Hero header for detail pages: a back link, an avatar/initial (or icon) chip,
- * a title + subtitle, and a row of status badges. Gives every detail page a
- * consistent, prominent header.
+ * Hero header for detail pages: an avatar/initial (or icon) chip, a title +
+ * subtitle, and a row of status badges. Gives every detail page a consistent,
+ * prominent header. Back navigation lives in the breadcrumb row above
+ * (AppBreadcrumb), not here — avoids a duplicate back affordance.
  *
  * Background full-card bertema (gradient + pattern SVG) — tema per rumpun
  * jabatan via `resolveHeroTheme` (detail-hero-theme.tsx); tanpa prop `theme`
  * jatuh ke tema default (kompatibel dengan pemakaian lama).
  */
 export function DetailHero({
-  backHref,
-  backLabel,
   title,
   subtitle,
   badges,
@@ -32,8 +30,6 @@ export function DetailHero({
   theme,
   className,
 }: {
-  backHref: string;
-  backLabel: string;
   title: string;
   subtitle?: ReactNode;
   badges?: ReactNode;
@@ -56,8 +52,6 @@ export function DetailHero({
       initial="hidden"
       animate="visible"
     >
-      <BackLink href={backHref} label={backLabel} />
-
       <Card className="relative overflow-hidden rounded-2xl border-border-subtle shadow-elevation-1">
         {/* Layer gradient + pattern; konten relative di atasnya */}
         <div className={cn("absolute inset-0", t.bg)} />

@@ -4,7 +4,6 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
 
 export default async function FormasiBaruPage() {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
@@ -22,9 +21,6 @@ export default async function FormasiBaruPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/perencanaan/formasi" label="Daftar Formasi" />
-      </div>
       <PageHeader
         titleClassName="font-display"
         title="Tambah Formasi Jabatan"

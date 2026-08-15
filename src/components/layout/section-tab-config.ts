@@ -1,0 +1,135 @@
+// Type-only: `app-breadcrumb.tsx` yang mengonsumsi file ini adalah client
+// component, jadi impor nilai `AppRole` akan menyeret runtime Prisma ke bundle
+// browser dan Turbopack gagal ("does not support external modules: node:module").
+// `AppRole` adalah union literal string, jadi literal di bawah tetap terketik.
+import type { AppRole } from "@/generated/prisma/client";
+import type { SectionTab } from "@/components/ui/section-tabs";
+
+const HR_ROLES: AppRole[] = ["SUPER_ADMIN", "ADMIN"];
+
+export type SectionTabGroupKey =
+  | "kepegawaian"
+  | "kenaikan-pangkat"
+  | "mutasi"
+  | "perencanaan";
+
+export type SectionTabGroup = {
+  key: SectionTabGroupKey;
+  label: string;
+  tabs: (SectionTab & { roles: AppRole[] })[];
+};
+
+/**
+ * Satu sumber kebenaran untuk strip tab tiap route group. Sebelumnya
+ * `ALL_TABS` diduplikasi persis di empat `layout.tsx` — dipindah ke sini
+ * supaya breadcrumb (yang butuh tahu "apakah path ini sudah jadi tab") dan
+ * layout (yang butuh tahu "tab apa saja untuk grup ini") berbagi data yang
+ * sama.
+ */
+export const SECTION_TAB_GROUPS: SectionTabGroup[] = [
+  {
+    key: "kepegawaian",
+    label: "Navigasi Kepegawaian",
+    tabs: [
+      { href: "/pegawai", label: "Pegawai", roles: HR_ROLES },
+      { href: "/unit-kerja", label: "Unit Kerja", roles: HR_ROLES },
+      { href: "/pegawai/status-data", label: "Status Data", roles: HR_ROLES },
+    ],
+  },
+  {
+    key: "kenaikan-pangkat",
+    label: "Navigasi Kenaikan Pangkat",
+    tabs: [
+      { href: "/kenaikan-pangkat", label: "Ringkasan", roles: HR_ROLES },
+      {
+        href: "/kenaikan-pangkat/pegawai",
+        label: "Data per Pegawai",
+        roles: HR_ROLES,
+      },
+      {
+        href: "/kenaikan-pangkat/periode",
+        label: "Master Periode",
+        roles: HR_ROLES,
+      },
+      { href: "/kenaikan-pangkat/usulan", label: "Usulan KP", roles: HR_ROLES },
+    ],
+  },
+  {
+    key: "mutasi",
+    label: "Navigasi Mutasi & Tugas Belajar",
+    tabs: [
+      { href: "/mutasi", label: "Ringkasan", roles: HR_ROLES },
+      { href: "/mutasi/pegawai", label: "Profil per Pegawai", roles: HR_ROLES },
+    ],
+  },
+  {
+    key: "perencanaan",
+    label: "Navigasi Perencanaan",
+    tabs: [
+      { href: "/perencanaan", label: "Ringkasan", roles: HR_ROLES },
+      { href: "/perencanaan/formasi", label: "Formasi", roles: HR_ROLES },
+      {
+        href: "/perencanaan/peta-jabatan",
+        label: "Peta Jabatan",
+        roles: HR_ROLES,
+      },
+      {
+        href: "/perencanaan/proyeksi",
+        label: "Proyeksi",
+        roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"],
+      },
+      {
+        href: "/perencanaan/rencana",
+        label: "Rencana",
+        roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"],
+      },
+    ],
+  },
+];
+
+function hasRole(roles: AppRole[], role: string | undefined): boolean {
+  return !!role && roles.some((r) => r === role);
+}
+
+/**
+ * Label + tab yang lolos filter role untuk satu grup — dipakai layout
+ * (server component, tidak tahu pathname) untuk merender `SectionTabs`-nya
+ * sendiri. Label ikut dikembalikan dari sini (bukan di-hardcode ulang di
+ * layout) supaya tetap satu sumber kebenaran.
+ */
+export function resolveSectionTabsForGroup(
+  groupKey: SectionTabGroupKey,
+  role: string | undefined
+): { label: string; tabs: SectionTab[] } {
+  const group = SECTION_TAB_GROUPS.find((g) => g.key === groupKey);
+  if (!group) return { label: "", tabs: [] };
+  return { label: group.label, tabs: group.tabs.filter((tab) => hasRole(tab.roles, role)) };
+}
+
+/**
+ * true hanya bila `pathname` cocok persis dengan salah satu tab yang lolos
+ * filter role DI SEBUAH grup yang benar-benar merender strip tab (>1 tab
+ * tersisa). Diekspos terpisah dari `isSectionTabPath` supaya aturan ">1"
+ * bisa diuji langsung dengan grup sintetis, bukan cuma lewat data asli.
+ */
+export function isPathActiveInGroup(
+  group: SectionTabGroup,
+  pathname: string,
+  role: string | undefined
+): boolean {
+  const tabs = group.tabs.filter((tab) => hasRole(tab.roles, role));
+  return tabs.length > 1 && tabs.some((tab) => tab.href === pathname);
+}
+
+/**
+ * Dipakai breadcrumb: kalau true, halaman ini sudah punya `SectionTabs` yang
+ * menyampaikan posisi navigasi yang sama, jadi breadcrumb tidak perlu tampil.
+ */
+export function isSectionTabPath(
+  pathname: string,
+  role: string | undefined
+): boolean {
+  return SECTION_TAB_GROUPS.some((group) =>
+    isPathActiveInGroup(group, pathname, role)
+  );
+}

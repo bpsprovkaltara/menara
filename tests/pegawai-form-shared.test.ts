@@ -4,7 +4,7 @@ import {
   buildPayload,
   mapApiToFormValues,
   type PegawaiFormOptions,
-} from "../src/app/(dashboard)/pegawai/pegawai-form-shared";
+} from "../src/app/(dashboard)/(kepegawaian)/pegawai/pegawai-form-shared";
 
 const options: PegawaiFormOptions = {
   unitKerja: [{ id: "unit-1", nama: "BPS Provinsi" }],

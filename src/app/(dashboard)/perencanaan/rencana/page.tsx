@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { RencanaFilterBar } from "./rencana-filter-bar";
@@ -66,9 +66,6 @@ export default async function RencanaPenugasanPage({
   if (scope !== null && scope.length === 0) {
     return (
       <div className="space-y-6">
-        <div>
-          <BackLink href="/perencanaan" label="Perencanaan" />
-        </div>
         <PageHeader
           titleClassName="font-display"
           title="Rencana Penugasan"
@@ -192,28 +189,37 @@ export default async function RencanaPenugasanPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/perencanaan" label="Perencanaan" />
+      <div className="space-y-3">
+        <PageHeader
+          titleClassName="font-display"
+          title="Rencana Penugasan"
+          description={`${total} rencana tercatat untuk perencanaan promosi, mutasi, pengadaan, dan keluar.`}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <LinkButton size="sm" variant="outline" href="/perencanaan/proyeksi">
+                Lihat Proyeksi
+              </LinkButton>
+              {formOptions && <RencanaFormDrawer options={formOptions} />}
+            </div>
+          }
+        />
+
+        <RencanaFilterBar satkerOptions={satkerOptions} tahunOptions={tahunOptions} />
       </div>
-      <PageHeader
-        titleClassName="font-display"
-        title="Rencana Penugasan"
-        description={`${total} rencana tercatat untuk perencanaan promosi, mutasi, pengadaan, dan keluar.`}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <LinkButton size="sm" variant="outline" href="/perencanaan/proyeksi">
-              Lihat Proyeksi
-            </LinkButton>
-            {formOptions && <RencanaFormDrawer options={formOptions} />}
-          </div>
-        }
-      />
 
       <SaranPromosiPanel saran={saran} formOptions={formOptions} />
 
-      <RencanaFilterBar satkerOptions={satkerOptions} tahunOptions={tahunOptions} />
-
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+      <DataTableCard
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
+          />
+        }
+      >
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -310,15 +316,7 @@ export default async function RencanaPenugasanPage({
             })}
           </TableBody>
         </Table>
-      </Card>
-
-      <TablePagination
-        hideWhenSinglePage
-        page={page}
-        total={total}
-        pageSize={PAGE_SIZE}
-        hrefForPage={pageHref}
-      />
+      </DataTableCard>
     </div>
   );
 }

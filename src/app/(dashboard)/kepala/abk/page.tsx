@@ -13,8 +13,9 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { InsightBand } from "@/components/ui/insight-band";
-import { LinkButton } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 
 /** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
@@ -65,26 +66,25 @@ export default async function KepalaAbkPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        titleClassName="font-display"
-        title="Kondisi ABK Unit Saya"
-        description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin, berbasis Kepka 182/2024."
-      />
+      <div className="space-y-3">
+        <PageHeader
+          titleClassName="font-display"
+          title="Kondisi ABK Unit Saya"
+          description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin, berbasis Kepka 182/2024."
+        />
 
-      {rekap.tahunTersedia.length > 0 && (
-        <nav className="flex flex-wrap items-center gap-2" aria-label="Tahun kebutuhan ABK">
-          <span className="mr-1 text-sm text-muted-foreground">Tahun kebutuhan:</span>
-          {rekap.tahunTersedia.map((tahun) => (
-            <LinkButton size="sm"
-              key={tahun}
-              href={`/kepala/abk?tahun=${tahun}`}
-              variant={tahun === rekap.tahunDipilih ? "default" : "outline"}
-            >
-              {tahun}
-            </LinkButton>
-          ))}
-        </nav>
-      )}
+        {rekap.tahunTersedia.length > 0 && (
+          <FilterChips
+            label="Tahun kebutuhan"
+            showLabel
+            items={rekap.tahunTersedia.map((tahun) => ({
+              href: `/kepala/abk?tahun=${tahun}`,
+              label: String(tahun),
+              active: tahun === rekap.tahunDipilih,
+            }))}
+          />
+        )}
+      </div>
 
       {rekap.baris.length === 0 ? (
         <SectionCard>
@@ -119,51 +119,48 @@ export default async function KepalaAbkPage({
             ]}
           />
 
-          <SectionCard
+          <DataTableCard
             title="Selisih per Satuan Kerja"
             description={`Kondisi pegawai per ${rekap.tanggalAcuan}. Positif = kekurangan.`}
-            noPadding
           >
-            <div className="overflow-x-auto">
-              <Table className="table-polished">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Satuan Kerja</TableHead>
-                    <TableHead className="text-center">Kebutuhan</TableHead>
-                    <TableHead className="text-center">Tersedia</TableHead>
-                    <TableHead className="text-center">Selisih</TableHead>
+            <Table className="table-polished">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Satuan Kerja</TableHead>
+                  <TableHead className="text-center">Kebutuhan</TableHead>
+                  <TableHead className="text-center">Tersedia</TableHead>
+                  <TableHead className="text-center">Selisih</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rekap.baris.map((b) => (
+                  <TableRow key={b.satkerId}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{b.satkerNama}</div>
+                      {b.satkerKode && (
+                        <div className="text-xs text-muted-foreground">{b.satkerKode}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">
+                      {b.kebutuhan}
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">
+                      {b.pegawaiTersedia}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <span
+                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
+                          b.selisihRiil
+                        )}`}
+                      >
+                        {fmtSelisih(b.selisihRiil)}
+                      </span>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rekap.baris.map((b) => (
-                    <TableRow key={b.satkerId}>
-                      <TableCell>
-                        <div className="font-medium text-foreground">{b.satkerNama}</div>
-                        {b.satkerKode && (
-                          <div className="text-xs text-muted-foreground">{b.satkerKode}</div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-center text-muted-foreground">
-                        {b.kebutuhan}
-                      </TableCell>
-                      <TableCell className="text-center text-muted-foreground">
-                        {b.pegawaiTersedia}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <span
-                          className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
-                            b.selisihRiil
-                          )}`}
-                        >
-                          {fmtSelisih(b.selisihRiil)}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </SectionCard>
+                ))}
+              </TableBody>
+            </Table>
+          </DataTableCard>
         </>
       )}
     </div>

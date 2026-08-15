@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLinkButton } from "@/components/ui/nav-link-button";
-import { ArrowRight, MapPinned, Plus } from "lucide-react";
+import { MapPinned, Plus } from "lucide-react";
 import {
   resolveRekapSelisihUseCase,
   resolveValidasiExistingUseCase,
@@ -19,6 +18,8 @@ import {
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { InsightBand } from "@/components/ui/insight-band";
 import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
 import { SelisihSatkerChart, KebutuhanTrenChart } from "./abk-charts";
@@ -161,14 +162,33 @@ export default async function PerencanaanPage({
     ...rekap.baris.map((b) => Math.abs(b.selisihRiil))
   );
 
+  const judulValidasi = (
+    <>
+      Validasi Existing
+      {validasi.tahun != null && (
+        <span className="font-normal text-content-tertiary">
+          {" "}
+          — tahun {validasi.tahun}
+        </span>
+      )}
+      {!validasi.cocok && (
+        <span className="ml-2 inline-flex items-center rounded-full bg-feedback-warning-bg px-2 py-0.5 text-[11px] font-semibold text-feedback-warning">
+          {validasi.ketidaksesuaian.length} tidak sesuai
+        </span>
+      )}
+    </>
+  );
+  const deskripsiValidasi =
+    "Membandingkan angka existing dengan jumlah penugasan jabatan efektif pada tahun terkait.";
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        titleClassName="font-display"
-        title="Perencanaan Kebutuhan (ABK)"
-        description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-3">
+        <PageHeader
+          titleClassName="font-display"
+          title="Perencanaan Kebutuhan (ABK)"
+          description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
+          action={
             <WorkbookImportDialog
               kind="ABK"
               title="Import ABK"
@@ -176,43 +196,26 @@ export default async function PerencanaanPage({
               previewEndpoint="/api/v1/import/abk/preview"
               applyEndpoint="/api/v1/import/abk/apply"
             />
-            <LinkButton size="sm"
-              variant="outline"
-              href="/perencanaan/peta-jabatan"
-              iconLeft={<MapPinned className="h-4 w-4" />}
-            >
-              Peta Jabatan
-            </LinkButton>
-            <LinkButton size="sm" variant="outline" href="/perencanaan/proyeksi">
-              Proyeksi
-            </LinkButton>
-            <NavLinkButton
-              href="/perencanaan/formasi"
-              iconRight={<ArrowRight className="h-4 w-4" />}
-            >
-              Daftar Formasi
-            </NavLinkButton>
-          </div>
-        }
-      />
+          }
+        />
 
-      {rekap.tahunTersedia.length > 0 && (
-        <nav className="flex flex-wrap items-center gap-2" aria-label="Tahun kebutuhan ABK">
-          <span className="mr-1 text-sm text-muted-foreground">Tahun kebutuhan:</span>
-          {rekap.tahunTersedia.map((tahun) => (
-            <LinkButton size="sm"
-              key={tahun}
-              href={`/perencanaan?tahun=${tahun}`}
-              variant={tahun === rekap.tahunDipilih ? "default" : "outline"}
-            >
-              {tahun}
-            </LinkButton>
-          ))}
-          <span className="text-xs text-muted-foreground">
-            Kondisi pegawai per {rekap.tanggalAcuan}
-          </span>
-        </nav>
-      )}
+        {rekap.tahunTersedia.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <FilterChips
+              label="Tahun kebutuhan"
+              showLabel
+              items={rekap.tahunTersedia.map((tahun) => ({
+                href: `/perencanaan?tahun=${tahun}`,
+                label: String(tahun),
+                active: tahun === rekap.tahunDipilih,
+              }))}
+            />
+            <span className="text-xs text-muted-foreground">
+              Kondisi pegawai per {rekap.tanggalAcuan}
+            </span>
+          </div>
+        )}
+      </div>
 
       {rekap.baris.length === 0 ? (
         <SectionCard>
@@ -270,12 +273,19 @@ export default async function PerencanaanPage({
             )}
           </div>
 
-          <SectionCard
+          <DataTableCard
             title="Matriks Selisih per Satuan Kerja"
             description={`Angka tiap sel menunjukkan berapa pegawai yang masih kurang (angka positif) atau berlebih (angka negatif) di satuan kerja itu, dihitung dari kebutuhan tahun tersebut dikurangi pegawai yang tersedia per ${rekap.tanggalAcuan}.`}
-            noPadding
+            footer={
+              <TablePagination
+                hideWhenSinglePage
+                page={abkPage}
+                total={satkers.length}
+                pageSize={MATRIX_PAGE_SIZE}
+                hrefForPage={(target) => pageHref("abkPage", target)}
+              />
+            }
           >
-            <div className="overflow-x-auto">
             <Table className="table-polished">
               <TableHeader>
                 <TableRow>
@@ -357,16 +367,7 @@ export default async function PerencanaanPage({
                 ))}
               </TableBody>
             </Table>
-            </div>
-            <TablePagination
-              hideWhenSinglePage
-              page={abkPage}
-              total={satkers.length}
-              pageSize={MATRIX_PAGE_SIZE}
-              hrefForPage={(target) => pageHref("abkPage", target)}
-              className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
-            />
-          </SectionCard>
+          </DataTableCard>
 
           <SectionCard
             title="Kualitas Pemetaan Pegawai"
@@ -389,64 +390,23 @@ export default async function PerencanaanPage({
             </div>
           </SectionCard>
 
-          <SectionCard
-            title={
-              <>
-                Validasi Existing
-                {validasi.tahun != null && (
-                  <span className="font-normal text-content-tertiary">
-                    {" "}
-                    — tahun {validasi.tahun}
-                  </span>
-                )}
-                {!validasi.cocok && (
-                  <span className="ml-2 inline-flex items-center rounded-full bg-feedback-warning-bg px-2 py-0.5 text-[11px] font-semibold text-feedback-warning">
-                    {validasi.ketidaksesuaian.length} tidak sesuai
-                  </span>
-                )}
-              </>
-            }
-            description="Membandingkan angka existing dengan jumlah penugasan jabatan efektif pada tahun terkait."
-          >
-              {validasi.cocok ? (
-                <p className="text-sm text-success">
-                  Semua angka existing manual cocok dengan existing aktual.
-                </p>
-              ) : (
-                <Table className="table-polished">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Jabatan</TableHead>
-                      <TableHead>Satuan Kerja</TableHead>
-                      <TableHead className="text-center">Tercatat</TableHead>
-                      <TableHead className="text-center">
-                        Terpetakan Aktual
-                      </TableHead>
-                      <TableHead className="text-center">Selisih</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {validasiRows.map((k) => (
-                      <TableRow key={k.formasiJabatanId}>
-                        <TableCell>{k.namaJabatan}</TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {k.satkerNama}
-                        </TableCell>
-                        <TableCell className="text-center text-muted-foreground">
-                          {k.existingTercatat}
-                        </TableCell>
-                        <TableCell className="text-center text-muted-foreground">
-                          {k.penugasanAktif}
-                        </TableCell>
-                        <TableCell className="text-center font-medium text-destructive">
-                          {fmtSelisih(k.selisih)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-              {!validasi.cocok && (
+          {/* Dua wadah berbeda karena isinya beda jenis: kalimat singkat saat
+              semuanya cocok, tabel selisih saat tidak — judul & deskripsinya
+              sama, jadi dipakai ulang lewat variabel di atas. */}
+          {validasi.cocok ? (
+            <SectionCard
+              title={judulValidasi}
+              description={deskripsiValidasi}
+            >
+              <p className="text-sm text-success">
+                Semua angka existing manual cocok dengan existing aktual.
+              </p>
+            </SectionCard>
+          ) : (
+            <DataTableCard
+              title={judulValidasi}
+              description={deskripsiValidasi}
+              footer={
                 <TablePagination
                   hideWhenSinglePage
                   page={validasiPage}
@@ -454,8 +414,42 @@ export default async function PerencanaanPage({
                   pageSize={VALIDASI_PAGE_SIZE}
                   hrefForPage={(target) => pageHref("validasiPage", target)}
                 />
-              )}
-          </SectionCard>
+              }
+            >
+              <Table className="table-polished">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Jabatan</TableHead>
+                    <TableHead>Satuan Kerja</TableHead>
+                    <TableHead className="text-center">Tercatat</TableHead>
+                    <TableHead className="text-center">
+                      Terpetakan Aktual
+                    </TableHead>
+                    <TableHead className="text-center">Selisih</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {validasiRows.map((k) => (
+                    <TableRow key={k.formasiJabatanId}>
+                      <TableCell>{k.namaJabatan}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {k.satkerNama}
+                      </TableCell>
+                      <TableCell className="text-center text-muted-foreground">
+                        {k.existingTercatat}
+                      </TableCell>
+                      <TableCell className="text-center text-muted-foreground">
+                        {k.penugasanAktif}
+                      </TableCell>
+                      <TableCell className="text-center font-medium text-destructive">
+                        {fmtSelisih(k.selisih)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DataTableCard>
+          )}
         </>
       )}
     </div>

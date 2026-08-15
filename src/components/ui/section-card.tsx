@@ -18,6 +18,7 @@ export function SectionCard({
   description,
   icon,
   action,
+  headerExtra,
   children,
   className,
   contentClassName,
@@ -27,6 +28,8 @@ export function SectionCard({
   description?: ReactNode;
   icon?: ReactNode;
   action?: ReactNode;
+  /** Konten tambahan di bawah judul/deskripsi, tanpa truncate (mis. ringkasan `<dl>`). */
+  headerExtra?: ReactNode;
   children: ReactNode;
   className?: string;
   contentClassName?: string;
@@ -39,7 +42,10 @@ export function SectionCard({
         className
       )}
     >
-      {(title || action) && (
+      {/* headerExtra ikut memicu header: DataTableCard memakainya untuk strip
+          ringkasan angka pada halaman yang sengaja tanpa judul (judulnya sudah
+          di PageHeader), dan tanpa syarat ini strip itu hilang diam-diam. */}
+      {(title || action || headerExtra) && (
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
           <div className="flex min-w-0 items-center gap-3">
             {icon && (
@@ -57,6 +63,14 @@ export function SectionCard({
                 <p className="mt-0.5 truncate text-xs text-content-tertiary">
                   {description}
                 </p>
+              )}
+              {/* Tidak truncate — beda dari title/description di atas, konten
+                  di sini (mis. ringkasan angka) harus wrap alami, bukan terpotong.
+                  Tanpa judul di atasnya, margin atas tidak diperlukan. */}
+              {headerExtra && (
+                <div className={title || description ? "mt-2" : undefined}>
+                  {headerExtra}
+                </div>
               )}
             </div>
           </div>
