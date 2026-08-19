@@ -167,6 +167,7 @@ model User {
   unitKerjaCreated UnitKerja[]          @relation("UnitKerjaCreatedBy")
   dokumen          DokumenKepegawaian[] @relation("DokumenUploadedBy")
   rencanaPenugasanCreated RencanaPenugasan[] @relation("RencanaPenugasanCreatedBy")
+  periodePerencanaanFinalisasi PeriodePerencanaan[] @relation("PeriodePerencanaanFinalisasiOleh")
 
   @@map("users")
 }
@@ -504,6 +505,10 @@ model RencanaPenugasan {
   jenis            JenisRencana
   pegawaiId        String?      @map("pegawai_id") // null hanya untuk PEGAWAI_BARU
   formasiJabatanId String?      @map("formasi_jabatan_id") // null hanya untuk KELUAR
+  // Nullable murni untuk baris lama sebelum konsep periode ada (2026-08-18).
+  // Baris baru wajib mengisi ini — ditegakkan di CreateRencanaPenugasan, bukan
+  // di sini, supaya migrasi penambahan kolom ini tetap aditif murni.
+  periodeId        String?      @map("periode_id")
   tanggalEfektif   DateTime?    @map("tanggal_efektif") @db.Date
   jumlah           Int          @default(1)
   catatan          String?
@@ -522,11 +527,42 @@ model RencanaPenugasan {
   formasiJabatan     FormasiJabatan?  @relation(fields: [formasiJabatanId], references: [id], onDelete: Restrict)
   createdBy          User?            @relation("RencanaPenugasanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   realisasiPenugasan PenugasanJabatan? @relation(fields: [realisasiPenugasanId], references: [id], onDelete: SetNull)
+  periode            PeriodePerencanaan? @relation(fields: [periodeId], references: [id], onDelete: Restrict)
 
   @@index([tahun])
   @@index([formasiJabatanId])
   @@index([pegawaiId])
+  @@index([periodeId])
   @@map("rencana_penugasan")
+}
+
+// ─── Modul Perencanaan — Periode ──────────────────────────────────────────
+//
+// Periode semesteran GLOBAL (bukan per-satker) untuk mengelompokkan rencana
+// penugasan. `finalisasiPada` nullable dipakai sebagai penanda status (null =
+// draft/aktif, terisi = final) mengikuti idiom `RencanaPenugasan.realisasiPada`
+// di atas — bukan enum baru. "Periode aktif" dihitung (bukan disimpan sebagai
+// flag): periode dengan `finalisasiPada IS NULL` yang paling awal
+// (tahun,semester). Tidak ada cron di repo ini — periode berikutnya dibuat
+// lazy oleh use case `EnsurePeriodePerencanaanAktifDanBerikutnya`, dipicu saat
+// halaman diakses, bukan job terjadwal.
+model PeriodePerencanaan {
+  id               String    @id @default(uuid())
+  tahun            Int
+  semester         Int // 1 atau 2
+  tanggalMulai     DateTime  @db.Date @map("tanggal_mulai")
+  tanggalSelesai   DateTime  @db.Date @map("tanggal_selesai")
+  finalisasiPada   DateTime? @map("finalisasi_pada")
+  finalisasiOlehId String?   @map("finalisasi_oleh_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  finalisasiOleh User?              @relation("PeriodePerencanaanFinalisasiOleh", fields: [finalisasiOlehId], references: [id], onDelete: Restrict)
+  rencana        RencanaPenugasan[]
+
+  @@unique([tahun, semester])
+  @@index([finalisasiPada])
+  @@map("periode_perencanaan")
 }
 
 // ─── Modul Proyeksi Angka Kredit (PAK) ───────────────────────────────────────

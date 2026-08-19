@@ -12,6 +12,7 @@ import type {
   PetaJabatanSatkerSnapshot,
 } from "@/core/repositories/IPetaJabatanRepository";
 import type { IRencanaPenugasanRepository } from "@/core/repositories/IRencanaPenugasanRepository";
+import type { IPeriodePerencanaanRepository } from "@/core/repositories/IPeriodePerencanaanRepository";
 import { StatusPegawai } from "@/generated/prisma/enums";
 import { ok, type Result } from "@/shared-kernel/result";
 import { hitungTanggalPensiun } from "@/shared/utils/masa-kerja";
@@ -20,10 +21,10 @@ import {
   referenceDateForYear,
 } from "./workforce-snapshot";
 import {
-  applyRencanaOverlay,
+  applyRencanaOverlayByPeriode,
   type RencanaOverlayEmployee,
   type RencanaOverlayIgnored,
-  type RencanaOverlayRencanaInput,
+  type RencanaOverlayPeriodeRencanaInput,
 } from "./rencana-overlay";
 
 export interface ProyeksiOrangSel {
@@ -128,6 +129,7 @@ export class ProyeksiPerencanaan {
   constructor(
     private readonly petaRepo: IPetaJabatanRepository,
     private readonly rencanaRepo: IRencanaPenugasanRepository,
+    private readonly periodeRepo: IPeriodePerencanaanRepository,
     private readonly currentYear: () => number = () => new Date().getFullYear(),
     private readonly clock: () => Date = () => new Date()
   ) {}
@@ -165,7 +167,16 @@ export class ProyeksiPerencanaan {
     // `/perencanaan/rencana`, yang justru harus menampilkan baris
     // terealisasi (ditandai, tombol nonaktif).
     const rencanaAktif = rencanaRows.filter((r) => r.realisasiPada === null);
-    const rencanaInput: RencanaOverlayRencanaInput[] = rencanaAktif.map((r) => ({
+
+    // Urutan periode-aware untuk tie-break di dalam tahun yang sama (bukan
+    // untuk membatasi cakupan — Proyeksi tetap menampilkan seluruh rencana
+    // draft, cakupan tetap disaring per-tahun di bawah). Baris lama tanpa
+    // periodeId (sebelum konsep periode ada) fallback ke "semester 1" tahun
+    // itu (urutan genap) — perkiraan wajar tanpa info lebih baik.
+    const semuaPeriode = await this.periodeRepo.list();
+    const urutanByPeriodeId = new Map(semuaPeriode.map((p) => [p.id, p.urutan]));
+
+    const rencanaInput: RencanaOverlayPeriodeRencanaInput[] = rencanaAktif.map((r) => ({
       id: r.id,
       tahun: r.tahun,
       pegawaiId: r.pegawaiId,
@@ -173,6 +184,9 @@ export class ProyeksiPerencanaan {
       tanggalEfektif: r.tanggalEfektif,
       jumlah: r.jumlah,
       createdAt: r.createdAt,
+      periodeUrutan: r.periodeId
+        ? (urutanByPeriodeId.get(r.periodeId) ?? r.tahun * 2)
+        : r.tahun * 2,
     }));
 
     const ignoredById = new Map<string, RencanaOverlayIgnored>();
@@ -223,14 +237,18 @@ export class ProyeksiPerencanaan {
         ),
       });
 
-      const overlay = applyRencanaOverlay(
+      // Rencana tahun lewat (< tahunBerjalan) atau melewati tahun target
+      // bukan anomali — cukup belum relevan untuk kolom tahun ini, tidak
+      // dilaporkan sebagai diabaikan.
+      const relevanTahunIni = rencanaInput.filter(
+        (r) => r.tahun >= tahunBerjalan && r.tahun <= tahun
+      );
+      const overlay = applyRencanaOverlayByPeriode(
         {
           employees: Object.values(classification.byEmployeeId),
           formasi: snapshot.formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
         },
-        rencanaInput,
-        tahun,
-        tahunBerjalan
+        relevanTahunIni
       );
       for (const ig of overlay.ignored) ignoredById.set(ig.rencanaId, ig);
 

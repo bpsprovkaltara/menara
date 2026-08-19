@@ -172,23 +172,51 @@ export class SaranPromosi {
     }
     if (kandidat.length === 0) return ok([]);
 
-    // Buang pegawai yang sudah punya rencana (jenis apa pun) untuk tahun naik-nya.
+    // Buang pegawai yang sudah punya rencana (jenis apa pun) di PERIODE
+    // (semester) naik-nya — bukan se-tahun penuh, supaya kandidat yang
+    // rencananya ada di semester lain tahun yang sama tetap muncul.
+    // Fallback ke kunci "legacy:{tahun}" untuk baris tanpa periodeId (baris
+    // lama sebelum konsep periode ada) DAN untuk periode yang belum pernah
+    // dibuat (target di masa depan jauh) — tetap dicocokkan per-tahun supaya
+    // tidak regresi ke "selalu muncul".
+    const semesterDari = (bulan: number) => (bulan <= 6 ? 1 : 2);
+    const tupleTarget = [
+      ...new Set(kandidat.map((k) => `${k.naik.tahun}:${semesterDari(k.naik.bulan)}`)),
+    ].map((key) => {
+      const [tahun, semester] = key.split(":").map(Number);
+      return { tahun, semester };
+    });
+    const periodeRows = tupleTarget.length
+      ? await this.prisma.periodePerencanaan.findMany({
+          where: { OR: tupleTarget },
+          select: { id: true, tahun: true, semester: true },
+        })
+      : [];
+    const periodeIdByTupleKey = new Map(
+      periodeRows.map((p) => [`${p.tahun}:${p.semester}`, p.id])
+    );
+    const kunciTarget = (k: (typeof kandidat)[number]) => {
+      const tupleKey = `${k.naik.tahun}:${semesterDari(k.naik.bulan)}`;
+      return periodeIdByTupleKey.get(tupleKey) ?? `legacy:${k.naik.tahun}`;
+    };
+
     const rencanaRows = await this.prisma.rencanaPenugasan.findMany({
       where: {
         deletedAt: null,
         pegawaiId: { in: kandidat.map((k) => k.pegawai.id) },
       },
-      select: { pegawaiId: true, tahun: true },
+      select: { pegawaiId: true, tahun: true, periodeId: true },
     });
-    const tahunRencanaByPegawai = new Map<string, Set<number>>();
+    const kunciRencanaByPegawai = new Map<string, Set<string>>();
     for (const r of rencanaRows) {
       if (!r.pegawaiId) continue;
-      const set = tahunRencanaByPegawai.get(r.pegawaiId) ?? new Set<number>();
-      set.add(r.tahun);
-      tahunRencanaByPegawai.set(r.pegawaiId, set);
+      const kunci = r.periodeId ?? `legacy:${r.tahun}`;
+      const set = kunciRencanaByPegawai.get(r.pegawaiId) ?? new Set<string>();
+      set.add(kunci);
+      kunciRencanaByPegawai.set(r.pegawaiId, set);
     }
     const sisa = kandidat.filter(
-      (k) => !tahunRencanaByPegawai.get(k.pegawai.id)?.has(k.naik.tahun)
+      (k) => !kunciRencanaByPegawai.get(k.pegawai.id)?.has(kunciTarget(k))
     );
     if (sisa.length === 0) return ok([]);
 

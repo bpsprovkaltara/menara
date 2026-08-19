@@ -6,6 +6,8 @@ export interface RencanaPenugasanProps {
   jenis: JenisRencana;
   pegawaiId: string | null;
   formasiJabatanId: string | null;
+  /** null hanya untuk baris lama sebelum konsep periode ada. */
+  periodeId: string | null;
   tanggalEfektif: Date | null;
   jumlah: number;
   catatan: string | null;
@@ -38,6 +40,9 @@ export class RencanaPenugasan {
   }
   get formasiJabatanId(): string | null {
     return this.props.formasiJabatanId;
+  }
+  get periodeId(): string | null {
+    return this.props.periodeId;
   }
   get tanggalEfektif(): Date | null {
     return this.props.tanggalEfektif;

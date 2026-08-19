@@ -8,7 +8,9 @@ import { JenisRencana } from "@/generated/prisma/enums";
  * per field opsional.
  */
 export const createRencanaPenugasanSchema = z.object({
-  tahun: z.coerce.number().int().min(2000),
+  // `tahun` sengaja tidak ada di sini lagi — selalu diturunkan dari
+  // `periode.tahun` di CreateRencanaPenugasan, tidak dipercaya dari klien.
+  periodeId: z.string().uuid(),
   jenis: z.nativeEnum(JenisRencana),
   pegawaiId: z.string().uuid().nullable().optional(),
   formasiJabatanId: z.string().uuid().nullable().optional(),
@@ -18,7 +20,6 @@ export const createRencanaPenugasanSchema = z.object({
 });
 
 export const updateRencanaPenugasanSchema = z.object({
-  tahun: z.coerce.number().int().min(2000).optional(),
   tanggalEfektif: z.coerce.date().nullable().optional(),
   jumlah: z.coerce.number().int().min(1).optional(),
   catatan: z.string().trim().min(1).max(500).nullable().optional(),
@@ -27,6 +28,7 @@ export const updateRencanaPenugasanSchema = z.object({
 export const listRencanaPenugasanSchema = z.object({
   tahun: z.coerce.number().int().min(2000).optional(),
   jenis: z.nativeEnum(JenisRencana).optional(),
+  periodeId: z.string().uuid().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });

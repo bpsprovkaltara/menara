@@ -24,6 +24,7 @@ function mapToEntity(raw: RencanaPenugasanRow): RencanaPenugasan {
     jenis: raw.jenis,
     pegawaiId: raw.pegawaiId,
     formasiJabatanId: raw.formasiJabatanId,
+    periodeId: raw.periodeId,
     tanggalEfektif: raw.tanggalEfektif,
     jumlah: raw.jumlah,
     catatan: raw.catatan,
@@ -51,12 +52,13 @@ export class PrismaRencanaPenugasanRepository
   async findAll(
     filter: RencanaPenugasanFilter
   ): Promise<{ data: RencanaPenugasan[]; total: number }> {
-    const { tahun, jenis, satkerIds, page = 1, limit = 20 } = filter;
+    const { tahun, jenis, satkerIds, periodeId, page = 1, limit = 20 } = filter;
     const skip = (page - 1) * limit;
 
     const where: Prisma.RencanaPenugasanWhereInput = { deletedAt: null };
     if (tahun !== undefined) where.tahun = tahun;
     if (jenis) where.jenis = jenis;
+    if (periodeId) where.periodeId = periodeId;
     // Aturan satu ujung: baris terlihat kalau formasi.satkerId ATAU
     // pegawai.unitKerjaId ada di scope. Baris tanpa salah satu relasi
     // (mis. PEGAWAI_BARU tanpa pegawai) otomatis gugur dari sisi itu karena
@@ -111,7 +113,6 @@ export class PrismaRencanaPenugasanRepository
       this.prisma.rencanaPenugasan.update({
         where: { id },
         data: {
-          ...(dto.tahun !== undefined && { tahun: dto.tahun }),
           ...(dto.tanggalEfektif !== undefined && {
             tanggalEfektif: dto.tanggalEfektif,
           }),

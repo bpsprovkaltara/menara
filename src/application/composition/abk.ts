@@ -13,6 +13,7 @@ import { SaranPromosi } from "@/core/use-cases/abk/SaranPromosi";
 import { HitungSkenarioProyeksi } from "@/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi";
 import { PrismaPetaJabatanRepository } from "@/infrastructure/database/repositories/PrismaPetaJabatanRepository";
 import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
+import { PrismaPeriodePerencanaanRepository } from "@/infrastructure/database/repositories/PrismaPeriodePerencanaanRepository";
 import abkFixture from "../../../prisma/seed-data/kepka-182-abk.json";
 
 const KNOWN_CONFLICT_NIPS = new Set(
@@ -42,7 +43,8 @@ export function resolvePetaJabatanUseCase() {
 export function resolveProyeksiPerencanaanUseCase() {
   return new ProyeksiPerencanaan(
     new PrismaPetaJabatanRepository(prisma),
-    new PrismaRencanaPenugasanRepository(prisma)
+    new PrismaRencanaPenugasanRepository(prisma),
+    new PrismaPeriodePerencanaanRepository(prisma)
   );
 }
 

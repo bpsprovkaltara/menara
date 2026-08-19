@@ -14,6 +14,7 @@ export interface RencanaPenugasanFilter {
    * diteruskan ke repository sebagai filter tanpa batas.
    */
   satkerIds?: string[];
+  periodeId?: string;
   page?: number;
   limit?: number;
 }
@@ -24,6 +25,7 @@ export interface CreateRencanaPenugasanDTO {
   jenis: JenisRencana;
   pegawaiId: string | null;
   formasiJabatanId: string | null;
+  periodeId: string;
   tanggalEfektif: Date | null;
   jumlah: number;
   catatan: string | null;
@@ -31,7 +33,6 @@ export interface CreateRencanaPenugasanDTO {
 }
 
 export interface UpdateRencanaPenugasanDTO {
-  tahun?: number;
   tanggalEfektif?: Date | null;
   jumlah?: number;
   catatan?: string | null;

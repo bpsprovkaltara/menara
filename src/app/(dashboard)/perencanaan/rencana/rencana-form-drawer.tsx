@@ -19,8 +19,10 @@ export type RencanaFormOptions = {
   formasi: { id: string; nama: string; satker: string }[];
 };
 
+/** Pegawai yang sudah pasti (mis. dari baris tabel pegawai) — form tidak menampilkan pilihan lain. */
+export type LockedPegawai = { id: string; nama: string; nip: string };
+
 type FormValues = {
-  tahun: number;
   jenis: JenisRencana;
   pegawaiId: string;
   formasiJabatanId: string;
@@ -30,7 +32,6 @@ type FormValues = {
 };
 
 const EMPTY: FormValues = {
-  tahun: new Date().getFullYear(),
   jenis: JenisRencana.PROMOSI,
   pegawaiId: "",
   formasiJabatanId: "",
@@ -39,11 +40,11 @@ const EMPTY: FormValues = {
   catatan: "",
 };
 
-function buildPayload(v: FormValues) {
+function buildPayload(v: FormValues, periodeId: string) {
   const butuhPegawai = v.jenis !== JenisRencana.PEGAWAI_BARU;
   const butuhFormasi = v.jenis !== JenisRencana.KELUAR;
   return {
-    tahun: v.tahun,
+    periodeId,
     jenis: v.jenis,
     pegawaiId: butuhPegawai ? v.pegawaiId : null,
     formasiJabatanId: butuhFormasi ? v.formasiJabatanId : null,
@@ -55,7 +56,7 @@ function buildPayload(v: FormValues) {
 
 /**
  * Cek ringan (bukan blocker) apakah formasi tujuan sudah punya baris
- * `KebutuhanPegawai` di tahun rencana. Reuse endpoint kebutuhan-pegawai yang
+ * `KebutuhanPegawai` di tahun periode. Reuse endpoint kebutuhan-pegawai yang
  * sudah ada — tidak perlu endpoint baru untuk sekadar existence-check.
  */
 function useKebutuhanWarning(formasiJabatanId: string, tahun: number, aktif: boolean) {
@@ -88,10 +89,16 @@ function useKebutuhanWarning(formasiJabatanId: string, tahun: number, aktif: boo
 function RencanaForm({
   options,
   initial,
+  lockedPegawai,
+  periodeId,
+  tahunPeriode,
   onDone,
 }: {
   options: RencanaFormOptions;
   initial?: Partial<FormValues>;
+  lockedPegawai?: LockedPegawai;
+  periodeId: string;
+  tahunPeriode: number;
   onDone: () => void;
 }) {
   const {
@@ -99,17 +106,22 @@ function RencanaForm({
     watch,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormValues>({ defaultValues: { ...EMPTY, ...initial } });
+  } = useForm<FormValues>({
+    defaultValues: {
+      ...EMPTY,
+      ...(lockedPegawai && { pegawaiId: lockedPegawai.id }),
+      ...initial,
+    },
+  });
 
   const jenis = watch("jenis");
   const formasiJabatanId = watch("formasiJabatanId");
-  const tahun = watch("tahun");
   const butuhPegawai = jenis !== JenisRencana.PEGAWAI_BARU;
   const butuhFormasi = jenis !== JenisRencana.KELUAR;
 
   const kebutuhanBelumAda = useKebutuhanWarning(
     butuhFormasi ? formasiJabatanId : "",
-    tahun,
+    tahunPeriode,
     butuhFormasi
   );
 
@@ -121,41 +133,46 @@ function RencanaForm({
   });
 
   return (
-    <form onSubmit={handleSubmit((v) => submit(buildPayload(v)))} className="space-y-6">
+    <form
+      onSubmit={handleSubmit((v) => submit(buildPayload(v, periodeId)))}
+      className="space-y-6"
+    >
       <StatusBanner status={status} error={error} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Jenis Rencana" required error={errors.jenis?.message}>
-          <SelectInput {...register("jenis", { required: true })}>
-            {Object.entries(JENIS_RENCANA_LABELS).map(([key, label]) => (
+      <FormField label="Jenis Rencana" required error={errors.jenis?.message}>
+        <SelectInput {...register("jenis", { required: true })} disabled={!!lockedPegawai}>
+          {Object.entries(JENIS_RENCANA_LABELS)
+            .filter(([key]) => !lockedPegawai || key !== JenisRencana.PEGAWAI_BARU)
+            .map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
               </option>
             ))}
-          </SelectInput>
-        </FormField>
-
-        <FormField label="Tahun" required error={errors.tahun?.message}>
-          <NumberInput
-            {...register("tahun", { required: true, valueAsNumber: true })}
-            min={2000}
-            max={2100}
-          />
-        </FormField>
-      </div>
+        </SelectInput>
+      </FormField>
 
       {butuhPegawai && (
         <FormField label="Pegawai" required error={errors.pegawaiId?.message}>
-          <SelectInput {...register("pegawaiId", { required: butuhPegawai })} defaultValue="">
-            <option value="" disabled>
-              Pilih pegawai…
-            </option>
-            {options.pegawai.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nama} — {p.nip}
+          {lockedPegawai ? (
+            <>
+              <input type="hidden" {...register("pegawaiId")} />
+              <div className="rounded-lg border border-border-subtle bg-surface-sunken px-3 py-2 text-sm">
+                <span className="font-medium text-foreground">{lockedPegawai.nama}</span>
+                <span className="ml-2 text-muted-foreground">{lockedPegawai.nip}</span>
+              </div>
+            </>
+          ) : (
+            <SelectInput {...register("pegawaiId", { required: butuhPegawai })} defaultValue="">
+              <option value="" disabled>
+                Pilih pegawai…
               </option>
-            ))}
-          </SelectInput>
+              {options.pegawai.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nama} — {p.nip}
+                </option>
+              ))}
+            </SelectInput>
+          )}
         </FormField>
       )}
 
@@ -177,7 +194,7 @@ function RencanaForm({
           {kebutuhanBelumAda && (
             <Alert variant="warning" className="mt-2">
               <AlertDescription>
-                Formasi ini belum berlaku di {tahun || "tahun ini"} — set kebutuhan
+                Formasi ini belum berlaku di {tahunPeriode} — set kebutuhan
                 dulu di{" "}
                 <Link
                   href={`/perencanaan/formasi/${formasiJabatanId}/kebutuhan`}
@@ -206,7 +223,7 @@ function RencanaForm({
       <FormField
         label="Tanggal Efektif"
         error={errors.tanggalEfektif?.message}
-        hint="Opsional — hanya untuk mengurutkan dalam satu tahun."
+        hint="Opsional — hanya untuk mengurutkan dalam satu periode."
       >
         <DateInput {...register("tanggalEfektif")} />
       </FormField>
@@ -227,6 +244,9 @@ function RencanaForm({
 export function RencanaFormDrawer({
   options,
   initial,
+  lockedPegawai,
+  periodeId,
+  tahunPeriode,
   trigger,
   title = "Tambah Rencana Penugasan",
   description = "Rencana promosi, mutasi, pengadaan pegawai baru, atau keluar. Field bertanda * wajib.",
@@ -234,6 +254,10 @@ export function RencanaFormDrawer({
   options: RencanaFormOptions;
   /** Prefill nilai form, mis. dari panel saran promosi. Pengguna tetap harus menekan simpan. */
   initial?: Partial<FormValues>;
+  /** Pegawai sudah pasti (mis. dari baris tabel) — field pilih pegawai diganti teks statis. */
+  lockedPegawai?: LockedPegawai;
+  periodeId: string;
+  tahunPeriode: number;
   trigger?: ReactNode;
   title?: string;
   description?: string;
@@ -243,7 +267,7 @@ export function RencanaFormDrawer({
       trigger={
         trigger ?? (
           <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
-            Tambah Rencana
+            Buat Rencana
           </Button>
         )
       }
@@ -251,7 +275,14 @@ export function RencanaFormDrawer({
       description={description}
     >
       {(close: () => void): ReactNode => (
-        <RencanaForm options={options} initial={initial} onDone={close} />
+        <RencanaForm
+          options={options}
+          initial={initial}
+          lockedPegawai={lockedPegawai}
+          periodeId={periodeId}
+          tahunPeriode={tahunPeriode}
+          onDone={close}
+        />
       )}
     </FormDrawer>
   );

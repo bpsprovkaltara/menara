@@ -32,7 +32,6 @@ export default async function ProyeksiPerencanaanPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Proyeksi Perencanaan"
           description="Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun berdasarkan rencana penugasan."
         />
@@ -79,7 +78,6 @@ export default async function ProyeksiPerencanaanPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Proyeksi Perencanaan"
           description={
             namaSatkerAktif
@@ -89,7 +87,12 @@ export default async function ProyeksiPerencanaanPage({
         />
 
         <PetaJabatanSatkerRail
-          options={result.satkerOptions}
+          options={result.satkerOptions.map((s) => ({
+            id: s.id,
+            nama: s.nama,
+            kode: s.kode,
+            badge: `${s.totalAktual}/${s.totalKebutuhan}`,
+          }))}
           satkerAktif={result.satkerAktif}
           params={params}
           basePath="/perencanaan/proyeksi"

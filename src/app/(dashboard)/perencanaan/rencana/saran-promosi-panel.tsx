@@ -23,10 +23,17 @@ export interface SaranPromosiRow {
 export function SaranPromosiPanel({
   saran,
   formOptions,
+  periodeId,
+  tahunPeriode,
+  periodeFinalized,
 }: {
   saran: SaranPromosiRow[];
   /** null kalau sesi ini read-only (KEPALA) — tombol "Buat rencana" disembunyikan. */
   formOptions: RencanaFormOptions | null;
+  periodeId: string;
+  tahunPeriode: number;
+  /** Periode ini sudah difinalisasi — tombol "Buat rencana" disembunyikan. */
+  periodeFinalized: boolean;
 }) {
   return (
     <Card className="space-y-4 rounded-2xl border-border-subtle p-6 shadow-elevation-1">
@@ -68,16 +75,17 @@ export function SaranPromosiPanel({
                 )}
               </div>
 
-              {formOptions && (
+              {formOptions && !periodeFinalized && (
                 <RencanaFormDrawer
                   options={formOptions}
+                  periodeId={periodeId}
+                  tahunPeriode={tahunPeriode}
                   title="Buat Rencana Promosi"
                   description={`Prefill dari saran promosi ${item.namaLengkap}. Field bertanda * wajib.`}
                   initial={{
                     jenis: JenisRencana.PROMOSI,
                     pegawaiId: item.pegawaiId,
                     formasiJabatanId: item.formasiTujuanId ?? "",
-                    tahun: item.tahunPerkiraan,
                   }}
                   trigger={
                     <Button size="sm" variant="outline" className="shrink-0">

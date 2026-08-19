@@ -9,7 +9,9 @@ import type {
   IRencanaPenugasanRepository,
   RencanaPenugasanFilter,
 } from "../src/core/repositories/IRencanaPenugasanRepository";
+import type { IPeriodePerencanaanRepository } from "../src/core/repositories/IPeriodePerencanaanRepository";
 import { RencanaPenugasan } from "../src/core/entities/RencanaPenugasan";
+import { PeriodePerencanaan } from "../src/core/entities/PeriodePerencanaan";
 import {
   JenisJabatan,
   JenisRencana,
@@ -26,6 +28,7 @@ interface FormasiSpec {
   satkerId: string;
   namaJabatan: string;
   jenjangJabatan: string | null;
+  jenjangJabatanId?: string | null;
   kebutuhanByYear: Record<number, number | undefined>; // undefined = tidak ada baris
 }
 
@@ -52,11 +55,13 @@ function buildRepository(
     async loadSnapshot(tahun: number): Promise<PetaJabatanSnapshot> {
       return {
         satker: [satkerA, satkerB],
+        jenjang: [],
         formasi: formasiSpecs.map((f) => ({
           id: f.id,
           satkerId: f.satkerId,
           namaJabatan: f.namaJabatan,
           jenisJabatan: JenisJabatan.FUNGSIONAL,
+          jenjangJabatanId: f.jenjangJabatanId ?? null,
           jenjangJabatan: f.jenjangJabatan,
           kebutuhan: f.kebutuhanByYear[tahun] ?? 0,
           existing: 0,
@@ -96,6 +101,7 @@ function rencanaEntity(
     jenis: JenisRencana.PROMOSI,
     pegawaiId: null,
     formasiJabatanId: null,
+    periodeId: null,
     tanggalEfektif: null,
     jumlah: 1,
     catatan: null,
@@ -137,6 +143,53 @@ function buildRencanaRepo(rows: RencanaPenugasan[]): IRencanaPenugasanRepository
   };
 }
 
+function emptyPeriodeRepo(): IPeriodePerencanaanRepository {
+  return {
+    async findById() {
+      return null;
+    },
+    async findActive() {
+      return null;
+    },
+    async findByTahunSemester() {
+      return null;
+    },
+    async create() {
+      throw new Error("not used");
+    },
+    async finalisasi() {
+      throw new Error("not used");
+    },
+    async list() {
+      return [];
+    },
+  };
+}
+
+function periodeRepoWith(periode: PeriodePerencanaan[]): IPeriodePerencanaanRepository {
+  return {
+    ...emptyPeriodeRepo(),
+    async list() {
+      return periode;
+    },
+  };
+}
+
+function periodeEntity(overrides: Partial<Parameters<typeof PeriodePerencanaan.reconstitute>[0]>) {
+  return PeriodePerencanaan.reconstitute({
+    id: "periode-x",
+    tahun: 2027,
+    semester: 1,
+    tanggalMulai: new Date(Date.UTC(2027, 0, 1)),
+    tanggalSelesai: new Date(Date.UTC(2027, 5, 30)),
+    finalisasiPada: null,
+    finalisasiOlehId: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...overrides,
+  });
+}
+
 describe("ProyeksiPerencanaan", () => {
   it("tahunKolom dibatasi mulai tahun berjalan (findTahunTersedia dipotong dari bawah)", async () => {
     const repo = buildRepository(
@@ -145,7 +198,7 @@ describe("ProyeksiPerencanaan", () => {
       [2024, 2025, 2026, 2027]
     );
     const result = unwrap(
-      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), () => 2026, () => new Date("2026-06-01")).execute()
+      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute()
     );
     assert.deepEqual(result.tahunKolom, [2026, 2027]);
   });
@@ -168,7 +221,7 @@ describe("ProyeksiPerencanaan", () => {
       [2026, 2027]
     );
     const result = unwrap(
-      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), () => 2026, () => new Date("2026-06-01")).execute()
+      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute()
     );
     const formasi = result.satker[0].formasi.find((f) => f.id === "f1");
     assert.equal(formasi?.perTahun[2026]?.proyeksiTerisi, 1);
@@ -183,7 +236,7 @@ describe("ProyeksiPerencanaan", () => {
       [2026, 2027]
     );
     const result = unwrap(
-      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), () => 2026, () => new Date("2026-06-01")).execute()
+      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute()
     );
     const formasi = result.satker[0].formasi.find((f) => f.id === "f1");
     assert.notEqual(formasi?.perTahun[2026], null);
@@ -211,7 +264,7 @@ describe("ProyeksiPerencanaan", () => {
       [2025, 2026]
     );
     const result = unwrap(
-      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), () => 2025, () => new Date("2025-01-15")).execute()
+      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), emptyPeriodeRepo(), () => 2025, () => new Date("2025-01-15")).execute()
     );
     const formasi = result.satker[0].formasi.find((f) => f.id === "f1");
     assert.equal(formasi?.perTahun[2025]?.proyeksiTerisi, 1);
@@ -243,7 +296,7 @@ describe("ProyeksiPerencanaan", () => {
     ]);
 
     const hasilA = unwrap(
-      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute({
+      await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute({
         satkerId: satkerA.id,
       })
     );
@@ -251,7 +304,7 @@ describe("ProyeksiPerencanaan", () => {
     assert.equal(formasiA2027?.proyeksiTerisi, 0);
 
     const hasilB = unwrap(
-      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute({
+      await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute({
         satkerId: satkerB.id,
       })
     );
@@ -296,7 +349,7 @@ describe("ProyeksiPerencanaan", () => {
     ]);
 
     const hasilA = unwrap(
-      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute({
+      await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute({
         satkerId: satkerA.id,
       })
     );
@@ -304,7 +357,7 @@ describe("ProyeksiPerencanaan", () => {
     assert.equal(formasiA2027?.proyeksiTerisi, 1, "p1 tetap di f1 — overlay tidak menerapkan rencana terealisasi");
 
     const hasilB = unwrap(
-      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute({
+      await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute({
         satkerId: satkerB.id,
       })
     );
@@ -334,11 +387,74 @@ describe("ProyeksiPerencanaan", () => {
       rencanaEntity({ id: "r1", tahun: 2027, pegawaiId: "p1", formasiJabatanId: "formasi-terhapus" }),
     ]);
     const result = unwrap(
-      await new ProyeksiPerencanaan(repo, rencanaRepo, () => 2026, () => new Date("2026-06-01")).execute()
+      await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute()
     );
     assert.deepEqual(result.rencanaDiabaikan, [
       { rencanaId: "r1", alasan: "formasi_tidak_ditemukan" },
     ]);
+  });
+
+  it("tie-break periode-aware: rencana periode LEBIH BARU menang meski createdAt lebih awal", async () => {
+    // rS1 (periode 2027-S1) dibuat BELAKANGAN (createdAt lebih baru) tapi
+    // periodenya lebih awal; rS2 (periode 2027-S2) dibuat DULUAN (createdAt
+    // lebih lama) tapi periodenya lebih baru. Urutan per-tahun-mentah
+    // (createdAt saja) akan salah menempatkan rS1 sebagai pemenang — urutan
+    // periode-aware harus menempatkan rS2 sebagai pemenang.
+    const repo = buildRepository(
+      [
+        { id: "f1", satkerId: satkerA.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+        { id: "f2", satkerId: satkerB.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+      ],
+      [
+        {
+          id: "p1",
+          unitKerjaId: satkerA.id,
+          namaLengkap: "Eka",
+          nip: "555",
+          jabatan: "Statistisi Ahli Muda",
+          tanggalLahir: new Date("1990-01-01"),
+          jenjangJabatan: "Ahli Muda",
+          penugasanFormasiId: "f1",
+        },
+      ],
+      [2026, 2027]
+    );
+    const periodeS1 = periodeEntity({ id: "periode-s1", tahun: 2027, semester: 1 });
+    const periodeS2 = periodeEntity({ id: "periode-s2", tahun: 2027, semester: 2 });
+    const rencanaRepo = buildRencanaRepo([
+      rencanaEntity({
+        id: "r-s1",
+        tahun: 2027,
+        periodeId: periodeS1.id,
+        pegawaiId: "p1",
+        formasiJabatanId: "f2",
+        createdAt: new Date("2026-06-01T00:00:00.000Z"),
+      }),
+      rencanaEntity({
+        id: "r-s2",
+        tahun: 2027,
+        periodeId: periodeS2.id,
+        pegawaiId: "p1",
+        formasiJabatanId: "f1",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      }),
+    ]);
+
+    const hasil = unwrap(
+      await new ProyeksiPerencanaan(
+        repo,
+        rencanaRepo,
+        periodeRepoWith([periodeS1, periodeS2]),
+        () => 2026,
+        () => new Date("2026-06-01")
+      ).execute({ satkerId: satkerA.id })
+    );
+    const formasiA2027 = hasil.satker[0].formasi.find((f) => f.id === "f1")?.perTahun[2027];
+    assert.equal(
+      formasiA2027?.proyeksiTerisi,
+      1,
+      "rencana periode 2027-S2 (lebih baru) harus menang atas 2027-S1 meski createdAt-nya lebih lama"
+    );
   });
 
   it("scope KEPALA kosong ([]) menghasilkan hasil kosong eksplisit tanpa memanggil repository", async () => {
@@ -349,11 +465,11 @@ describe("ProyeksiPerencanaan", () => {
       },
       async loadSnapshot() {
         loadSnapshotCalled = true;
-        return { satker: [], formasi: [], pegawai: [], conflicts: [] };
+        return { satker: [], jenjang: [], formasi: [], pegawai: [], conflicts: [] };
       },
     };
     const result = unwrap(
-      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), () => 2026, () => new Date("2026-06-01")).execute({
+      await new ProyeksiPerencanaan(repo, buildRencanaRepo([]), emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute({
         satkerIds: [],
       })
     );
