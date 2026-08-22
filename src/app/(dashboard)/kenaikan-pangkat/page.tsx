@@ -85,7 +85,6 @@ export default async function PakPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Kenaikan Pangkat"
           description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
           action={

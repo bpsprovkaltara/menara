@@ -63,7 +63,7 @@ export function PyramidChart({ data }: { data: UsiaGenderJumlah[] }) {
           color: sisi === "lk" ? colors!.lk : colors!.pr,
           borderRadius: sisi === "lk" ? [4, 0, 0, 4] : [0, 4, 4, 0],
         },
-        barMaxWidth: 22,
+        barMaxWidth: 36,
         label: {
           show: true,
           position: sisi === "lk" ? "left" : "right",

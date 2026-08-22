@@ -37,7 +37,6 @@ export default async function KepalaPersetujuanPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Persetujuan Usulan"
           description="Usulan kenaikan pangkat yang menunggu keputusan Anda."
         />
@@ -63,7 +62,6 @@ export default async function KepalaPersetujuanPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        titleClassName="font-display"
         title="Persetujuan Usulan"
         description={`${usulan.length} usulan menunggu keputusan Anda.`}
       />

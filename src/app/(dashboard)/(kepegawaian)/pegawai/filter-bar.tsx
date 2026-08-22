@@ -8,6 +8,10 @@ import {
 } from "@/shared/constants";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
 import { PageFilterBar } from "@/components/ui/page-filter-bar";
+import {
+  SatkerFilterChips,
+  type SatkerChipItem,
+} from "@/components/ui/satker-filter-chips";
 
 interface SatkerOption {
   id: string;
@@ -22,23 +26,27 @@ export function PegawaiFilterBar({
   const { navigate, reset, hasFilter, sp } = useFilterNavigation("/pegawai");
   const [search, setSearch] = useState(sp.get("search") ?? "");
 
+  // Param satker di halaman ini bernama `unitKerjaId` (bukan `satkerId`).
+  // Kontrak server tidak diubah; hanya tampilannya yang diseragamkan ke chips.
+  const satkerIdParam = sp.get("unitKerjaId") ?? null;
+  const satkerChips: SatkerChipItem[] = [
+    { id: null, nama: "Seluruh Kalimantan Utara", label: "Seluruh Kaltara" },
+    ...satkerOptions.map((s) => ({ id: s.id, nama: s.nama })),
+  ];
+
   const filterActive = hasFilter("search", "unitKerjaId", "jenisJabatan", "statusKepegawaian");
 
   return (
-    <PageFilterBar columns={4} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
-      { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
-      { type: "custom", id: "pegawai-satker", label: "Satker", content: <SelectInput
-          value={sp.get("unitKerjaId") ?? ""}
-          onChange={(e) => navigate({ unitKerjaId: e.target.value })}
-        >
-          <option value="">Semua Satker</option>
-          {satkerOptions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nama}
-            </option>
-          ))}
-        </SelectInput> },
-      { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
+    <>
+      <SatkerFilterChips
+        label="Satuan Kerja"
+        items={satkerChips}
+        selectedId={satkerIdParam}
+        onSelect={(id) => navigate({ unitKerjaId: id ?? "" })}
+      />
+      <PageFilterBar columns={3} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+        { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
+        { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
           value={sp.get("jenisJabatan") ?? ""}
           onChange={(e) => navigate({ jenisJabatan: e.target.value })}
         >
@@ -49,7 +57,7 @@ export function PegawaiFilterBar({
             </option>
           ))}
         </SelectInput> },
-      { type: "custom", id: "pegawai-status", label: "Status", content: <SelectInput
+        { type: "custom", id: "pegawai-status", label: "Status", content: <SelectInput
           value={sp.get("statusKepegawaian") ?? ""}
           onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
         >
@@ -60,6 +68,7 @@ export function PegawaiFilterBar({
             </option>
           ))}
         </SelectInput> },
-    ]} />
+      ]} />
+    </>
   );
 }

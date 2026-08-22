@@ -198,7 +198,6 @@ export default async function MutasiPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Mutasi & Tugas Belajar"
           description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         />
@@ -275,7 +274,6 @@ export default async function MutasiPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Mutasi & Tugas Belajar"
           description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         />

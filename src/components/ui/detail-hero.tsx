@@ -71,7 +71,7 @@ export function DetailHero({
               <div className="min-w-0 flex-1 pt-1">
                 <h1
                   className={cn(
-                    "font-display truncate text-2xl font-semibold",
+                    "truncate text-2xl font-semibold",
                     light ? "text-white" : "text-content-primary"
                   )}
                 >

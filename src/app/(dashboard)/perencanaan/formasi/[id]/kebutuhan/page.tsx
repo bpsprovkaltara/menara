@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
+import { requirePageRole } from "@/shared/lib/authz";
 import { KebutuhanForm } from "./kebutuhan-form";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
@@ -12,6 +14,7 @@ export default async function KebutuhanPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const { id } = await params;
   const sp = await searchParams;
   const tahunParam = typeof sp.tahun === "string" ? Number(sp.tahun) : NaN;
@@ -45,7 +48,6 @@ export default async function KebutuhanPage({
     <div className="space-y-6">
       <SetBreadcrumbLabel label={formasi.namaJabatan} />
       <PageHeader
-        titleClassName="font-display"
         title="Set Kebutuhan Tahunan"
         description={`${formasi.satker.name} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}
       />

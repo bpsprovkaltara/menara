@@ -64,7 +64,6 @@ export default async function PegawaiEditPage({
 
       <PageHeader
 
-        titleClassName="font-display"
         title={`Edit ${pegawai.namaLengkap}`}
         description="Perbarui data pegawai melalui langkah-langkah berikut."
       />

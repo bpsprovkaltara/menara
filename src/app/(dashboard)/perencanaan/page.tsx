@@ -185,7 +185,6 @@ export default async function PerencanaanPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Perencanaan Kebutuhan (ABK)"
           description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
           action={
@@ -227,13 +226,10 @@ export default async function PerencanaanPage({
           />
           <div className="flex flex-wrap justify-center gap-2 pb-2">
             <LinkButton size="sm"
-              href="/perencanaan/formasi/baru"
+              href="/perencanaan/peta-jabatan"
               iconLeft={<Plus className="h-4 w-4" />}
             >
-              Tambah Formasi
-            </LinkButton>
-            <LinkButton size="sm" variant="outline" href="/perencanaan/formasi">
-              Lihat Daftar Formasi
+              Kelola Formasi di Peta Jabatan
             </LinkButton>
           </div>
         </SectionCard>

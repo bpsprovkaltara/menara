@@ -248,6 +248,8 @@ export function RencanaFormDrawer({
   periodeId,
   tahunPeriode,
   trigger,
+  open,
+  onOpenChange,
   title = "Tambah Rencana Penugasan",
   description = "Rencana promosi, mutasi, pengadaan pegawai baru, atau keluar. Field bertanda * wajib.",
 }: {
@@ -259,18 +261,28 @@ export function RencanaFormDrawer({
   periodeId: string;
   tahunPeriode: number;
   trigger?: ReactNode;
+  /** Mode controlled — lewati keduanya untuk tetap uncontrolled (trigger bawaan/custom
+   * membuka drawer sendiri). Dipakai saat trigger perlu komposisi lain (mis. dibungkus
+   * Tooltip) yang tidak kompatibel dengan `SheetTrigger asChild` di `FormDrawer`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title?: string;
   description?: string;
 }) {
+  const isControlled = open !== undefined;
   return (
     <FormDrawer
       trigger={
-        trigger ?? (
-          <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
-            Buat Rencana
-          </Button>
-        )
+        isControlled
+          ? trigger
+          : (trigger ?? (
+              <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
+                Buat Rencana
+              </Button>
+            ))
       }
+      open={open}
+      onOpenChange={onOpenChange}
       title={title}
       description={description}
     >

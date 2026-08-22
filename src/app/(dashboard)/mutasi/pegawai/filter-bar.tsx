@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { SelectInput } from "@/components/forms/inputs";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
 import { PageFilterBar } from "@/components/ui/page-filter-bar";
+import {
+  SatkerFilterChips,
+  type SatkerChipItem,
+} from "@/components/ui/satker-filter-chips";
 
 export function MutasiPegawaiFilterBar({
   satkerOptions,
@@ -13,22 +16,25 @@ export function MutasiPegawaiFilterBar({
   const { navigate, reset, hasFilter, sp } = useFilterNavigation("/mutasi/pegawai");
   const [search, setSearch] = useState(sp.get("search") ?? "");
 
+  const satkerIdParam = sp.get("satkerId") ?? null;
+  const satkerChips: SatkerChipItem[] = [
+    { id: null, nama: "Seluruh Kalimantan Utara", label: "Seluruh Kaltara" },
+    ...satkerOptions.map((s) => ({ id: s.id, nama: s.nama })),
+  ];
+
   const filterActive = hasFilter("search", "satkerId");
 
   return (
-    <PageFilterBar columns={2} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
-      { type: "search", id: "mutasi-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP…" },
-      { type: "custom", id: "mutasi-satker", label: "Satker", content: <SelectInput
-          value={sp.get("satkerId") ?? ""}
-          onChange={(e) => navigate({ satkerId: e.target.value })}
-        >
-          <option value="">Semua Satker</option>
-          {satkerOptions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nama}
-            </option>
-          ))}
-        </SelectInput> },
-    ]} />
+    <>
+      <SatkerFilterChips
+        label="Satuan Kerja"
+        items={satkerChips}
+        selectedId={satkerIdParam}
+        onSelect={(id) => navigate({ satkerId: id ?? "" })}
+      />
+      <PageFilterBar onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+        { type: "search", id: "mutasi-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP…" },
+      ]} />
+    </>
   );
 }

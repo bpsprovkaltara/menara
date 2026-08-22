@@ -98,7 +98,6 @@ export default async function MutasiPegawaiListPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Profil & Penilaian per Pegawai"
           description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
         />

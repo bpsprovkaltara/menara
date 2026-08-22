@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, Briefcase } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { countExistingAktualByFormasi } from "@/core/use-cases/abk/effective-assignment";
-import { referenceDateForYear } from "@/core/use-cases/abk/workforce-snapshot";
+import {
+  classifyWorkforceSnapshot,
+  referenceDateForYear,
+} from "@/core/use-cases/abk/workforce-snapshot";
 import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
 import {
   buildPageHref,
@@ -114,12 +116,29 @@ export default async function FormasiDetailPage({
       take: PAGE_SIZE,
     }),
     prisma.penugasanJabatan.findMany({
-      where: { formasiJabatanId: id },
+      // Semua penugasan pegawai yang pernah ditugaskan di formasi ini —
+      // penugasan lain diperlukan agar deteksi konflik multi-penugasan
+      // bekerja sama dengan classifyWorkforceSnapshot di Peta Jabatan.
+      where: {
+        formasiJabatan: { deletedAt: null },
+        pegawai: { penugasanJabatan: { some: { formasiJabatanId: id } } },
+      },
       select: {
+        id: true,
+        pegawaiId: true,
         formasiJabatanId: true,
         tglMulai: true,
         tglSelesai: true,
-        pegawai: { select: { status: true, deletedAt: true } },
+        pegawai: {
+          select: {
+            id: true,
+            unitKerjaId: true,
+            status: true,
+            deletedAt: true,
+            statusKepegawaian: true,
+          },
+        },
+        formasiJabatan: { select: { id: true, satkerId: true } },
       },
     }),
     prisma.penugasanJabatan.count({ where: { formasiJabatanId: id } }),
@@ -136,6 +155,43 @@ export default async function FormasiDetailPage({
   ]);
 
   if (!formasi) notFound();
+
+  // Rumus "Existing Aktual" yang sama dengan Peta Jabatan dan RekapSelisih:
+  // classifyWorkforceSnapshot — hanya pegawai terpetakan valid (aktif, bukan
+  // tugas belajar, status lengkap, penugasan tunggal, satker cocok) yang dihitung.
+  const formasiTerkaits = new Map(
+    penugasanAktual.map((row) => [row.formasiJabatan.id, row.formasiJabatan])
+  );
+  const pegawaiTerkaits = new Map(
+    penugasanAktual.map((row) => [row.pegawai.id, row.pegawai])
+  );
+  const existingAktualFor = (tahun: number): number => {
+    const workforce = classifyWorkforceSnapshot({
+      tanggalAcuan: referenceDateForYear(tahun, new Date()),
+      formasi: [...formasiTerkaits.values()].map((f) => ({
+        id: f.id,
+        satkerId: f.satkerId,
+      })),
+      pegawai: [...pegawaiTerkaits.values()].map((p) => ({
+        id: p.id,
+        unitKerjaId: p.unitKerjaId,
+        status: p.status,
+        statusKepegawaian: p.statusKepegawaian,
+        deletedAt: p.deletedAt,
+      })),
+      penugasan: penugasanAktual.map((row) => ({
+        id: row.id,
+        pegawaiId: row.pegawaiId,
+        formasiJabatanId: row.formasiJabatanId,
+        tglMulai: row.tglMulai,
+        tglSelesai: row.tglSelesai,
+      })),
+    });
+    return Object.values(workforce.byEmployeeId).filter(
+      (row) => row.bucket === "terpetakan" && row.formasiJabatanId === formasi.id
+    ).length;
+  };
+
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(
       `/perencanaan/formasi/${formasi.id}`,
@@ -240,11 +296,7 @@ export default async function FormasiDetailPage({
                 />
               )}
               {kebutuhan.map((k) => {
-                const existingAktual =
-                  countExistingAktualByFormasi(
-                    penugasanAktual,
-                    referenceDateForYear(k.tahun, new Date())
-                  ).get(formasi.id) ?? 0;
+                const existingAktual = existingAktualFor(k.tahun);
                 const selisih = k.kebutuhan - existingAktual;
                 return (
                   <TableRow key={k.id}>

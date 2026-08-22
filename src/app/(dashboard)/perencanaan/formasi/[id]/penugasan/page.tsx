@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
+import { requirePageRole } from "@/shared/lib/authz";
 import { PenugasanForm } from "./penugasan-form";
 import { StatusPegawai } from "@/generated/prisma/enums";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
@@ -11,6 +13,7 @@ export default async function PenugasanPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const { id } = await params;
 
   const formasi = await prisma.formasiJabatan.findFirst({

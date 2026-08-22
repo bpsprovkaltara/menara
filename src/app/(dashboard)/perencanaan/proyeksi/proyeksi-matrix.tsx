@@ -41,7 +41,7 @@ export function ProyeksiMatrix({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-lg border border-border-subtle bg-card shadow-elevation-1">
+      <div className="overflow-x-auto">
         <Table className="table-polished min-w-[720px]">
           <TableHeader>
             <TableRow>

@@ -126,7 +126,6 @@ export default async function PegawaiPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Pegawai"
           description={`${total} pegawai terdaftar`}
           action={

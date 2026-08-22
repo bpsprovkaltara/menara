@@ -60,7 +60,6 @@ export default async function PeriodeKenaikanPangkatPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        titleClassName="font-display"
         title="Master Periode Kenaikan Pangkat"
         description="Kelola daftar periode usulan kenaikan pangkat. Sistem akan memetakan bulan memenuhi AK ke periode terdekat berikutnya."
         action={<TambahPeriodeDialog />}

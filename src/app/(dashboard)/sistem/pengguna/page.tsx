@@ -39,7 +39,6 @@ export default async function KelolaPenggunaPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        titleClassName="font-display"
         title="Kelola Pengguna"
         description="Peran, status akun, dan reset password seluruh pengguna."
       />

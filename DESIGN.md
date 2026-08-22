@@ -72,11 +72,11 @@ Tiga keluarga, masing-masing punya tugas tunggal (`src/app/layout.tsx:2`):
 
 | Keluarga | Variabel | Tugas |
 | --- | --- | --- |
-| IBM Plex Sans | `--font-sans` | Seluruh teks UI, kontrol, tabel, prosa |
+| IBM Plex Sans | `--font-sans` | Seluruh teks UI, kontrol, tabel, prosa, **dan judul halaman** |
 | IBM Plex Mono | `--font-mono` | Angka, ID, nilai teknis |
-| Fraunces | `--font-display` | **Hanya** judul halaman, lewat kelas `.font-display` |
+| Fraunces | `--font-display` | Headline editorial opt-in (login hero, angka besar `InsightBand`, stat kp-pipeline) lewat kelas `.font-display` — **bukan** untuk header halaman operasional |
 
-`.font-display` mengaktifkan `font-feature-settings: "ss01" 1, "onum" 1` (`globals.css:183`). Dipakai eksplisit lewat `titleClassName="font-display"` pada `PageHeader` — tidak otomatis pada semua heading.
+`.font-display` mengaktifkan `font-feature-settings: "ss01" 1, "onum" 1` (`globals.css`). Tidak dipakai pada `PageHeader` — judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`). Pakai `.font-display` hanya untuk headline editorial, bukan setiap heading.
 
 Aturan yang berlaku:
 
@@ -188,7 +188,9 @@ Di `src/components/ui/`:
 | `SectionCard` | Wadah konten standar | `title`, `description`, `icon`, `action`, `headerExtra`, `noPadding`. `description` **di-truncate satu baris** — jangan alirkan kalimat panjang atau angka ke sana |
 | `DataTableCard` | Wadah tabel | `title`, `description`, `summary`, `action`, `footer`. Membungkus `SectionCard noPadding`; `description` dan `summary` dirender lewat `headerExtra` agar tidak terpotong |
 | `FilterChips` | Deret chip filter berbasis link | `label`, `items`, `showLabel`. `LinkButton size="sm"`, `aria-current` pada item aktif; `showLabel` menampilkan label kasat mata dan menghubungkannya lewat `aria-labelledby` |
+| `SatkerFilterChips` / `SatkerFilterChipsNav` | Deret chip filter Satuan Kerja | `items`, `selectedId`, `onSelect`, `variant`. Varian `hero` (pill besar, token warm, dipakai di `DashboardHero`) dan `page` (Button `size="sm"`, dipakai di halaman list). `SatkerFilterChipsNav` = varian URL-driven (`basePath`, memakai `useFilterNavigation`) untuk halaman Server Component (peta jabatan, proyeksi). Menggantikan dropdown `SelectInput` satker pada filter bar dan `PetaJabatanSatkerRail` lama; 7 opsi cukup ringkas untuk chips. Label via `labelSingkatSatker` |
 | `SectionTabs` | Sub-nav route | Kotak, bukan pill — satu bahasa dengan komponen `Tabs` DS |
+| `PeriodeTabs` | Switcher periode perencanaan | Tab route bergaya `SectionTabs` tapi server component + data dinamis dari DB. Dipakai di detail `/perencanaan/rencana/{periodeId}` — `/perencanaan/rencana` kini redirect ke detail aktif (pola sama dengan `/perencanaan/formasi`). Dua jangkar: `periodeAktifId` (urutan — aktif selalu memimpin) vs `periodeTerpilihId` (highlight — periode yang dilihat). Diletakkan sebaris dengan chips satker di kanan via `headerRight` `RencanaFilterBar`; `flex-wrap` + `ml-auto` menjaganya rata kanan saat jatuh ke baris sendiri di viewport sempit. Sufiks `· Final` menandai periode terkunci (status bukan warna-saja) |
 | `InsightBand` | Pembuka modul | Card terang beraksen amber, sengaja berbeda dari gradient gelap `DashboardHero` |
 | `StatCard` | Metrik ringkas | Hanya arketipe Ringkasan |
 | `PageFilterBar` | Baris filter | Dipakai bersama hook `useFilterNavigation` |
@@ -256,10 +258,10 @@ Baseline WCAG 2.2 Level AA.
 Sebuah layar sesuai bahasa visual Menara bila:
 
 - kanvasnya off-white hangat, kartunya putih dengan border halus dan elevasi tipis;
-- judul halaman memakai Fraunces lewat `.font-display`, sisanya IBM Plex Sans;
+- judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`); Fraunces via `.font-display` hanya untuk headline editorial (login, InsightBand, kp-pipeline);
 - navigasi navy gelap dengan indikator aktif amber;
 - breadcrumb dan SectionTabs tidak pernah muncul bersamaan di halaman yang sama;
 - tabel mulai terlihat tanpa scroll vertikal pada 1440×900;
 - tidak ada scroll horizontal pada body di 390px;
-- setiap wadah tabel adalah `DataTableCard`, setiap deret chip adalah `FilterChips`;
+- setiap wadah tabel adalah `DataTableCard`, setiap deret chip adalah `FilterChips` atau `SatkerFilterChips`;
 - empty state, skeleton loading, dan error state ada semua.

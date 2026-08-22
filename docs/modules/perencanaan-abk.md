@@ -77,6 +77,30 @@ an out-of-formasi status rather than being created as an ABK position.
 - `GET/POST /api/v1/kebutuhan-pegawai`.
 - `GET /api/v1/dashboard/rekap-abk`.
 - `/(dashboard)/perencanaan` — gap matrix per satker × year, drill-down by jenjang.
+- `/(dashboard)/perencanaan/peta-jabatan` — **permukaan tunggal formasi**: peta
+  slot↔pengisi per satker per tahun plus aksi CRUD formasi (tambah/ubah/hapus,
+  set kebutuhan) langsung dari barisnya. Daftar `/perencanaan/formasi` lama
+  dilebur ke sini (redirect permanen); `/perencanaan/formasi/:id` tetap hidup
+  sebagai halaman detail multi-tahun. Tampilan default satu satker; pencarian
+  tanpa `satkerId` eksplisit menjangkau seluruh satker (`lintasSatker`).
+- `/(dashboard)/perencanaan/proyeksi` — dashboard proyeksi multi-tahun
+  (read-only), kebutuhan-vs-existing per satker, overlay seluruh rencana
+  (termasuk yang masih draft).
+- `/(dashboard)/perencanaan/rencana` — redirect ke periode perencanaan aktif.
+  `/perencanaan/rencana/:periodeId` adalah halaman kerja sesungguhnya:
+  pegawai-sentris (cari pegawai, tombol "Buat Rencana" per baris dengan
+  pegawai terkunci), rencana pengadaan (slot pegawai baru, tanpa pegawai) di
+  bagian terpisah, dan aksi **Finalisasi** di level periode. Periode
+  semesteran, global untuk seluruh instansi, dibuat otomatis (lazy, tanpa
+  cron) lewat `EnsurePeriodePerencanaanAktifDanBerikutnya` — sistem selalu
+  menjaga periode aktif + satu periode berikutnya tetap ada. Periode
+  berikutnya baru terbuka untuk rencana baru setelah periode aktif
+  difinalisasi. **Finalisasi bukan realisasi**: finalisasi hanya mengunci
+  rencana periode itu (tidak bisa diedit/dihapus lagi) sebagai baseline
+  urutan kronologis untuk periode berikutnya; data pegawai nyata
+  (`PenugasanJabatan`) tidak tersentuh. Realisasi (`RealisasiRencanaPenugasan`)
+  tetap aksi terpisah, per-baris, tersedia kapan saja terlepas dari status
+  finalisasi periode.
 
 ## Link to other modules
 

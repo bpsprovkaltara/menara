@@ -43,6 +43,15 @@ export function DashboardClient({
   // sebagai empty state (null), bukan diam-diam menampilkan angka provinsi.
   const pemenuhan = satkerId ? (pemenuhanPerSatker[satkerId] ?? null) : pemenuhanTotal;
 
+  // Rentang jumlah pegawai lintas seluruh cakupan (Kaltara + tiap satker) —
+  // dasar skala log donut hero, dihitung sekali terlepas dari cakupan yang
+  // sedang dipilih supaya ganti satker tidak menggeser skala itu sendiri.
+  const totalSemuaCakupan = [totalAgregat.total, ...Object.values(perSatker).map((s) => s.total)];
+  const rentangTotal = {
+    min: Math.min(...totalSemuaCakupan),
+    max: Math.max(...totalSemuaCakupan),
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -56,12 +65,10 @@ export function DashboardClient({
           pemenuhan={pemenuhan}
           tahunAbk={tahunAbk}
           showQuickActions={showQuickActions}
+          rentangTotal={rentangTotal}
         />
       </div>
       <div>
-        <h2 className="font-display mb-3 text-lg font-semibold text-content-primary">
-          Komposisi Pegawai
-        </h2>
         <KomposisiPanels agregat={agregat} satkerKey={satkerId ?? "kaltara"} />
       </div>
     </div>

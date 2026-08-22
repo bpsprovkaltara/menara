@@ -16,7 +16,7 @@ export type SectionTabGroupKey =
 export type SectionTabGroup = {
   key: SectionTabGroupKey;
   label: string;
-  tabs: (SectionTab & { roles: AppRole[] })[];
+  tabs: (SectionTab & { roles: AppRole[]; hideBreadcrumbOnMatch?: boolean })[];
 };
 
 /**
@@ -67,20 +67,28 @@ export const SECTION_TAB_GROUPS: SectionTabGroup[] = [
     label: "Navigasi Perencanaan",
     tabs: [
       { href: "/perencanaan", label: "Ringkasan", roles: HR_ROLES },
-      { href: "/perencanaan/formasi", label: "Formasi", roles: HR_ROLES },
       {
         href: "/perencanaan/peta-jabatan",
         label: "Peta Jabatan",
+        // Daftar formasi dilebur ke sini; `/perencanaan/formasi/{id}` beserta
+        // sub-halamannya tetap hidup sebagai detail dan harus menyalakan tab
+        // ini — tanpa alias, prefix terpanjang jatuh ke tab Ringkasan.
+        matchPrefixes: ["/perencanaan/formasi"],
         roles: HR_ROLES,
-      },
-      {
-        href: "/perencanaan/proyeksi",
-        label: "Proyeksi",
-        roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"],
       },
       {
         href: "/perencanaan/rencana",
         label: "Rencana",
+        // Halaman detail periode (`/perencanaan/rencana/{periodeId}`) tidak
+        // punya tab sendiri — prefix ini menyalakan tab Rencana di sana, dan
+        // (lewat `hideBreadcrumbOnMatch`) menyembunyikan breadcrumb juga.
+        matchPrefixes: ["/perencanaan/rencana"],
+        hideBreadcrumbOnMatch: true,
+        roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"],
+      },
+      {
+        href: "/perencanaan/proyeksi",
+        label: "Proyeksi",
         roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"],
       },
     ],
@@ -107,10 +115,28 @@ export function resolveSectionTabsForGroup(
 }
 
 /**
- * true hanya bila `pathname` cocok persis dengan salah satu tab yang lolos
- * filter role DI SEBUAH grup yang benar-benar merender strip tab (>1 tab
- * tersisa). Diekspos terpisah dari `isSectionTabPath` supaya aturan ">1"
- * bisa diuji langsung dengan grup sintetis, bukan cuma lewat data asli.
+ * Exact match, ATAU (kalau tab mengaktifkan `hideBreadcrumbOnMatch`) prefix
+ * match lewat `matchPrefixes` — dipakai tab Rencana supaya breadcrumb tetap
+ * tersembunyi di halaman detail periode (`/perencanaan/rencana/{periodeId}`),
+ * yang secara sengaja tidak berlaku untuk tab lain (mis. Peta Jabatan) yang
+ * justru butuh breadcrumb di halaman detailnya.
+ */
+function tabMatchesForBreadcrumb(
+  tab: SectionTab & { hideBreadcrumbOnMatch?: boolean },
+  pathname: string
+): boolean {
+  if (tab.href === pathname) return true;
+  if (!tab.hideBreadcrumbOnMatch) return false;
+  return (tab.matchPrefixes ?? []).some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+/**
+ * true hanya bila `pathname` cocok dengan salah satu tab yang lolos filter
+ * role DI SEBUAH grup yang benar-benar merender strip tab (>1 tab tersisa).
+ * Diekspos terpisah dari `isSectionTabPath` supaya aturan ">1" bisa diuji
+ * langsung dengan grup sintetis, bukan cuma lewat data asli.
  */
 export function isPathActiveInGroup(
   group: SectionTabGroup,
@@ -118,7 +144,7 @@ export function isPathActiveInGroup(
   role: string | undefined
 ): boolean {
   const tabs = group.tabs.filter((tab) => hasRole(tab.roles, role));
-  return tabs.length > 1 && tabs.some((tab) => tab.href === pathname);
+  return tabs.length > 1 && tabs.some((tab) => tabMatchesForBreadcrumb(tab, pathname));
 }
 
 /**

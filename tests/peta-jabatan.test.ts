@@ -28,12 +28,17 @@ const satkerTarakan = {
 
 const snapshot: PetaJabatanSnapshot = {
   satker: [satkerProvinsi, satkerTarakan],
+  jenjang: [
+    { id: "jenjang-muda", nama: "Ahli Muda" },
+    { id: "jenjang-pertama", nama: "Ahli Pertama" },
+  ],
   formasi: [
     {
       id: "formasi-statistisi",
       satkerId: satkerProvinsi.id,
       namaJabatan: "Statistisi Ahli Muda",
       jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatanId: "jenjang-muda",
       jenjangJabatan: "Ahli Muda",
       kebutuhan: 2,
       existing: 2,
@@ -53,6 +58,7 @@ const snapshot: PetaJabatanSnapshot = {
       satkerId: satkerTarakan.id,
       namaJabatan: "Pranata Komputer Ahli Pertama",
       jenisJabatan: JenisJabatan.FUNGSIONAL,
+      jenjangJabatanId: "jenjang-pertama",
       jenjangJabatan: "Ahli Pertama",
       kebutuhan: 1,
       existing: 1,
@@ -72,10 +78,23 @@ const snapshot: PetaJabatanSnapshot = {
       satkerId: satkerTarakan.id,
       namaJabatan: "Pengadministrasi Perkantoran",
       jenisJabatan: JenisJabatan.PELAKSANA,
+      jenjangJabatanId: null,
       jenjangJabatan: null,
       kebutuhan: 1,
       existing: 0,
       adaKebutuhanTahunIni: true,
+      penugasan: [],
+    },
+    {
+      id: "formasi-baru",
+      satkerId: satkerProvinsi.id,
+      namaJabatan: "Kepala Bidang Statistik",
+      jenisJabatan: JenisJabatan.JPT,
+      jenjangJabatanId: null,
+      jenjangJabatan: null,
+      kebutuhan: 0,
+      existing: 0,
+      adaKebutuhanTahunIni: false,
       penugasan: [],
     },
   ],
@@ -219,7 +238,7 @@ describe("peta jabatan", () => {
     assert.equal(formasi?.kebutuhan, 2);
     assert.equal(formasi?.existingManual, 2);
     assert.equal(formasi?.existingAktual, 1);
-    assert.equal(formasi?.gapAktual, 1);
+    assert.equal(formasi?.gapAktual, -1);
     assert.equal(formasi?.gapManual, 0);
   });
 
@@ -276,7 +295,7 @@ describe("peta jabatan", () => {
     assert.equal(kosong.tahun, 2026);
     assert.deepEqual(
       kosong.satker.flatMap((satker) => satker.formasi.map((formasi) => formasi.id)),
-      ["formasi-pelaksana"]
+      ["formasi-baru", "formasi-pelaksana"]
     );
 
     const konflik = unwrap(
@@ -306,6 +325,56 @@ describe("peta jabatan", () => {
       tugasBelajar: 1,
       statusTidakLengkap: 0,
     });
+  });
+
+  it("searches across every satker when no satkerId is given", async () => {
+    // Regresi: daftar formasi lama mencari lintas satker. Setelah dilebur ke
+    // Peta Jabatan, mengunci hasil ke satker aktif membuat jabatan milik
+    // satker lain terbaca "tidak ditemukan".
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        search: "Pranata",
+      })
+    );
+
+    assert.equal(result.lintasSatker, true);
+    assert.equal(result.satkerAktif, null);
+    assert.deepEqual(
+      result.satker.map((satker) => satker.id),
+      [satkerTarakan.id]
+    );
+    assert.deepEqual(
+      result.satker.flatMap((satker) => satker.formasi.map((row) => row.id)),
+      ["formasi-pranata"]
+    );
+  });
+
+  it("keeps the search locked to one satker when satkerId is explicit", async () => {
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        satkerId: satkerProvinsi.id,
+        search: "Pranata",
+      })
+    );
+
+    assert.equal(result.lintasSatker, false);
+    assert.equal(result.satkerAktif, satkerProvinsi.id);
+    assert.deepEqual(result.satker, []);
+  });
+
+  it("stays scoped to the active satker when only non-search filters are used", async () => {
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        jenisJabatan: JenisJabatan.FUNGSIONAL,
+      })
+    );
+
+    assert.equal(result.lintasSatker, false);
+    assert.equal(result.satkerAktif, satkerProvinsi.id);
+    assert.deepEqual(
+      result.satker.map((satker) => satker.id),
+      [satkerProvinsi.id]
+    );
   });
 
   it("falls back to the first satker when satkerId is unknown", async () => {
@@ -359,5 +428,69 @@ describe("peta jabatan", () => {
     assert.equal(result.satkerAktif, null);
     assert.deepEqual(result.satker, []);
     assert.deepEqual(result.satkerOptions, []);
+  });
+
+  it("keeps formasi without a kebutuhan row visible and flagged as not-yet-set", async () => {
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute()
+    );
+
+    const baru = result.satker[0].formasi.find((row) => row.id === "formasi-baru");
+    assert.ok(baru, "formasi tanpa baris kebutuhan harus tetap muncul");
+    assert.equal(baru.kebutuhan, 0);
+    assert.equal(baru.adaKebutuhanTahunIni, false);
+
+    const lain = result.satker[0].formasi.find((row) => row.id === "formasi-statistisi");
+    assert.equal(lain?.adaKebutuhanTahunIni, true);
+  });
+
+  it("maps raw jenjangJabatanId onto rows (including null) and exposes jenjangOptions", async () => {
+    const result = unwrap(
+      await new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15")).execute({
+        allSatker: true,
+      })
+    );
+
+    const byId = new Map(
+      result.satker
+        .flatMap((satker) => satker.formasi)
+        .map((formasi) => [formasi.id, formasi.jenjangJabatanId])
+    );
+    assert.equal(byId.get("formasi-statistisi"), "jenjang-muda");
+    assert.equal(byId.get("formasi-pranata"), "jenjang-pertama");
+    assert.equal(byId.get("formasi-pelaksana"), null);
+
+    assert.deepEqual(result.jenjangOptions, [
+      { id: "jenjang-muda", nama: "Ahli Muda" },
+      { id: "jenjang-pertama", nama: "Ahli Pertama" },
+    ]);
+  });
+
+  it("filters formasi rows by jenis jabatan without touching exception buckets", async () => {
+    const useCase = new PetaJabatan(makeRepository(), () => 2026, () => new Date("2026-06-15"));
+
+    const fungsional = unwrap(
+      await useCase.execute({ jenisJabatan: JenisJabatan.FUNGSIONAL, allSatker: true })
+    );
+    assert.deepEqual(
+      fungsional.satker.flatMap((satker) => satker.formasi.map((formasi) => formasi.id)),
+      ["formasi-statistisi", "formasi-pranata"]
+    );
+    const provinsi = fungsional.satker.find((satker) => satker.id === satkerProvinsi.id);
+    assert.deepEqual(provinsi?.tugasBelajar.map((pegawai) => pegawai.id), ["pegawai-tb"]);
+    assert.deepEqual(provinsi?.belumTerpetakan.map((pegawai) => pegawai.id), ["pegawai-belum"]);
+
+    const jptDenganKonflik = unwrap(
+      await useCase.execute({
+        jenisJabatan: JenisJabatan.JPT,
+        status: "KONFLIK",
+        allSatker: true,
+      })
+    );
+    assert.deepEqual(
+      jptDenganKonflik.satker.flatMap((satker) => satker.formasi.map((formasi) => formasi.id)),
+      []
+    );
+    assert.deepEqual(allEmployeeIds(jptDenganKonflik), ["pegawai-konflik"]);
   });
 });

@@ -29,7 +29,6 @@ export default async function ApiClientPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        titleClassName="font-display"
         title="API Client"
         description="Terbitkan, putar, dan cabut API key untuk aplikasi klien eksternal seperti Suaraku."
       />

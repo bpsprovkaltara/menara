@@ -34,6 +34,7 @@ export interface PetaJabatanFilter {
   satkerId?: string;
   search?: string;
   status?: PetaJabatanStatus;
+  jenisJabatan?: JenisJabatan;
   /**
    * Lewati default "satu satker aktif" dan kembalikan seluruh satker.
    * Hanya untuk konsumen internal (mis. KesehatanDataPegawai) yang butuh
@@ -70,8 +71,15 @@ export interface PetaFormasi {
   id: string;
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
+  /** Id mentah jenjang — untuk defaults form edit; nama ada di `jenjangJabatan`. */
+  jenjangJabatanId: string | null;
   jenjangJabatan: string | null;
   kebutuhan: number;
+  /**
+   * `false` berarti belum ada baris `KebutuhanPegawai` untuk tahun terpilih —
+   * beda dari `kebutuhan === 0` yang berarti barisnya ada tapi bernilai nol.
+   */
+  adaKebutuhanTahunIni: boolean;
   existingManual: number;
   existingAktual: number;
   gapManual: number;
@@ -109,7 +117,15 @@ export interface PetaJabatanResult {
     totalKebutuhan: number;
     totalAktual: number;
   }>;
+  /** Options form formasi — satker dari snapshot, jenjang diteruskan dari snapshot. */
+  jenjangOptions: Array<{ id: string; nama: string }>;
   satkerAktif: string | null;
+  /**
+   * `true` bila hasil tidak dikunci ke satu satker — pencarian tanpa satker
+   * eksplisit menjangkau seluruh satker, jadi UI harus merender semua blok
+   * `satker`, bukan hanya yang pertama.
+   */
+  lintasSatker: boolean;
   satker: PetaSatker[];
   ringkasan: PetaJabatanRingkasan;
 }
@@ -347,12 +363,14 @@ function buildFullMap(
           id: row.id,
           namaJabatan: row.namaJabatan,
           jenisJabatan: row.jenisJabatan,
+          jenjangJabatanId: row.jenjangJabatanId,
           jenjangJabatan: row.jenjangJabatan,
           kebutuhan: row.kebutuhan,
+          adaKebutuhanTahunIni: row.adaKebutuhanTahunIni,
           existingManual: row.existing,
           existingAktual: mapped.length,
-          gapManual: row.kebutuhan - row.existing,
-          gapAktual: row.kebutuhan - mapped.length,
+          gapManual: row.existing - row.kebutuhan,
+          gapAktual: mapped.length - row.kebutuhan,
           pegawai: mapped,
         };
       })
@@ -398,6 +416,10 @@ function filterMap(
       const formasi = isExceptionFilter
         ? []
         : satker.formasi
+            .filter(
+              (row) =>
+                !filter.jenisJabatan || row.jenisJabatan === filter.jenisJabatan
+            )
             .filter((row) => {
               if (filter.status === "TERISI") return row.existingAktual > 0;
               if (filter.status === "KOSONG") return row.existingAktual === 0;
@@ -510,15 +532,25 @@ export class PetaJabatan {
       filter.satkerId && satkerOptions.some((option) => option.id === filter.satkerId)
         ? filter.satkerId
         : (satkerOptions[0]?.id ?? null);
-    const scopedSatkerId = filter.allSatker
-      ? filter.satkerId
-      : (satkerAktif ?? undefined);
+    // Pencarian tanpa satker eksplisit berlaku lintas satker. Daftar formasi
+    // lama mencari ke seluruh satker; mengunci ke satker aktif membuat jabatan
+    // milik satker lain terbaca "tidak ditemukan" padahal ada.
+    const lintasSatker =
+      !filter.allSatker &&
+      !filter.satkerId &&
+      normalizeSearch(filter.search).length > 0;
+    const scopedSatkerId =
+      filter.allSatker || lintasSatker
+        ? filter.satkerId
+        : (satkerAktif ?? undefined);
 
     return ok({
       tahun,
       tahunTersedia,
       satkerOptions,
-      satkerAktif,
+      jenjangOptions: snapshot.jenjang,
+      satkerAktif: lintasSatker ? null : satkerAktif,
+      lintasSatker,
       satker: filterMap(fullMap, { ...filter, satkerId: scopedSatkerId }),
       ringkasan: summarize(classified, scopedSatkerId),
     });

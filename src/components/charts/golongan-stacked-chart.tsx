@@ -68,7 +68,7 @@ export function GolonganStackedChart({ data }: { data: GolonganSubJumlah[] }) {
         name: `/${sub}`,
         type: "bar",
         stack: "golongan",
-        barMaxWidth: 48,
+        barMaxWidth: 72,
         data: KELOMPOK_GOLONGAN.map((utama) => byUtama.get(utama)?.get(sub) ?? 0),
         itemStyle: { color: hslUntukECharts(colors[i % colors.length]) },
       })),

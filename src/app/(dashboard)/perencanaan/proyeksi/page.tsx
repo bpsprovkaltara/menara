@@ -6,7 +6,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
-import { PetaJabatanSatkerRail } from "../peta-jabatan/peta-jabatan-satker-rail";
+import { SatkerFilterChipsNav } from "@/components/ui/satker-filter-chips";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
 
 function pickString(value: string | string[] | undefined): string | undefined {
@@ -81,25 +81,20 @@ export default async function ProyeksiPerencanaanPage({
           title="Proyeksi Perencanaan"
           description={
             namaSatkerAktif
-              ? `${namaSatkerAktif} — proyeksi tahun ${result.tahunKolom.join(", ")}.`
+              ? `${namaSatkerAktif} · Tahun ${result.tahunKolom.join(", ")} · kebutuhan vs ketersediaan pegawai, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual.`
               : "Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual."
           }
         />
 
-        <PetaJabatanSatkerRail
-          options={result.satkerOptions.map((s) => ({
-            id: s.id,
-            nama: s.nama,
-            kode: s.kode,
-            badge: `${s.totalAktual}/${s.totalKebutuhan}`,
-          }))}
-          satkerAktif={result.satkerAktif}
-          params={params}
+        <SatkerFilterChipsNav
+          label="Satuan Kerja"
           basePath="/perencanaan/proyeksi"
+          items={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
+          selectedId={result.satkerAktif}
         />
       </div>
 
-      <SectionCard>
+      <SectionCard contentClassName="pt-6">
         {!satkerAktif || result.tahunKolom.length === 0 ? (
           <EmptyState
             illustration="empty"

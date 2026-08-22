@@ -130,7 +130,6 @@ export default async function UsulanKenaikanPangkatPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Usulan Kenaikan Pangkat"
           description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${total} usulan.`}
         />

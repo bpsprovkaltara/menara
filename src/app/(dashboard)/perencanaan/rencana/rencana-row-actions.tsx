@@ -112,7 +112,7 @@ export function RencanaRowActions({
   });
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex items-center justify-start gap-1">
       <ConfirmDialog
         showReason={false}
         title="Realisasikan rencana ini?"
@@ -126,7 +126,7 @@ export function RencanaRowActions({
             aria-label="Realisasikan"
             title={sudahTerealisasi ? "Sudah direalisasikan" : "Realisasikan"}
             disabled={sudahTerealisasi}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-success/10 hover:text-success disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-content-secondary"
+            className="flex h-6 w-6 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
           >
             <CheckCircle2 className="h-4 w-4" />
           </button>
@@ -142,7 +142,7 @@ export function RencanaRowActions({
             aria-label="Edit"
             title={periodeFinalized ? "Periode sudah difinalisasi" : "Edit"}
             disabled={periodeFinalized}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-content-secondary"
+            className="flex h-6 w-6 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
           >
             <Pencil className="h-4 w-4" />
           </button>
@@ -166,7 +166,7 @@ export function RencanaRowActions({
             aria-label="Hapus"
             title={periodeFinalized ? "Periode sudah difinalisasi" : "Hapus"}
             disabled={periodeFinalized}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-content-secondary"
+            className="flex h-6 w-6 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
           >
             <Trash2 className="h-4 w-4" />
           </button>

@@ -5,15 +5,14 @@ import { resolveEnsurePeriodePerencanaanUseCase } from "@/application/compositio
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /**
- * `/perencanaan/rencana` bukan lagi halaman sendiri — hanya menjamin periode
- * aktif ada (auto-generate lazy, tidak ada cron di repo ini) lalu redirect
- * ke halaman detailnya. Lihat `[periodeId]/page.tsx` untuk halaman
- * sesungguhnya.
+ * Halaman ini dulunya menampilkan daftar periode (StatCard + tabel). Daftar itu
+ * langkah perantara yang tak perlu — 90% kunjungan hanya ingin periode aktif.
+ * Sekarang `/perencanaan/rencana` menyelesaikan periode aktif lalu redirect ke
+ * halaman detail-nya; switching periode ditangani tab di detail. Pola yang sama
+ * dengan `/perencanaan/formasi` → peta jabatan (lihat breadcrumb-config).
  */
-export default async function RencanaPenugasanRedirectPage() {
+export default async function RencanaPeriodeIndexPage() {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA]);
-
   const { active } = unwrap(await resolveEnsurePeriodePerencanaanUseCase().execute());
-
   redirect(`/perencanaan/rencana/${active.id}`);
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SelectInput } from "@/components/forms/inputs";
 import { PageFilterBar } from "@/components/ui/page-filter-bar";
 import type { PetaJabatanStatus } from "@/core/use-cases/abk/PetaJabatan";
+import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
 
 const STATUS_OPTIONS: Array<{ value: PetaJabatanStatus; label: string }> = [
@@ -27,8 +28,8 @@ export function PetaJabatanFilterBar({
 
   return (
     <PageFilterBar
-      columns={3}
-      onReset={hasFilter("tahun", "search", "status") ? reset : undefined}
+      columns={4}
+      onReset={hasFilter("tahun", "search", "status", "jenisJabatan") ? reset : undefined}
       onSubmit={() => navigate({ search })}
       filters={[
         { type: "search", id: "peta-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari pegawai, NIP, atau jabatan..." },
@@ -51,6 +52,17 @@ export function PetaJabatanFilterBar({
           {STATUS_OPTIONS.map((status) => (
             <option key={status.value} value={status.value}>
               {status.label}
+            </option>
+          ))}
+        </SelectInput> },
+        { type: "custom", id: "peta-jenis", label: "Jenis Jabatan", content: <SelectInput
+          value={sp.get("jenisJabatan") ?? ""}
+          onChange={(event) => navigate({ jenisJabatan: event.target.value })}
+        >
+          <option value="">Semua Jenis</option>
+          {Object.entries(JENIS_JABATAN_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
             </option>
           ))}
         </SelectInput> },

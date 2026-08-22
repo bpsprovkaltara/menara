@@ -97,7 +97,6 @@ export default async function PakPegawaiListPage({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          titleClassName="font-display"
           title="Data PAK per Pegawai"
           description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
         />

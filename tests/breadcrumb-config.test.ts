@@ -40,6 +40,19 @@ describe("buildCrumbs", () => {
     assert.equal(crumbs[1]?.label, "Detail");
   });
 
+  it("crumb rute yang dilebur menunjuk ke penggantinya", () => {
+    // /perencanaan/formasi kini hanya redirect; crumb induk halaman detail
+    // harus langsung ke Peta Jabatan, bukan mengandalkan redirect.
+    const crumbs = buildCrumbs("/perencanaan/formasi/123", navItems, {});
+
+    assert.deepEqual(crumbs[1], {
+      href: "/perencanaan/peta-jabatan",
+      label: "Peta Jabatan",
+      isLast: false,
+    });
+    assert.equal(crumbs[2]?.href, "/perencanaan/formasi/123");
+  });
+
   it("title-case untuk segmen tak dikenal", () => {
     const crumbs = buildCrumbs("/pegawai/status-data", navItems, {});
 

@@ -10,6 +10,7 @@ import {
   hitungPemenuhan,
   hitungRataUsia,
   bandUsiaDominan,
+  skalaDonutPegawai,
 } from "../src/app/(dashboard)/dashboard/dashboard-presenters";
 
 describe("kelompokGolongan (dashboard komposisi)", () => {
@@ -222,6 +223,41 @@ describe("bandUsiaDominan", () => {
 
   it("perUsiaGender kosong → null meski rata-rata ada", () => {
     assert.equal(bandUsiaDominan([], 35), null);
+  });
+});
+
+describe("skalaDonutPegawai", () => {
+  it("total di batas bawah rentang → ukuran minimum", () => {
+    const hasil = skalaDonutPegawai(10, { min: 10, max: 1000 });
+    assert.deepEqual(hasil, { size: 148, strokeWidth: 16 });
+  });
+
+  it("total di batas atas rentang → ukuran maksimum (sama seperti default lama)", () => {
+    const hasil = skalaDonutPegawai(1000, { min: 10, max: 1000 });
+    assert.deepEqual(hasil, { size: 184, strokeWidth: 22 });
+  });
+
+  it("skala log, bukan linier: rata-rata aritmetika total sudah dekat ukuran maksimum", () => {
+    // min=10, max=1000, mid aritmetika = 505 — kalau linier hasilnya persis
+    // di tengah (166), tapi skala log1p mendorongnya jauh lebih dekat ke max
+    // karena kompresi di ujung atas rentang.
+    const hasil = skalaDonutPegawai(505, { min: 10, max: 1000 });
+    assert.ok(hasil.size > 170, `size ${hasil.size} harus jelas di atas titik tengah linier (166)`);
+    assert.ok(hasil.size < 184);
+  });
+
+  it("total di luar rentang di-clamp, tidak meluber dari batas", () => {
+    const dibawah = skalaDonutPegawai(0, { min: 10, max: 1000 });
+    assert.deepEqual(dibawah, { size: 148, strokeWidth: 16 });
+    const diatas = skalaDonutPegawai(5000, { min: 10, max: 1000 });
+    assert.deepEqual(diatas, { size: 184, strokeWidth: 22 });
+  });
+
+  it("rentang.max <= rentang.min (satu data point / semua satker sama besar) → ukuran maksimum, bukan NaN", () => {
+    const sama = skalaDonutPegawai(50, { min: 50, max: 50 });
+    assert.deepEqual(sama, { size: 184, strokeWidth: 22 });
+    const terbalik = skalaDonutPegawai(50, { min: 80, max: 20 });
+    assert.deepEqual(terbalik, { size: 184, strokeWidth: 22 });
   });
 });
 

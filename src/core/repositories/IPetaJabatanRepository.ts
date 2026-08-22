@@ -23,6 +23,8 @@ export interface PetaJabatanFormasiSnapshot {
   satkerId: string;
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
+  /** Id mentah `JenjangJabatan` — dibutuhkan form edit formasi; nama ada di `jenjangJabatan`. */
+  jenjangJabatanId: string | null;
   jenjangJabatan: string | null;
   kebutuhan: number;
   existing: number;
@@ -31,7 +33,6 @@ export interface PetaJabatanFormasiSnapshot {
    * Stage 3 (proyeksi multi-tahun): apakah formasi ini punya baris
    * `KebutuhanPegawai` untuk tahun yang diminta — beda dengan
    * `kebutuhan === 0`, yang berarti barisnya ADA tapi bernilai nol.
-   * Konsumen lama (PetaJabatan, RekapSelisih) tidak memakai field ini.
    */
   adaKebutuhanTahunIni: boolean;
 }
@@ -61,6 +62,8 @@ export interface PetaJabatanConflictSnapshot {
 
 export interface PetaJabatanSnapshot {
   satker: PetaJabatanSatkerSnapshot[];
+  /** Daftar jenjang tersedia — untuk options form formasi. */
+  jenjang: Array<{ id: string; nama: string }>;
   formasi: PetaJabatanFormasiSnapshot[];
   pegawai: PetaJabatanPegawaiSnapshot[];
   conflicts: PetaJabatanConflictSnapshot[];

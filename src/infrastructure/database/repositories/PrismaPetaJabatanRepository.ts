@@ -69,6 +69,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
       });
       const jenjang = await tx.jenjangJabatan.findMany({
         select: { id: true, nama: true },
+        orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
       });
       const kebutuhan = await tx.kebutuhanPegawai.findMany({
         where: { tahun },
@@ -102,11 +103,13 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         kode: row.kodeBps,
         nama: row.name,
       })),
+      jenjang: jenjang.map((row) => ({ id: row.id, nama: row.nama })),
       formasi: formasi.map((row) => ({
         id: row.id,
         satkerId: row.satkerId,
         namaJabatan: row.namaJabatan,
         jenisJabatan: row.jenisJabatan,
+        jenjangJabatanId: row.jenjangJabatanId,
         jenjangJabatan: row.jenjangJabatanId
           ? jenjangById.get(row.jenjangJabatanId) ?? null
           : null,

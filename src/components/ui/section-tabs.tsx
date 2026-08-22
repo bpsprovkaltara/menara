@@ -4,10 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@bpsprovkaltara/design-system";
 
-export type SectionTab = { href: string; label: string };
+export type SectionTab = {
+  href: string;
+  label: string;
+  /**
+   * Prefix rute lain yang ikut menyalakan tab ini. Untuk rute anak yang tidak
+   * punya tab sendiri dan tidak bersarang di bawah `href` — mis.
+   * `/perencanaan/formasi/{id}` yang induknya kini tab Peta Jabatan.
+   */
+  matchPrefixes?: string[];
+};
 
 /**
- * Tab aktif = kecocokan href terpanjang. Prefix saja tidak cukup: di grup
+ * Tab aktif = kecocokan prefix terpanjang. Prefix saja tidak cukup: di grup
  * Kepegawaian `/pegawai/status-data` cocok dengan tab `/pegawai` *dan* tab
  * `/pegawai/status-data`, jadi tanpa aturan "terpanjang menang" dua tab
  * menyala sekaligus. Sebaliknya exact saja bikin `/pegawai/{id}` tidak
@@ -15,11 +24,19 @@ export type SectionTab = { href: string; label: string };
  */
 export function resolveActiveTab(
   pathname: string,
-  hrefs: string[]
+  tabs: SectionTab[]
 ): string | undefined {
-  return hrefs
-    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
-    .sort((a, b) => b.length - a.length)[0];
+  return tabs
+    .flatMap((tab) =>
+      [tab.href, ...(tab.matchPrefixes ?? [])].map((prefix) => ({
+        href: tab.href,
+        prefix,
+      }))
+    )
+    .filter(
+      ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+    .sort((left, right) => right.prefix.length - left.prefix.length)[0]?.href;
 }
 
 /**
@@ -39,10 +56,7 @@ export function SectionTabs({
   label: string;
 }) {
   const pathname = usePathname();
-  const activeHref = resolveActiveTab(
-    pathname,
-    tabs.map((tab) => tab.href)
-  );
+  const activeHref = resolveActiveTab(pathname, tabs);
 
   return (
     <nav

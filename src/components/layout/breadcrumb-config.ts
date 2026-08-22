@@ -6,7 +6,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   usulan: "Usulan",
   periode: "Periode",
   formasi: "Formasi",
-  baru: "Baru",
+  "peta-jabatan": "Peta Jabatan",
   edit: "Edit",
   kebutuhan: "Kebutuhan",
   penugasan: "Penugasan",
@@ -14,6 +14,19 @@ const SEGMENT_LABELS: Record<string, string> = {
   abk: "ABK",
   dashboard: "Dashboard",
   saya: "Data Saya",
+};
+
+/**
+ * Rute yang sudah dilebur: crumb-nya menunjuk langsung ke penggantinya, bukan
+ * mengandalkan redirect. `/perencanaan/formasi` tinggal redirect ke Peta
+ * Jabatan, jadi crumb induk halaman detail formasi memakai label dan href
+ * halaman penggantinya.
+ */
+const PATH_ALIASES: Record<string, { href: string; label: string }> = {
+  "/perencanaan/formasi": {
+    href: "/perencanaan/peta-jabatan",
+    label: "Peta Jabatan",
+  },
 };
 
 /** Pola ID: cuid (c…), uuid, atau numerik murni. */
@@ -68,7 +81,12 @@ export function buildCrumbs(
         .join(" ");
     }
 
-    crumbs.push({ href: accumulated, label, isLast: i === segments.length - 1 });
+    const alias = PATH_ALIASES[accumulated];
+    crumbs.push({
+      href: alias?.href ?? accumulated,
+      label: alias?.label ?? label,
+      isLast: i === segments.length - 1,
+    });
   }
 
   return crumbs;

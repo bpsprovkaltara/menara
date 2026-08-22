@@ -41,16 +41,20 @@ function buildPayload(v: FormasiFormValues) {
 /** Create-only form — editing routes through FormasiEditDialog instead. */
 function FormasiForm({
   options,
+  defaultSatkerId,
   onDone,
 }: {
   options: FormasiFormOptions;
+  defaultSatkerId?: string;
   onDone: () => void;
 }) {
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormasiFormValues>({ defaultValues: EMPTY });
+  } = useForm<FormasiFormValues>({
+    defaultValues: { ...EMPTY, satkerId: defaultSatkerId ?? "" },
+  });
 
   const { submit, status, error } = useApiSubmit<ReturnType<typeof buildPayload>>({
     url: "/api/v1/formasi-jabatan",
@@ -137,9 +141,12 @@ function FormasiForm({
 export function FormasiFormDrawer({
   trigger,
   options,
+  defaultSatkerId,
 }: {
   trigger: ReactNode;
   options: FormasiFormOptions;
+  /** Pre-select satker sesuai konteks halaman (mis. satker aktif peta jabatan). */
+  defaultSatkerId?: string;
 }) {
   return (
     <FormDrawer
@@ -147,7 +154,13 @@ export function FormasiFormDrawer({
       title="Tambah Formasi Jabatan"
       description="Definisikan jabatan baru pada satu satuan kerja. Field bertanda * wajib."
     >
-      {(close) => <FormasiForm options={options} onDone={close} />}
+      {(close) => (
+        <FormasiForm
+          options={options}
+          defaultSatkerId={defaultSatkerId}
+          onDone={close}
+        />
+      )}
     </FormDrawer>
   );
 }
