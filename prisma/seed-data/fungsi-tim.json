@@ -1,0 +1,9 @@
+[
+  { "kode": "SOSIAL", "nama": "Tim Sosial", "sortOrder": 10 },
+  { "kode": "PRODUKSI", "nama": "Tim Produksi", "sortOrder": 20 },
+  { "kode": "NERWILIS", "nama": "Tim Neraca Wilayah dan Statistik", "sortOrder": 30 },
+  { "kode": "IPDS", "nama": "Tim Integrasi Pengolahan Data dan Statistik", "sortOrder": 40 },
+  { "kode": "HUMAS", "nama": "Tim Hubungan Masyarakat", "sortOrder": 50 },
+  { "kode": "TATA_KELOLA", "nama": "Tim Tata Kelola", "sortOrder": 60 },
+  { "kode": "UMUM", "nama": "Tim Umum", "sortOrder": 70 }
+]

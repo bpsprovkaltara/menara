@@ -147,6 +147,27 @@ enum StatusUjiKompetensi {
   LULUS
 }
 
+enum PeranTim {
+  KETUA
+  WAKIL
+  ANGGOTA
+}
+
+/// PRIMARY: tim utama pegawai, maksimal satu aktif, wajib dalam subtree unit tim.
+/// SECONDARY: penugasan tambahan (satgas, tim lintas), boleh banyak dan lintas satker.
+enum JenisKeanggotaan {
+  PRIMARY
+  SECONDARY
+}
+
+/// Asal baris keanggotaan. MANUAL untuk input admin di rilis pertama.
+/// PENGAJUAN dan KIPAPP disiapkan untuk modul lanjutan (lihat §18).
+enum SumberKeanggotaan {
+  MANUAL
+  PENGAJUAN
+  KIPAPP
+}
+
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
@@ -220,6 +241,7 @@ model UnitKerja {
   pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
   riwayat        RiwayatJabatan[]
   formasiJabatan FormasiJabatan[]
+  timKerja       TimKerja[]
 
   @@unique([code], where: { deletedAt: null })
   @@map("unit_kerja")
@@ -370,6 +392,7 @@ model Pegawai {
   userAkun                 User?                   @relation("UserPegawai")
   rekomendasiDiterima      RekomendasiKepala[]     @relation("RekomendasiPegawai")
   rekomendasiDiajukan      RekomendasiKepala[]     @relation("RekomendasiPengusul")
+  keanggotaanTim           KeanggotaanTim[]
 
   @@index([unitKerjaId])
   @@index([status])
@@ -892,4 +915,69 @@ model RekomendasiKepala {
   @@unique([pegawaiId, periode, modul])
   @@index([periode, modul])
   @@map("rekomendasi_kepala")
+}
+
+// ─── Modul Tim Kerja ──────────────────────────────────────────────────────────
+
+/// Kategori teknis tim, dipakai bersama lintas satker.
+/// Tim sosial provinsi dan tim sosial Bulungan menunjuk baris yang sama di sini.
+model FungsiTim {
+  id        String    @id @default(uuid())
+  kode      String    // "SOSIAL", "PRODUKSI", "NERWILIS", "IPDS", "HUMAS"
+  nama      String
+  deskripsi String?
+  sortOrder Float     @default(65535) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  tim TimKerja[]
+
+  @@map("fungsi_tim")
+}
+
+/// Instance sebuah fungsi tim di satu unit kerja.
+model TimKerja {
+  id            String    @id @default(uuid())
+  unitKerjaId   String    @map("unit_kerja_id")
+  fungsiTimId   String    @map("fungsi_tim_id")
+  nama          String
+  deskripsi     String?
+  /// Kunci tim di sistem luar (KIPAPP `timkerjaid`). Kosong di rilis pertama;
+  /// disediakan sejak awal supaya rekonsiliasi KIPAPP dan sync Kinara aditif.
+  kodeEksternal String?   @map("kode_eksternal")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  unitKerja   UnitKerja        @relation(fields: [unitKerjaId], references: [id])
+  fungsi      FungsiTim        @relation(fields: [fungsiTimId], references: [id])
+  keanggotaan KeanggotaanTim[]
+
+  @@index([unitKerjaId])
+  @@index([fungsiTimId])
+  @@map("tim_kerja")
+}
+
+/// Keanggotaan berperiode. Append-only secara praktik: perubahan peran dan
+/// perpindahan tim menutup baris lama lalu membuka baris baru.
+model KeanggotaanTim {
+  id         String            @id @default(uuid())
+  timKerjaId String            @map("tim_kerja_id")
+  pegawaiId  String            @map("pegawai_id")
+  peran      PeranTim          @default(ANGGOTA)
+  jenis      JenisKeanggotaan  @default(PRIMARY)
+  sumber     SumberKeanggotaan @default(MANUAL)
+  tglMulai   DateTime          @map("tgl_mulai") @db.Date
+  tglSelesai DateTime?         @map("tgl_selesai") @db.Date
+  keterangan String?
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  tim     TimKerja @relation(fields: [timKerjaId], references: [id])
+  pegawai Pegawai  @relation(fields: [pegawaiId], references: [id])
+
+  @@index([pegawaiId])
+  @@index([timKerjaId])
+  @@map("keanggotaan_tim")
 }

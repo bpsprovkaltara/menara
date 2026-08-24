@@ -79,6 +79,7 @@ type PoinRow = {
   nilaiMax: number | null;
   poin: number;
 };
+type FungsiTimRow = { kode: string; nama: string; sortOrder?: number };
 type KepkaAbkTahunRow = {
   tahun: number;
   kebutuhan: number;
@@ -1061,6 +1062,35 @@ async function main() {
     });
   }
   console.log(`  ✓ periode_kenaikan_pangkat: ${demoPeriodes.length}`);
+
+  // 8c. Fungsi tim (referensi) — kategori teknis tim, dipakai lintas satker.
+  // Idempoten by natural key `kode` dengan id deterministik (stableUuid).
+  // `kode` unik hanya lewat partial index `fungsi_tim_kode_key`
+  // (WHERE deleted_at IS NULL), bukan @unique di schema — jadi tidak bisa
+  // dipakai sebagai where upsert; pakai pola find-then-update/create seperti
+  // formasi Kepka 182 di seedDefaultAbk.
+  const fungsiTimRows = load<FungsiTimRow[]>("fungsi-tim.json");
+  for (const row of fungsiTimRows) {
+    const existing = await prisma.fungsiTim.findFirst({
+      where: { kode: row.kode, deletedAt: null },
+    });
+    if (existing) {
+      await prisma.fungsiTim.update({
+        where: { id: existing.id },
+        data: { nama: row.nama, sortOrder: row.sortOrder ?? 65535 },
+      });
+    } else {
+      await prisma.fungsiTim.create({
+        data: {
+          id: stableUuid("fungsi-tim", row.kode),
+          kode: row.kode,
+          nama: row.nama,
+          sortOrder: row.sortOrder ?? 65535,
+        },
+      });
+    }
+  }
+  console.log(`  ✓ fungsi_tim: ${fungsiTimRows.length}`);
 
   if (shouldSeedDemoData()) {
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
