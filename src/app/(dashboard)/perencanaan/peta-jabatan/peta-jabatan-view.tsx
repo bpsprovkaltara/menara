@@ -21,6 +21,7 @@ import { BadgeTooltip } from "@/components/ui/badge-tooltip";
 import { DataTableCard } from "@/components/ui/data-table-card";
 import type { FormasiFormOptions } from "../formasi/formasi-form-drawer";
 import { FormasiRowActions } from "../formasi/formasi-row-actions";
+import { KepalaSatkerPanel } from "./kepala-satker-panel";
 
 function gapClass(gap: number): string {
   if (gap < 0) return "text-destructive";
@@ -81,6 +82,7 @@ function FormasiTable({
   satkerId,
   tahun,
   adaFilter,
+  formasiKepalaId,
   options,
 }: {
   rows: PetaFormasi[];
@@ -88,6 +90,8 @@ function FormasiTable({
   tahun: number;
   /** Ada filter aktif — membedakan "tersaring habis" dari "memang belum ada". */
   adaFilter: boolean;
+  /** Formasi yang ditandai sebagai jabatan kepala satker — diberi badge. */
+  formasiKepalaId: string | null;
   options: FormasiFormOptions;
 }) {
   const totals = rows.reduce(
@@ -148,6 +152,11 @@ function FormasiTable({
                 >
                   {formasi.namaJabatan}
                 </Link>
+                {formasi.id === formasiKepalaId && (
+                  <StatusBadge variant="approved" className="ml-2 align-middle">
+                    Kepala Satker
+                  </StatusBadge>
+                )}
                 <div className="mt-1 text-xs text-muted-foreground">
                   {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
                   {formasi.jenjangJabatan
@@ -318,11 +327,22 @@ export function PetaJabatanSatker({
         ) : undefined
       }
     >
+      <div className="border-b border-border-subtle px-4 pb-4">
+        <KepalaSatkerPanel
+          satkerId={satker.id}
+          satkerNama={satker.nama}
+          formasiKepalaId={satker.formasiKepalaId}
+          kepalaId={satker.kepalaId}
+          namaKepala={satker.namaKepala}
+          formasiOptions={satker.kepalaOptions}
+        />
+      </div>
       <FormasiTable
         rows={satker.formasi}
         satkerId={satker.id}
         tahun={tahun}
         adaFilter={adaFilter}
+        formasiKepalaId={satker.formasiKepalaId}
         options={options}
       />
       <ExceptionList

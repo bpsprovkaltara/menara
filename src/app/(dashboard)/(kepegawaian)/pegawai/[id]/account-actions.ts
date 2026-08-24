@@ -45,7 +45,7 @@ const ACCOUNT_ELIGIBLE_STATUSES: StatusPegawai[] = [
 ];
 
 const KEPALA_COUPLING_WARNING =
-  "Role KEPALA diberikan, tetapi pegawai ini belum ditetapkan sebagai kepala satker mana pun. Fitur KEPALA akan tampil kosong sampai ditetapkan di halaman Unit Kerja.";
+  "Role KEPALA diberikan, tetapi pegawai ini belum ditetapkan sebagai kepala satker mana pun. Fitur KEPALA akan tampil kosong sampai ditetapkan lewat Peta Jabatan.";
 
 function parseRoles(formData: FormData, actorRole: AppRole): AppRole[] {
   const requested = formData

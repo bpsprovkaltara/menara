@@ -112,6 +112,7 @@ const DEMO_IDS = {
   kebutuhanPranata2026: "50000000-0000-0000-0000-000000000002",
   penugasanStatistisi: "60000000-0000-0000-0000-000000000001",
   penugasanPranata: "60000000-0000-0000-0000-000000000002",
+  penugasanKepalaProvinsi: "60000000-0000-0000-0000-000000000003",
   pakStatistisi: "70000000-0000-0000-0000-000000000001",
   pakPranata: "70000000-0000-0000-0000-000000000002",
   mutasiStatistisi: "80000000-0000-0000-0000-000000000001",
@@ -446,10 +447,9 @@ async function seedDemoData(adminId: string) {
     });
   }
 
-  await prisma.unitKerja.update({
-    where: { id: unitProvinsi.id },
-    data: { kepalaId: DEMO_IDS.kepalaProvinsi },
-  });
+  // Kepala satker demo disiapkan bersama penugasannya di bawah (setelah blok
+  // penugasan), mengikuti urutan yang ditegakkan aplikasi: tandai slot kepala →
+  // buat penugasan pada slot itu → baru isi `kepalaId`.
 
   const profilDemo = [
     {
@@ -605,6 +605,42 @@ async function seedDemoData(adminId: string) {
       update: data,
       create: { id, ...data },
     });
+  }
+
+  // Kepala satker provinsi. Slot kepala ditandai eksplisit dan pengisinya
+  // dibuat sebagai penugasan nyata, supaya data demo memenuhi aturan
+  // `TetapkanKepalaSatker` — bukan `kepalaId` yang menggantung tanpa jabatan.
+  const formasiKepalaProvinsi = await prisma.formasiJabatan.findFirst({
+    where: {
+      satkerId: unitProvinsi.id,
+      namaJabatan: { startsWith: "Kepala BPS" },
+      deletedAt: null,
+    },
+  });
+  if (formasiKepalaProvinsi) {
+    const penugasanKepala = {
+      formasiJabatanId: formasiKepalaProvinsi.id,
+      pegawaiId: DEMO_IDS.kepalaProvinsi,
+      statusPengisian: StatusPengisian.DEFINITIF,
+      tglMulai: tanggal("2022-01-01"),
+      tglSelesai: null,
+    };
+    await prisma.penugasanJabatan.upsert({
+      where: { id: DEMO_IDS.penugasanKepalaProvinsi },
+      update: penugasanKepala,
+      create: { id: DEMO_IDS.penugasanKepalaProvinsi, ...penugasanKepala },
+    });
+    await prisma.unitKerja.update({
+      where: { id: unitProvinsi.id },
+      data: {
+        formasiKepalaId: formasiKepalaProvinsi.id,
+        kepalaId: DEMO_IDS.kepalaProvinsi,
+      },
+    });
+  } else {
+    console.warn(
+      "  ! formasi 'Kepala BPS ...' 6500 tidak ditemukan — kepala satker demo dilewati"
+    );
   }
 
   const pakDemo = [

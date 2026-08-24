@@ -38,7 +38,13 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
             { pegawai: { some: { status: StatusPegawai.AKTIF, deletedAt: null } } },
           ],
         },
-        select: { id: true, kodeBps: true, name: true },
+        select: {
+          id: true,
+          kodeBps: true,
+          name: true,
+          formasiKepalaId: true,
+          kepalaId: true,
+        },
         orderBy: [{ kodeBps: "asc" }, { name: "asc" }],
       });
       const formasi = await tx.formasiJabatan.findMany({
@@ -102,6 +108,8 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         id: row.id,
         kode: row.kodeBps,
         nama: row.name,
+        formasiKepalaId: row.formasiKepalaId,
+        kepalaId: row.kepalaId,
       })),
       jenjang: jenjang.map((row) => ({ id: row.id, nama: row.nama })),
       formasi: formasi.map((row) => ({

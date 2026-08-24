@@ -8,6 +8,17 @@ export interface PetaJabatanSatkerSnapshot {
   id: string;
   kode: string | null;
   nama: string;
+  /**
+   * Formasi yang ditandai sebagai jabatan kepala satker ini. Hanya baris itu
+   * yang boleh memicu penetapan kepala dari peta jabatan.
+   */
+  formasiKepalaId: string | null;
+  /**
+   * Kepala satker tercatat saat ini — penentu scope data role KEPALA. Dibawa
+   * ke sini supaya view bisa menandai ketimpangan antara kepala tercatat dan
+   * pengisi slot kepala yang sebenarnya.
+   */
+  kepalaId: string | null;
 }
 
 export interface PetaJabatanPenugasanSnapshot {

@@ -28,6 +28,10 @@ const petaJabatan: PetaJabatanResult = {
       id: satker.id,
       nama: satker.nama,
       kode: satker.kode,
+      formasiKepalaId: null,
+      kepalaId: null,
+      namaKepala: null,
+      kepalaOptions: [],
       formasi: [
         {
           id: "formasi-1",

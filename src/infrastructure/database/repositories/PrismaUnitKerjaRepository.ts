@@ -7,7 +7,7 @@ import {
 import { UnitKerja } from "@/core/entities/UnitKerja";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { Prisma } from "@/generated/prisma/client";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { JenisSatker, PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
   id: string;
@@ -16,7 +16,11 @@ function mapToEntity(raw: {
   level: number;
   parentId: string | null;
   kepalaId: string | null;
+  formasiKepalaId: string | null;
   sortOrder: number;
+  kodeBps: string | null;
+  kodeOrg: string | null;
+  jenisSatker: JenisSatker | null;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -29,7 +33,11 @@ function mapToEntity(raw: {
     level: raw.level,
     parentId: raw.parentId,
     kepalaId: raw.kepalaId,
+    formasiKepalaId: raw.formasiKepalaId,
     sortOrder: raw.sortOrder,
+    kodeBps: raw.kodeBps,
+    kodeOrg: raw.kodeOrg,
+    jenisSatker: raw.jenisSatker,
     createdById: raw.createdById,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -119,7 +127,6 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.level !== undefined && { level: dto.level }),
         ...(dto.parentId !== undefined && { parentId: dto.parentId }),
-        ...(dto.kepalaId !== undefined && { kepalaId: dto.kepalaId }),
         ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
       },
     });

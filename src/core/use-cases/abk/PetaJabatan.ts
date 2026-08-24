@@ -87,10 +87,29 @@ export interface PetaFormasi {
   pegawai: PetaPegawai[];
 }
 
+export interface PetaKepalaOption {
+  id: string;
+  namaJabatan: string;
+  pengisi: Array<{ id: string; namaLengkap: string }>;
+}
+
 export interface PetaSatker {
   id: string;
   nama: string;
   kode: string | null;
+  /** Formasi yang ditandai sebagai jabatan kepala satker ini. */
+  formasiKepalaId: string | null;
+  /** Kepala satker tercatat — penentu scope data role KEPALA. */
+  kepalaId: string | null;
+  /** Nama kepala tercatat; `null` bila belum ditetapkan atau tidak terbaca. */
+  namaKepala: string | null;
+  /**
+   * Kandidat slot kepala beserta pengisinya, sengaja dibangun dari daftar
+   * formasi SEBELUM difilter. `formasi` di bawah ikut menyusut mengikuti
+   * filter aktif, jadi memakainya untuk pilihan slot akan membuat jabatan
+   * kepala menghilang begitu pengguna memfilter jenis jabatan.
+   */
+  kepalaOptions: PetaKepalaOption[];
   formasi: PetaFormasi[];
   belumTerpetakan: PetaPegawai[];
   konflik: PetaPegawai[];
@@ -389,6 +408,19 @@ function buildFullMap(
       id: satker.id,
       nama: satker.nama,
       kode: satker.kode,
+      formasiKepalaId: satker.formasiKepalaId,
+      kepalaId: satker.kepalaId,
+      namaKepala:
+        employees.find((pegawai) => pegawai.id === satker.kepalaId)
+          ?.namaLengkap ?? null,
+      kepalaOptions: formasi.map((row) => ({
+        id: row.id,
+        namaJabatan: row.namaJabatan,
+        pengisi: row.pegawai.map((pegawai) => ({
+          id: pegawai.id,
+          namaLengkap: pegawai.namaLengkap,
+        })),
+      })),
       formasi,
       belumTerpetakan: bucket("BELUM_TERPETAKAN"),
       konflik: bucket("KONFLIK"),
@@ -517,10 +549,15 @@ export class PetaJabatan {
     const fullMap = buildFullMap(snapshot, classified);
     const fullMapById = new Map(fullMap.map((satker) => [satker.id, satker]));
 
+    // Field disebut satu per satu, bukan `...satker`: ini payload chip filter
+    // yang dikirim ke client, jadi jangan ikut membawa `kepalaId` dan penanda
+    // slot yang tidak dipakai di sana.
     const satkerOptions = snapshot.satker.map((satker) => {
       const totals = fullMapById.get(satker.id);
       return {
-        ...satker,
+        id: satker.id,
+        kode: satker.kode,
+        nama: satker.nama,
         totalKebutuhan:
           totals?.formasi.reduce((sum, formasi) => sum + formasi.kebutuhan, 0) ?? 0,
         totalAktual:

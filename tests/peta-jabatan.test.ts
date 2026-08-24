@@ -19,11 +19,15 @@ const satkerProvinsi = {
   id: "satker-6500",
   kode: "6500",
   nama: "BPS Provinsi Kalimantan Utara",
+  formasiKepalaId: null,
+  kepalaId: null,
 };
 const satkerTarakan = {
   id: "satker-6571",
   kode: "6571",
   nama: "BPS Kota Tarakan",
+  formasiKepalaId: null,
+  kepalaId: null,
 };
 
 const snapshot: PetaJabatanSnapshot = {

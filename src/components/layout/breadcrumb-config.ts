@@ -3,6 +3,7 @@ import type { NavItem } from "./nav-config";
 /** Label untuk segmen URL yang bukan item navigasi utama. */
 const SEGMENT_LABELS: Record<string, string> = {
   pegawai: "Pegawai",
+  "unit-kerja": "Unit Kerja",
   usulan: "Usulan",
   periode: "Periode",
   formasi: "Formasi",
