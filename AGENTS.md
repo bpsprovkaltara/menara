@@ -238,14 +238,12 @@ agent · laporan akhir menyebut file yang berubah dan bukti verifikasi aktual.
 
 ## Workflow lintas-agent
 
-- Baca `../WORKFLOW.md` sebelum memulai perubahan.
-- Untuk detail mode/scope dan quality gate, buka `../PLAYBOOKS.md` bila relevan.
-- Saat bekerja melalui Pi dengan extension `bigpowers` aktif dan task berskala
-  kompleks/lifecycle-driven, gunakan lifecycle bigpowers yang berlaku untuk
-  proyek ini.
-- Saat bekerja melalui Claude Code, atau bila `bigpowers` tidak tersedia pada
-  runtime Pi, ikuti workflow generic workspace. Jangan menganggap capability
-  extension tersedia tanpa memeriksa runtime aktif.
+- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
+- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
+- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
+  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
+  memeriksa runtime aktif.
+- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
 
 ## Rujukan
 
@@ -253,3 +251,20 @@ agent · laporan akhir menyebut file yang berubah dan bukti verifikasi aktual.
 data, API, kontrak Sync API, glosarium domain, dokumen per modul, dan ADR.
 Kontrak sync lengkap ada di `docs/SYNC-API.md`, tetapi implementasi dan contract
 test tetap sumber keputusan akhir.
+
+<!-- SKILL-ROUTING:START -->
+## Skills
+
+Skill khusus repo ini ada di `.claude/skills/` dan otomatis terbaca Claude Code
+maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowers,
+`documentation-lookup`, dll.) global — tidak diulang di sini.
+
+| Skill | Pakai untuk |
+|---|---|
+| `impeccable` | Review dan perbaikan UI/UX: hierarki visual, aksesibilitas, motion, state kosong |
+| `prisma-cli` | CLI Prisma: migrate, generate, db push, seed |
+| `prisma-client-api` | Query Prisma Client: relasi, transaksi, tipe |
+| `tanstack-query` | TanStack Query: caching, invalidation, mutation, server state |
+| `vercel-composition-patterns` | Mendesain API komponen reusable: compound component, render prop, context |
+| `vercel-react-best-practices` | Performa React/Next: pola render, data fetching, ukuran bundle |
+<!-- SKILL-ROUTING:END -->
