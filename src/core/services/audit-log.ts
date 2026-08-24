@@ -6,7 +6,10 @@ export type AuditEntityName =
   | "penetapan_pak"
   | "pak_import_batch"
   | "unit_kerja"
-  | "rekomendasi_kepala";
+  | "rekomendasi_kepala"
+  | "fungsi_tim"
+  | "tim_kerja"
+  | "keanggotaan_tim";
 
 /**
  * Catat satu baris audit dalam transaksi yang sama dengan mutasi.
