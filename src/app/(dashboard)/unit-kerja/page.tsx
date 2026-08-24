@@ -1,101 +1,95 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
+import { Building2, Briefcase, Users, AlertCircle } from "lucide-react";
+import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { StatCard } from "@/components/ui/stat-card";
+import { AppRole } from "@/generated/prisma/client";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolvePohonUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole, StatusPegawai } from "@/generated/prisma/client";
-import {
-  Card,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { Building2 } from "lucide-react";
-import { KepalaEditDrawer } from "./kepala-edit-drawer";
+import { PohonUnitKerjaView } from "./pohon-unit-kerja-view";
 
-export default async function UnitKerjaPage() {
+function pickString(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function pickYear(value: string | undefined): number | undefined {
+  const year = Number(value);
+  return Number.isInteger(year) && year >= 2000 && year <= 2200
+    ? year
+    : undefined;
+}
+
+export default async function UnitKerjaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const params = await searchParams;
+  const hasil = unwrap(
+    await resolvePohonUnitKerjaUseCase().execute({
+      tahun: pickYear(pickString(params.tahun)),
+    })
+  );
 
-  const [units, pegawaiOptions] = await Promise.all([
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null },
-      include: { kepala: { select: { id: true, namaLengkap: true } } },
-      orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
-    }),
-    prisma.pegawai.findMany({
-      where: { deletedAt: null, status: StatusPegawai.AKTIF },
-      select: { id: true, namaLengkap: true },
-      orderBy: { namaLengkap: "asc" },
-    }),
-  ]);
+  const metrics = [
+    {
+      label: "Satker",
+      value: hasil.ringkasan.totalSatker,
+      icon: <Building2 />,
+      accent: "brand" as const,
+    },
+    {
+      label: "Formasi Terisi",
+      value: hasil.ringkasan.totalFormasi,
+      icon: <Briefcase />,
+      accent: "info" as const,
+    },
+    {
+      label: "Pegawai Terpetakan",
+      value: hasil.ringkasan.totalPegawai,
+      icon: <Users />,
+      accent: "success" as const,
+    },
+    {
+      label: "Luar Formasi",
+      value: hasil.ringkasan.totalLuarFormasi,
+      icon: <AlertCircle />,
+      accent: "warning" as const,
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <PageHeader
         titleClassName="font-display"
         title="Unit Kerja"
-        description={`${units.length} unit kerja — tetapkan kepala satker untuk membuka fitur KEPALA`}
+        description={`${hasil.ringkasan.totalSatker} satker · ${hasil.ringkasan.totalFormasi} formasi terisi · ${hasil.ringkasan.totalPegawai} pegawai — tahun ${hasil.tahun}`}
       />
 
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
-        <Table className="table-polished">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama</TableHead>
-              <TableHead>Kode</TableHead>
-              <TableHead>Level</TableHead>
-              <TableHead>Kepala Satker</TableHead>
-              <TableHead className="text-right">Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {units.length === 0 && (
-              <TableEmpty
-                colSpan={5}
-                icon={Building2}
-                title="Belum ada unit kerja"
-                description="Data unit kerja kosong."
-              />
-            )}
-            {units.map((u) => (
-              // Target anchor untuk hasil global search (/unit-kerja#unit-<id>);
-              // halaman ini menampilkan seluruh pohon tanpa filter.
-              <TableRow key={u.id} id={`unit-${u.id}`} className="scroll-mt-24">
-                <TableCell>
-                  <span
-                    style={{ paddingLeft: `${(u.level - 1) * 1.25}rem` }}
-                    className="font-medium text-content-primary"
-                  >
-                    {u.name}
-                  </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground">{u.code}</TableCell>
-                <TableCell className="text-muted-foreground">{u.level}</TableCell>
-                <TableCell>
-                  {u.kepala ? (
-                    <span className="text-content-primary">
-                      {u.kepala.namaLengkap}
-                    </span>
-                  ) : (
-                    <StatusBadge variant="outline">Belum ditetapkan</StatusBadge>
-                  )}
-                </TableCell>
-                <TableCell className="text-right">
-                  <KepalaEditDrawer
-                    unitKerjaId={u.id}
-                    unitKerjaName={u.name}
-                    currentKepalaId={u.kepalaId}
-                    pegawaiOptions={pegawaiOptions}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {metrics.map((metric) => (
+          <StatCard
+            key={metric.label}
+            title={metric.label}
+            value={metric.value}
+            icon={metric.icon}
+            accent={metric.accent}
+          />
+        ))}
+      </div>
+
+      {hasil.pohon.length === 0 ? (
+        <div className="rounded-lg border border-border-subtle bg-card py-10">
+          <EmptyState
+            illustration="search"
+            title="Belum ada satker untuk digambarkan"
+            description="Belum ada satker dengan pegawai aktif maupun kode BPS. Impor ABK atau lengkapi data satker terlebih dahulu."
+            compact
+          />
+        </div>
+      ) : (
+        <PohonUnitKerjaView hasil={hasil} />
+      )}
     </div>
   );
 }
