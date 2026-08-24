@@ -223,6 +223,144 @@ describe("HitungSkenarioProyeksi", () => {
       );
     }
   });
+
+  // ─── executeBatch — ekuivalensi dengan execute per pegawai ─────────────────
+
+  function makeBatchEquivalencePrisma(): PrismaClient {
+    const pegawaiRows = [
+      {
+        id: "peg-a",
+        namaLengkap: "Pegawai A",
+        deletedAt: null,
+        jenjangJabatan: { koefisienTahunan: 12 },
+        golonganRef: { batasAtas: 110 },
+      },
+      {
+        id: "peg-b",
+        namaLengkap: "Pegawai B tanpa PenetapanPak",
+        deletedAt: null,
+        jenjangJabatan: { koefisienTahunan: 25 },
+        golonganRef: { batasAtas: 200 },
+      },
+    ];
+    // peg-b sengaja tanpa baris PenetapanPak sama sekali — menguji jalur
+    // nilaiPakAwal == null lewat executeBatch.
+    const penetapanRows = [
+      {
+        pegawaiId: "peg-a",
+        periodeAkhir: new Date("2025-01-01T00:00:00.000Z"),
+        nilaiPakLama: 100,
+        nilaiAkIntegrasi: 0,
+        golongan: { batasAtas: 110 },
+      },
+    ];
+    const periodeKp = [
+      {
+        id: "kp-juli",
+        nama: "Periode Juli 2026",
+        tahun: 2026,
+        tanggalEfektif: new Date("2026-07-01T00:00:00.000Z"),
+      },
+      {
+        id: "kp-oktober",
+        nama: "Periode Oktober 2026",
+        tahun: 2026,
+        tanggalEfektif: new Date("2026-10-01T00:00:00.000Z"),
+      },
+    ];
+
+    return {
+      pegawai: {
+        findFirst: async (args: { where: { id: string } }) =>
+          pegawaiRows.find((p) => p.id === args.where.id) ?? null,
+        findMany: async (args: { where: { id: { in: string[] } } }) =>
+          pegawaiRows.filter((p) => args.where.id.in.includes(p.id)),
+      },
+      penetapanPak: {
+        findFirst: async (args: { where: { pegawaiId: string } }) =>
+          penetapanRows.find((p) => p.pegawaiId === args.where.pegawaiId) ?? null,
+        findMany: async (args: { where: { pegawaiId: { in: string[] } } }) =>
+          penetapanRows.filter((p) => args.where.pegawaiId.in.includes(p.pegawaiId)),
+      },
+      predikatSkp: {
+        findUnique: async (args: { where: { id: string } }) =>
+          args.where.id === "predikat-baik"
+            ? { id: "predikat-baik", nama: "Baik", pengali: 1.2 }
+            : null,
+      },
+      periodeKenaikanPangkat: {
+        findMany: async () => periodeKp,
+      },
+    } as unknown as PrismaClient;
+  }
+
+  it("executeBatch menghasilkan naik/periodeUsulanTerdekat identik dengan execute per pegawai, termasuk pegawai tanpa PenetapanPak", async () => {
+    const prisma = makeBatchEquivalencePrisma();
+    const uc = new HitungSkenarioProyeksi(prisma);
+    const ids = ["peg-a", "peg-b"];
+    const baseInput = {
+      jenis: "FIXED_PREDIKAT" as const,
+      tahunMulai: 2026,
+      bulanMulai: 1,
+      predikatAsumsiId: "predikat-baik",
+      maxTahun: 2,
+    };
+
+    const single = new Map<string, Awaited<ReturnType<typeof uc.execute>>>();
+    for (const id of ids) {
+      const r = await uc.execute({ pegawaiId: id, ...baseInput });
+      assert.ok(r.ok, `execute(${id}) harus sukses`);
+      single.set(id, r);
+    }
+
+    const batch = await uc.executeBatch({ pegawaiIds: ids, ...baseInput });
+    assert.ok(batch.ok, "executeBatch harus sukses");
+    if (!batch.ok) return;
+
+    for (const id of ids) {
+      const s = single.get(id)!;
+      if (!s.ok) throw new Error("unreachable — dijamin oleh assert di atas");
+      const b = batch.value.get(id);
+      assert.ok(b, `executeBatch harus punya hasil untuk ${id}`);
+      assert.deepEqual(b!.naik, s.value.naik);
+      assert.deepEqual(b!.periodeUsulanTerdekat, s.value.periodeUsulanTerdekat);
+      assert.equal(b!.nilaiPakAwal, s.value.nilaiPakAwal);
+    }
+
+    // peg-b tidak punya PenetapanPak → nilaiPakAwal null pada kedua jalur,
+    // bukan angka yang salah.
+    assert.equal(batch.value.get("peg-b")!.nilaiPakAwal, null);
+    assert.equal(batch.value.get("peg-b")!.naik, null);
+
+    // peg-a benar-benar naik dan menemukan periode usulan berikutnya — bukan
+    // cuma kebetulan sama-sama null di kedua jalur.
+    assert.deepEqual(batch.value.get("peg-a")!.naik, { tahun: 2026, bulan: 9 });
+    assert.equal(batch.value.get("peg-a")!.periodeUsulanTerdekat?.id, "kp-oktober");
+  });
+
+  it("executeBatch menolak jenis selain FIXED_PREDIKAT dengan ValidationError, bukan angka diam-diam salah", async () => {
+    const uc = new HitungSkenarioProyeksi({} as PrismaClient);
+    const result = await uc.executeBatch({
+      pegawaiIds: ["peg-a"],
+      jenis: "MANUAL_AK",
+      tahunMulai: 2026,
+      bulanMulai: 1,
+    });
+    assert.ok(!result.ok, "harus ditolak");
+    if (!result.ok) assert.equal(result.error.code, "VALIDATION_ERROR");
+  });
+
+  it("executeBatch dengan pegawaiIds kosong mengembalikan Map kosong tanpa query", async () => {
+    const uc = new HitungSkenarioProyeksi({} as PrismaClient);
+    const result = await uc.executeBatch({
+      pegawaiIds: [],
+      jenis: "FIXED_PREDIKAT",
+      tahunMulai: 2026,
+      bulanMulai: 1,
+    });
+    assert.ok(result.ok, "harus sukses");
+    if (result.ok) assert.equal(result.value.size, 0);
+  });
 });
 
 // ─── BuatUsulan — auto-fill ───────────────────────────────────────────────────

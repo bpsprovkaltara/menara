@@ -5,7 +5,6 @@ import {
 } from "@/core/entities/RencanaPenugasan";
 
 export interface RencanaPenugasanFilter {
-  tahun?: number;
   jenis?: JenisRencana;
   /**
    * Scope KEPALA (subtree unit). Aturan satu ujung: baris terlihat kalau

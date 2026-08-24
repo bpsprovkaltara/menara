@@ -102,6 +102,18 @@ an out-of-formasi status rather than being created as an ABK position.
   tetap aksi terpisah, per-baris, tersedia kapan saja terlepas dari status
   finalisasi periode.
 
+Repo ini punya empat konsep periode berbeda, bukan satu sumbu dengan
+granularitas berbeda. Jangan menyimpulkan semester sebagai sumbu ukur — angka
+kebutuhan/proyeksi tetap tahunan (lihat ADR
+`2026-08-23-dua-sumbu-periode.md`):
+
+| Konsep | Grain | Peran |
+|---|---|---|
+| `KebutuhanPegawai.tahun` → Proyeksi, Peta Jabatan, RekapSelisih | Tahunan | **Sumbu ukur** — snapshot 31 Des |
+| `PeriodePerencanaan` | Semester, global | **Batch kerja** — mengunci rencana sebagai baseline kronologis |
+| `PeriodeKenaikanPangkat` | 4×/tahun, tanggal bebas | **Jendela setor usulan** |
+| `PenilaianMutasi.periode` = `"2026-S1"` | Semester, string mentah | **Jendela penilaian** — tak pernah di-parse |
+
 ## Link to other modules
 
 The `Rencana Alokasi` / `Akhir` / `final` working sheets show transfers being

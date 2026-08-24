@@ -20,8 +20,20 @@ import {
 } from "../src/generated/prisma/enums";
 import { unwrap } from "../src/interface-adapters/http/unwrap";
 
-const satkerA = { id: "satker-a", kode: "6500", nama: "BPS Provinsi" };
-const satkerB = { id: "satker-b", kode: "6571", nama: "BPS Kota Tarakan" };
+const satkerA = {
+  id: "satker-a",
+  kode: "6500",
+  nama: "BPS Provinsi",
+  formasiKepalaId: null,
+  kepalaId: null,
+};
+const satkerB = {
+  id: "satker-b",
+  kode: "6571",
+  nama: "BPS Kota Tarakan",
+  formasiKepalaId: null,
+  kepalaId: null,
+};
 
 interface FormasiSpec {
   id: string;
@@ -455,6 +467,86 @@ describe("ProyeksiPerencanaan", () => {
       1,
       "rencana periode 2027-S2 (lebih baru) harus menang atas 2027-S1 meski createdAt-nya lebih lama"
     );
+  });
+
+  it("sel dari rencana ber-periode membawa periodeId-nya di ProyeksiOrangSel (untuk tautan balik ke halaman periode)", async () => {
+    const repo = buildRepository(
+      [
+        { id: "f1", satkerId: satkerA.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+        { id: "f2", satkerId: satkerB.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+      ],
+      [
+        {
+          id: "p1",
+          unitKerjaId: satkerA.id,
+          namaLengkap: "Citra",
+          nip: "333",
+          jabatan: "Statistisi Ahli Muda",
+          tanggalLahir: new Date("1990-01-01"),
+          jenjangJabatan: "Ahli Muda",
+          penugasanFormasiId: "f1",
+        },
+      ],
+      [2026, 2027]
+    );
+    const periodeS1 = periodeEntity({ id: "periode-s1", tahun: 2027, semester: 1 });
+    const rencanaRepo = buildRencanaRepo([
+      rencanaEntity({
+        id: "r1",
+        tahun: 2027,
+        periodeId: periodeS1.id,
+        pegawaiId: "p1",
+        formasiJabatanId: "f2",
+      }),
+    ]);
+
+    const hasil = unwrap(
+      await new ProyeksiPerencanaan(
+        repo,
+        rencanaRepo,
+        periodeRepoWith([periodeS1]),
+        () => 2026,
+        () => new Date("2026-06-01")
+      ).execute({ satkerId: satkerB.id })
+    );
+    const formasiB2027 = hasil.satker[0].formasi.find((f) => f.id === "f2")?.perTahun[2027];
+    assert.equal(formasiB2027?.detail.orang[0]?.pegawaiId, "p1");
+    assert.equal(formasiB2027?.detail.orang[0]?.periodeId, periodeS1.id);
+  });
+
+  it("rencana legacy tanpa periodeId (periodeId: null) tetap null di ProyeksiOrangSel, tidak memutus render", async () => {
+    const repo = buildRepository(
+      [
+        { id: "f1", satkerId: satkerA.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+        { id: "f2", satkerId: satkerB.id, namaJabatan: "Statistisi Ahli Muda", jenjangJabatan: "Ahli Muda", kebutuhanByYear: { 2026: 1, 2027: 1 } },
+      ],
+      [
+        {
+          id: "p1",
+          unitKerjaId: satkerA.id,
+          namaLengkap: "Citra",
+          nip: "333",
+          jabatan: "Statistisi Ahli Muda",
+          tanggalLahir: new Date("1990-01-01"),
+          jenjangJabatan: "Ahli Muda",
+          penugasanFormasiId: "f1",
+        },
+      ],
+      [2026, 2027]
+    );
+    // rencanaEntity() default periodeId: null — baris legacy pra-periode.
+    const rencanaRepo = buildRencanaRepo([
+      rencanaEntity({ id: "r1", tahun: 2027, pegawaiId: "p1", formasiJabatanId: "f2" }),
+    ]);
+
+    const hasil = unwrap(
+      await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute({
+        satkerId: satkerB.id,
+      })
+    );
+    const formasiB2027 = hasil.satker[0].formasi.find((f) => f.id === "f2")?.perTahun[2027];
+    assert.equal(formasiB2027?.detail.orang[0]?.pegawaiId, "p1");
+    assert.equal(formasiB2027?.detail.orang[0]?.periodeId, null);
   });
 
   it("scope KEPALA kosong ([]) menghasilkan hasil kosong eksplisit tanpa memanggil repository", async () => {

@@ -88,7 +88,9 @@ describe("GET /api/v1/rencana-penugasan", () => {
   });
 
   it("400 — query tidak valid", async () => {
-    const res = await GET(new NextRequest("http://test/api?tahun=abc"));
+    // `tahun` sengaja dihapus dari schema list (ADR 2026-08-23) — pakai
+    // `periodeId` tidak valid untuk contoh query yang gagal Zod.
+    const res = await GET(new NextRequest("http://test/api?periodeId=not-a-uuid"));
     expect(res.status).toBe(400);
     expect((await res.json()).code).toBe("VALIDATION_ERROR");
   });

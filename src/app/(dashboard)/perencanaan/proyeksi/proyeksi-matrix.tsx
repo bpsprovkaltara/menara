@@ -175,9 +175,18 @@ export function ProyeksiMatrix({
                       {orang.nip}
                     </span>
                   </span>
-                  <StatusBadge variant={orang.asal === "rencana" ? "revised" : "approved"}>
-                    {orang.asal === "rencana" ? "Dari rencana" : "Aktual"}
-                  </StatusBadge>
+                  {orang.asal === "rencana" && orang.periodeId ? (
+                    <Link
+                      href={`/perencanaan/rencana/${orang.periodeId}`}
+                      className="hover:underline"
+                    >
+                      <StatusBadge variant="revised">Dari rencana</StatusBadge>
+                    </Link>
+                  ) : (
+                    <StatusBadge variant={orang.asal === "rencana" ? "revised" : "approved"}>
+                      {orang.asal === "rencana" ? "Dari rencana" : "Aktual"}
+                    </StatusBadge>
+                  )}
                 </li>
               ))}
               {selectedSel.detail.anonim.map((slot, index) => (

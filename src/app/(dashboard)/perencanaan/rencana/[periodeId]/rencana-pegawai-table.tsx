@@ -69,6 +69,7 @@ export interface SaranPromosiEntry {
   jenjangSekarangNama: string;
   jenjangTujuanNama: string;
   formasiTujuanId: string | null;
+  periodeUsulanKp: { id: string; nama: string } | null;
 }
 
 function RencanaCard({
@@ -207,6 +208,7 @@ export function RencanaPegawaiTable({
                 {saran && (
                   <div className="mt-1 inline-block rounded bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning">
                     Kandidat Promosi → {saran.jenjangTujuanNama}
+                    {saran.periodeUsulanKp && ` · usul ${saran.periodeUsulanKp.nama}`}
                   </div>
                 )}
               </TableCell>

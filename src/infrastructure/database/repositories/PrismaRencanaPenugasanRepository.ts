@@ -52,11 +52,10 @@ export class PrismaRencanaPenugasanRepository
   async findAll(
     filter: RencanaPenugasanFilter
   ): Promise<{ data: RencanaPenugasan[]; total: number }> {
-    const { tahun, jenis, satkerIds, periodeId, page = 1, limit = 20 } = filter;
+    const { jenis, satkerIds, periodeId, page = 1, limit = 20 } = filter;
     const skip = (page - 1) * limit;
 
     const where: Prisma.RencanaPenugasanWhereInput = { deletedAt: null };
-    if (tahun !== undefined) where.tahun = tahun;
     if (jenis) where.jenis = jenis;
     if (periodeId) where.periodeId = periodeId;
     // Aturan satu ujung: baris terlihat kalau formasi.satkerId ATAU

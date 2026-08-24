@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
 import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { JenisRencana } from "@/generated/prisma/enums";
@@ -126,15 +128,15 @@ export default async function PeriodePerencanaanDetailPage({
 
   const satkerUnits = await (scope !== null
     ? prisma.unitKerja.findMany({
-        where: { id: { in: scope }, deletedAt: null },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      })
+      where: { id: { in: scope }, deletedAt: null },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    })
     : prisma.unitKerja.findMany({
-        where: { deletedAt: null, kodeBps: { not: null } },
-        select: { id: true, name: true },
-        orderBy: { kodeBps: "asc" },
-      }));
+      where: { deletedAt: null, kodeBps: { not: null } },
+      select: { id: true, name: true },
+      orderBy: { kodeBps: "asc" },
+    }));
 
   const satkerOptions = satkerUnits.map((s) => ({ id: s.id, nama: s.name }));
 
@@ -195,10 +197,10 @@ export default async function PeriodePerencanaanDetailPage({
   // pengadaan yang tampil, lihat gating pengadaanRows di bawah).
   const idsByJenis = jenisRencanaFilter
     ? new Set(
-        rencanaRows
-          .filter((r) => r.jenis === jenisRencanaFilter && r.pegawaiId)
-          .map((r) => r.pegawaiId as string)
-      )
+      rencanaRows
+        .filter((r) => r.jenis === jenisRencanaFilter && r.pegawaiId)
+        .map((r) => r.pegawaiId as string)
+    )
     : null;
 
   const pegawaiWhere = {
@@ -251,9 +253,9 @@ export default async function PeriodePerencanaanDetailPage({
   // atau nyasar di hasil pencarian/filter yang tidak relevan untuknya.
   const pengadaanRows =
     page === 1 &&
-    !search &&
-    !jabatanFilter &&
-    (!jenisRencanaFilter || jenisRencanaFilter === JenisRencana.PEGAWAI_BARU)
+      !search &&
+      !jabatanFilter &&
+      (!jenisRencanaFilter || jenisRencanaFilter === JenisRencana.PEGAWAI_BARU)
       ? semuaPengadaanRows
       : [];
 
@@ -282,7 +284,10 @@ export default async function PeriodePerencanaanDetailPage({
   }
 
   const saran = unwrap(
-    await resolveSaranPromosiUseCase().execute({ unitKerjaIds: scope ?? undefined })
+    await resolveSaranPromosiUseCase().execute({
+      unitKerjaIds: scope ?? undefined,
+      pegawaiIds: pegawaiRows.map((p) => p.id),
+    })
   );
   const saranByPegawaiId = new Map<string, SaranPromosiEntry>(
     saran.map((s) => [
@@ -291,6 +296,9 @@ export default async function PeriodePerencanaanDetailPage({
         jenjangSekarangNama: s.jenjangSekarangNama,
         jenjangTujuanNama: s.jenjangTujuanNama,
         formasiTujuanId: s.formasiTujuanId,
+        periodeUsulanKp: s.periodeUsulanKp
+          ? { id: s.periodeUsulanKp.id, nama: s.periodeUsulanKp.nama }
+          : null,
       },
     ])
   );
@@ -311,13 +319,12 @@ export default async function PeriodePerencanaanDetailPage({
       <div className="space-y-3">
         <PageHeader
           title="Rencana Penugasan"
-          description={`${labelPeriode} · ${fmtRentangPeriode(periode.tanggalMulai, periode.tanggalSelesai)} · ${
-            statusPeriode === "final"
+          description={`${labelPeriode} · ${fmtRentangPeriode(periode.tanggalMulai, periode.tanggalSelesai)} · ${statusPeriode === "final"
               ? "sudah difinalisasi — rencana terkunci sebagai baseline periode berikutnya."
               : statusPeriode === "aktif"
                 ? `${rencanaRows.length} rencana — cari pegawai dan buat rencana promosi, mutasi, atau keluar untuk periode ini.`
                 : "periode berikutnya — buat rencana promosi, mutasi, pengadaan, atau keluar untuk persiapan."
-          }`}
+            }`}
           action={
             <div className="flex items-center gap-2">
               {periodeFinalized ? (

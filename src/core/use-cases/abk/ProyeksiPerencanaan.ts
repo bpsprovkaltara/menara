@@ -33,6 +33,12 @@ export interface ProyeksiOrangSel {
   nip: string;
   asal: "aktual" | "rencana";
   rencanaId?: string;
+  /**
+   * `PeriodePerencanaan` yang membuat rencana ini — untuk tautan balik ke
+   * `/perencanaan/rencana/{periodeId}`. `null` untuk baris `asal: "aktual"`
+   * dan untuk rencana legacy pra-periode.
+   */
+  periodeId: string | null;
 }
 
 export interface ProyeksiAnonimSel {
@@ -167,6 +173,10 @@ export class ProyeksiPerencanaan {
     // `/perencanaan/rencana`, yang justru harus menampilkan baris
     // terealisasi (ditandai, tombol nonaktif).
     const rencanaAktif = rencanaRows.filter((r) => r.realisasiPada === null);
+    // Reuse baris rencana yang sudah dimuat (bukan query kedua) untuk
+    // menautkan tiap sel proyeksi ber-asal "rencana" balik ke periode yang
+    // membuatnya.
+    const periodeIdByRencanaId = new Map(rencanaAktif.map((r) => [r.id, r.periodeId]));
 
     // Urutan periode-aware untuk tie-break di dalam tahun yang sama (bukan
     // untuk membatasi cakupan — Proyeksi tetap menampilkan seluruh rencana
@@ -314,6 +324,10 @@ export class ProyeksiPerencanaan {
                   namaLengkap: p?.namaLengkap ?? e.pegawaiId,
                   nip: p?.nip ?? "",
                   asal: e.asal.tipe,
+                  periodeId:
+                    e.asal.tipe === "rencana"
+                      ? (periodeIdByRencanaId.get(e.asal.rencanaId) ?? null)
+                      : null,
                   ...(e.asal.tipe === "rencana" ? { rencanaId: e.asal.rencanaId } : {}),
                 };
               });

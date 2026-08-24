@@ -26,7 +26,10 @@ export const updateRencanaPenugasanSchema = z.object({
 });
 
 export const listRencanaPenugasanSchema = z.object({
-  tahun: z.coerce.number().int().min(2000).optional(),
+  // `tahun` sengaja tidak ada di sini — sumbu filter list adalah
+  // `periodeId`, bukan tahun mentah (lihat ADR 2026-08-23). `tahun` pada
+  // baris `RencanaPenugasan` sendiri tetap ada, hanya diturunkan dari
+  // `periode.tahun` saat dibuat, bukan filter list yang membuka sumbu kedua.
   jenis: z.nativeEnum(JenisRencana).optional(),
   periodeId: z.string().uuid().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
