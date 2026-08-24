@@ -76,14 +76,12 @@ function compareRencana(
   return a.createdAt.getTime() - b.createdAt.getTime();
 }
 
-export function applyRencanaOverlay(
+function applyOverlayCore(
   classification: {
     employees: RencanaOverlayEmployeeInput[];
     formasi: RencanaOverlayFormasiInput[];
   },
-  rencana: RencanaOverlayRencanaInput[],
-  tahunTarget: number,
-  tahunBerjalan: number
+  sortedRelevant: RencanaOverlayRencanaInput[]
 ): RencanaOverlayResult {
   const employees = new Map<string, RencanaOverlayEmployee>(
     classification.employees.map((employee) => [
@@ -104,14 +102,7 @@ export function applyRencanaOverlay(
   const anonim: RencanaOverlayEmployee[] = [];
   const ignored: RencanaOverlayIgnored[] = [];
 
-  // Rencana tahun lewat (< tahunBerjalan) atau melewati tahun target bukan
-  // anomali — cukup belum relevan untuk proyeksi ini, tidak dilaporkan.
-  const relevant = rencana
-    .filter((r) => r.tahun >= tahunBerjalan && r.tahun <= tahunTarget)
-    .slice()
-    .sort(compareRencana);
-
-  for (const r of relevant) {
+  for (const r of sortedRelevant) {
     const isKeluar = r.pegawaiId !== null && r.formasiJabatanId === null;
     const isPegawaiBaru = r.pegawaiId === null && r.formasiJabatanId !== null;
     const isPindah = r.pegawaiId !== null && r.formasiJabatanId !== null;
@@ -172,4 +163,59 @@ export function applyRencanaOverlay(
     employees: [...employees.values(), ...anonim],
     ignored,
   };
+}
+
+export function applyRencanaOverlay(
+  classification: {
+    employees: RencanaOverlayEmployeeInput[];
+    formasi: RencanaOverlayFormasiInput[];
+  },
+  rencana: RencanaOverlayRencanaInput[],
+  tahunTarget: number,
+  tahunBerjalan: number
+): RencanaOverlayResult {
+  // Rencana tahun lewat (< tahunBerjalan) atau melewati tahun target bukan
+  // anomali — cukup belum relevan untuk proyeksi ini, tidak dilaporkan.
+  const relevant = rencana
+    .filter((r) => r.tahun >= tahunBerjalan && r.tahun <= tahunTarget)
+    .slice()
+    .sort(compareRencana);
+  return applyOverlayCore(classification, relevant);
+}
+
+export interface RencanaOverlayPeriodeRencanaInput extends RencanaOverlayRencanaInput {
+  /**
+   * Ordinal periode caller-computed (mis. `tahun*2 + (semester-1)`, lihat
+   * `PeriodePerencanaan.urutan`) — bukan raw id, supaya urutan deterministik
+   * tanpa join tambahan di dalam fungsi murni ini.
+   */
+  periodeUrutan: number;
+}
+
+function comparePeriode(
+  a: RencanaOverlayPeriodeRencanaInput,
+  b: RencanaOverlayPeriodeRencanaInput
+): number {
+  if (a.periodeUrutan !== b.periodeUrutan) return a.periodeUrutan - b.periodeUrutan;
+  return compareRencana(a, b);
+}
+
+/**
+ * Sama seperti `applyRencanaOverlay`, tapi diurutkan per periode (semester)
+ * alih-alih per tahun mentah — dipakai `ProyeksiPerencanaan` untuk tie-break
+ * yang lebih presisi saat dua rencana ada di tahun yang sama tapi semester
+ * berbeda. Caller bertanggung jawab menyaring baris yang relevan (mis. hanya
+ * yang `periodeUrutan < targetPeriodeUrutan`) sebelum memanggil ini kalau
+ * ingin baseline "posisi di awal periode N"; fungsi ini sendiri tidak
+ * menyaring cakupan, hanya urutan.
+ */
+export function applyRencanaOverlayByPeriode(
+  classification: {
+    employees: RencanaOverlayEmployeeInput[];
+    formasi: RencanaOverlayFormasiInput[];
+  },
+  rencana: RencanaOverlayPeriodeRencanaInput[]
+): RencanaOverlayResult {
+  const sorted = rencana.slice().sort(comparePeriode);
+  return applyOverlayCore(classification, sorted);
 }

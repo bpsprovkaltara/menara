@@ -8,6 +8,7 @@ import { NextRequest } from "next/server";
 import {
   AuthenticationError,
   AuthorizationError,
+  ConflictError,
   NotFoundError,
 } from "../src/core/errors/domain-error";
 
@@ -87,7 +88,9 @@ describe("GET /api/v1/rencana-penugasan", () => {
   });
 
   it("400 — query tidak valid", async () => {
-    const res = await GET(new NextRequest("http://test/api?tahun=abc"));
+    // `tahun` sengaja dihapus dari schema list (ADR 2026-08-23) — pakai
+    // `periodeId` tidak valid untuk contoh query yang gagal Zod.
+    const res = await GET(new NextRequest("http://test/api?periodeId=not-a-uuid"));
     expect(res.status).toBe(400);
     expect((await res.json()).code).toBe("VALIDATION_ERROR");
   });
@@ -107,7 +110,7 @@ describe("GET /api/v1/rencana-penugasan", () => {
 
 describe("POST /api/v1/rencana-penugasan", () => {
   const validBody = {
-    tahun: 2026,
+    periodeId: "33333333-3333-4333-8333-333333333333",
     jenis: "PROMOSI",
     pegawaiId: "11111111-1111-4111-8111-111111111111",
     formasiJabatanId: "22222222-2222-4222-8222-222222222222",
@@ -146,6 +149,18 @@ describe("POST /api/v1/rencana-penugasan", () => {
     );
     expect(res.status).toBe(404);
     expect((await res.json()).code).toBe("NOT_FOUND");
+  });
+
+  it("409 — periode sudah difinalisasi atau bukan periode aktif", async () => {
+    mocks.createExecute.mockResolvedValue({
+      ok: false,
+      error: new ConflictError("Rencana hanya bisa dibuat di periode aktif."),
+    });
+    const res = await POST(
+      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify(validBody) })
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe("CONFLICT");
   });
 });
 

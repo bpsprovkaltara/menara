@@ -5,7 +5,6 @@ import { MutasiPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
-  Card,
   StatusBadge,
   Table,
   TableBody,
@@ -15,11 +14,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { BackLink } from "@/components/ui/back-link";
-import { StatCard } from "@/components/ui/stat-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { SearchX, Users, ClipboardCheck, ClipboardX } from "lucide-react";
+import { SearchX } from "lucide-react";
+import { RowDetailLink } from "@/components/ui/row-detail-link";
 
 const PAGE_SIZE = 20;
 
@@ -86,45 +85,40 @@ export default async function MutasiPegawaiListPage({
     return `/mutasi/pegawai?${params.toString()}`;
   };
 
+  const summary = [
+    { label: "Total pegawai", value: totalPegawaiAktif },
+    {
+      label: "Profil terisi",
+      value: `${totalProfilTerisi} (${persenTerisi}%)`,
+    },
+    { label: "Belum ada profil", value: totalBelumProfil },
+  ];
+
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/mutasi" label="Mutasi & Tugas Belajar" />
-      </div>
-      <PageHeader
-        titleClassName="font-display"
-        title="Profil & Penilaian per Pegawai"
-        description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
-      />
+      <div className="space-y-3">
+        <PageHeader
+          title="Profil & Penilaian per Pegawai"
+          description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
+        />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard
-          title="Total Pegawai"
-          value={String(totalPegawaiAktif)}
-          icon={<Users />}
-          accent="brand"
-        />
-        <StatCard
-          title="Profil Terisi"
-          value={String(totalProfilTerisi)}
-          helper={`${persenTerisi}% dari total pegawai`}
-          icon={<ClipboardCheck />}
-          accent="success"
-        />
-        <StatCard
-          title="Belum Ada Profil"
-          value={String(totalBelumProfil)}
-          helper="Prasyarat skoring mutasi & TBIB"
-          icon={<ClipboardX />}
-          accent="warning"
+        <MutasiPegawaiFilterBar
+          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
         />
       </div>
 
-      <MutasiPegawaiFilterBar
-        satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-      />
-
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+      <DataTableCard
+        summary={summary}
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
+          />
+        }
+      >
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -134,12 +128,13 @@ export default async function MutasiPegawaiListPage({
               <TableHead>Profil</TableHead>
               <TableHead className="text-center">Mutasi</TableHead>
               <TableHead className="text-center">TBIB</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 && (
               <TableEmpty
-                colSpan={6}
+                colSpan={7}
                 icon={SearchX}
                 title="Tidak ada pegawai yang cocok"
                 description="Coba kata kunci lain atau reset filter."
@@ -175,20 +170,17 @@ export default async function MutasiPegawaiListPage({
                 <TableCell className="text-center text-muted-foreground">
                   {p._count.penilaianTugasBelajar}
                 </TableCell>
+                <TableCell className="text-right">
+                  <RowDetailLink
+                    href={`/mutasi/pegawai/${p.id}`}
+                    label={`Lihat detail ${p.namaLengkap}`}
+                  />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </Card>
-
-      <TablePagination
-
-        hideWhenSinglePage
-        page={page}
-        total={total}
-        pageSize={PAGE_SIZE}
-        hrefForPage={pageHref}
-      />
+      </DataTableCard>
     </div>
   );
 }

@@ -25,7 +25,7 @@ function MenaraLogo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <Image
-        src="/logos/menara_sms.svg"
+        src="/logos/menara_sm.svg"
         alt="Menara"
         width={29}
         height={36}
@@ -89,7 +89,7 @@ export function DashboardShell({
         >
           {/* Breadcrumb hidup di area konten, bukan topbar: di sini ia punya
               lebar untuk wrap alih-alih dipotong setinggi header. */}
-          <AppBreadcrumb navItems={navItems} />
+          <AppBreadcrumb navItems={navItems} role={user.role} />
           {children}
         </AppShell>
       </BreadcrumbLabelProvider>

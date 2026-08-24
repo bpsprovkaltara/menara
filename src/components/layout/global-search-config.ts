@@ -92,10 +92,11 @@ export function toSearchTargets(kind: EntityKind, rows: unknown[]): SearchTarget
 
     const label = str(record.namaJabatan);
     if (!label) continue;
-    // Halaman formasi sudah membaca `?search=` dari URL (perencanaan/formasi/page.tsx).
+    // Daftar formasi sudah dilebur ke Peta Jabatan — arahkan deep-link
+    // pencarian ke halaman detail formasi (id tersedia di hasil pencarian).
     targets.push({
       id: `formasi:${id}`,
-      href: `/perencanaan/formasi?search=${encodeURIComponent(label)}`,
+      href: `/perencanaan/formasi/${id}`,
       label,
     });
   }

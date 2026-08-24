@@ -8,7 +8,7 @@ import * as XLSX from "@e965/xlsx";
 import { parsePakWorkbookFile } from "../src/infrastructure/pak/parse-pak-workbook";
 
 const projectRoot = join(__dirname, "..");
-const realWorkbook = join(projectRoot, "docs", "Proyeksi PAK.xlsx");
+const realWorkbook = join(projectRoot, "docs", "resources", "Proyeksi PAK.xlsx");
 
 type SyntheticOptions = {
   invalidAnchors?: boolean;

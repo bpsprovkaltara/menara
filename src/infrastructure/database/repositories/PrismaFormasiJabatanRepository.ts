@@ -92,10 +92,26 @@ export class PrismaFormasiJabatanRepository
     return mapToEntity(raw);
   }
 
+  /**
+   * Soft delete, jadi `ON DELETE SET NULL` pada `unit_kerja.formasi_kepala_id`
+   * tidak pernah terpicu. Penanda slot kepala dikosongkan di sini, dalam
+   * transaksi yang sama, supaya tidak ada unit yang menunjuk formasi terhapus —
+   * kondisi yang akan membuat penetapan kepala satker menolak terus tanpa
+   * sebab yang terlihat.
+   *
+   * Diletakkan di repository, bukan di use case, agar tiap pemanggil
+   * `delete()` ikut terjaga tanpa harus mengingat aturan ini.
+   */
   async delete(id: string): Promise<void> {
-    await this.prisma.formasiJabatan.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.unitKerja.updateMany({
+        where: { formasiKepalaId: id },
+        data: { formasiKepalaId: null },
+      });
+      await tx.formasiJabatan.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      });
     });
   }
 }

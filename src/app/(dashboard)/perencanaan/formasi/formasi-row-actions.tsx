@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import type { JenisJabatan } from "@/generated/prisma/enums";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { RowDetailLink } from "@/components/ui/row-detail-link";
 import type { FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiEditDialog } from "./[id]/formasi-edit-form";
 
@@ -35,14 +35,10 @@ export function FormasiRowActions({
 
   return (
     <div className="flex items-center justify-end gap-1">
-      <Link
+      <RowDetailLink
         href={`/perencanaan/formasi/${formasiId}`}
-        aria-label="Lihat detail"
-        title="Lihat"
-        className={iconBtn}
-      >
-        <Eye className="h-4 w-4" />
-      </Link>
+        label={`Lihat detail formasi ${namaJabatan}`}
+      />
 
       <FormasiEditDialog
         formasiId={formasiId}

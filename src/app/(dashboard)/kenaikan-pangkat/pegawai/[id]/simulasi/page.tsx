@@ -90,8 +90,6 @@ export default async function SimulasiSkenarioPage({
     <div className="space-y-6">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <DetailHero
-        backHref={`/kenaikan-pangkat/pegawai/${id}`}
-        backLabel="Detail Pegawai"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
         theme={resolveHeroTheme(

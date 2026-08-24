@@ -5,6 +5,7 @@
 
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
+import { PrismaPeriodePerencanaanRepository } from "@/infrastructure/database/repositories/PrismaPeriodePerencanaanRepository";
 import { CreateRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/CreateRencanaPenugasan";
 import { ListRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/ListRencanaPenugasan";
 import { UpdateRencanaPenugasan } from "@/core/use-cases/rencana-penugasan/UpdateRencanaPenugasan";
@@ -15,8 +16,12 @@ function buildRepository() {
   return new PrismaRencanaPenugasanRepository(prisma);
 }
 
+function buildPeriodeRepository() {
+  return new PrismaPeriodePerencanaanRepository(prisma);
+}
+
 export function resolveCreateRencanaPenugasanUseCase() {
-  return new CreateRencanaPenugasan(buildRepository());
+  return new CreateRencanaPenugasan(buildRepository(), buildPeriodeRepository());
 }
 
 export function resolveListRencanaPenugasanUseCase() {
@@ -24,11 +29,11 @@ export function resolveListRencanaPenugasanUseCase() {
 }
 
 export function resolveUpdateRencanaPenugasanUseCase() {
-  return new UpdateRencanaPenugasan(buildRepository());
+  return new UpdateRencanaPenugasan(buildRepository(), buildPeriodeRepository());
 }
 
 export function resolveDeleteRencanaPenugasanUseCase() {
-  return new DeleteRencanaPenugasan(buildRepository());
+  return new DeleteRencanaPenugasan(buildRepository(), buildPeriodeRepository());
 }
 
 export function resolveRealisasiRencanaPenugasanUseCase() {

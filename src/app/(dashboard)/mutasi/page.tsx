@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { NavLinkButton } from "@/components/ui/nav-link-button";
-import { ArrowRight, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   RankingKelayakan,
@@ -26,10 +25,11 @@ import {
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { InsightBand } from "@/components/ui/insight-band";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { PeriodeChips } from "./periode-chips";
-import { ModulTabs, type Modul } from "./modul-tabs";
+import { MODUL_OPTIONS, type Modul } from "./modul-options";
 import { TopSkorChart } from "./top-skor-chart";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
@@ -98,72 +98,74 @@ function RankingTable({
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
 
   return (
-    <SectionCard title={judul} description={keterangan} noPadding>
-      <div className="overflow-x-auto">
+    <DataTableCard
+      title={judul}
+      description={keterangan}
+      footer={
+        <TablePagination
+          hideWhenSinglePage
+          page={page}
+          total={hasil.baris.length}
+          pageSize={PAGE_SIZE}
+          hrefForPage={hrefForPage}
+        />
+      }
+    >
       <Table className="table-polished">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">#</TableHead>
-              <TableHead>Pegawai</TableHead>
-              <TableHead>Unit Kerja</TableHead>
-              <TableHead>Keterangan</TableHead>
-              <TableHead className="text-right">Total Poin</TableHead>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12">#</TableHead>
+            <TableHead>Pegawai</TableHead>
+            <TableHead>Unit Kerja</TableHead>
+            <TableHead>Keterangan</TableHead>
+            <TableHead className="text-right">Total Poin</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {hasil.baris.length === 0 && (
+            <TableEmpty
+              colSpan={5}
+              title="Belum ada penilaian untuk periode ini"
+              description="Hitung ulang skor atau pilih periode lain."
+            />
+          )}
+          {rows.map((b) => (
+            <TableRow key={b.pegawaiId}>
+              <TableCell className="font-medium text-muted-foreground">
+                {b.rank}
+              </TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/pegawai/${b.pegawaiId}`}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {b.namaLengkap}
+                  </Link>
+                  {direkomendasikanIds.has(b.pegawaiId) && (
+                    <StatusBadge variant="approved">
+                      Direkomendasikan
+                    </StatusBadge>
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {b.jabatan}
+                </div>
+              </TableCell>
+              <TableCell className="text-muted-foreground">
+                {b.unitKerja}
+              </TableCell>
+              <TableCell className="text-muted-foreground">
+                {b.keterangan ?? "-"}
+              </TableCell>
+              <TableCell className="text-right">
+                <StatusBadge variant="secondary">{b.totalPoin}</StatusBadge>
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {hasil.baris.length === 0 && (
-              <TableEmpty
-                colSpan={5}
-                title="Belum ada penilaian untuk periode ini"
-                description="Hitung ulang skor atau pilih periode lain."
-              />
-            )}
-            {rows.map((b) => (
-              <TableRow key={b.pegawaiId}>
-                <TableCell className="font-medium text-muted-foreground">
-                  {b.rank}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/pegawai/${b.pegawaiId}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {b.namaLengkap}
-                    </Link>
-                    {direkomendasikanIds.has(b.pegawaiId) && (
-                      <StatusBadge variant="approved">
-                        Direkomendasikan
-                      </StatusBadge>
-                    )}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {b.jabatan}
-                  </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {b.unitKerja}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {b.keterangan ?? "-"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <StatusBadge variant="secondary">{b.totalPoin}</StatusBadge>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
+          ))}
+        </TableBody>
       </Table>
-      </div>
-      <TablePagination
-        hideWhenSinglePage
-        page={page}
-        total={hasil.baris.length}
-        pageSize={PAGE_SIZE}
-        hrefForPage={hrefForPage}
-        className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
-      />
-    </SectionCard>
+    </DataTableCard>
   );
 }
 
@@ -196,7 +198,6 @@ export default async function MutasiPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Mutasi & Tugas Belajar"
           description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
         />
@@ -271,23 +272,32 @@ export default async function MutasiPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        titleClassName="font-display"
-        title="Mutasi & Tugas Belajar"
-        description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
-        action={
-          <NavLinkButton
-            href="/mutasi/pegawai"
-            iconRight={<ArrowRight className="h-4 w-4" />}
-          >
-            Profil per Pegawai
-          </NavLinkButton>
-        }
-      />
+      <div className="space-y-3">
+        <PageHeader
+          title="Mutasi & Tugas Belajar"
+          description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+        />
 
-      <ModulTabs periode={periode} modulAktif={modul} />
+        <FilterChips
+          label="Modul"
+          showLabel
+          items={MODUL_OPTIONS.map((opt) => ({
+            href: `/mutasi?periode=${encodeURIComponent(periode)}&modul=${opt.value}`,
+            label: opt.label,
+            active: opt.value === modul,
+          }))}
+        />
 
-      <PeriodeChips periodes={periodes} periodeAktif={periode} modul={modul} />
+        <FilterChips
+          label="Periode"
+          showLabel
+          items={periodes.map((p) => ({
+            href: `/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`,
+            label: p,
+            active: p === periode,
+          }))}
+        />
+      </div>
 
       <InsightBand
         kicker={`${modul === "mutasi" ? "MUTASI" : "TUGAS BELAJAR"} — PERIODE ${periode}`}

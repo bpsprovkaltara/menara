@@ -15,9 +15,10 @@ const root = join(__dirname, "..");
 const abkWorkbook = join(
   root,
   "docs",
+  "resources",
   "Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx"
 );
-const pakWorkbook = join(root, "docs", "Proyeksi PAK.xlsx");
+const pakWorkbook = join(root, "docs", "resources", "Proyeksi PAK.xlsx");
 
 describe("workbook buffer parsers", () => {
   it("parses ABK upload buffers the same way as local files", () => {

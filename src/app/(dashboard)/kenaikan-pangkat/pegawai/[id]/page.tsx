@@ -120,8 +120,6 @@ export default async function PakPegawaiDetailPage({
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
 
       <DetailHero
-        backHref="/kenaikan-pangkat/pegawai"
-        backLabel="Daftar Pegawai (PAK)"
         title={pegawai.namaLengkap}
         subtitle={pegawai.unitKerja.name}
         theme={resolveHeroTheme(

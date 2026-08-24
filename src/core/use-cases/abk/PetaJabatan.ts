@@ -34,6 +34,7 @@ export interface PetaJabatanFilter {
   satkerId?: string;
   search?: string;
   status?: PetaJabatanStatus;
+  jenisJabatan?: JenisJabatan;
   /**
    * Lewati default "satu satker aktif" dan kembalikan seluruh satker.
    * Hanya untuk konsumen internal (mis. KesehatanDataPegawai) yang butuh
@@ -70,8 +71,15 @@ export interface PetaFormasi {
   id: string;
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
+  /** Id mentah jenjang — untuk defaults form edit; nama ada di `jenjangJabatan`. */
+  jenjangJabatanId: string | null;
   jenjangJabatan: string | null;
   kebutuhan: number;
+  /**
+   * `false` berarti belum ada baris `KebutuhanPegawai` untuk tahun terpilih —
+   * beda dari `kebutuhan === 0` yang berarti barisnya ada tapi bernilai nol.
+   */
+  adaKebutuhanTahunIni: boolean;
   existingManual: number;
   existingAktual: number;
   gapManual: number;
@@ -79,10 +87,29 @@ export interface PetaFormasi {
   pegawai: PetaPegawai[];
 }
 
+export interface PetaKepalaOption {
+  id: string;
+  namaJabatan: string;
+  pengisi: Array<{ id: string; namaLengkap: string }>;
+}
+
 export interface PetaSatker {
   id: string;
   nama: string;
   kode: string | null;
+  /** Formasi yang ditandai sebagai jabatan kepala satker ini. */
+  formasiKepalaId: string | null;
+  /** Kepala satker tercatat — penentu scope data role KEPALA. */
+  kepalaId: string | null;
+  /** Nama kepala tercatat; `null` bila belum ditetapkan atau tidak terbaca. */
+  namaKepala: string | null;
+  /**
+   * Kandidat slot kepala beserta pengisinya, sengaja dibangun dari daftar
+   * formasi SEBELUM difilter. `formasi` di bawah ikut menyusut mengikuti
+   * filter aktif, jadi memakainya untuk pilihan slot akan membuat jabatan
+   * kepala menghilang begitu pengguna memfilter jenis jabatan.
+   */
+  kepalaOptions: PetaKepalaOption[];
   formasi: PetaFormasi[];
   belumTerpetakan: PetaPegawai[];
   konflik: PetaPegawai[];
@@ -109,7 +136,15 @@ export interface PetaJabatanResult {
     totalKebutuhan: number;
     totalAktual: number;
   }>;
+  /** Options form formasi — satker dari snapshot, jenjang diteruskan dari snapshot. */
+  jenjangOptions: Array<{ id: string; nama: string }>;
   satkerAktif: string | null;
+  /**
+   * `true` bila hasil tidak dikunci ke satu satker — pencarian tanpa satker
+   * eksplisit menjangkau seluruh satker, jadi UI harus merender semua blok
+   * `satker`, bukan hanya yang pertama.
+   */
+  lintasSatker: boolean;
   satker: PetaSatker[];
   ringkasan: PetaJabatanRingkasan;
 }
@@ -347,12 +382,14 @@ function buildFullMap(
           id: row.id,
           namaJabatan: row.namaJabatan,
           jenisJabatan: row.jenisJabatan,
+          jenjangJabatanId: row.jenjangJabatanId,
           jenjangJabatan: row.jenjangJabatan,
           kebutuhan: row.kebutuhan,
+          adaKebutuhanTahunIni: row.adaKebutuhanTahunIni,
           existingManual: row.existing,
           existingAktual: mapped.length,
-          gapManual: row.kebutuhan - row.existing,
-          gapAktual: row.kebutuhan - mapped.length,
+          gapManual: row.existing - row.kebutuhan,
+          gapAktual: mapped.length - row.kebutuhan,
           pegawai: mapped,
         };
       })
@@ -371,6 +408,19 @@ function buildFullMap(
       id: satker.id,
       nama: satker.nama,
       kode: satker.kode,
+      formasiKepalaId: satker.formasiKepalaId,
+      kepalaId: satker.kepalaId,
+      namaKepala:
+        employees.find((pegawai) => pegawai.id === satker.kepalaId)
+          ?.namaLengkap ?? null,
+      kepalaOptions: formasi.map((row) => ({
+        id: row.id,
+        namaJabatan: row.namaJabatan,
+        pengisi: row.pegawai.map((pegawai) => ({
+          id: pegawai.id,
+          namaLengkap: pegawai.namaLengkap,
+        })),
+      })),
       formasi,
       belumTerpetakan: bucket("BELUM_TERPETAKAN"),
       konflik: bucket("KONFLIK"),
@@ -398,6 +448,10 @@ function filterMap(
       const formasi = isExceptionFilter
         ? []
         : satker.formasi
+            .filter(
+              (row) =>
+                !filter.jenisJabatan || row.jenisJabatan === filter.jenisJabatan
+            )
             .filter((row) => {
               if (filter.status === "TERISI") return row.existingAktual > 0;
               if (filter.status === "KOSONG") return row.existingAktual === 0;
@@ -495,10 +549,15 @@ export class PetaJabatan {
     const fullMap = buildFullMap(snapshot, classified);
     const fullMapById = new Map(fullMap.map((satker) => [satker.id, satker]));
 
+    // Field disebut satu per satu, bukan `...satker`: ini payload chip filter
+    // yang dikirim ke client, jadi jangan ikut membawa `kepalaId` dan penanda
+    // slot yang tidak dipakai di sana.
     const satkerOptions = snapshot.satker.map((satker) => {
       const totals = fullMapById.get(satker.id);
       return {
-        ...satker,
+        id: satker.id,
+        kode: satker.kode,
+        nama: satker.nama,
         totalKebutuhan:
           totals?.formasi.reduce((sum, formasi) => sum + formasi.kebutuhan, 0) ?? 0,
         totalAktual:
@@ -510,15 +569,25 @@ export class PetaJabatan {
       filter.satkerId && satkerOptions.some((option) => option.id === filter.satkerId)
         ? filter.satkerId
         : (satkerOptions[0]?.id ?? null);
-    const scopedSatkerId = filter.allSatker
-      ? filter.satkerId
-      : (satkerAktif ?? undefined);
+    // Pencarian tanpa satker eksplisit berlaku lintas satker. Daftar formasi
+    // lama mencari ke seluruh satker; mengunci ke satker aktif membuat jabatan
+    // milik satker lain terbaca "tidak ditemukan" padahal ada.
+    const lintasSatker =
+      !filter.allSatker &&
+      !filter.satkerId &&
+      normalizeSearch(filter.search).length > 0;
+    const scopedSatkerId =
+      filter.allSatker || lintasSatker
+        ? filter.satkerId
+        : (satkerAktif ?? undefined);
 
     return ok({
       tahun,
       tahunTersedia,
       satkerOptions,
-      satkerAktif,
+      jenjangOptions: snapshot.jenjang,
+      satkerAktif: lintasSatker ? null : satkerAktif,
+      lintasSatker,
       satker: filterMap(fullMap, { ...filter, satkerId: scopedSatkerId }),
       ringkasan: summarize(classified, scopedSatkerId),
     });

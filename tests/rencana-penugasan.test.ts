@@ -1,11 +1,14 @@
 /**
- * Unit test: RencanaPenugasan (Stage 2).
+ * Unit test: RencanaPenugasan (Stage 2 + Periode Perencanaan).
  *
  * - Bentuk kolom per `jenis` (CHECK `rencana_bentuk_kolom`).
- * - Penolakan tahun lampau (Create & Update).
+ * - Rencana hanya bisa dibuat di periode aktif (paling awal yang belum
+ *   final); tahun diturunkan dari periode, bukan input klien.
+ * - Edit/hapus ditolak kalau periode rencana itu sudah difinalisasi; baris
+ *   lama tanpa periodeId (null) tidak digerbang sama sekali.
  * - Keputusan 3: lintas satker (formasi.satkerId !== pegawai.unitKerjaId) HARUS
  *   diterima — bukan error, itu definisi mutasi.
- * - Keputusan 4: dua baris berurutan untuk pegawai yang sama di tahun yang
+ * - Keputusan 4: dua baris berurutan untuk pegawai yang sama di periode yang
  *   sama (jenjang berbeda) HARUS diterima — tidak ada unique (pegawaiId, tahun).
  * - Scope KEPALA: [] menghasilkan hasil kosong eksplisit tanpa menyentuh repo;
  *   baris lintas-satker dengan satu ujung dalam scope tetap terlihat (aturan
@@ -27,11 +30,12 @@ import type {
   CreateRencanaPenugasanDTO,
   RencanaPenugasanFilter,
 } from "../src/core/repositories/IRencanaPenugasanRepository";
+import type { IPeriodePerencanaanRepository } from "../src/core/repositories/IPeriodePerencanaanRepository";
 import { RencanaPenugasan } from "../src/core/entities/RencanaPenugasan";
+import { PeriodePerencanaan } from "../src/core/entities/PeriodePerencanaan";
 import { JenisRencana, StatusPegawai, type PrismaClient } from "../src/generated/prisma/client";
 
 const FIXED_YEAR = 2026;
-const currentYear = () => FIXED_YEAR;
 
 function entity(overrides: Partial<Parameters<typeof RencanaPenugasan.reconstitute>[0]>) {
   return RencanaPenugasan.reconstitute({
@@ -40,6 +44,7 @@ function entity(overrides: Partial<Parameters<typeof RencanaPenugasan.reconstitu
     jenis: JenisRencana.PROMOSI,
     pegawaiId: "peg-1",
     formasiJabatanId: "formasi-1",
+    periodeId: "periode-1",
     tanggalEfektif: null,
     jumlah: 1,
     catatan: null,
@@ -49,6 +54,21 @@ function entity(overrides: Partial<Parameters<typeof RencanaPenugasan.reconstitu
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
+    ...overrides,
+  });
+}
+
+function periodeEntity(overrides: Partial<Parameters<typeof PeriodePerencanaan.reconstitute>[0]>) {
+  return PeriodePerencanaan.reconstitute({
+    id: "periode-1",
+    tahun: FIXED_YEAR,
+    semester: 1,
+    tanggalMulai: new Date(Date.UTC(FIXED_YEAR, 0, 1)),
+    tanggalSelesai: new Date(Date.UTC(FIXED_YEAR, 5, 30)),
+    finalisasiPada: null,
+    finalisasiOlehId: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
     ...overrides,
   });
 }
@@ -84,6 +104,7 @@ function fakeRepo(opts: {
         jenis: dto.jenis,
         pegawaiId: dto.pegawaiId,
         formasiJabatanId: dto.formasiJabatanId,
+        periodeId: dto.periodeId,
         tanggalEfektif: dto.tanggalEfektif,
         jumlah: dto.jumlah,
         catatan: dto.catatan,
@@ -94,10 +115,11 @@ function fakeRepo(opts: {
       const base = opts.existing ?? entity({});
       return entity({
         id,
-        tahun: dto.tahun ?? base.tahun,
+        tahun: base.tahun,
         jenis: base.jenis,
         pegawaiId: base.pegawaiId,
         formasiJabatanId: base.formasiJabatanId,
+        periodeId: base.periodeId,
         tanggalEfektif:
           dto.tanggalEfektif !== undefined ? dto.tanggalEfektif : base.tanggalEfektif,
         jumlah: dto.jumlah ?? base.jumlah,
@@ -107,6 +129,34 @@ function fakeRepo(opts: {
     async delete() {},
     async realisasi() {
       throw new Error("not used");
+    },
+  };
+}
+
+/** `active` = periode yang saat ini boleh diisi rencana; `byId` untuk lookup langsung. */
+function fakePeriodeRepo(opts: {
+  active?: PeriodePerencanaan | null;
+  byId?: Record<string, PeriodePerencanaan>;
+} = {}): IPeriodePerencanaanRepository {
+  const byId = opts.byId ?? {};
+  return {
+    async findById(id) {
+      return byId[id] ?? null;
+    },
+    async findActive() {
+      return opts.active ?? null;
+    },
+    async findByTahunSemester() {
+      return null;
+    },
+    async create() {
+      throw new Error("not used");
+    },
+    async finalisasi() {
+      throw new Error("not used");
+    },
+    async list() {
+      return [];
     },
   };
 }
@@ -122,6 +172,9 @@ const formasi: RencanaFormasiSummary = {
   satkerId: "unit-baru",
   deletedAt: null,
 };
+
+const periodeAktif = periodeEntity({});
+const periodeTerkunci = periodeEntity({ finalisasiPada: new Date() });
 
 describe("validateBentukKolom", () => {
   it("PROMOSI/MUTASI wajib pegawai + formasi, jumlah=1", () => {
@@ -177,10 +230,10 @@ describe("CreateRencanaPenugasan", () => {
   it("tolak: bentuk kolom salah (PROMOSI tanpa formasi)", async () => {
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi, pegawai: activePegawai }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.PROMOSI,
       pegawaiId: "peg-1",
       formasiJabatanId: null,
@@ -189,28 +242,65 @@ describe("CreateRencanaPenugasan", () => {
     if (!result.ok) assert.equal(result.error.code, "VALIDATION_ERROR");
   });
 
-  it("tolak: tahun lampau", async () => {
+  it("tolak: periode tidak ditemukan", async () => {
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi, pegawai: activePegawai }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR - 1,
+      periodeId: "periode-tak-ada",
       jenis: JenisRencana.PROMOSI,
       pegawaiId: "peg-1",
       formasiJabatanId: "formasi-1",
     });
     assert.equal(result.ok, false);
-    if (!result.ok) assert.equal(result.error.code, "VALIDATION_ERROR");
+    if (!result.ok) assert.equal(result.error.code, "NOT_FOUND");
+  });
+
+  it("tolak: periode sudah difinalisasi", async () => {
+    const useCase = new CreateRencanaPenugasan(
+      fakeRepo({ formasi, pegawai: activePegawai }),
+      fakePeriodeRepo({
+        active: undefined,
+        byId: { [periodeTerkunci.id]: periodeTerkunci },
+      })
+    );
+    const result = await useCase.execute({
+      periodeId: periodeTerkunci.id,
+      jenis: JenisRencana.PROMOSI,
+      pegawaiId: "peg-1",
+      formasiJabatanId: "formasi-1",
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.code, "CONFLICT");
+  });
+
+  it("tolak: periode bukan periode aktif saat ini (mis. periode berikutnya, masih terkunci)", async () => {
+    const periodeBerikutnya = periodeEntity({ id: "periode-2", semester: 2 });
+    const useCase = new CreateRencanaPenugasan(
+      fakeRepo({ formasi, pegawai: activePegawai }),
+      fakePeriodeRepo({
+        active: periodeAktif,
+        byId: { [periodeAktif.id]: periodeAktif, [periodeBerikutnya.id]: periodeBerikutnya },
+      })
+    );
+    const result = await useCase.execute({
+      periodeId: periodeBerikutnya.id,
+      jenis: JenisRencana.PROMOSI,
+      pegawaiId: "peg-1",
+      formasiJabatanId: "formasi-1",
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.code, "CONFLICT");
   });
 
   it("tolak: formasi tidak ditemukan / sudah dihapus", async () => {
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi: null, pegawai: activePegawai }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.PROMOSI,
       pegawaiId: "peg-1",
       formasiJabatanId: "formasi-1",
@@ -222,10 +312,10 @@ describe("CreateRencanaPenugasan", () => {
   it("tolak: pegawai tidak aktif", async () => {
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi, pegawai: { ...activePegawai, status: StatusPegawai.NON_AKTIF } }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.PROMOSI,
       pegawaiId: "peg-1",
       formasiJabatanId: "formasi-1",
@@ -239,10 +329,10 @@ describe("CreateRencanaPenugasan", () => {
     const created: CreateRencanaPenugasanDTO[] = [];
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi, pegawai: activePegawai, created }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.MUTASI,
       pegawaiId: "peg-1",
       formasiJabatanId: "formasi-1",
@@ -251,21 +341,21 @@ describe("CreateRencanaPenugasan", () => {
     assert.equal(created.length, 1);
   });
 
-  it("Keputusan 4 — dua baris berurutan, pegawai+tahun sama, formasi berbeda, DITERIMA", async () => {
+  it("Keputusan 4 — dua baris berurutan, pegawai+periode sama, formasi berbeda, DITERIMA", async () => {
     const created: CreateRencanaPenugasanDTO[] = [];
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi, pegawai: activePegawai, created }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
 
     const first = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.PROMOSI,
       pegawaiId: "peg-1",
       formasiJabatanId: "formasi-1",
     });
     const second = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.MUTASI,
       pegawaiId: "peg-1",
       formasiJabatanId: "formasi-2",
@@ -280,10 +370,10 @@ describe("CreateRencanaPenugasan", () => {
     const created: CreateRencanaPenugasanDTO[] = [];
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ formasi, created }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.PEGAWAI_BARU,
       formasiJabatanId: "formasi-1",
       jumlah: 3,
@@ -297,37 +387,81 @@ describe("CreateRencanaPenugasan", () => {
     const created: CreateRencanaPenugasanDTO[] = [];
     const useCase = new CreateRencanaPenugasan(
       fakeRepo({ pegawai: activePegawai, created }),
-      currentYear
+      fakePeriodeRepo({ active: periodeAktif, byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute({
-      tahun: FIXED_YEAR,
+      periodeId: periodeAktif.id,
       jenis: JenisRencana.KELUAR,
       pegawaiId: "peg-1",
     });
     assert.equal(result.ok, true);
     assert.equal(created[0]?.formasiJabatanId, null);
   });
+
+  it("tahun pada baris yang dibuat diturunkan dari periode.tahun, bukan input klien", async () => {
+    const created: CreateRencanaPenugasanDTO[] = [];
+    const periodeTahunLain = periodeEntity({ id: "periode-3", tahun: 2030, semester: 1 });
+    const useCase = new CreateRencanaPenugasan(
+      fakeRepo({ formasi, pegawai: activePegawai, created }),
+      fakePeriodeRepo({
+        active: periodeTahunLain,
+        byId: { [periodeTahunLain.id]: periodeTahunLain },
+      })
+    );
+    const result = await useCase.execute({
+      periodeId: periodeTahunLain.id,
+      jenis: JenisRencana.PROMOSI,
+      pegawaiId: "peg-1",
+      formasiJabatanId: "formasi-1",
+    });
+    assert.equal(result.ok, true);
+    assert.equal(created[0]?.tahun, 2030);
+    assert.equal(created[0]?.periodeId, periodeTahunLain.id);
+  });
 });
 
 describe("UpdateRencanaPenugasan", () => {
   it("tolak: tidak ditemukan", async () => {
-    const useCase = new UpdateRencanaPenugasan(fakeRepo({ existing: null }), currentYear);
+    const useCase = new UpdateRencanaPenugasan(fakeRepo({ existing: null }), fakePeriodeRepo());
     const result = await useCase.execute("missing", { catatan: "x" });
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, "NOT_FOUND");
   });
 
-  it("tolak: tahun baru < tahun berjalan", async () => {
-    const useCase = new UpdateRencanaPenugasan(fakeRepo({ existing: entity({}) }), currentYear);
-    const result = await useCase.execute("rp-1", { tahun: FIXED_YEAR - 1 });
+  it("tolak: periode rencana ini sudah difinalisasi", async () => {
+    const useCase = new UpdateRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: periodeTerkunci.id }) }),
+      fakePeriodeRepo({ byId: { [periodeTerkunci.id]: periodeTerkunci } })
+    );
+    const result = await useCase.execute("rp-1", { catatan: "revisi" });
     assert.equal(result.ok, false);
-    if (!result.ok) assert.equal(result.error.code, "VALIDATION_ERROR");
+    if (!result.ok) assert.equal(result.error.code, "CONFLICT");
+  });
+
+  it("lolos: periode rencana ini masih terbuka", async () => {
+    const useCase = new UpdateRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: periodeAktif.id }) }),
+      fakePeriodeRepo({ byId: { [periodeAktif.id]: periodeAktif } })
+    );
+    const result = await useCase.execute("rp-1", { catatan: "revisi" });
+    assert.equal(result.ok, true);
+  });
+
+  it("lolos: periodeId null (baris lama sebelum konsep periode) — tidak digerbang", async () => {
+    const useCase = new UpdateRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: null }) }),
+      fakePeriodeRepo()
+    );
+    const result = await useCase.execute("rp-1", { catatan: "revisi" });
+    assert.equal(result.ok, true);
   });
 
   it("tolak: jumlah baru melanggar bentuk kolom (PROMOSI jumlah != 1)", async () => {
     const useCase = new UpdateRencanaPenugasan(
-      fakeRepo({ existing: entity({ jenis: JenisRencana.PROMOSI, jumlah: 1 }) }),
-      currentYear
+      fakeRepo({
+        existing: entity({ jenis: JenisRencana.PROMOSI, jumlah: 1, periodeId: periodeAktif.id }),
+      }),
+      fakePeriodeRepo({ byId: { [periodeAktif.id]: periodeAktif } })
     );
     const result = await useCase.execute("rp-1", { jumlah: 2 });
     assert.equal(result.ok, false);
@@ -335,7 +469,10 @@ describe("UpdateRencanaPenugasan", () => {
   });
 
   it("lolos: edit catatan & tanggalEfektif", async () => {
-    const useCase = new UpdateRencanaPenugasan(fakeRepo({ existing: entity({}) }), currentYear);
+    const useCase = new UpdateRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: periodeAktif.id }) }),
+      fakePeriodeRepo({ byId: { [periodeAktif.id]: periodeAktif } })
+    );
     const result = await useCase.execute("rp-1", { catatan: "revisi" });
     assert.equal(result.ok, true);
   });
@@ -343,14 +480,36 @@ describe("UpdateRencanaPenugasan", () => {
 
 describe("DeleteRencanaPenugasan", () => {
   it("tolak: tidak ditemukan", async () => {
-    const useCase = new DeleteRencanaPenugasan(fakeRepo({ existing: null }));
+    const useCase = new DeleteRencanaPenugasan(fakeRepo({ existing: null }), fakePeriodeRepo());
     const result = await useCase.execute("missing");
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, "NOT_FOUND");
   });
 
-  it("lolos: hapus rencana yang ada", async () => {
-    const useCase = new DeleteRencanaPenugasan(fakeRepo({ existing: entity({}) }));
+  it("tolak: periode rencana ini sudah difinalisasi", async () => {
+    const useCase = new DeleteRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: periodeTerkunci.id }) }),
+      fakePeriodeRepo({ byId: { [periodeTerkunci.id]: periodeTerkunci } })
+    );
+    const result = await useCase.execute("rp-1");
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.code, "CONFLICT");
+  });
+
+  it("lolos: hapus rencana di periode yang masih terbuka", async () => {
+    const useCase = new DeleteRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: periodeAktif.id }) }),
+      fakePeriodeRepo({ byId: { [periodeAktif.id]: periodeAktif } })
+    );
+    const result = await useCase.execute("rp-1");
+    assert.equal(result.ok, true);
+  });
+
+  it("lolos: hapus baris lama tanpa periodeId — tidak digerbang", async () => {
+    const useCase = new DeleteRencanaPenugasan(
+      fakeRepo({ existing: entity({ periodeId: null }) }),
+      fakePeriodeRepo()
+    );
     const result = await useCase.execute("rp-1");
     assert.equal(result.ok, true);
   });
@@ -411,5 +570,13 @@ describe("PrismaRencanaPenugasanRepository.findAll — aturan satu ujung", () =>
     await repo.findAll({});
 
     assert.deepEqual(captured.where, { deletedAt: null });
+  });
+
+  it("periodeId menambahkan filter where.periodeId", async () => {
+    const captured: { where?: unknown } = {};
+    const repo = new PrismaRencanaPenugasanRepository(fakePrisma(captured));
+    await repo.findAll({ periodeId: "periode-1" });
+
+    assert.deepEqual(captured.where, { deletedAt: null, periodeId: "periode-1" });
   });
 });

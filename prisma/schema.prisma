@@ -167,6 +167,7 @@ model User {
   unitKerjaCreated UnitKerja[]          @relation("UnitKerjaCreatedBy")
   dokumen          DokumenKepegawaian[] @relation("DokumenUploadedBy")
   rencanaPenugasanCreated RencanaPenugasan[] @relation("RencanaPenugasanCreatedBy")
+  periodePerencanaanFinalisasi PeriodePerencanaan[] @relation("PeriodePerencanaanFinalisasiOleh")
 
   @@map("users")
 }
@@ -190,6 +191,17 @@ model UnitKerja {
   level       Int          @default(1)
   parentId    String?      @map("parent_id")
   kepalaId    String?      @map("kepala_id")
+  // Slot kepala: menandai formasi mana pada satker ini yang merupakan jabatan
+  // kepala satker. Penanda sengaja hidup di sini, bukan sebagai boolean di
+  // `FormasiJabatan`, karena tabel formasi ditulis ulang oleh import ABK
+  // sedangkan `unit_kerja` tidak. Satu FK nullable sekaligus menegakkan
+  // "maksimal satu slot kepala per unit" tanpa partial index.
+  //
+  // Penanda ini TIDAK membuat `kepalaId` turunan otomatis: import ABK menulis
+  // `penugasan_jabatan`, jadi derivasi otomatis akan membuat upload Excel bisa
+  // menggeser scope data role KEPALA. `kepalaId` tetap ditulis lewat aksi
+  // admin eksplisit (TetapkanKepalaSatker) yang tercatat di audit log.
+  formasiKepalaId String?  @map("formasi_kepala_id")
   sortOrder   Float        @default(65535) @map("sort_order")
   // Atribut satker (diisi pada baris level-1 yang mewakili satu satuan kerja BPS)
   kodeBps     String?      @unique(where: { deletedAt: null }) @map("kode_bps")
@@ -203,6 +215,7 @@ model UnitKerja {
   parent         UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
   children       UnitKerja[]      @relation("UnitKerjaHierarchy")
   kepala         Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  formasiKepala  FormasiJabatan?  @relation("UnitKerjaFormasiKepala", fields: [formasiKepalaId], references: [id], onDelete: SetNull)
   createdBy      User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
   pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
   riwayat        RiwayatJabatan[]
@@ -438,6 +451,10 @@ model FormasiJabatan {
   kebutuhan      KebutuhanPegawai[]
   penugasan      PenugasanJabatan[]
   rencanaPenugasan RencanaPenugasan[]
+  // Unit yang menandai formasi ini sebagai slot kepalanya. `onDelete: SetNull`
+  // hanya menjaga hard delete; hapus formasi di aplikasi bersifat soft
+  // (`deletedAt`), jadi DeleteFormasiJabatan wajib ikut mengosongkan penanda.
+  unitDipimpin   UnitKerja[]        @relation("UnitKerjaFormasiKepala")
 
   @@index([satkerId])
   @@map("formasi_jabatan")
@@ -504,6 +521,10 @@ model RencanaPenugasan {
   jenis            JenisRencana
   pegawaiId        String?      @map("pegawai_id") // null hanya untuk PEGAWAI_BARU
   formasiJabatanId String?      @map("formasi_jabatan_id") // null hanya untuk KELUAR
+  // Nullable murni untuk baris lama sebelum konsep periode ada (2026-08-18).
+  // Baris baru wajib mengisi ini — ditegakkan di CreateRencanaPenugasan, bukan
+  // di sini, supaya migrasi penambahan kolom ini tetap aditif murni.
+  periodeId        String?      @map("periode_id")
   tanggalEfektif   DateTime?    @map("tanggal_efektif") @db.Date
   jumlah           Int          @default(1)
   catatan          String?
@@ -522,11 +543,42 @@ model RencanaPenugasan {
   formasiJabatan     FormasiJabatan?  @relation(fields: [formasiJabatanId], references: [id], onDelete: Restrict)
   createdBy          User?            @relation("RencanaPenugasanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   realisasiPenugasan PenugasanJabatan? @relation(fields: [realisasiPenugasanId], references: [id], onDelete: SetNull)
+  periode            PeriodePerencanaan? @relation(fields: [periodeId], references: [id], onDelete: Restrict)
 
   @@index([tahun])
   @@index([formasiJabatanId])
   @@index([pegawaiId])
+  @@index([periodeId])
   @@map("rencana_penugasan")
+}
+
+// ─── Modul Perencanaan — Periode ──────────────────────────────────────────
+//
+// Periode semesteran GLOBAL (bukan per-satker) untuk mengelompokkan rencana
+// penugasan. `finalisasiPada` nullable dipakai sebagai penanda status (null =
+// draft/aktif, terisi = final) mengikuti idiom `RencanaPenugasan.realisasiPada`
+// di atas — bukan enum baru. "Periode aktif" dihitung (bukan disimpan sebagai
+// flag): periode dengan `finalisasiPada IS NULL` yang paling awal
+// (tahun,semester). Tidak ada cron di repo ini — periode berikutnya dibuat
+// lazy oleh use case `EnsurePeriodePerencanaanAktifDanBerikutnya`, dipicu saat
+// halaman diakses, bukan job terjadwal.
+model PeriodePerencanaan {
+  id               String    @id @default(uuid())
+  tahun            Int
+  semester         Int // 1 atau 2
+  tanggalMulai     DateTime  @db.Date @map("tanggal_mulai")
+  tanggalSelesai   DateTime  @db.Date @map("tanggal_selesai")
+  finalisasiPada   DateTime? @map("finalisasi_pada")
+  finalisasiOlehId String?   @map("finalisasi_oleh_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  finalisasiOleh User?              @relation("PeriodePerencanaanFinalisasiOleh", fields: [finalisasiOlehId], references: [id], onDelete: Restrict)
+  rencana        RencanaPenugasan[]
+
+  @@unique([tahun, semester])
+  @@index([finalisasiPada])
+  @@map("periode_perencanaan")
 }
 
 // ─── Modul Proyeksi Angka Kredit (PAK) ───────────────────────────────────────
@@ -801,14 +853,23 @@ model PegawaiChangeLog {
 }
 
 model ApiClient {
-  id         String    @id @default(uuid())
-  name       String    @unique // mis. "kinara", "capaian-kinerja"
-  keyHash    String    @unique @map("key_hash") // SHA-256 hex dari API key
-  scopes     String[] // mis. ["pegawai:read"]
-  isActive   Boolean   @default(true) @map("is_active")
-  lastUsedAt DateTime? @map("last_used_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
+  id          String    @id @default(uuid())
+  name        String    @unique // mis. "suaraku", "kinara", "capaian-kinerja"
+  description String?
+  keyHash     String    @unique @map("key_hash") // SHA-256 hex dari API key
+  // 12 karakter pertama key ("mnr_xxxxxxxx") — identifikasi di UI, bukan rahasia.
+  keyPrefix   String    @map("key_prefix")
+  scopes      String[] // mis. ["pegawai:read"]
+  isActive    Boolean   @default(true) @map("is_active")
+  expiresAt   DateTime? @map("expires_at")
+  // Dicabut, bukan dihapus: jejak audit dan lastUsedAt harus tetap ada.
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String?   @map("created_by_id")
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  @@index([revokedAt])
   @@map("api_clients")
 }
 

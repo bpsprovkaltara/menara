@@ -8,6 +8,17 @@ export interface PetaJabatanSatkerSnapshot {
   id: string;
   kode: string | null;
   nama: string;
+  /**
+   * Formasi yang ditandai sebagai jabatan kepala satker ini. Hanya baris itu
+   * yang boleh memicu penetapan kepala dari peta jabatan.
+   */
+  formasiKepalaId: string | null;
+  /**
+   * Kepala satker tercatat saat ini — penentu scope data role KEPALA. Dibawa
+   * ke sini supaya view bisa menandai ketimpangan antara kepala tercatat dan
+   * pengisi slot kepala yang sebenarnya.
+   */
+  kepalaId: string | null;
 }
 
 export interface PetaJabatanPenugasanSnapshot {
@@ -23,6 +34,8 @@ export interface PetaJabatanFormasiSnapshot {
   satkerId: string;
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
+  /** Id mentah `JenjangJabatan` — dibutuhkan form edit formasi; nama ada di `jenjangJabatan`. */
+  jenjangJabatanId: string | null;
   jenjangJabatan: string | null;
   kebutuhan: number;
   existing: number;
@@ -31,7 +44,6 @@ export interface PetaJabatanFormasiSnapshot {
    * Stage 3 (proyeksi multi-tahun): apakah formasi ini punya baris
    * `KebutuhanPegawai` untuk tahun yang diminta — beda dengan
    * `kebutuhan === 0`, yang berarti barisnya ADA tapi bernilai nol.
-   * Konsumen lama (PetaJabatan, RekapSelisih) tidak memakai field ini.
    */
   adaKebutuhanTahunIni: boolean;
 }
@@ -61,6 +73,8 @@ export interface PetaJabatanConflictSnapshot {
 
 export interface PetaJabatanSnapshot {
   satker: PetaJabatanSatkerSnapshot[];
+  /** Daftar jenjang tersedia — untuk options form formasi. */
+  jenjang: Array<{ id: string; nama: string }>;
   formasi: PetaJabatanFormasiSnapshot[];
   pegawai: PetaJabatanPegawaiSnapshot[];
   conflicts: PetaJabatanConflictSnapshot[];

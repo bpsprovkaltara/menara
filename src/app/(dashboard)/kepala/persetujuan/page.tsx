@@ -5,7 +5,6 @@ import { resolveListUsulanUseCase } from "@/application/composition/usulan-kp";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
-  Card,
   StatusBadge,
   Table,
   TableBody,
@@ -15,6 +14,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { SetujuiButton, TolakButton } from "./persetujuan-actions";
@@ -37,7 +37,6 @@ export default async function KepalaPersetujuanPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Persetujuan Usulan"
           description="Usulan kenaikan pangkat yang menunggu keputusan Anda."
         />
@@ -63,12 +62,11 @@ export default async function KepalaPersetujuanPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        titleClassName="font-display"
         title="Persetujuan Usulan"
         description={`${usulan.length} usulan menunggu keputusan Anda.`}
       />
 
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+      <DataTableCard>
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -139,7 +137,7 @@ export default async function KepalaPersetujuanPage() {
             })}
           </TableBody>
         </Table>
-      </Card>
+      </DataTableCard>
     </div>
   );
 }

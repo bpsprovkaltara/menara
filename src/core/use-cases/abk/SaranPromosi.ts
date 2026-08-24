@@ -24,9 +24,10 @@ import {
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 import type {
-  HitungSkenarioInput,
+  HitungSkenarioBatchInput,
   SkenarioHasilProyeksi,
 } from "@/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi";
+import { cariPeriodeUsulanTerdekat, toPeriodeUsulanInfo } from "@/shared/utils/pak";
 
 export interface SaranPromosiFilter {
   /**
@@ -36,6 +37,13 @@ export interface SaranPromosiFilter {
    * (SUPER_ADMIN/ADMIN).
    */
   unitKerjaIds?: string[];
+  /**
+   * Batasi perhitungan ke pegawai tertentu — dipakai halaman rencana yang
+   * hanya butuh saran untuk baris halaman aktif. `[]` = hasil kosong
+   * eksplisit (sama seperti `unitKerjaIds`), JANGAN dibaca sebagai tanpa
+   * batas. `undefined` = seluruh pegawai dalam scope.
+   */
+  pegawaiIds?: string[];
 }
 
 export interface SaranPromosiItem {
@@ -50,14 +58,20 @@ export interface SaranPromosiItem {
   bulanPerkiraan: number;
   /** null = belum ada formasi jenjang tujuan di satker pegawai. */
   formasiTujuanId: string | null;
+  /**
+   * Periode usulan KP terdekat setelah bulan perkiraan naik (strictly-after),
+   * hasil reuse `cariPeriodeUsulanTerdekat`. `null` = tidak ada periode aktif
+   * setelah bulan perkiraan.
+   */
+  periodeUsulanKp: { id: string; nama: string; tanggalEfektif: Date } | null;
   keterangan: string[];
 }
 
 /** Subset `HitungSkenarioProyeksi` yang dipakai — memudahkan injeksi fake di test. */
 export interface HitungSkenarioPort {
-  execute(
-    input: HitungSkenarioInput
-  ): Promise<Result<SkenarioHasilProyeksi, DomainError>>;
+  executeBatch(
+    input: HitungSkenarioBatchInput
+  ): Promise<Result<Map<string, SkenarioHasilProyeksi>, DomainError>>;
 }
 
 export interface JenjangRow {
@@ -103,6 +117,11 @@ export class SaranPromosi {
     if (filter.unitKerjaIds && filter.unitKerjaIds.length === 0) {
       return ok([]);
     }
+    // `pegawaiIds: []` — sama, hasil kosong eksplisit (baris halaman aktif
+    // kosong), JANGAN dibaca sebagai tanpa batas.
+    if (filter.pegawaiIds && filter.pegawaiIds.length === 0) {
+      return ok([]);
+    }
 
     const pegawaiRows = await this.prisma.pegawai.findMany({
       where: {
@@ -112,6 +131,7 @@ export class SaranPromosi {
         ...(filter.unitKerjaIds
           ? { unitKerjaId: { in: filter.unitKerjaIds } }
           : {}),
+        ...(filter.pegawaiIds ? { id: { in: filter.pegawaiIds } } : {}),
       },
       select: {
         id: true,
@@ -137,13 +157,14 @@ export class SaranPromosi {
     const tahunMulai = this.currentYear();
     const bulanMulai = this.clock().getMonth() + 1;
 
-    const kandidat: Array<{
+    // Resolusi jenjang sekarang/tujuan di memori dulu — hanya pegawai dengan
+    // jenjang valid dan jenjang tujuan yang ada yang perlu dihitung skenario.
+    type KandidatJenjang = {
       pegawai: (typeof pegawaiRows)[number];
       jenjangSekarang: JenjangRow;
       jenjangTujuan: JenjangRow;
-      naik: { tahun: number; bulan: number };
-    }> = [];
-
+    };
+    const kandidatJenjang: KandidatJenjang[] = [];
     for (const pegawai of pegawaiRows) {
       const jenjangSekarang = pegawai.jenjangJabatanId
         ? jenjangById.get(pegawai.jenjangJabatanId)
@@ -153,42 +174,80 @@ export class SaranPromosi {
       const jenjangTujuan = resolveJenjangBerikutnya(jenjangSekarang, jenjangRows);
       if (!jenjangTujuan) continue;
 
-      const hasil = await this.hitungSkenario.execute({
-        pegawaiId: pegawai.id,
-        jenis: JenisSkenario.FIXED_PREDIKAT,
-        tahunMulai,
-        bulanMulai,
-        predikatAsumsiId: predikatBaik?.id ?? null,
-      });
-      if (!hasil.ok) continue;
-      if (!hasil.value.naik) continue;
+      kandidatJenjang.push({ pegawai, jenjangSekarang, jenjangTujuan });
+    }
+    if (kandidatJenjang.length === 0) return ok([]);
 
-      kandidat.push({
-        pegawai,
-        jenjangSekarang,
-        jenjangTujuan,
-        naik: hasil.value.naik,
-      });
+    // Satu panggilan batch untuk seluruh kandidat, bukan N+1 sekuensial.
+    const hasilBatch = await this.hitungSkenario.executeBatch({
+      pegawaiIds: kandidatJenjang.map((k) => k.pegawai.id),
+      jenis: JenisSkenario.FIXED_PREDIKAT,
+      tahunMulai,
+      bulanMulai,
+      predikatAsumsiId: predikatBaik?.id ?? null,
+    });
+    if (!hasilBatch.ok) return hasilBatch;
+    const hasilByPegawaiId = hasilBatch.value;
+
+    const kandidat: Array<{
+      pegawai: (typeof pegawaiRows)[number];
+      jenjangSekarang: JenjangRow;
+      jenjangTujuan: JenjangRow;
+      naik: { tahun: number; bulan: number };
+    }> = [];
+    for (const k of kandidatJenjang) {
+      const hasil = hasilByPegawaiId.get(k.pegawai.id);
+      if (!hasil) continue; // pegawai absen dari map batch (mis. tidak ditemukan)
+      if (!hasil.naik) continue;
+      kandidat.push({ ...k, naik: hasil.naik });
     }
     if (kandidat.length === 0) return ok([]);
 
-    // Buang pegawai yang sudah punya rencana (jenis apa pun) untuk tahun naik-nya.
+    // Buang pegawai yang sudah punya rencana (jenis apa pun) di PERIODE
+    // (semester) naik-nya — bukan se-tahun penuh, supaya kandidat yang
+    // rencananya ada di semester lain tahun yang sama tetap muncul.
+    // Fallback ke kunci "legacy:{tahun}" untuk baris tanpa periodeId (baris
+    // lama sebelum konsep periode ada) DAN untuk periode yang belum pernah
+    // dibuat (target di masa depan jauh) — tetap dicocokkan per-tahun supaya
+    // tidak regresi ke "selalu muncul".
+    const semesterDari = (bulan: number) => (bulan <= 6 ? 1 : 2);
+    const tupleTarget = [
+      ...new Set(kandidat.map((k) => `${k.naik.tahun}:${semesterDari(k.naik.bulan)}`)),
+    ].map((key) => {
+      const [tahun, semester] = key.split(":").map(Number);
+      return { tahun, semester };
+    });
+    const periodeRows = tupleTarget.length
+      ? await this.prisma.periodePerencanaan.findMany({
+          where: { OR: tupleTarget },
+          select: { id: true, tahun: true, semester: true },
+        })
+      : [];
+    const periodeIdByTupleKey = new Map(
+      periodeRows.map((p) => [`${p.tahun}:${p.semester}`, p.id])
+    );
+    const kunciTarget = (k: (typeof kandidat)[number]) => {
+      const tupleKey = `${k.naik.tahun}:${semesterDari(k.naik.bulan)}`;
+      return periodeIdByTupleKey.get(tupleKey) ?? `legacy:${k.naik.tahun}`;
+    };
+
     const rencanaRows = await this.prisma.rencanaPenugasan.findMany({
       where: {
         deletedAt: null,
         pegawaiId: { in: kandidat.map((k) => k.pegawai.id) },
       },
-      select: { pegawaiId: true, tahun: true },
+      select: { pegawaiId: true, tahun: true, periodeId: true },
     });
-    const tahunRencanaByPegawai = new Map<string, Set<number>>();
+    const kunciRencanaByPegawai = new Map<string, Set<string>>();
     for (const r of rencanaRows) {
       if (!r.pegawaiId) continue;
-      const set = tahunRencanaByPegawai.get(r.pegawaiId) ?? new Set<number>();
-      set.add(r.tahun);
-      tahunRencanaByPegawai.set(r.pegawaiId, set);
+      const kunci = r.periodeId ?? `legacy:${r.tahun}`;
+      const set = kunciRencanaByPegawai.get(r.pegawaiId) ?? new Set<string>();
+      set.add(kunci);
+      kunciRencanaByPegawai.set(r.pegawaiId, set);
     }
     const sisa = kandidat.filter(
-      (k) => !tahunRencanaByPegawai.get(k.pegawai.id)?.has(k.naik.tahun)
+      (k) => !kunciRencanaByPegawai.get(k.pegawai.id)?.has(kunciTarget(k))
     );
     if (sisa.length === 0) return ok([]);
 
@@ -208,6 +267,15 @@ export class SaranPromosi {
       if (!formasiByKey.has(key)) formasiByKey.set(key, f.id);
     }
 
+    // Periode usulan KP terdekat (Bagian 2, ADR 2026-08-23) — reuse
+    // `cariPeriodeUsulanTerdekat`, jangan tulis pencocokan baru. Query
+    // read-only, konsisten dengan invariant advisory di header file ini.
+    const periodeKpRows = await this.prisma.periodeKenaikanPangkat.findMany({
+      where: { aktif: true },
+      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
+    });
+    const periodesKp = toPeriodeUsulanInfo(periodeKpRows);
+
     const items: SaranPromosiItem[] = sisa.map((k) => {
       const formasiTujuanId =
         formasiByKey.get(`${k.pegawai.unitKerjaId}:${k.jenjangTujuan.id}`) ?? null;
@@ -217,6 +285,10 @@ export class SaranPromosi {
           `Belum ada formasi ${k.jenjangTujuan.nama} di satuan kerja ini.`
         );
       }
+      const periodeTerdekat = cariPeriodeUsulanTerdekat(
+        { tahun: k.naik.tahun, bulan: k.naik.bulan },
+        periodesKp
+      );
       return {
         pegawaiId: k.pegawai.id,
         namaLengkap: k.pegawai.namaLengkap,
@@ -228,6 +300,13 @@ export class SaranPromosi {
         tahunPerkiraan: k.naik.tahun,
         bulanPerkiraan: k.naik.bulan,
         formasiTujuanId,
+        periodeUsulanKp: periodeTerdekat
+          ? {
+              id: periodeTerdekat.id,
+              nama: periodeTerdekat.nama,
+              tanggalEfektif: periodeTerdekat.tanggalEfektif,
+            }
+          : null,
         keterangan,
       };
     });

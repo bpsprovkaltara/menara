@@ -12,7 +12,6 @@ import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { FormDialog } from "@/components/ui/form-dialog";
 
 type EditValues = {
-  tahun: number;
   jumlah: number;
   tanggalEfektif: string;
   catatan: string;
@@ -46,7 +45,6 @@ function RencanaEditForm({
     <form
       onSubmit={handleSubmit((v) =>
         submit({
-          tahun: v.tahun,
           jumlah: jenis === JenisRencana.PEGAWAI_BARU ? v.jumlah : undefined,
           tanggalEfektif: v.tanggalEfektif || null,
           catatan: v.catatan.trim() || null,
@@ -55,14 +53,6 @@ function RencanaEditForm({
       className="space-y-4"
     >
       <StatusBanner status={status} error={error} successMessage="Rencana diperbarui." />
-
-      <FormField label="Tahun" required error={errors.tahun?.message}>
-        <NumberInput
-          {...register("tahun", { required: true, valueAsNumber: true })}
-          min={2000}
-          max={2100}
-        />
-      </FormField>
 
       {jenis === JenisRencana.PEGAWAI_BARU && (
         <FormField label="Jumlah" required error={errors.jumlah?.message}>
@@ -93,6 +83,7 @@ export function RencanaRowActions({
   ringkasan,
   defaults,
   sudahTerealisasi,
+  periodeFinalized,
 }: {
   id: string;
   jenis: JenisRencana;
@@ -101,6 +92,12 @@ export function RencanaRowActions({
   defaults: EditValues;
   /** Rencana sudah direalisasikan — tombol Realisasikan dinonaktifkan. */
   sudahTerealisasi: boolean;
+  /**
+   * Periode rencana ini sudah difinalisasi — Edit & Hapus dinonaktifkan.
+   * Realisasikan TIDAK terpengaruh (finalisasi ≠ realisasi, realisasi tetap
+   * independen dan bisa kapan saja).
+   */
+  periodeFinalized: boolean;
 }) {
   const { submit, status, error } = useApiSubmit({
     url: `/api/v1/rencana-penugasan/${id}`,
@@ -115,7 +112,7 @@ export function RencanaRowActions({
   });
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex items-center justify-start gap-1">
       <ConfirmDialog
         showReason={false}
         title="Realisasikan rencana ini?"
@@ -129,7 +126,7 @@ export function RencanaRowActions({
             aria-label="Realisasikan"
             title={sudahTerealisasi ? "Sudah direalisasikan" : "Realisasikan"}
             disabled={sudahTerealisasi}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-success/10 hover:text-success disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-content-secondary"
+            className="flex h-6 w-6 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
           >
             <CheckCircle2 className="h-4 w-4" />
           </button>
@@ -143,8 +140,9 @@ export function RencanaRowActions({
           <button
             type="button"
             aria-label="Edit"
-            title="Edit"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary"
+            title={periodeFinalized ? "Periode sudah difinalisasi" : "Edit"}
+            disabled={periodeFinalized}
+            className="flex h-6 w-6 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
           >
             <Pencil className="h-4 w-4" />
           </button>
@@ -166,8 +164,9 @@ export function RencanaRowActions({
           <button
             type="button"
             aria-label="Hapus"
-            title="Hapus"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-destructive/10 hover:text-destructive"
+            title={periodeFinalized ? "Periode sudah difinalisasi" : "Hapus"}
+            disabled={periodeFinalized}
+            className="flex h-6 w-6 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500"
           >
             <Trash2 className="h-4 w-4" />
           </button>

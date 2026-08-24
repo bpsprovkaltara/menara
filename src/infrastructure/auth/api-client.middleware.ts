@@ -5,6 +5,7 @@ import {
   AuthenticationError,
   AuthorizationError,
 } from "@/core/errors/domain-error";
+import { toDomain } from "@/infrastructure/database/repositories/PrismaApiClientRepository";
 
 export type AuthenticatedApiClient = {
   id: string;
@@ -38,11 +39,14 @@ export async function requireApiClient(
     );
   }
 
-  const client = await prisma.apiClient.findUnique({
+  const row = await prisma.apiClient.findUnique({
     where: { keyHash: hashApiKey(key) },
   });
 
-  if (!client || !client.isActive) {
+  // Satu pesan untuk semua kegagalan pencocokan: tidak ada, dicabut, atau
+  // kedaluwarsa tidak boleh dapat dibedakan oleh pemanggil.
+  const client = row ? toDomain(row) : null;
+  if (!client || !client.isUsable()) {
     throw new AuthenticationError("Unauthorized: API key tidak valid");
   }
 

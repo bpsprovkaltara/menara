@@ -6,7 +6,7 @@ import {
   togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,
   resetPegawaiAccountPasswordAction,
-} from "@/app/(dashboard)/pegawai/[id]/account-actions";
+} from "@/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions";
 
 export type ManagedUser = {
   id: string;
@@ -28,8 +28,10 @@ export function UserManagement({
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
 
+  // Bukan <Table>, jadi bukan DataTableCard — tapi radius/border/elevasinya
+  // disamakan dengan wadah konten lain supaya satu bahasa visual.
   return (
-    <div className="divide-y divide-border rounded-xl border border-border bg-card">
+    <div className="divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-card shadow-elevation-1">
       {users.length === 0 ? (
         <p className="p-6 text-sm text-muted-foreground">
           Belum ada akun pengguna.

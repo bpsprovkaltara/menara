@@ -39,6 +39,7 @@ function entity(overrides: Partial<Parameters<typeof RencanaPenugasan.reconstitu
     jenis: JenisRencana.PROMOSI,
     pegawaiId: "peg-1",
     formasiJabatanId: "formasi-1",
+    periodeId: "periode-1",
     tanggalEfektif: null,
     jumlah: 1,
     catatan: null,

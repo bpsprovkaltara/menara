@@ -1,14 +1,10 @@
 import Link from "next/link";
-import { NavLinkButton } from "@/components/ui/nav-link-button";
 import {
   CheckCheck,
   FileWarning,
   GraduationCap,
   Send,
   SearchX,
-  ArrowRight,
-  CalendarRange,
-  ClipboardList,
 } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
@@ -17,9 +13,6 @@ import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
-  Card,
-  CardHeader,
-  CardTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -29,10 +22,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { StatCard } from "@/components/ui/stat-card";
 import { InsightBand } from "@/components/ui/insight-band";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
@@ -44,7 +38,6 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { TahunChips } from "./tahun-chips";
 import { TermAbbr } from "@/components/ui/term-abbr";
 
 const PAGE_SIZE = 20;
@@ -90,12 +83,11 @@ export default async function PakPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        titleClassName="font-display"
-        title="Kenaikan Pangkat"
-        description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
-        action={
-          <div className="flex items-center gap-2">
+      <div className="space-y-3">
+        <PageHeader
+          title="Kenaikan Pangkat"
+          description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
+          action={
             <WorkbookImportDialog
               kind="PAK"
               title="Import PAK"
@@ -103,31 +95,19 @@ export default async function PakPage({
               previewEndpoint="/api/v1/import/pak/preview"
               applyEndpoint="/api/v1/import/pak/apply"
             />
-            <LinkButton size="sm"
-              variant="outline"
-              href="/kenaikan-pangkat/periode"
-              iconLeft={<CalendarRange className="h-4 w-4" />}
-            >
-              Master Periode
-            </LinkButton>
-            <LinkButton size="sm"
-              variant="outline"
-              href="/kenaikan-pangkat/usulan"
-              iconLeft={<ClipboardList className="h-4 w-4" />}
-            >
-              Usulan KP
-            </LinkButton>
-            <NavLinkButton
-              href="/kenaikan-pangkat/pegawai"
-              iconRight={<ArrowRight className="h-4 w-4" />}
-            >
-              Data per Pegawai
-            </NavLinkButton>
-          </div>
-        }
-      />
+          }
+        />
 
-      <TahunChips pilihanTahun={pilihanTahun} tahunAktif={tahun} />
+        <FilterChips
+          label="Tahun proyeksi"
+          showLabel
+          items={pilihanTahun.map((t) => ({
+            href: `/kenaikan-pangkat?tahun=${t}`,
+            label: String(t),
+            active: t === tahun,
+          }))}
+        />
+      </div>
 
       <InsightBand
         kicker={`KENAIKAN PANGKAT — ${tahun}`}
@@ -213,113 +193,107 @@ export default async function PakPage({
         </div>
       </section>
 
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
-        <CardHeader>
-          <CardTitle className="text-sm">
-            Daftar Proyeksi Kenaikan Pangkat — {tahun}
-          </CardTitle>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Pegawai yang proyeksi PAK-nya mencapai batas atas golongan dalam
-            tahun berjalan.
-          </p>
-        </CardHeader>
-
+      <DataTableCard
+        title={`Daftar Proyeksi Kenaikan Pangkat — ${tahun}`}
+        description="Pegawai yang proyeksi PAK-nya mencapai batas atas golongan dalam tahun berjalan."
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={hasil.baris.length}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
+          />
+        }
+      >
         <Table className="table-polished">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pegawai</TableHead>
-                <TableHead>Jenjang</TableHead>
-                <TableHead>Gol.</TableHead>
-                <TableHead className="text-right">
-                  <TermAbbr term="PAK" /> Awal
-                </TableHead>
-                <TableHead className="text-right">
-                  Total <TermAbbr term="AK" /> {tahun}
-                </TableHead>
-                <TableHead className="text-right">Batas Atas</TableHead>
-                <TableHead>Bulan Naik</TableHead>
-                <TableHead>Periode Usulan</TableHead>
-                <TableHead className="text-right">PAK Akhir</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {hasil.totalDiproyeksikan === 0 ? (
-                <TableEmpty
-                  colSpan={9}
-                  title="Belum ada data PAK yang dapat diproyeksikan"
-                  description={
-                    <>
-                      Tambahkan penetapan PAK lewat{" "}
-                      <code className="text-foreground">POST /api/v1/penetapan-pak</code>{" "}
-                      dan capaian AK bulanan lewat{" "}
-                      <code className="text-foreground">POST /api/v1/ak-bulanan</code>.
-                    </>
-                  }
-                />
-              ) : hasil.baris.length === 0 ? (
-                <TableEmpty
-                  colSpan={9}
-                  icon={SearchX}
-                  title={`Tidak ada pegawai yang diproyeksikan naik pangkat pada ${tahun}`}
-                />
-              ) : null}
-              {rows.map((b) => (
-                <TableRow key={b.pegawaiId}>
-                  <TableCell>
-                    <Link
-                      href={`/kenaikan-pangkat/pegawai/${b.pegawaiId}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {b.namaLengkap}
-                    </Link>
-                    <div className="text-xs text-muted-foreground">{b.nip}</div>
-                  </TableCell>
-                  <TableCell>{b.jenjangNama ?? "-"}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {b.golonganKode ?? "-"}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {b.nilaiPakAwal.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {b.totalAkTahun.toFixed(3)}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {b.batasAtas.toFixed(2)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge variant="approved">
-                      {b.statusAk === "SUDAH_MEMENUHI"
-                        ? "Sudah memenuhi"
-                        : NAMA_BULAN[b.bulanKenaikanPangkat ?? 0]}
+          <TableHeader>
+            <TableRow>
+              <TableHead>Pegawai</TableHead>
+              <TableHead>Jenjang</TableHead>
+              <TableHead>Gol.</TableHead>
+              <TableHead className="text-right">
+                <TermAbbr term="PAK" /> Awal
+              </TableHead>
+              <TableHead className="text-right">
+                Total <TermAbbr term="AK" /> {tahun}
+              </TableHead>
+              <TableHead className="text-right">Batas Atas</TableHead>
+              <TableHead>Bulan Naik</TableHead>
+              <TableHead>Periode Usulan</TableHead>
+              <TableHead className="text-right">PAK Akhir</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {hasil.totalDiproyeksikan === 0 ? (
+              <TableEmpty
+                colSpan={9}
+                title="Belum ada data PAK yang dapat diproyeksikan"
+                description={
+                  <>
+                    Tambahkan penetapan PAK lewat{" "}
+                    <code className="text-foreground">POST /api/v1/penetapan-pak</code>{" "}
+                    dan capaian AK bulanan lewat{" "}
+                    <code className="text-foreground">POST /api/v1/ak-bulanan</code>.
+                  </>
+                }
+              />
+            ) : hasil.baris.length === 0 ? (
+              <TableEmpty
+                colSpan={9}
+                icon={SearchX}
+                title={`Tidak ada pegawai yang diproyeksikan naik pangkat pada ${tahun}`}
+              />
+            ) : null}
+            {rows.map((b) => (
+              <TableRow key={b.pegawaiId}>
+                <TableCell>
+                  <Link
+                    href={`/kenaikan-pangkat/pegawai/${b.pegawaiId}`}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {b.namaLengkap}
+                  </Link>
+                  <div className="text-xs text-muted-foreground">{b.nip}</div>
+                </TableCell>
+                <TableCell>{b.jenjangNama ?? "-"}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {b.golonganKode ?? "-"}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground">
+                  {b.nilaiPakAwal.toFixed(2)}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground">
+                  {b.totalAkTahun.toFixed(3)}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground">
+                  {b.batasAtas.toFixed(2)}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge variant="approved">
+                    {b.statusAk === "SUDAH_MEMENUHI"
+                      ? "Sudah memenuhi"
+                      : NAMA_BULAN[b.bulanKenaikanPangkat ?? 0]}
+                  </StatusBadge>
+                </TableCell>
+                <TableCell>
+                  {b.periodeUsulanTerdekat ? (
+                    <StatusBadge variant="secondary">
+                      {NAMA_BULAN[b.periodeUsulanTerdekat.bulan]}{" "}
+                      {b.periodeUsulanTerdekat.tahun}
                     </StatusBadge>
-                  </TableCell>
-                  <TableCell>
-                    {b.periodeUsulanTerdekat ? (
-                      <StatusBadge variant="secondary">
-                        {NAMA_BULAN[b.periodeUsulanTerdekat.bulan]}{" "}
-                        {b.periodeUsulanTerdekat.tahun}
-                      </StatusBadge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {b.pakAkhirTahun.toFixed(2)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-right font-medium">
+                  {b.pakAkhirTahun.toFixed(2)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
         </Table>
-        <TablePagination
-          hideWhenSinglePage
-          page={page}
-          total={hasil.baris.length}
-          pageSize={PAGE_SIZE}
-          hrefForPage={pageHref}
-          className="border-t px-6 py-4 flex items-center justify-between gap-3 text-sm"
-        />
-      </Card>
+      </DataTableCard>
     </div>
   );
 }

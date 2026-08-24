@@ -23,6 +23,7 @@ const root = join(__dirname, "..");
 const workbookPath = join(
   root,
   "docs",
+  "resources",
   "Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx"
 );
 

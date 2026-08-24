@@ -16,8 +16,9 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { RekomendasiButton } from "./rekomendasi-button";
 
@@ -38,7 +39,6 @@ export default async function KepalaKandidatPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Kandidat Mutasi & Tugas Belajar"
           description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin."
         />
@@ -67,7 +67,6 @@ export default async function KepalaKandidatPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Kandidat Mutasi & Tugas Belajar"
           description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin."
         />
@@ -107,95 +106,89 @@ export default async function KepalaKandidatPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        titleClassName="font-display"
-        title="Kandidat Mutasi & Tugas Belajar"
-        description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin — beri rekomendasi untuk tim SDM."
-      />
+      <div className="space-y-3">
+        <PageHeader
+          title="Kandidat Mutasi & Tugas Belajar"
+          description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin — beri rekomendasi untuk tim SDM."
+        />
 
-      <nav className="flex flex-wrap items-center gap-2" aria-label="Modul">
-        <LinkButton size="sm"
-          href={`/kepala/kandidat?modul=mutasi&periode=${periode}`}
-          variant={modul === "mutasi" ? "default" : "outline"}
-        >
-          Mutasi
-        </LinkButton>
-        <LinkButton size="sm"
-          href={`/kepala/kandidat?modul=tugas-belajar&periode=${periode}`}
-          variant={modul === "tugas-belajar" ? "default" : "outline"}
-        >
-          Tugas Belajar
-        </LinkButton>
-      </nav>
+        <FilterChips
+          label="Modul"
+          showLabel
+          items={[
+            { value: "mutasi", label: "Mutasi" },
+            { value: "tugas-belajar", label: "Tugas Belajar" },
+          ].map((opt) => ({
+            href: `/kepala/kandidat?modul=${opt.value}&periode=${periode}`,
+            label: opt.label,
+            active: modul === opt.value,
+          }))}
+        />
 
-      <nav className="flex flex-wrap items-center gap-2" aria-label="Periode">
-        {periodes.map((p) => (
-          <LinkButton size="sm"
-            key={p}
-            href={`/kepala/kandidat?modul=${modul}&periode=${p}`}
-            variant={p === periode ? "default" : "outline"}
-          >
-            {p}
-          </LinkButton>
-        ))}
-      </nav>
+        <FilterChips
+          label="Periode"
+          showLabel
+          items={periodes.map((p) => ({
+            href: `/kepala/kandidat?modul=${modul}&periode=${p}`,
+            label: p,
+            active: p === periode,
+          }))}
+        />
+      </div>
 
-      <SectionCard
+      <DataTableCard
         title={
           modul === "mutasi"
             ? `Peringkat Kelayakan Mutasi — ${periode}`
             : `Peringkat Kelayakan Tugas Belajar — ${periode}`
         }
-        noPadding
       >
-        <div className="overflow-x-auto">
-          <Table className="table-polished">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12">#</TableHead>
-                <TableHead>Pegawai</TableHead>
-                <TableHead>Keterangan</TableHead>
-                <TableHead className="text-right">Total Poin</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
+        <Table className="table-polished">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">#</TableHead>
+              <TableHead>Pegawai</TableHead>
+              <TableHead>Keterangan</TableHead>
+              <TableHead className="text-right">Total Poin</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rank.baris.length === 0 && (
+              <TableEmpty
+                colSpan={5}
+                title="Belum ada penilaian untuk periode ini"
+                description="Belum ada skor kelayakan untuk pegawai di unit kerja Anda pada periode ini."
+              />
+            )}
+            {rank.baris.map((b) => (
+              <TableRow key={b.pegawaiId}>
+                <TableCell className="font-medium text-muted-foreground">
+                  {b.rank}
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium">{b.namaLengkap}</div>
+                  <div className="text-xs text-muted-foreground">{b.jabatan}</div>
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {b.keterangan ?? "-"}
+                </TableCell>
+                <TableCell className="text-right">
+                  <StatusBadge variant="secondary">{b.totalPoin}</StatusBadge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <RekomendasiButton
+                    pegawaiId={b.pegawaiId}
+                    periode={periode}
+                    modul={modulPoin}
+                    sudahDirekomendasikan={direkomendasikanIds.has(b.pegawaiId)}
+                  />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rank.baris.length === 0 && (
-                <TableEmpty
-                  colSpan={5}
-                  title="Belum ada penilaian untuk periode ini"
-                  description="Belum ada skor kelayakan untuk pegawai di unit kerja Anda pada periode ini."
-                />
-              )}
-              {rank.baris.map((b) => (
-                <TableRow key={b.pegawaiId}>
-                  <TableCell className="font-medium text-muted-foreground">
-                    {b.rank}
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium">{b.namaLengkap}</div>
-                    <div className="text-xs text-muted-foreground">{b.jabatan}</div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {b.keterangan ?? "-"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <StatusBadge variant="secondary">{b.totalPoin}</StatusBadge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <RekomendasiButton
-                      pegawaiId={b.pegawaiId}
-                      periode={periode}
-                      modul={modulPoin}
-                      sudahDirekomendasikan={direkomendasikanIds.has(b.pegawaiId)}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </SectionCard>
+            ))}
+          </TableBody>
+        </Table>
+      </DataTableCard>
     </div>
   );
 }

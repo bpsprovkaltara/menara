@@ -5,7 +5,8 @@ import "./globals.css";
 
 // DS v4.0.1+ no longer bundles Google Fonts; self-host the required families.
 // IBM Plex Sans/Mono drive body + numeric UI; Fraunces is opt-in for editorial
-// headlines via the .font-display utility (see globals.css).
+// headlines via the .font-display utility (see globals.css). Header halaman
+// operasional (PageHeader) tidak memakai Fraunces — lihat DESIGN.md.
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],

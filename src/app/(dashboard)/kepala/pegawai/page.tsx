@@ -5,7 +5,6 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { STATUS_LABELS } from "@/shared/constants";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
-  Card,
   StatusBadge,
   Table,
   TableBody,
@@ -15,6 +14,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { parsePageParam } from "@/shared/utils/pagination";
@@ -38,7 +38,6 @@ export default async function KepalaPegawaiPage({
     return (
       <div className="space-y-6">
         <PageHeader
-          titleClassName="font-display"
           title="Pegawai Unit Saya"
           description="Daftar pegawai di unit kerja yang Anda pimpin."
         />
@@ -63,12 +62,21 @@ export default async function KepalaPegawaiPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        titleClassName="font-display"
         title="Pegawai Unit Saya"
         description={`${total} pegawai di unit kerja yang Anda pimpin.`}
       />
 
-      <Card className="overflow-x-auto rounded-2xl border-border-subtle p-0 shadow-elevation-1">
+      <DataTableCard
+        footer={
+          <TablePagination
+            hideWhenSinglePage
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            hrefForPage={pageHref}
+          />
+        }
+      >
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -109,16 +117,7 @@ export default async function KepalaPegawaiPage({
             ))}
           </TableBody>
         </Table>
-      </Card>
-
-      <TablePagination
-
-        hideWhenSinglePage
-        page={page}
-        total={total}
-        pageSize={PAGE_SIZE}
-        hrefForPage={pageHref}
-      />
+      </DataTableCard>
     </div>
   );
 }

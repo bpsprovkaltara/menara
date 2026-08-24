@@ -83,15 +83,12 @@ describe("global search — pemetaan hasil entitas", () => {
     assert.equal(targets[0]?.hint, "6501");
   });
 
-  it("menautkan formasi ke filter bar formasi lewat param search", () => {
+  it("menautkan formasi ke halaman detail (daftar dilebur ke Peta Jabatan)", () => {
     const targets = toSearchTargets("formasi", [
       { id: "f1", namaJabatan: "Pranata Komputer Ahli Pertama" },
     ]);
 
-    assert.equal(
-      targets[0]?.href,
-      "/perencanaan/formasi?search=Pranata%20Komputer%20Ahli%20Pertama",
-    );
+    assert.equal(targets[0]?.href, "/perencanaan/formasi/f1");
   });
 
   it("mengabaikan baris yang bentuknya tidak sesuai", () => {

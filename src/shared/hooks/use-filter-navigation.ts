@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 /**
  * Hook untuk navigasi filter URL.
  * Mengekstrak pola set/delete param + delete("page") yang berulang
- * di 4 filter-bar (pegawai, mutasi/pegawai, kenaikan-pangkat/pegawai, perencanaan/formasi).
+ * di 4 filter-bar (pegawai, mutasi/pegawai, kenaikan-pangkat/pegawai, perencanaan/peta-jabatan).
  *
  * @param basePath  — path tanpa trailing slash, mis. "/kenaikan-pangkat/pegawai"
  */

@@ -16,7 +16,9 @@
 
 :root {
   /* Font — IBM Plex Sans (body/UI) + IBM Plex Mono (numeric/IDs).
-     Fraunces is reserved for opt-in editorial headlines via .font-display. */
+     Fraunces is reserved for opt-in editorial headlines via .font-display
+     (mis. login hero, angka besar InsightBand). Header halaman operasional
+     (PageHeader) tidak memakai Fraunces — lihat DESIGN.md. */
   --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
   --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
@@ -177,9 +179,9 @@ select {
   padding-right: 2.25rem;
 }
 
-/* Fraunces dipakai di semua judul halaman (PageHeader + login hero) via .font-display.
-   Keputusan dibalik: judul operasional kini pakai Fraunces untuk identitas visual
-   yang konsisten. Deskripsi dan label UI tetap IBM Plex Sans. */
+/* Fraunces tersedia via .font-display untuk headline editorial (login hero,
+   angka besar InsightBand, stat kp-pipeline). Header halaman operasional
+   (PageHeader) tidak memakainya — judul operasional pakai IBM Plex Sans. */
 .font-display {
   font-family: var(--font-display);
   font-feature-settings: "ss01" 1, "onum" 1;
@@ -315,4 +317,10 @@ select {
 .table-polished [data-slot="table-cell"] {
   font-variant-numeric: tabular-nums;
   padding: 0.75rem 1rem;
+}
+/* Varian rapat — reduksi padding vertikal sel. Opt-in via
+   <Table className="table-polished table-compact">. Scoped: tidak
+   mengubah .table-polished dasar yang dipakai tabel lain. */
+.table-polished.table-compact [data-slot="table-cell"] {
+  padding-block: 0.5rem;
 }

@@ -3,15 +3,16 @@ import {
   IRencanaPenugasanRepository,
   CreateRencanaPenugasanDTO,
 } from "@/core/repositories/IRencanaPenugasanRepository";
+import { IPeriodePerencanaanRepository } from "@/core/repositories/IPeriodePerencanaanRepository";
 import { RencanaPenugasan } from "@/core/entities/RencanaPenugasan";
 import { JenisRencana, StatusPegawai } from "@/generated/prisma/client";
-import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
+import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { validateBentukKolom } from "./validate-bentuk-kolom";
 
 export interface CreateRencanaPenugasanInput {
-  tahun: number;
+  periodeId: string;
   jenis: JenisRencana;
   pegawaiId?: string | null;
   formasiJabatanId?: string | null;
@@ -30,7 +31,7 @@ export interface CreateRencanaPenugasanInput {
 export class CreateRencanaPenugasan {
   constructor(
     private readonly repo: IRencanaPenugasanRepository,
-    private readonly currentYear: () => number = () => new Date().getFullYear()
+    private readonly periodeRepo: IPeriodePerencanaanRepository
   ) {}
 
   async execute(
@@ -54,9 +55,20 @@ export class CreateRencanaPenugasan {
       return err(new ValidationError("Jumlah harus >= 1."));
     }
 
-    if (input.tahun < this.currentYear()) {
+    const periode = await this.periodeRepo.findById(input.periodeId);
+    if (!periode) {
+      return err(new NotFoundError(`Periode dengan id "${input.periodeId}" tidak ditemukan`));
+    }
+    // Sekaligus menegakkan "periode belum final" DAN "periode yang sedang
+    // terbuka" — findActive() by definition periode paling awal yang belum
+    // final, jadi periode berikutnya (sudah ada di DB tapi masih terkunci)
+    // akan gagal cek ini sampai periode ini difinalisasi.
+    const active = await this.periodeRepo.findActive();
+    if (active?.id !== periode.id) {
       return err(
-        new ValidationError("Tahun rencana tidak boleh sebelum tahun berjalan.")
+        new ConflictError(
+          "Rencana hanya bisa dibuat di periode aktif — periode sebelumnya belum difinalisasi atau periode ini sudah difinalisasi."
+        )
       );
     }
 
@@ -79,10 +91,11 @@ export class CreateRencanaPenugasan {
 
     const dto: CreateRencanaPenugasanDTO = {
       id: randomUUID(),
-      tahun: input.tahun,
+      tahun: periode.tahun,
       jenis: input.jenis,
       pegawaiId,
       formasiJabatanId,
+      periodeId: periode.id,
       tanggalEfektif: input.tanggalEfektif ?? null,
       jumlah,
       catatan: input.catatan ?? null,

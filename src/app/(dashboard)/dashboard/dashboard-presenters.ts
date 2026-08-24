@@ -1,6 +1,10 @@
 import type { AktivitasItem } from "@/core/use-cases/dashboard/AktivitasTerakhir";
 
-const SATKER_PREFIX = /^BPS (?:Provinsi Kalimantan Utara|Kabupaten |Kota )/i;
+// Re-export: helper ini dulang didefinisikan lokal di sini. Dipindah ke
+// `@/shared/utils/satker` agar bisa dipakai bersama oleh SatkerFilterChips
+// di seluruh halaman; re-export menjaga `tests/dashboard-redesign.test.ts`
+// tetap mengimpor dari sini tanpa perubahan.
+export { labelSingkatSatker } from "@/shared/utils/satker";
 
 const KATA_KERJA_AKTIVITAS: Record<string, string> = {
   Ditambahkan: "menambahkan",
@@ -9,9 +13,41 @@ const KATA_KERJA_AKTIVITAS: Record<string, string> = {
   "Status diubah": "mengubah status",
 };
 
-export function labelSingkatSatker(nama: string): string {
-  if (/^BPS Provinsi Kalimantan Utara$/i.test(nama)) return "Provinsi";
-  return nama.replace(SATKER_PREFIX, "");
+/** Rentang jumlah pegawai lintas cakupan (mis. semua satker + Kaltara) — dasar skala donut hero. */
+export interface RentangTotal {
+  min: number;
+  max: number;
+}
+
+export interface SkalaDonut {
+  size: number;
+  strokeWidth: number;
+}
+
+const DONUT_SIZE_MIN = 148;
+const DONUT_SIZE_MAX = 184;
+const DONUT_STROKE_MIN = 16;
+const DONUT_STROKE_MAX = 22;
+
+/**
+ * Ukuran donut hero proporsional terhadap jumlah pegawai cakupan yang
+ * sedang dilihat, tapi lewat skala `log1p` (bukan linier) — supaya satker
+ * kecil (mis. Bulungan, Nunukan) tidak terlihat drastis lebih kecil
+ * dibanding satker besar. Batas atas (184/22) sengaja sama dengan ukuran
+ * default lama, jadi cakupan terbesar (biasanya Kaltara) tidak berubah
+ * tampilan dari sebelum fitur ini ada.
+ */
+export function skalaDonutPegawai(total: number, rentang: RentangTotal): SkalaDonut {
+  const { min, max } = rentang;
+  if (max <= min) return { size: DONUT_SIZE_MAX, strokeWidth: DONUT_STROKE_MAX };
+
+  const t = (Math.log1p(total) - Math.log1p(min)) / (Math.log1p(max) - Math.log1p(min));
+  const clamped = Math.min(1, Math.max(0, t));
+
+  return {
+    size: Math.round(DONUT_SIZE_MIN + clamped * (DONUT_SIZE_MAX - DONUT_SIZE_MIN)),
+    strokeWidth: Math.round(DONUT_STROKE_MIN + clamped * (DONUT_STROKE_MAX - DONUT_STROKE_MIN)),
+  };
 }
 
 export function buatKalimatAktivitas(item: AktivitasItem): string {

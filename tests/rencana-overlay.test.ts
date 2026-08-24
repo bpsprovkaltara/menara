@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   applyRencanaOverlay,
+  applyRencanaOverlayByPeriode,
   type RencanaOverlayEmployeeInput,
   type RencanaOverlayFormasiInput,
+  type RencanaOverlayPeriodeRencanaInput,
   type RencanaOverlayRencanaInput,
 } from "../src/core/use-cases/abk/rencana-overlay";
 
@@ -334,6 +336,100 @@ describe("applyRencanaOverlay", () => {
     assert.equal(
       hasil.employees.find((e) => e.pegawaiId === "p1")?.bucket,
       "terpetakan"
+    );
+  });
+});
+
+describe("applyRencanaOverlayByPeriode", () => {
+  function rencanaPeriode(
+    overrides: Partial<RencanaOverlayPeriodeRencanaInput> & { id: string; periodeUrutan: number }
+  ): RencanaOverlayPeriodeRencanaInput {
+    return {
+      tahun: 2027,
+      pegawaiId: null,
+      formasiJabatanId: null,
+      tanggalEfektif: null,
+      jumlah: 1,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      ...overrides,
+    };
+  }
+
+  it("mengurutkan berdasarkan periodeUrutan, bukan createdAt/tanggalEfektif — periode lebih baru menang", () => {
+    const classification = {
+      employees: [emp("p1", "satker-1", formasiA.id)],
+      formasi: [formasiA, formasiB],
+    };
+    // periodeUrutan lebih besar (periode lebih baru) tapi createdAt lebih
+    // lama — kalau fungsi ini keliru jatuh balik ke urutan createdAt,
+    // pemenangnya akan salah (formasiA, bukan formasiB).
+    const periodeLama = rencanaPeriode({
+      id: "r-lama",
+      periodeUrutan: 10,
+      pegawaiId: "p1",
+      formasiJabatanId: formasiA.id,
+      createdAt: new Date("2027-06-01T00:00:00.000Z"),
+    });
+    const periodeBaru = rencanaPeriode({
+      id: "r-baru",
+      periodeUrutan: 11,
+      pegawaiId: "p1",
+      formasiJabatanId: formasiB.id,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    const hasil = applyRencanaOverlayByPeriode(classification, [periodeLama, periodeBaru]);
+    assert.equal(
+      hasil.employees.find((e) => e.pegawaiId === "p1")?.formasiJabatanId,
+      formasiB.id
+    );
+  });
+
+  it("dalam periodeUrutan yang sama, tetap tie-break lewat tanggalEfektif lalu createdAt", () => {
+    const classification = {
+      employees: [emp("p1", "satker-1", formasiA.id)],
+      formasi: [formasiA, formasiB],
+    };
+    const langkah1 = rencanaPeriode({
+      id: "r1",
+      periodeUrutan: 10,
+      pegawaiId: "p1",
+      formasiJabatanId: formasiB.id,
+      tanggalEfektif: new Date("2027-01-15"),
+    });
+    const langkah2 = rencanaPeriode({
+      id: "r2",
+      periodeUrutan: 10,
+      pegawaiId: "p1",
+      formasiJabatanId: formasiA.id,
+      tanggalEfektif: new Date("2027-06-01"),
+    });
+
+    const hasil = applyRencanaOverlayByPeriode(classification, [langkah2, langkah1]);
+    assert.equal(
+      hasil.employees.find((e) => e.pegawaiId === "p1")?.formasiJabatanId,
+      formasiA.id
+    );
+  });
+
+  it("tidak menyaring cakupan (tahun) — sepenuhnya tanggung jawab caller menyaring sebelum memanggil", () => {
+    const classification = {
+      employees: [emp("p1", "satker-1", formasiA.id)],
+      formasi: [formasiA, formasiB],
+    };
+    // Tahun jauh di masa depan/lampau — fungsi ini tidak peduli, beda dari
+    // applyRencanaOverlay yang menyaring rentang tahun sendiri.
+    const rencanaJauh = rencanaPeriode({
+      id: "r1",
+      tahun: 2099,
+      periodeUrutan: 1,
+      pegawaiId: "p1",
+      formasiJabatanId: formasiB.id,
+    });
+    const hasil = applyRencanaOverlayByPeriode(classification, [rencanaJauh]);
+    assert.equal(
+      hasil.employees.find((e) => e.pegawaiId === "p1")?.formasiJabatanId,
+      formasiB.id
     );
   });
 });

@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Info } from "lucide-react";
 import {
   StatusBadge,
   Table,
   TableBody,
   TableCell,
+  TableEmpty,
   TableFooter,
   TableHead,
   TableHeader,
@@ -15,10 +17,15 @@ import type {
   PetaSatker,
 } from "@/core/use-cases/abk/PetaJabatan";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
+import { BadgeTooltip } from "@/components/ui/badge-tooltip";
+import { DataTableCard } from "@/components/ui/data-table-card";
+import type { FormasiFormOptions } from "../formasi/formasi-form-drawer";
+import { FormasiRowActions } from "../formasi/formasi-row-actions";
+import { KepalaSatkerPanel } from "./kepala-satker-panel";
 
 function gapClass(gap: number): string {
-  if (gap > 0) return "text-destructive";
-  if (gap < 0) return "text-warning";
+  if (gap < 0) return "text-destructive";
+  if (gap > 0) return "text-warning";
   return "text-success";
 }
 
@@ -29,12 +36,14 @@ function formatGap(gap: number): string {
 function EmployeeIdentity({ employee }: { employee: PetaPegawai }) {
   return (
     <div className="min-w-0">
-      <Link
-        href={`/pegawai/${employee.id}`}
-        className="font-medium text-primary hover:underline"
-      >
-        {employee.namaLengkap}
-      </Link>
+      <BadgeTooltip content={employee.namaLengkap}>
+        <Link
+          href={`/pegawai/${employee.id}`}
+          className="inline-block max-w-[200px] truncate align-bottom font-medium text-primary hover:underline"
+        >
+          {employee.namaLengkap}
+        </Link>
+      </BadgeTooltip>
       <div className="mt-0.5 font-mono text-xs text-muted-foreground">
         {employee.nip}
       </div>
@@ -68,9 +77,23 @@ function AssignedEmployees({ employees }: { employees: PetaPegawai[] }) {
   );
 }
 
-function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
-  if (rows.length === 0) return null;
-
+function FormasiTable({
+  rows,
+  satkerId,
+  tahun,
+  adaFilter,
+  formasiKepalaId,
+  options,
+}: {
+  rows: PetaFormasi[];
+  satkerId: string;
+  tahun: number;
+  /** Ada filter aktif — membedakan "tersaring habis" dari "memang belum ada". */
+  adaFilter: boolean;
+  /** Formasi yang ditandai sebagai jabatan kepala satker — diberi badge. */
+  formasiKepalaId: string | null;
+  options: FormasiFormOptions;
+}) {
   const totals = rows.reduce(
     (acc, formasi) => ({
       kebutuhan: acc.kebutuhan + formasi.kebutuhan,
@@ -83,18 +106,43 @@ function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <Table className="table-polished min-w-[880px]">
+      <Table className="table-polished min-w-[1040px]">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[28%]">Formasi Jabatan</TableHead>
-            <TableHead className="w-[32%]">Pegawai Pengisi</TableHead>
+            <TableHead className="w-[26%]">Formasi Jabatan</TableHead>
+            <TableHead className="w-[30%]">Pegawai Pengisi</TableHead>
             <TableHead className="text-center">Kebutuhan</TableHead>
-            <TableHead className="text-center">Manual</TableHead>
+            <TableHead className="text-center">
+              <span className="inline-flex items-center justify-center gap-1">
+                Manual
+                <BadgeTooltip content="Kebutuhan yang diinput manual — pembanding terhadap Aktual (pegawai yang benar-benar terpetakan).">
+                  <Info className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                </BadgeTooltip>
+              </span>
+            </TableHead>
             <TableHead className="text-center">Aktual</TableHead>
             <TableHead className="text-center">Gap</TableHead>
+            <TableHead className="sticky right-0 z-10 whitespace-nowrap border-l border-border-subtle bg-card text-right">
+              Aksi
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
+          {rows.length === 0 && (
+            <TableEmpty
+              colSpan={7}
+              title={
+                adaFilter
+                  ? "Tidak ada formasi yang cocok"
+                  : "Belum ada formasi jabatan"
+              }
+              description={
+                adaFilter
+                  ? "Ubah atau reset filter untuk melihat formasi lainnya."
+                  : "Tambah formasi lewat tombol “Tambah Formasi” di atas."
+              }
+            />
+          )}
           {rows.map((formasi) => (
             <TableRow key={formasi.id}>
               <TableCell className="align-top">
@@ -104,6 +152,11 @@ function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
                 >
                   {formasi.namaJabatan}
                 </Link>
+                {formasi.id === formasiKepalaId && (
+                  <StatusBadge variant="approved" className="ml-2 align-middle">
+                    Kepala Satker
+                  </StatusBadge>
+                )}
                 <div className="mt-1 text-xs text-muted-foreground">
                   {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
                   {formasi.jenjangJabatan
@@ -115,7 +168,25 @@ function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
                 <AssignedEmployees employees={formasi.pegawai} />
               </TableCell>
               <TableCell className="text-center align-top font-medium tabular-nums">
-                {formasi.kebutuhan}
+                {formasi.adaKebutuhanTahunIni ? (
+                  formasi.kebutuhan
+                ) : (
+                  <div>
+                    <span aria-hidden>—</span>
+                    <span className="sr-only">
+                      Kebutuhan belum di-set untuk tahun {tahun}
+                    </span>
+                    <div className="mt-1 text-[11px] font-normal">
+                      <Link
+                        href={`/perencanaan/formasi/${formasi.id}/kebutuhan?tahun=${tahun}`}
+                        aria-label={`Set kebutuhan ${formasi.namaJabatan} tahun ${tahun}`}
+                        className="text-primary hover:underline"
+                      >
+                        Set Kebutuhan
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </TableCell>
               <TableCell className="text-center align-top text-muted-foreground tabular-nums">
                 {formasi.existingManual}
@@ -135,32 +206,48 @@ function FormasiTable({ rows }: { rows: PetaFormasi[] }) {
                   </div>
                 )}
               </TableCell>
+              <TableCell className="sticky right-0 z-10 whitespace-nowrap border-l border-border-subtle bg-card align-top text-right">
+                <FormasiRowActions
+                  formasiId={formasi.id}
+                  namaJabatan={formasi.namaJabatan}
+                  options={options}
+                  defaults={{
+                    satkerId,
+                    namaJabatan: formasi.namaJabatan,
+                    jenisJabatan: formasi.jenisJabatan,
+                    jenjangJabatanId: formasi.jenjangJabatanId,
+                  }}
+                />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
-        <TableFooter>
-          <TableRow>
-            <TableCell colSpan={2} className="font-semibold">
-              Total {rows.length} formasi
-            </TableCell>
-            <TableCell className="text-center font-semibold tabular-nums">
-              {totals.kebutuhan}
-            </TableCell>
-            <TableCell className="text-center font-semibold text-muted-foreground tabular-nums">
-              {totals.existingManual}
-            </TableCell>
-            <TableCell className="text-center font-semibold tabular-nums">
-              {totals.existingAktual}
-            </TableCell>
-            <TableCell
-              className={`text-center font-semibold tabular-nums ${gapClass(
-                totals.gapAktual
-              )}`}
-            >
-              {formatGap(totals.gapAktual)}
-            </TableCell>
-          </TableRow>
-        </TableFooter>
+        {rows.length > 0 && (
+          <TableFooter>
+            <TableRow>
+              <TableCell colSpan={2} className="font-semibold">
+                Total {rows.length} formasi
+              </TableCell>
+              <TableCell className="text-center font-semibold tabular-nums">
+                {totals.kebutuhan}
+              </TableCell>
+              <TableCell className="text-center font-semibold text-muted-foreground tabular-nums">
+                {totals.existingManual}
+              </TableCell>
+              <TableCell className="text-center font-semibold tabular-nums">
+                {totals.existingAktual}
+              </TableCell>
+              <TableCell
+                className={`text-center font-semibold tabular-nums ${gapClass(
+                  totals.gapAktual
+                )}`}
+              >
+                {formatGap(totals.gapAktual)}
+              </TableCell>
+              <TableCell className="sticky right-0 z-10 border-l border-border-subtle bg-card" />
+            </TableRow>
+          </TableFooter>
+        )}
       </Table>
     </div>
   );
@@ -213,10 +300,51 @@ function ExceptionList({
   );
 }
 
-export function PetaJabatanSatker({ satker }: { satker: PetaSatker }) {
+export function PetaJabatanSatker({
+  satker,
+  tahun,
+  adaFilter,
+  tampilkanJudul = false,
+  options,
+}: {
+  satker: PetaSatker;
+  tahun: number;
+  adaFilter: boolean;
+  /** Tampilkan nama satker — dipakai saat hasil mencakup lebih dari satu satker. */
+  tampilkanJudul?: boolean;
+  options: FormasiFormOptions;
+}) {
   return (
-    <section className="overflow-hidden rounded-lg border border-border-subtle bg-card shadow-elevation-1">
-      <FormasiTable rows={satker.formasi} />
+    <DataTableCard
+      title={
+        tampilkanJudul ? (
+          <>
+            <span className="font-mono text-xs text-muted-foreground">
+              {satker.kode ?? "—"}
+            </span>{" "}
+            {satker.nama}
+          </>
+        ) : undefined
+      }
+    >
+      <div className="border-b border-border-subtle px-4 pb-4">
+        <KepalaSatkerPanel
+          satkerId={satker.id}
+          satkerNama={satker.nama}
+          formasiKepalaId={satker.formasiKepalaId}
+          kepalaId={satker.kepalaId}
+          namaKepala={satker.namaKepala}
+          formasiOptions={satker.kepalaOptions}
+        />
+      </div>
+      <FormasiTable
+        rows={satker.formasi}
+        satkerId={satker.id}
+        tahun={tahun}
+        adaFilter={adaFilter}
+        formasiKepalaId={satker.formasiKepalaId}
+        options={options}
+      />
       <ExceptionList
         title="Belum Terpetakan"
         description="Pegawai aktif pada satker ini belum memiliki penugasan formasi efektif."
@@ -241,6 +369,6 @@ export function PetaJabatanSatker({ satker }: { satker: PetaSatker }) {
         employees={satker.statusTidakLengkap}
         variant="pending"
       />
-    </section>
+    </DataTableCard>
   );
 }

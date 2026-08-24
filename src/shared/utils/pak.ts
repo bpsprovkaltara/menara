@@ -295,6 +295,24 @@ export function cariPeriodeUsulanTerdekat<T extends { tahun: number; bulan: numb
   return best;
 }
 
+/**
+ * Memetakan baris `periodeKenaikanPangkat` mentah ke `PeriodeUsulanInfo`,
+ * termasuk turunan `bulan` dari `tanggalEfektif` (local time, `getMonth()+1`).
+ * Dedup dari `HitungSkenarioProyeksi` dan `SaranPromosi` yang sebelumnya
+ * menduplikasi mapping identik ini — bukan perbaikan timezone, murni dedup.
+ */
+export function toPeriodeUsulanInfo(
+  rows: Array<{ id: string; nama: string; tahun: number; tanggalEfektif: Date }>
+): PeriodeUsulanInfo[] {
+  return rows.map((r) => ({
+    id: r.id,
+    nama: r.nama,
+    tahun: r.tahun,
+    bulan: r.tanggalEfektif.getMonth() + 1,
+    tanggalEfektif: r.tanggalEfektif,
+  }));
+}
+
 // ─── Klasifikasi bucket AK (F5 DSS) ─────────────────────────────────────────
 
 /** Bucket AK untuk dashboard DSS. */

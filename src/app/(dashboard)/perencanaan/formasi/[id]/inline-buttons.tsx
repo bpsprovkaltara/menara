@@ -5,13 +5,13 @@ import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 
-/** Hapus (soft-delete) formasi, lalu kembali ke daftar. */
+/** Hapus (soft-delete) formasi, lalu kembali ke Peta Jabatan. */
 export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {
   const router = useRouter();
   const { submit, status, error } = useApiSubmit<Record<string, never>>({
     url: `/api/v1/formasi-jabatan/${formasiId}`,
     method: "DELETE",
-    onSuccess: () => router.push("/perencanaan/formasi"),
+    onSuccess: () => router.push("/perencanaan/peta-jabatan"),
   });
 
   return (

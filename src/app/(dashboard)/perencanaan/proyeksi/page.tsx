@@ -3,10 +3,10 @@ import { AppRole } from "@/generated/prisma/client";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { resolveProyeksiPerencanaanUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { BackLink } from "@/components/ui/back-link";
 import { Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/components/ui/section-card";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
-import { PetaJabatanSatkerRail } from "../peta-jabatan/peta-jabatan-satker-rail";
+import { SatkerFilterChipsNav } from "@/components/ui/satker-filter-chips";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
 
 function pickString(value: string | string[] | undefined): string | undefined {
@@ -31,11 +31,7 @@ export default async function ProyeksiPerencanaanPage({
   if (scope !== null && scope.length === 0) {
     return (
       <div className="space-y-6">
-        <div>
-          <BackLink href="/perencanaan" label="Perencanaan" />
-        </div>
         <PageHeader
-          titleClassName="font-display"
           title="Proyeksi Perencanaan"
           description="Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun berdasarkan rencana penugasan."
         />
@@ -80,38 +76,36 @@ export default async function ProyeksiPerencanaanPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href="/perencanaan" label="Perencanaan" />
+      <div className="space-y-3">
+        <PageHeader
+          title="Proyeksi Perencanaan"
+          description={
+            namaSatkerAktif
+              ? `${namaSatkerAktif} · Tahun ${result.tahunKolom.join(", ")} · kebutuhan vs ketersediaan pegawai, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual.`
+              : "Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual."
+          }
+        />
+
+        <SatkerFilterChipsNav
+          label="Satuan Kerja"
+          basePath="/perencanaan/proyeksi"
+          items={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
+          selectedId={result.satkerAktif}
+        />
       </div>
-      <PageHeader
-        titleClassName="font-display"
-        title="Proyeksi Perencanaan"
-        description={
-          namaSatkerAktif
-            ? `${namaSatkerAktif} — proyeksi tahun ${result.tahunKolom.join(", ")}.`
-            : "Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual."
-        }
-      />
 
-      <PetaJabatanSatkerRail
-        options={result.satkerOptions}
-        satkerAktif={result.satkerAktif}
-        params={params}
-        basePath="/perencanaan/proyeksi"
-      />
-
-      {!satkerAktif || result.tahunKolom.length === 0 ? (
-        <Card className="p-6">
+      <SectionCard contentClassName="pt-6">
+        {!satkerAktif || result.tahunKolom.length === 0 ? (
           <EmptyState
             illustration="empty"
             title="Belum ada data proyeksi"
             description="Tambahkan kebutuhan formasi untuk tahun berjalan atau tahun berikutnya untuk mulai memproyeksikan."
             compact
           />
-        </Card>
-      ) : (
-        <ProyeksiMatrix satker={satkerAktif} tahunKolom={result.tahunKolom} />
-      )}
+        ) : (
+          <ProyeksiMatrix satker={satkerAktif} tahunKolom={result.tahunKolom} />
+        )}
+      </SectionCard>
 
       {result.rencanaDiabaikan.length > 0 && (
         <details className="rounded-lg border border-border-subtle bg-card p-4 shadow-elevation-1">

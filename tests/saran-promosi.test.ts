@@ -24,10 +24,10 @@ import {
   type HitungSkenarioPort,
   type JenjangRow,
 } from "../src/core/use-cases/abk/SaranPromosi";
+import type { SkenarioHasilProyeksi } from "../src/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi";
 import { KategoriJenjang, JenisSkenario } from "../src/generated/prisma/enums";
 import type { PrismaClient } from "../src/generated/prisma/client";
-import { ok, err } from "../src/shared-kernel/result";
-import { NotFoundError } from "../src/core/errors/domain-error";
+import { ok } from "../src/shared-kernel/result";
 
 const FIXED_YEAR = 2026;
 const currentYear = () => FIXED_YEAR;
@@ -166,17 +166,37 @@ function readOnlyModel<T extends Record<string, unknown>>(methods: T): T {
 function buildPrisma(opts: {
   pegawai: PegawaiFixture[];
   jenjang?: JenjangRow[];
-  rencana?: { pegawaiId: string; tahun: number }[];
+  rencana?: { pegawaiId: string; tahun: number; periodeId?: string | null }[];
   formasi?: { id: string; satkerId: string; jenjangJabatanId: string; namaJabatan: string }[];
+  periode?: { id: string; tahun: number; semester: number }[];
+  periodeKp?: { id: string; nama: string; tahun: number; tanggalEfektif: Date; aktif?: boolean }[];
   predikatBaikId?: string | null;
 }): PrismaClient {
   const jenjang = opts.jenjang ?? SEMUA_JENJANG;
   const rencana = opts.rencana ?? [];
   const formasi = opts.formasi ?? [];
+  const periode = opts.periode ?? [];
+  const periodeKp = opts.periodeKp ?? [];
 
   return {
     pegawai: readOnlyModel({
-      findMany: async () => opts.pegawai,
+      // Fake mimics `where: { id: { in }, unitKerjaId: { in } }` di sisi
+      // fixture (bukan menginspeksi query builder Prisma penuh) — cukup
+      // untuk menguji interaksi `pegawaiIds` × `unitKerjaIds` (scope KEPALA).
+      findMany: async (args?: {
+        where?: { id?: { in?: string[] }; unitKerjaId?: { in?: string[] } };
+      }) => {
+        let rows = opts.pegawai;
+        if (args?.where?.id?.in) {
+          const ids = new Set(args.where.id.in);
+          rows = rows.filter((p) => ids.has(p.id));
+        }
+        if (args?.where?.unitKerjaId?.in) {
+          const units = new Set(args.where.unitKerjaId.in);
+          rows = rows.filter((p) => units.has(p.unitKerjaId));
+        }
+        return rows;
+      },
     }),
     jenjangJabatan: readOnlyModel({
       findMany: async () => jenjang,
@@ -195,31 +215,55 @@ function buildPrisma(opts: {
     formasiJabatan: readOnlyModel({
       findMany: async () => formasi,
     }),
+    periodePerencanaan: readOnlyModel({
+      findMany: async () => periode,
+    }),
+    periodeKenaikanPangkat: readOnlyModel({
+      // Fake mimics `where: { aktif: true }` di sisi fixture, bukan
+      // menginspeksi argumen `where` yang dikirim use case — konsisten
+      // dengan gaya fake lain di file ini.
+      findMany: async () =>
+        periodeKp
+          .filter((p) => p.aktif !== false)
+          .map((p) => ({
+            id: p.id,
+            nama: p.nama,
+            tahun: p.tahun,
+            tanggalEfektif: p.tanggalEfektif,
+          })),
+    }),
   } as unknown as PrismaClient;
 }
 
 function hitungSkenarioStub(
-  byPegawai: Record<string, { tahun: number; bulan: number } | null | "err">
+  byPegawai: Record<string, { tahun: number; bulan: number } | null | undefined>
 ): HitungSkenarioPort {
   return {
-    async execute(input) {
-      const naik = byPegawai[input.pegawaiId];
-      if (naik === "err") return err(new NotFoundError("pegawai tidak ditemukan"));
-      return ok({
-        namaLengkap: "",
-        jenis: JenisSkenario.FIXED_PREDIKAT,
-        nilaiPakAwal: 0,
-        batasAtas: 0,
-        koefisienTahunan: 0,
-        predikatAsumsiNama: "Baik",
-        naik: naik ?? null,
-        periodeUsulanTerdekat: null,
-        totalBulan: 0,
-        sisaAk: 0,
-        proyeksi: [],
-        lengkap: true,
-        keterangan: [],
-      });
+    async executeBatch(input) {
+      const hasil = new Map<string, SkenarioHasilProyeksi>();
+      for (const pegawaiId of input.pegawaiIds) {
+        const naik = byPegawai[pegawaiId];
+        // Kunci absen dari `byPegawai` (undefined) = pegawai tidak ditemukan
+        // di jalur batch — setara `NotFoundError` per-pegawai yang di-skip
+        // pemanggil `execute` sebelum refactor.
+        if (naik === undefined) continue;
+        hasil.set(pegawaiId, {
+          namaLengkap: "",
+          jenis: JenisSkenario.FIXED_PREDIKAT,
+          nilaiPakAwal: 0,
+          batasAtas: 0,
+          koefisienTahunan: 0,
+          predikatAsumsiNama: "Baik",
+          naik,
+          periodeUsulanTerdekat: null,
+          totalBulan: 0,
+          sisaAk: 0,
+          proyeksi: [],
+          lengkap: true,
+          keterangan: [],
+        });
+      }
+      return ok(hasil);
     },
   };
 }
@@ -288,6 +332,53 @@ describe("SaranPromosi", () => {
     const useCase = new SaranPromosi(
       prisma,
       hitungSkenarioStub({ [budi.id]: { tahun: 2027, bulan: 6 } }),
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute();
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.deepEqual(result.value, []);
+  });
+
+  it("tetap memunculkan saran ketika rencana existing ada di PERIODE (semester) lain pada tahun yang sama", async () => {
+    // budi sudah punya rencana di 2027 semester 1 ("p-s1"), tapi proyeksi
+    // naiknya jatuh di semester 2 ("p-s2") — filter periode-scoped harus
+    // tetap memunculkan saran ini, bukan menyembunyikannya seperti kalau
+    // pengecekannya masih per-tahun penuh.
+    const prisma = buildPrisma({
+      pegawai: [budi],
+      rencana: [{ pegawaiId: budi.id, tahun: 2027, periodeId: "p-s1" }],
+      periode: [
+        { id: "p-s1", tahun: 2027, semester: 1 },
+        { id: "p-s2", tahun: 2027, semester: 2 },
+      ],
+    });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({ [budi.id]: { tahun: 2027, bulan: 9 } }), // bulan 9 → semester 2
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute();
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.length, 1);
+    assert.equal(result.value[0].pegawaiId, budi.id);
+  });
+
+  it("menyembunyikan saran ketika rencana existing ada di PERIODE (semester) yang sama dengan proyeksi naik", async () => {
+    const prisma = buildPrisma({
+      pegawai: [budi],
+      rencana: [{ pegawaiId: budi.id, tahun: 2027, periodeId: "p-s2" }],
+      periode: [
+        { id: "p-s1", tahun: 2027, semester: 1 },
+        { id: "p-s2", tahun: 2027, semester: 2 },
+      ],
+    });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({ [budi.id]: { tahun: 2027, bulan: 9 } }), // bulan 9 → semester 2
       currentYear,
       clock
     );
@@ -367,23 +458,9 @@ describe("SaranPromosi", () => {
     const useCase = new SaranPromosi(
       prisma,
       {
-        async execute(input) {
+        async executeBatch(input) {
           capturedInput = { tahunMulai: input.tahunMulai, bulanMulai: input.bulanMulai };
-          return ok({
-            namaLengkap: "",
-            jenis: JenisSkenario.FIXED_PREDIKAT,
-            nilaiPakAwal: 0,
-            batasAtas: 0,
-            koefisienTahunan: 0,
-            predikatAsumsiNama: "Baik",
-            naik: null,
-            periodeUsulanTerdekat: null,
-            totalBulan: 0,
-            sisaAk: 0,
-            proyeksi: [],
-            lengkap: true,
-            keterangan: [],
-          });
+          return ok(new Map()); // kandidat kosong, cukup untuk menangkap input
         },
       },
       () => 2030,
@@ -420,9 +497,165 @@ describe("SaranPromosi", () => {
       "predikatSkp",
       "rencanaPenugasan",
       "formasiJabatan",
+      "periodePerencanaan",
+      "periodeKenaikanPangkat",
     ] as const) {
       const model = prisma[modelName] as unknown as { create: () => unknown };
       assert.throws(() => model.create(), /tidak boleh memanggil/);
     }
+  });
+});
+
+// ── pegawaiIds — persempit ke baris halaman aktif (perf fix) ───────────────
+
+describe("SaranPromosi — pegawaiIds", () => {
+  const siti: PegawaiFixture = {
+    id: "peg-siti",
+    namaLengkap: "Siti",
+    nip: "2",
+    unitKerjaId: "satker-2",
+    jenjangJabatanId: jjAhliPertama.id,
+  };
+
+  it("pegawaiIds mempersempit hasil ke pegawai yang disebut", async () => {
+    const prisma = buildPrisma({ pegawai: [budi, siti] });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({
+        [budi.id]: { tahun: 2028, bulan: 1 },
+        [siti.id]: { tahun: 2028, bulan: 2 },
+      }),
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute({ pegawaiIds: [budi.id] });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.length, 1);
+    assert.equal(result.value[0].pegawaiId, budi.id);
+  });
+
+  it("pegawaiIds: [] menghasilkan ok([]) tanpa query tak terbatas", async () => {
+    const prisma = readOnlyModel({}) as unknown as PrismaClient;
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({}),
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute({ pegawaiIds: [] });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.deepEqual(result.value, []);
+  });
+
+  it("pegawaiIds dikombinasikan dengan unitKerjaIds: pegawai di luar scope KEPALA tetap tersaring walau id-nya disebut", async () => {
+    const prisma = buildPrisma({ pegawai: [budi, siti] });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({
+        [budi.id]: { tahun: 2028, bulan: 1 },
+        [siti.id]: { tahun: 2028, bulan: 2 },
+      }),
+      currentYear,
+      clock
+    );
+    // siti disebut eksplisit di pegawaiIds, tapi scope KEPALA (unitKerjaIds)
+    // hanya mencakup satker-1 (satker budi) — siti (satker-2) harus tetap
+    // tersaring oleh AND kedua filter, bukan hanya salah satunya.
+    const result = await useCase.execute({
+      unitKerjaIds: ["satker-1"],
+      pegawaiIds: [budi.id, siti.id],
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.length, 1);
+    assert.equal(result.value[0].pegawaiId, budi.id);
+  });
+});
+
+// ── periodeUsulanKp — reuse cariPeriodeUsulanTerdekat (Bagian 2) ───────────
+
+describe("SaranPromosi — periodeUsulanKp", () => {
+  const periodeApril = {
+    id: "kp-april",
+    nama: "Periode April 2026",
+    tahun: 2026,
+    tanggalEfektif: new Date("2026-04-01T00:00:00.000Z"),
+  };
+  const periodeJuli = {
+    id: "kp-juli",
+    nama: "Periode Juli 2026",
+    tahun: 2026,
+    tanggalEfektif: new Date("2026-07-01T00:00:00.000Z"),
+  };
+  const periodeOktober = {
+    id: "kp-oktober",
+    nama: "Periode Oktober 2026",
+    tahun: 2026,
+    tanggalEfektif: new Date("2026-10-01T00:00:00.000Z"),
+  };
+
+  it("perkiraan naik Mei 2026 → terpilih Periode Juli 2026 (bukan April yang sudah lewat, bukan Oktober)", async () => {
+    const prisma = buildPrisma({
+      pegawai: [budi],
+      periodeKp: [periodeApril, periodeJuli, periodeOktober],
+    });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({ [budi.id]: { tahun: 2026, bulan: 5 } }),
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute();
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.length, 1);
+    assert.deepEqual(result.value[0].periodeUsulanKp, {
+      id: periodeJuli.id,
+      nama: periodeJuli.nama,
+      tanggalEfektif: periodeJuli.tanggalEfektif,
+    });
+  });
+
+  it("tidak ada periode KP setelah bulan perkiraan → periodeUsulanKp null", async () => {
+    const prisma = buildPrisma({
+      pegawai: [budi],
+      periodeKp: [periodeApril, periodeJuli, periodeOktober],
+    });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({ [budi.id]: { tahun: 2026, bulan: 11 } }),
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute();
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.length, 1);
+    assert.equal(result.value[0].periodeUsulanKp, null);
+  });
+
+  it("periode KP aktif: false diabaikan — tidak dipilih sebagai periode usulan", async () => {
+    const prisma = buildPrisma({
+      pegawai: [budi],
+      periodeKp: [
+        periodeJuli, // aktif tak diisi → default true di fixture di bawah
+        { ...periodeOktober, aktif: false },
+      ],
+    });
+    const useCase = new SaranPromosi(
+      prisma,
+      hitungSkenarioStub({ [budi.id]: { tahun: 2026, bulan: 8 } }),
+      currentYear,
+      clock
+    );
+    const result = await useCase.execute();
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.length, 1);
+    // Juli (bulan 7) sudah lewat dari Agustus (bulan 8) — hanya Oktober yang
+    // secara ordinal cocok, tapi dia aktif:false → diabaikan → null.
+    assert.equal(result.value[0].periodeUsulanKp, null);
   });
 });

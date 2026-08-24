@@ -13,8 +13,9 @@ dashboard menggunakan espresso `#451A03`, russet `#78350F`, terracotta
 tersedia. Antarmuka tidak mengikuti pola SaaS dekoratif yang mengutamakan efek,
 ornamen, atau metrik tanpa konteks.
 
-Fraunces digunakan hanya untuk judul. IBM Plex Sans digunakan untuk kontrol dan
-teks UI, sedangkan IBM Plex Mono atau angka tabular digunakan untuk data
-numerik. WCAG 2.2 Level AA menjadi baseline aksesibilitas, termasuk kontras,
+IBM Plex Sans digunakan untuk kontrol, teks UI, dan judul halaman
+operasional. Fraunces tersedia sebagai headline editorial opt-in (login hero,
+angka besar pada InsightBand). IBM Plex Mono atau angka tabular digunakan untuk
+data numerik. WCAG 2.2 Level AA menjadi baseline aksesibilitas, termasuk kontras,
 target sentuh minimum 44 piksel, penggunaan keyboard, nama aksesibel, dan
 dukungan `prefers-reduced-motion`.

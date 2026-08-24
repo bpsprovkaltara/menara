@@ -16,14 +16,20 @@ Sertakan di setiap request:
 Authorization: Bearer mnr_xxxxxxxxxxxxxxxx
 ```
 
-Pembuatan key (dijalankan admin Menara):
+Pembuatan, rotasi, dan pencabutan key kini lewat halaman `/sistem/api-client`
+(SUPER_ADMIN) di Menara, bukan SQL manual. Katalog scope yang boleh diberikan
+ada di `API_SCOPES` (`src/core/use-cases/api-client/CreateApiClient.ts`).
+Pencabutan mempertahankan baris untuk jejak audit (`revokedAt` terisi, bukan
+dihapus); rotasi mengganti materi key tanpa membatalkan pencabutan.
 
-```bash
-pnpm api-client:create capaian-kinerja pegawai:read
-```
+Script `pnpm api-client:create <nama> [scope ...]` tetap ada sebagai jalur
+darurat bila UI atau login SUPER_ADMIN tak bisa dipakai, tetapi sengaja
+create-only — menjalankannya dengan nama yang sudah terdaftar akan gagal
+(unique constraint), bukan menimpa key yang ada. Untuk mengganti key client
+yang sudah ada, pakai fitur rotate di UI.
 
 Key hanya ditampilkan sekali; database menyimpan hash-nya. Kesalahan auth:
-`401` (key hilang/salah), `403` (scope tidak dimiliki).
+`401` (key hilang/salah/dicabut/kedaluwarsa), `403` (scope tidak dimiliki).
 
 ## Endpoint
 
