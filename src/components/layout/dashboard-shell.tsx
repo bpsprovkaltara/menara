@@ -25,7 +25,7 @@ function MenaraLogo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <Image
-        src="/logos/menara_sms.svg"
+        src="/logos/menara_sm.svg"
         alt="Menara"
         width={29}
         height={36}
