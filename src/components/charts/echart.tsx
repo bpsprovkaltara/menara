@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import * as echarts from "echarts/core";
-import { BarChart, LineChart, PieChart } from "echarts/charts";
+import { BarChart, LineChart, PieChart, TreeChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
@@ -11,15 +11,21 @@ import {
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { ComposeOption } from "echarts/core";
-import type { BarSeriesOption, LineSeriesOption, PieSeriesOption } from "echarts/charts";
+import type {
+  BarSeriesOption,
+  LineSeriesOption,
+  PieSeriesOption,
+  TreeSeriesOption,
+} from "echarts/charts";
 import type { GridComponentOption, TooltipComponentOption } from "echarts/components";
 
-// Modul minimal saja (bukan echarts/all) — bar + line + pie + markline + grid +
-// tooltip + canvas, jauh di bawah bundle penuh.
+// Modul minimal saja (bukan echarts/all) — bar + line + pie + tree + markline +
+// grid + tooltip + canvas, jauh di bawah bundle penuh.
 echarts.use([
   BarChart,
   LineChart,
   PieChart,
+  TreeChart,
   GridComponent,
   TooltipComponent,
   MarkLineComponent,
@@ -30,6 +36,7 @@ export type EChartOption = ComposeOption<
   | BarSeriesOption
   | LineSeriesOption
   | PieSeriesOption
+  | TreeSeriesOption
   | GridComponentOption
   | TooltipComponentOption
 >;
@@ -63,22 +70,34 @@ export function EChart({
   style,
   ariaLabel,
   reducedMotion,
+  onNodeClick,
 }: {
   option: EChartOption;
   className?: string;
   style?: React.CSSProperties;
   ariaLabel?: string;
   reducedMotion?: boolean;
+  onNodeClick?: (nodeId: string) => void;
 }) {
   const elRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const onNodeClickRef = useRef(onNodeClick);
   const systemReducedMotion = useReducedMotion();
   const shouldReduceMotion = reducedMotion ?? Boolean(systemReducedMotion);
+
+  useEffect(() => {
+    onNodeClickRef.current = onNodeClick;
+  }, [onNodeClick]);
 
   useEffect(() => {
     if (!elRef.current) return;
     const chart = echarts.init(elRef.current);
     chartRef.current = chart;
+
+    chart.on("click", (params) => {
+      const nodeId = (params.data as { id?: string } | undefined)?.id;
+      if (nodeId) onNodeClickRef.current?.(nodeId);
+    });
 
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(elRef.current);

@@ -5,6 +5,7 @@
 
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
+import { PrismaPetaJabatanRepository } from "@/infrastructure/database/repositories/PrismaPetaJabatanRepository";
 import { CreateUnitKerja } from "@/core/use-cases/unit-kerja/CreateUnitKerja";
 import { ListUnitKerja } from "@/core/use-cases/unit-kerja/ListUnitKerja";
 import { GetUnitKerja } from "@/core/use-cases/unit-kerja/GetUnitKerja";
@@ -12,6 +13,8 @@ import { UpdateUnitKerja } from "@/core/use-cases/unit-kerja/UpdateUnitKerja";
 import { DeleteUnitKerja } from "@/core/use-cases/unit-kerja/DeleteUnitKerja";
 import { TandaiSlotKepala } from "@/core/use-cases/unit-kerja/TandaiSlotKepala";
 import { TetapkanKepalaSatker } from "@/core/use-cases/unit-kerja/TetapkanKepalaSatker";
+import { PohonUnitKerja } from "@/core/use-cases/unit-kerja/PohonUnitKerja";
+import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
 
 function buildRepository() {
   return new PrismaUnitKerjaRepository(prisma);
@@ -43,4 +46,24 @@ export function resolveTandaiSlotKepalaUseCase() {
 
 export function resolveTetapkanKepalaSatkerUseCase() {
   return new TetapkanKepalaSatker(prisma, buildRepository());
+}
+
+export function resolvePohonUnitKerjaUseCase() {
+  return new PohonUnitKerja(
+    async (tahun) => {
+      const result = await new PetaJabatan(
+        new PrismaPetaJabatanRepository(prisma)
+      ).execute({ tahun, allSatker: true });
+      if (!result.ok) throw result.error;
+      return result.value;
+    },
+    async () => {
+      const rows = await prisma.unitKerja.findMany({
+        where: { deletedAt: null },
+        select: { id: true, code: true, name: true, level: true },
+        orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
+      });
+      return rows;
+    }
+  );
 }
