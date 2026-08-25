@@ -15,6 +15,14 @@ export interface GetTimKerjaInput {
   id: string;
   /** Tanggal acuan keberlakuan keanggotaan; default clock yang di-inject. */
   pada?: Date;
+  /**
+   * Scope unit kerja aktor (ruling P-2, direvisi): `null`/`undefined` = tanpa
+   * batas (SUPER_ADMIN/ADMIN); `[]` = scope KEPALA kosong (semua tim di luar);
+   * `[...]` = batasi ke subtree itu. Tim di luar scope → NotFoundError (bukan
+   * 403, supaya keberadaan tim tidak bocor, spec §9.2). Route mengisi dari
+   * `resolveUnitScopeForSession`.
+   */
+  unitKerjaIds?: string[] | null;
 }
 
 export interface PegawaiRingkasTim {
@@ -38,9 +46,10 @@ export interface GetTimKerjaOutput {
 }
 
 /**
- * Scope-check KEPALA TIDAK ada di sini — object-level authorization milik
- * route (ruling P-2). Use case hanya merangkai data tim, anggota berlaku pada
- * tanggal acuan, dan anomalinya (spec §5.3/§5.4).
+ * Object-level scope: route mengisi `unitKerjaIds` dari
+ * `resolveUnitScopeForSession`. Tim di luar subtree → NotFoundError (bukan
+ * 403). Use case merangkai data tim, anggota berlaku pada tanggal acuan, dan
+ * anomalinya (spec §5.3/§5.4/§9.2).
  */
 export class GetTimKerja {
   constructor(
@@ -56,6 +65,14 @@ export class GetTimKerja {
   ): Promise<Result<GetTimKerjaOutput, DomainError>> {
     const tim = await this.timRepo.findById(input.id);
     if (!tim) {
+      return err(
+        new NotFoundError(`Tim kerja dengan id "${input.id}" tidak ditemukan`),
+      );
+    }
+
+    // Object-level scope: bila aktor KEPALA-scoped dan tim di luar subtree →
+    // NotFoundError (bukan 403, supaya keberadaan tim tidak bocor, spec §9.2).
+    if (input.unitKerjaIds && !input.unitKerjaIds.includes(tim.unitKerjaId)) {
       return err(
         new NotFoundError(`Tim kerja dengan id "${input.id}" tidak ditemukan`),
       );

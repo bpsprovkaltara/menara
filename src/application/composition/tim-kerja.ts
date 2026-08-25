@@ -90,5 +90,8 @@ export function resolveUbahPeranAnggotaUseCase() {
   return new UbahPeranAnggota(prisma);
 }
 export function resolveListRiwayatTimPegawaiUseCase() {
-  return new ListRiwayatTimPegawai(buildKeanggotaanTimRepository());
+  return new ListRiwayatTimPegawai(
+    buildKeanggotaanTimRepository(),
+    new PrismaPegawaiRepository(prisma),
+  );
 }
