@@ -350,7 +350,14 @@ function buatFakes() {
       return rows.filter((k) => k.aktif);
     },
     async findRiwayatByPegawai(pegawaiId) {
-      return keanggotaanRows.filter((k) => k.pegawaiId === pegawaiId);
+      return keanggotaanRows
+        .filter((k) => k.pegawaiId === pegawaiId)
+        .map((keanggotaan) => ({
+          keanggotaan,
+          timNama: "Tim Contoh",
+          fungsiKode: "SOSIAL",
+          fungsiNama: "Tim Sosial",
+        }));
     },
     async findKetuaAktif(timKerjaId) {
       return (

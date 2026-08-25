@@ -17,12 +17,13 @@
  */
 
 import { StatusPegawai, type PrismaClient } from "@/generated/prisma/client";
-import { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
+import type { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { recordAuditLog } from "@/core/services/audit-log";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
+import { mapKeanggotaanToEntity, tambahHari } from "./keanggotaan-helpers";
 
 export interface TambahkanAnggotaTimInput {
   timKerjaId: string;
@@ -35,12 +36,6 @@ export interface TambahkanAnggotaTimInput {
 }
 
 /** Tambah/mundur hari di UTC midnight — konsisten dgn effectiveOnDate. */
-function tambahHari(tanggal: Date, deltaHari: number): Date {
-  const t = new Date(tanggal.getTime());
-  t.setUTCDate(t.getUTCDate() + deltaHari);
-  return t;
-}
-
 type CreatedRow = {
   id: string;
   timKerjaId: string;
@@ -54,22 +49,6 @@ type CreatedRow = {
   createdAt: Date;
   updatedAt: Date;
 };
-
-function mapToEntity(raw: CreatedRow): KeanggotaanTim {
-  return KeanggotaanTim.reconstitute({
-    id: raw.id,
-    timKerjaId: raw.timKerjaId,
-    pegawaiId: raw.pegawaiId,
-    peran: raw.peran,
-    jenis: raw.jenis,
-    sumber: raw.sumber,
-    tglMulai: raw.tglMulai,
-    tglSelesai: raw.tglSelesai,
-    keterangan: raw.keterangan,
-    createdAt: raw.createdAt,
-    updatedAt: raw.updatedAt,
-  });
-}
 
 export class TambahkanAnggotaTim {
   constructor(private readonly prisma: PrismaClient) {}
@@ -206,6 +185,6 @@ export class TambahkanAnggotaTim {
       return row;
     });
 
-    return ok(mapToEntity(created));
+    return ok(mapKeanggotaanToEntity(created));
   }
 }

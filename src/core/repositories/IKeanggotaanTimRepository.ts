@@ -20,8 +20,16 @@ export interface IKeanggotaanTimRepository {
     timKerjaId: string,
   ): Promise<KeanggotaanTim | null>;
   findByTim(timKerjaId: string, opts: FindByTimOpts): Promise<KeanggotaanTim[]>;
-  findRiwayatByPegawai(pegawaiId: string): Promise<KeanggotaanTim[]>;
+  findRiwayatByPegawai(pegawaiId: string): Promise<RiwayatTimPegawaiRow[]>;
   findKetuaAktif(timKerjaId: string): Promise<KeanggotaanTim | null>;
+}
+
+/** Baris riwayat tim pegawai — keanggotaan + nama tim/fungsi (spec §5.3). */
+export interface RiwayatTimPegawaiRow {
+  keanggotaan: KeanggotaanTim;
+  timNama: string;
+  fungsiKode: string;
+  fungsiNama: string;
 }
 
 export type { KeanggotaanTimProps };
