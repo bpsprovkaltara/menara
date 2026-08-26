@@ -145,6 +145,45 @@ describe("POST /api/v1/tim-kerja/[id]/anggota", () => {
   });
 });
 
+describe("PATCH /api/v1/tim-kerja/[id]", () => {
+  it("200 — sukses ubah nama/deskripsi", async () => {
+    const res = await TIM_PATCH(
+      new NextRequest("http://test/api", { method: "PATCH", body: JSON.stringify({ nama: "Tim Sosial Baru" }) }),
+      { params: Promise.resolve({ id: "tim-1" }) },
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.updateExecute).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "tim-1", nama: "Tim Sosial Baru" }),
+    );
+  });
+
+  it("400 — body tak dikenal ditolak (.strict), unitKerjaId tidak bisa diubah", async () => {
+    const res = await TIM_PATCH(
+      new NextRequest("http://test/api", { method: "PATCH", body: JSON.stringify({ unitKerjaId: "u-lain" }) }),
+      { params: Promise.resolve({ id: "tim-1" }) },
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("403 — PEGAWAI/KEPALA ditolak tulis pada PATCH", async () => {
+    mocks.requireWrite.mockRejectedValue(new AuthorizationError());
+    const res = await TIM_PATCH(
+      new NextRequest("http://test/api", { method: "PATCH", body: JSON.stringify({ nama: "x" }) }),
+      { params: Promise.resolve({ id: "tim-1" }) },
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("404 — tim tidak ditemukan", async () => {
+    mocks.updateExecute.mockResolvedValue({ ok: false, error: new NotFoundError("tidak ada") });
+    const res = await TIM_PATCH(
+      new NextRequest("http://test/api", { method: "PATCH", body: JSON.stringify({ nama: "x" }) }),
+      { params: Promise.resolve({ id: "x" }) },
+    );
+    expect(res.status).toBe(404);
+  });
+});
+
 describe("DELETE /api/v1/tim-kerja/[id]", () => {
   it("409 — tim masih punya anggota aktif", async () => {
     mocks.deleteExecute.mockResolvedValue({ ok: false, error: new ConflictError("ada anggota") });

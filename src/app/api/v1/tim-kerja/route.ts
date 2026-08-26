@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
 /** POST — Membuat tim kerja. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await requireWrite();
+    await requireWrite();
 
     const body = await req.json().catch(() => null);
     const parsed = createTimKerjaSchema.safeParse(body);

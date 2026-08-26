@@ -23,16 +23,15 @@ import { describe, it } from "vitest";
 import { ListTimKerja } from "../src/core/use-cases/tim-kerja/ListTimKerja";
 import { GetTimKerja } from "../src/core/use-cases/tim-kerja/GetTimKerja";
 import { CreateTimKerja } from "../src/core/use-cases/tim-kerja/CreateTimKerja";
-import { UpdateTimKerja } from "../src/core/use-cases/tim-kerja/UpdateTimKerja";
 import { DeleteTimKerja } from "../src/core/use-cases/tim-kerja/DeleteTimKerja";
 import { CreateFungsiTim } from "../src/core/use-cases/tim-kerja/CreateFungsiTim";
 import { UpdateFungsiTim } from "../src/core/use-cases/tim-kerja/UpdateFungsiTim";
 import { DeleteFungsiTim } from "../src/core/use-cases/tim-kerja/DeleteFungsiTim";
 import type { ITimKerjaRepository } from "../src/core/repositories/ITimKerjaRepository";
 import type { IFungsiTimRepository } from "../src/core/repositories/IFungsiTimRepository";
-import type { IUnitKerjaRepository, UnitKerjaFilter } from "../src/core/repositories/IUnitKerjaRepository";
+import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";
 import type { IKeanggotaanTimRepository } from "../src/core/repositories/IKeanggotaanTimRepository";
-import type { IPegawaiRepository, PegawaiFilter } from "../src/core/repositories/IPegawaiRepository";
+import type { IPegawaiRepository } from "../src/core/repositories/IPegawaiRepository";
 import { TimKerja } from "../src/core/entities/TimKerja";
 import { FungsiTim } from "../src/core/entities/FungsiTim";
 import { UnitKerja } from "../src/core/entities/UnitKerja";
@@ -279,7 +278,7 @@ function buatFakes() {
     async findByCode() {
       return null;
     },
-    async findAll(_filter: UnitKerjaFilter) {
+    async findAll() {
       return { data: [...unitStore.values()], total: unitStore.size };
     },
     async create() {
@@ -308,7 +307,7 @@ function buatFakes() {
         .map((id) => pegawaiStore.get(id))
         .filter((p): p is Pegawai => p !== undefined);
     },
-    async findAll(_filter: PegawaiFilter) {
+    async findAll() {
       return { data: [...pegawaiStore.values()], total: pegawaiStore.size };
     },
     async create() {
