@@ -80,7 +80,39 @@ export interface PetaJabatanSnapshot {
   conflicts: PetaJabatanConflictSnapshot[];
 }
 
+/**
+ * Bagian snapshot yang sama untuk semua tahun proyeksi — satker, jenjang,
+ * pegawai aktif, conflicts, dan formasi (inti + penugasan saat ini).
+ * `kebutuhan`/`existing`/`adaKebutuhanTahunIni` sengaja TIDAK ada di sini
+ * karena bervariasi per tahun — lihat {@link KebutuhanPegawaiSnapshot}.
+ */
+export interface PetaJabatanBaseline {
+  satker: PetaJabatanSatkerSnapshot[];
+  jenjang: Array<{ id: string; nama: string }>;
+  formasi: Array<
+    Omit<
+      PetaJabatanFormasiSnapshot,
+      "kebutuhan" | "existing" | "adaKebutuhanTahunIni"
+    >
+  >;
+  pegawai: PetaJabatanPegawaiSnapshot[];
+  conflicts: PetaJabatanConflictSnapshot[];
+}
+
+/** Bagian snapshot yang bervariasi per tahun — kebutuhan pegawai per formasi. */
+export interface KebutuhanPegawaiSnapshot {
+  /** key: formasiJabatanId */
+  byFormasiId: Map<
+    string,
+    { kebutuhan: number; existing: number; adaKebutuhanTahunIni: boolean }
+  >;
+}
+
 export interface IPetaJabatanRepository {
   findTahunTersedia(): Promise<number[]>;
   loadSnapshot(tahun: number): Promise<PetaJabatanSnapshot>;
+  /** Dipanggil sekali, dipakai ulang lintas tahun proyeksi. */
+  loadBaseline(): Promise<PetaJabatanBaseline>;
+  /** Bagian year-varying — dipanggil per tahun (bisa paralel). */
+  loadKebutuhanForYear(tahun: number): Promise<KebutuhanPegawaiSnapshot>;
 }

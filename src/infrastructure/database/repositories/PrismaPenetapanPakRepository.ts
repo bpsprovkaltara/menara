@@ -6,6 +6,7 @@ import {
 } from "@/core/repositories/IPenetapanPakRepository";
 import { PenetapanPak } from "@/core/entities/PenetapanPak";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -52,24 +53,24 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
   async findAll(
     filter: PenetapanPakFilter
   ): Promise<{ data: PenetapanPak[]; total: number }> {
-    const { pegawaiId, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { pegawaiId, page, limit } = filter;
 
     const where: Prisma.PenetapanPakWhereInput = {};
     if (pegawaiId) where.pegawaiId = pegawaiId;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.penetapanPak.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.penetapanPak,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { tanggalPak: "desc" },
-      });
-      const total = await tx.penetapanPak.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak> {

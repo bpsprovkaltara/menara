@@ -34,6 +34,11 @@ export interface UpdateUnitKerjaDTO {
   sortOrder?: number;
 }
 
+export interface UnitKerjaDependents {
+  hasChildUnit: boolean;
+  hasPegawai: boolean;
+}
+
 export interface IUnitKerjaRepository {
   findById(id: string): Promise<UnitKerja | null>;
   findByCode(code: string): Promise<UnitKerja | null>;
@@ -41,6 +46,7 @@ export interface IUnitKerjaRepository {
   create(dto: CreateUnitKerjaDTO): Promise<UnitKerja>;
   update(id: string, dto: UpdateUnitKerjaDTO): Promise<UnitKerja>;
   delete(id: string): Promise<void>;
+  findActiveDependents(id: string): Promise<UnitKerjaDependents>;
 }
 
 export type { UnitKerjaProps };

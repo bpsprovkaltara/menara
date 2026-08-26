@@ -88,19 +88,30 @@ export class PrismaUsulanKenaikanPangkatRepository
     return raw ? mapToEntity(raw) : null;
   }
 
-  async findAll(filter: UsulanKenaikanPangkatFilter): Promise<UsulanKenaikanPangkat[]> {
-    const rows = await this.prisma.usulanKenaikanPangkat.findMany({
-      where: {
-        ...(filter.pegawaiId && { pegawaiId: filter.pegawaiId }),
-        ...(filter.statusUsulan && { statusUsulan: filter.statusUsulan }),
-        ...(filter.unitKerjaIds && {
-          pegawai: { unitKerjaId: { in: filter.unitKerjaIds } },
-        }),
-      },
-      include,
-      orderBy: { createdAt: "desc" },
+  async findAll(
+    filter: UsulanKenaikanPangkatFilter
+  ): Promise<{ data: UsulanKenaikanPangkat[]; total: number }> {
+    const { page = 1, limit = 20 } = filter;
+    const skip = (page - 1) * limit;
+    const where = {
+      ...(filter.pegawaiId && { pegawaiId: filter.pegawaiId }),
+      ...(filter.statusUsulan && { statusUsulan: filter.statusUsulan }),
+      ...(filter.unitKerjaIds && {
+        pegawai: { unitKerjaId: { in: filter.unitKerjaIds } },
+      }),
+    };
+    const [rows, total] = await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.usulanKenaikanPangkat.findMany({
+        where,
+        include,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      });
+      const total = await tx.usulanKenaikanPangkat.count({ where });
+      return [rows, total] as const;
     });
-    return rows.map(mapToEntity);
+    return { data: rows.map(mapToEntity), total };
   }
 
   async countActive(pegawaiId: string): Promise<number> {

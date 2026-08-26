@@ -6,6 +6,7 @@ import {
 } from "@/core/repositories/IRiwayatJabatanRepository";
 import { RiwayatJabatan } from "@/core/entities/RiwayatJabatan";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -45,26 +46,26 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
   }
 
   async findAll(filter: RiwayatJabatanFilter): Promise<{ data: RiwayatJabatan[]; total: number }> {
-    const { pegawaiId, unitKerjaId, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { pegawaiId, unitKerjaId, page, limit } = filter;
 
     const where: Prisma.RiwayatJabatanWhereInput = {};
 
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (unitKerjaId) where.unitKerjaId = unitKerjaId;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.riwayatJabatan.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.riwayatJabatan,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { tglMulai: "desc" },
-      });
-      const total = await tx.riwayatJabatan.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async create(dto: CreateRiwayatJabatanDTO): Promise<RiwayatJabatan> {

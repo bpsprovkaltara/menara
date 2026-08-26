@@ -5,6 +5,7 @@ import {
   UpsertAkBulananDTO,
 } from "@/core/repositories/IAkBulananRepository";
 import { AkBulanan } from "@/core/entities/AkBulanan";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -41,26 +42,26 @@ export class PrismaAkBulananRepository implements IAkBulananRepository {
   async findAll(
     filter: AkBulananFilter
   ): Promise<{ data: AkBulanan[]; total: number }> {
-    const { pegawaiId, tahun, bulan, page = 1, limit = 100 } = filter;
-    const skip = (page - 1) * limit;
+    const { pegawaiId, tahun, bulan, page, limit = 100 } = filter;
 
     const where: Prisma.AkBulananWhereInput = {};
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (tahun) where.tahun = tahun;
     if (bulan) where.bulan = bulan;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.akBulanan.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.akBulanan,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: [{ tahun: "desc" }, { bulan: "asc" }],
-      });
-      const total = await tx.akBulanan.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   /** Upsert berdasarkan kunci unik `(pegawaiId, tahun, bulan)`. */

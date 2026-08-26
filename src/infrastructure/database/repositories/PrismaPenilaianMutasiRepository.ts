@@ -5,6 +5,7 @@ import {
   SetPenilaianMutasiDTO,
 } from "@/core/repositories/IPenilaianMutasiRepository";
 import { PenilaianMutasi } from "@/core/entities/PenilaianMutasi";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -39,25 +40,25 @@ export class PrismaPenilaianMutasiRepository
   async findAll(
     filter: PenilaianMutasiFilter
   ): Promise<{ data: PenilaianMutasi[]; total: number }> {
-    const { pegawaiId, periode, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { pegawaiId, periode, page, limit } = filter;
 
     const where: Prisma.PenilaianMutasiWhereInput = {};
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (periode) where.periode = periode;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.penilaianMutasi.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.penilaianMutasi,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { totalPoin: "desc" },
-      });
-      const total = await tx.penilaianMutasi.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   /** Upsert berdasarkan kunci unik `(pegawaiId, periode)`. */

@@ -5,6 +5,7 @@ import {
   SetPenilaianTugasBelajarDTO,
 } from "@/core/repositories/IPenilaianTugasBelajarRepository";
 import { PenilaianTugasBelajar } from "@/core/entities/PenilaianTugasBelajar";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -40,25 +41,25 @@ export class PrismaPenilaianTugasBelajarRepository
   async findAll(
     filter: PenilaianTugasBelajarFilter
   ): Promise<{ data: PenilaianTugasBelajar[]; total: number }> {
-    const { pegawaiId, periode, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { pegawaiId, periode, page, limit } = filter;
 
     const where: Prisma.PenilaianTugasBelajarWhereInput = {};
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (periode) where.periode = periode;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.penilaianTugasBelajar.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.penilaianTugasBelajar,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { totalPoin: "desc" },
-      });
-      const total = await tx.penilaianTugasBelajar.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   /** Upsert berdasarkan kunci unik `(pegawaiId, periode)`. */

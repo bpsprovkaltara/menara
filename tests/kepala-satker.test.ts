@@ -71,6 +71,9 @@ function fakeRepo(entity: UnitKerja | null = unitEntity()): IUnitKerjaRepository
       throw new Error("tidak dipakai");
     },
     async delete() {},
+    async findActiveDependents() {
+      return { hasChildUnit: false, hasPegawai: false };
+    },
   };
 }
 

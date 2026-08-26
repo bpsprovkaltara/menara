@@ -6,6 +6,7 @@ import {
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { ChangeAction, Prisma } from "@/generated/prisma/client";
 import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -98,10 +99,9 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
       statusKepegawaian,
       jenisKelamin,
       role,
-      page = 1,
-      limit = 20,
+      page,
+      limit,
     } = filter;
-    const skip = (page - 1) * limit;
 
     const where: Prisma.PegawaiWhereInput = { deletedAt: null };
 
@@ -124,18 +124,19 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     if (jenisKelamin) where.jenisKelamin = jenisKelamin;
     if (role) where.role = role;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.pegawai.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.pegawai,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { namaLengkap: "asc" },
-      });
-      const total = await tx.pegawai.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async create(dto: CreatePegawaiDTO): Promise<Pegawai> {

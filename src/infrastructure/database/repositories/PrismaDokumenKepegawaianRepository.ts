@@ -6,6 +6,7 @@ import {
 } from "@/core/repositories/IDokumenKepegawaianRepository";
 import { DokumenKepegawaian } from "@/core/entities/DokumenKepegawaian";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { JenisDokumen, Prisma , type PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
@@ -52,26 +53,26 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
   }
 
   async findAll(filter: DokumenKepegawaianFilter): Promise<{ data: DokumenKepegawaian[]; total: number }> {
-    const { pegawaiId, jenis, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { pegawaiId, jenis, page, limit } = filter;
 
     const where: Prisma.DokumenKepegawaianWhereInput = { deletedAt: null };
 
     if (pegawaiId) where.pegawaiId = pegawaiId;
     if (jenis) where.jenis = jenis;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.dokumenKepegawaian.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.dokumenKepegawaian,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { uploadedAt: "desc" },
-      });
-      const total = await tx.dokumenKepegawaian.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async create(dto: CreateDokumenKepegawaianDTO): Promise<DokumenKepegawaian> {

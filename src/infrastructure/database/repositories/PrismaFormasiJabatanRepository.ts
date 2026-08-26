@@ -6,6 +6,7 @@ import {
 } from "@/core/repositories/IFormasiJabatanRepository";
 import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -42,15 +43,8 @@ export class PrismaFormasiJabatanRepository
   async findAll(
     filter: FormasiJabatanFilter
   ): Promise<{ data: FormasiJabatan[]; total: number }> {
-    const {
-      search,
-      satkerId,
-      jenisJabatan,
-      jenjangJabatanId,
-      page = 1,
-      limit = 20,
-    } = filter;
-    const skip = (page - 1) * limit;
+    const { search, satkerId, jenisJabatan, jenjangJabatanId, page, limit } =
+      filter;
 
     const where: Prisma.FormasiJabatanWhereInput = { deletedAt: null };
     if (search) {
@@ -60,18 +54,19 @@ export class PrismaFormasiJabatanRepository
     if (jenisJabatan) where.jenisJabatan = jenisJabatan;
     if (jenjangJabatanId) where.jenjangJabatanId = jenjangJabatanId;
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.formasiJabatan.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.formasiJabatan,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { namaJabatan: "asc" },
-      });
-      const total = await tx.formasiJabatan.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async create(dto: CreateFormasiJabatanDTO): Promise<FormasiJabatan> {

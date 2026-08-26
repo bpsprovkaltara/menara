@@ -6,6 +6,7 @@ import {
 } from "@/core/repositories/IPenugasanJabatanRepository";
 import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -40,8 +41,7 @@ export class PrismaPenugasanJabatanRepository
   async findAll(
     filter: PenugasanJabatanFilter
   ): Promise<{ data: PenugasanJabatan[]; total: number }> {
-    const { formasiJabatanId, pegawaiId, aktif, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { formasiJabatanId, pegawaiId, aktif, page, limit } = filter;
 
     const where: Prisma.PenugasanJabatanWhereInput = {};
     if (formasiJabatanId) where.formasiJabatanId = formasiJabatanId;
@@ -49,18 +49,19 @@ export class PrismaPenugasanJabatanRepository
     if (aktif === true) where.tglSelesai = null;
     if (aktif === false) where.tglSelesai = { not: null };
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.penugasanJabatan.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.penugasanJabatan,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: { createdAt: "desc" },
-      });
-      const total = await tx.penugasanJabatan.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async countAktifByFormasi(formasiJabatanId: string): Promise<number> {

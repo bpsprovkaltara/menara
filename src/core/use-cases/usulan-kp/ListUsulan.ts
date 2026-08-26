@@ -6,12 +6,17 @@ import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangka
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
+export interface ListUsulanResult {
+  data: UsulanKenaikanPangkat[];
+  total: number;
+}
+
 export class ListUsulan {
   constructor(private readonly repo: IUsulanKenaikanPangkatRepository) {}
 
   async execute(
     filter: UsulanKenaikanPangkatFilter = {}
-  ): Promise<Result<UsulanKenaikanPangkat[], DomainError>> {
+  ): Promise<Result<ListUsulanResult, DomainError>> {
     return ok(await this.repo.findAll(filter));
   }
 }

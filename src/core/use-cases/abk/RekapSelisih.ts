@@ -188,19 +188,46 @@ export class RekapSelisih {
         }),
       ])
     );
+    // Precompute per-tahun: satkerId+bucket → count, formasiId → count
+    // (terpetakan saja), dan satkerId → total lintas bucket. Sekali pas,
+    // dipakai ulang O(1) per baris di loop di bawah — bukan scan ulang
+    // seluruh klasifikasi pegawai per baris.
+    interface YearAggregates {
+      bySatkerBucket: Map<string, number>; // key: `${satkerId}::${bucket}`
+      bySatkerTotal: Map<string, number>; // key: satkerId (semua bucket)
+      byFormasi: Map<string, number>; // key: formasiId, terpetakan saja
+    }
+    const aggregatesByYear = new Map<number, YearAggregates>();
+    for (const [tahun, classification] of classificationByYear) {
+      const bySatkerBucket = new Map<string, number>();
+      const bySatkerTotal = new Map<string, number>();
+      const byFormasi = new Map<string, number>();
+      for (const row of Object.values(classification.byEmployeeId)) {
+        const bucketKey = `${row.satkerId}::${row.bucket}`;
+        bySatkerBucket.set(bucketKey, (bySatkerBucket.get(bucketKey) ?? 0) + 1);
+        bySatkerTotal.set(row.satkerId, (bySatkerTotal.get(row.satkerId) ?? 0) + 1);
+        if (row.bucket === "terpetakan" && row.formasiJabatanId) {
+          byFormasi.set(
+            row.formasiJabatanId,
+            (byFormasi.get(row.formasiJabatanId) ?? 0) + 1
+          );
+        }
+      }
+      aggregatesByYear.set(tahun, { bySatkerBucket, bySatkerTotal, byFormasi });
+    }
+
     const countSatker = (
       tahun: number,
       satkerId: string,
       bucket?: AbkWorkforceBucket
-    ) =>
-      Object.values(classificationByYear.get(tahun)?.byEmployeeId ?? {}).filter(
-        (row) => row.satkerId === satkerId && (!bucket || row.bucket === bucket)
-      ).length;
+    ) => {
+      const aggregates = aggregatesByYear.get(tahun);
+      if (!aggregates) return 0;
+      if (bucket) return aggregates.bySatkerBucket.get(`${satkerId}::${bucket}`) ?? 0;
+      return aggregates.bySatkerTotal.get(satkerId) ?? 0;
+    };
     const countFormasi = (tahun: number, formasiId: string) =>
-      Object.values(classificationByYear.get(tahun)?.byEmployeeId ?? {}).filter(
-        (row) =>
-          row.bucket === "terpetakan" && row.formasiJabatanId === formasiId
-      ).length;
+      aggregatesByYear.get(tahun)?.byFormasi.get(formasiId) ?? 0;
 
     const peta = new Map<string, RekapSelisihBaris>();
 
