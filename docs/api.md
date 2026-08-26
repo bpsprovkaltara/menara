@@ -339,3 +339,50 @@ Fetch by ID.
 | `404` | Not found |
 | `422` | Business rule violation |
 | `500` | Server error |
+
+---
+
+## Tim Kerja
+
+Modul sumbu kedua penempatan pegawai. GET: `requireDashboardRead` (SUPER_ADMIN,
+ADMIN, KEPALA) + scope KEPALA lewat `resolveUnitScopeForSession`. Mutasi:
+`requireWrite` (SUPER_ADMIN, ADMIN). Scope `[]` (KEPALA tanpa unit) → state
+kosong sah, bukan query tak terbatas. Tim di luar scope → 404, bukan 403.
+
+### `GET /api/v1/fungsi-tim?q=`
+
+Daftar fungsi tim (referensi global, tanpa scope).
+
+### `POST /api/v1/fungsi-tim` · `PATCH /api/v1/fungsi-tim/:id` · `DELETE /api/v1/fungsi-tim/:id`
+
+CRUD master fungsi. `kode` tidak dapat diubah. Hapus ditolak 409 bila masih
+dipakai tim aktif.
+
+### `GET /api/v1/tim-kerja?unitKerjaId=&fungsiTimId=&q=&page=`
+
+Daftar tim + ringkasan `{ ketua, anggota { total, primary, secondary } }`.
+
+### `POST /api/v1/tim-kerja` · `GET/PATCH/DELETE /api/v1/tim-kerja/:id`
+
+CRUD tim. `nama` kosong diturunkan use case dari `fungsi.nama + unit.name`.
+`pada=YYYY-MM-DD` di GET detail: acuan keberlakuan keanggotaan + anomali. Hapus
+ditolak 409 bila masih ada anggota aktif.
+
+### `POST /api/v1/tim-kerja/:id/anggota`
+
+Tambah anggota. `jenis: PRIMARY` = aksi pindah tim utama (use case menutup
+PRIMARY lama di transaksi yang sama). `KETUA` + `SECONDARY` → 400.
+
+### `PATCH /api/v1/tim-kerja/:id/anggota/:keanggotaanId`
+
+Ubah peran (tutup lama di `tanggalEfektif − 1`, buka baru, warisi jenis/sumber).
+
+### `DELETE /api/v1/tim-kerja/:id/anggota/:keanggotaanId`
+
+Keluarkan anggota (`tglSelesai = tanggalEfektif`, tanpa baris baru). Body wajib
+`tanggalEfektif`. Baris sudah tertutup → 409.
+
+### `GET /api/v1/pegawai/:id/riwayat-tim`
+
+Riwayat keanggotaan tim pegawai urut `tglMulai desc`, + nama tim/fungsi.
+Pegawai di luar scope → 404.
