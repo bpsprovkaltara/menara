@@ -3,9 +3,11 @@ import {
   UnitKerjaFilter,
   CreateUnitKerjaDTO,
   UpdateUnitKerjaDTO,
+  UnitKerjaDependents,
 } from "@/core/repositories/IUnitKerjaRepository";
 import { UnitKerja } from "@/core/entities/UnitKerja";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { JenisSatker, PrismaClient } from "@/generated/prisma/client";
 
@@ -65,8 +67,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
   }
 
   async findAll(filter: UnitKerjaFilter): Promise<{ data: UnitKerja[]; total: number }> {
-    const { search, parentId, level, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { search, parentId, level, page, limit } = filter;
 
     const where: Prisma.UnitKerjaWhereInput = {
       deletedAt: null,
@@ -87,18 +88,19 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       where.level = level;
     }
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.unitKerja.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.unitKerja,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
-      });
-      const total = await tx.unitKerja.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async create(dto: CreateUnitKerjaDTO): Promise<UnitKerja> {
@@ -138,5 +140,19 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       where: { id },
       data: { deletedAt: new Date() },
     });
+  }
+
+  async findActiveDependents(id: string): Promise<UnitKerjaDependents> {
+    const [childUnit, pegawai] = await Promise.all([
+      this.prisma.unitKerja.findFirst({
+        where: { parentId: id, deletedAt: null },
+        select: { id: true },
+      }),
+      this.prisma.pegawai.findFirst({
+        where: { unitKerjaId: id, deletedAt: null },
+        select: { id: true },
+      }),
+    ]);
+    return { hasChildUnit: childUnit !== null, hasPegawai: pegawai !== null };
   }
 }

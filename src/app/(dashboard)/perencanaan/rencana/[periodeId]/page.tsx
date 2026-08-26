@@ -48,17 +48,20 @@ export default async function PeriodePerencanaanDetailPage({
   params: Promise<{ periodeId: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-    AppRole.KEPALA,
+  const [session, { periodeId }, sp] = await Promise.all([
+    requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA]),
+    params,
+    searchParams,
   ]);
   const canWrite =
     session.user.role === AppRole.SUPER_ADMIN || session.user.role === AppRole.ADMIN;
-  const scope = await resolveUnitScopeForSession(session);
 
-  const { periodeId } = await params;
-  const periodeResult = await resolveFindPeriodePerencanaanUseCase().execute(periodeId);
+  const [scope, periodeResult, allPeriodes, ensureResult] = await Promise.all([
+    resolveUnitScopeForSession(session),
+    resolveFindPeriodePerencanaanUseCase().execute(periodeId),
+    resolveListPeriodePerencanaanUseCase().execute().then(unwrap),
+    resolveEnsurePeriodePerencanaanUseCase().execute().then(unwrap),
+  ]);
   if (!periodeResult.ok) notFound();
   const periode = periodeResult.value;
   const periodeFinalized = periode.finalisasiPada !== null;
@@ -68,10 +71,7 @@ export default async function PeriodePerencanaanDetailPage({
   // diambil dari invariant Ensure (bukan dari `periode` yang sedang dilihat)
   // agar urutan tab stabil saat admin membuka detail final lama — aktif
   // tetap memimpin.
-  const allPeriodes = unwrap(await resolveListPeriodePerencanaanUseCase().execute());
-  const { active: periodeAktif } = unwrap(
-    await resolveEnsurePeriodePerencanaanUseCase().execute()
-  );
+  const { active: periodeAktif } = ensureResult;
   const periodeTabs = allPeriodes.map((p) => ({
     id: p.id,
     tahun: p.tahun,
@@ -84,7 +84,6 @@ export default async function PeriodePerencanaanDetailPage({
       ? "aktif"
       : "berikutnya";
 
-  const sp = await searchParams;
   const search = pickStr(sp.search);
   const satkerIdFilter = pickStr(sp.satkerId) ?? null;
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);

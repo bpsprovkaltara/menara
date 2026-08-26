@@ -40,6 +40,8 @@ export const ubahStatusUsulanSchema = z.object({
 export const listUsulanSchema = z.object({
   pegawaiId: z.string().uuid().optional(),
   statusUsulan: statusUsulanEnum.optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });
 
 export type BuatUsulanInput = z.infer<typeof buatUsulanSchema>;

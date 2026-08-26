@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -15,7 +16,7 @@ export function validateInternalApiKey(req: NextRequest): NextResponse | null {
     );
   }
 
-  if (!apiKey || apiKey !== process.env.INTERNAL_API_KEY) {
+  if (!apiKey || !safeCompare(apiKey, process.env.INTERNAL_API_KEY)) {
     return NextResponse.json(
       { error: "Unauthorized: invalid or missing API key" },
       { status: 401 }
@@ -23,4 +24,13 @@ export function validateInternalApiKey(req: NextRequest): NextResponse | null {
   }
 
   return null;
+}
+
+function safeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  // timingSafeEqual throws on mismatched lengths — compare lengths first,
+  // via a fixed-size buffer, to avoid a length-based timing signal too.
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
 }

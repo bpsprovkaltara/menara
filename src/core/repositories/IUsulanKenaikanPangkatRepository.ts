@@ -13,6 +13,8 @@ export interface UsulanKenaikanPangkatFilter {
   statusUsulan?: StatusUsulan;
   /** Scope KEPALA (subtree) — join ke pegawai.unitKerjaId. */
   unitKerjaIds?: string[];
+  page?: number;
+  limit?: number;
 }
 
 export interface CreateUsulanDTO {
@@ -54,7 +56,9 @@ export interface UpdateUsulanDTO {
 
 export interface IUsulanKenaikanPangkatRepository {
   findById(id: string): Promise<UsulanKenaikanPangkat | null>;
-  findAll(filter: UsulanKenaikanPangkatFilter): Promise<UsulanKenaikanPangkat[]>;
+  findAll(
+    filter: UsulanKenaikanPangkatFilter
+  ): Promise<{ data: UsulanKenaikanPangkat[]; total: number }>;
   /** Count active (non-terminal) usulan for a pegawai. */
   countActive(pegawaiId: string): Promise<number>;
   create(dto: CreateUsulanDTO): Promise<UsulanKenaikanPangkat>;

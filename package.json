@@ -36,8 +36,8 @@
     "echarts": "^6.1.0",
     "lucide-react": "^1.14.0",
     "motion": "^12.42.2",
-    "next": "16.2.6",
-    "next-auth": "^5.0.0-beta.31",
+    "next": "16.2.12",
+    "next-auth": "^5.0.0-beta.32",
     "pg": "^8.20.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -52,7 +52,7 @@
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "4.1.8",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.2.12",
     "prisma": "^7.8.0",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
@@ -70,10 +70,11 @@
     ],
     "overrides": {
       "esbuild": ">=0.28.1",
-      "hono": ">=4.12.25",
+      "hono": ">=4.12.34",
       "js-yaml": "4.2.0",
-      "@hono/node-server": "^1.19.13",
-      "postcss": "^8.5.15"
+      "@hono/node-server": ">=1.19.15",
+      "postcss": ">=8.5.23",
+      "sharp": ">=0.35.0"
     }
   }
 }

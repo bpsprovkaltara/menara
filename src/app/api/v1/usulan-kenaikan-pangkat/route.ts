@@ -30,8 +30,8 @@ export async function GET(req: NextRequest) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
 
-    const list = unwrap(await resolveListUsulanUseCase().execute(parsed.data));
-    return ok(list.map((u) => u.toJSON()));
+    const { data, total } = unwrap(await resolveListUsulanUseCase().execute(parsed.data));
+    return ok(data.map((u) => u.toJSON()), { total });
   });
 }
 

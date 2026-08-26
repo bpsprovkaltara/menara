@@ -65,6 +65,22 @@ function buildRepository(
       return tahunTersedia;
     },
     async loadSnapshot(tahun: number): Promise<PetaJabatanSnapshot> {
+      const baseline = await this.loadBaseline();
+      const kebutuhan = await this.loadKebutuhanForYear(tahun);
+      return {
+        satker: baseline.satker,
+        jenjang: baseline.jenjang,
+        formasi: baseline.formasi.map((f) => ({
+          ...f,
+          kebutuhan: kebutuhan.byFormasiId.get(f.id)?.kebutuhan ?? 0,
+          existing: kebutuhan.byFormasiId.get(f.id)?.existing ?? 0,
+          adaKebutuhanTahunIni: kebutuhan.byFormasiId.has(f.id),
+        })),
+        pegawai: baseline.pegawai,
+        conflicts: baseline.conflicts,
+      };
+    },
+    async loadBaseline() {
       return {
         satker: [satkerA, satkerB],
         jenjang: [],
@@ -75,9 +91,6 @@ function buildRepository(
           jenisJabatan: JenisJabatan.FUNGSIONAL,
           jenjangJabatanId: f.jenjangJabatanId ?? null,
           jenjangJabatan: f.jenjangJabatan,
-          kebutuhan: f.kebutuhanByYear[tahun] ?? 0,
-          existing: 0,
-          adaKebutuhanTahunIni: f.kebutuhanByYear[tahun] !== undefined,
           penugasan: pegawaiSpecs
             .filter((p) => p.penugasanFormasiId === f.id)
             .map((p) => ({
@@ -100,6 +113,22 @@ function buildRepository(
           jenjangJabatan: p.jenjangJabatan,
         })),
         conflicts: [],
+      };
+    },
+    async loadKebutuhanForYear(tahun: number) {
+      return {
+        byFormasiId: new Map(
+          formasiSpecs
+            .filter((f) => f.kebutuhanByYear[tahun] !== undefined)
+            .map((f) => [
+              f.id,
+              {
+                kebutuhan: f.kebutuhanByYear[tahun] ?? 0,
+                existing: 0,
+                adaKebutuhanTahunIni: true,
+              },
+            ])
+        ),
       };
     },
   };
@@ -558,6 +587,13 @@ describe("ProyeksiPerencanaan", () => {
       async loadSnapshot() {
         loadSnapshotCalled = true;
         return { satker: [], jenjang: [], formasi: [], pegawai: [], conflicts: [] };
+      },
+      async loadBaseline() {
+        loadSnapshotCalled = true;
+        return { satker: [], jenjang: [], formasi: [], pegawai: [], conflicts: [] };
+      },
+      async loadKebutuhanForYear() {
+        return { byFormasiId: new Map() };
       },
     };
     const result = unwrap(

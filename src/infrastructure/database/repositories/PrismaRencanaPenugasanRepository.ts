@@ -7,7 +7,9 @@ import {
   RealisasiRencanaPenugasanOutput,
 } from "@/core/repositories/IRencanaPenugasanRepository";
 import { RencanaPenugasan } from "@/core/entities/RencanaPenugasan";
+import { ConflictError } from "@/core/errors/domain-error";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
 import { ChangeAction, Prisma, StatusPengisian } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -52,8 +54,7 @@ export class PrismaRencanaPenugasanRepository
   async findAll(
     filter: RencanaPenugasanFilter
   ): Promise<{ data: RencanaPenugasan[]; total: number }> {
-    const { jenis, satkerIds, periodeId, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { jenis, satkerIds, periodeId, page, limit } = filter;
 
     const where: Prisma.RencanaPenugasanWhereInput = { deletedAt: null };
     if (jenis) where.jenis = jenis;
@@ -69,18 +70,19 @@ export class PrismaRencanaPenugasanRepository
       ];
     }
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.rencanaPenugasan.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.rencanaPenugasan,
+      {
+        page,
+        limit,
         where,
-        skip,
-        take: limit,
         orderBy: [{ tahun: "desc" }, { createdAt: "desc" }],
-      });
-      const total = await tx.rencanaPenugasan.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map(mapToEntity), total };
   }
 
   async findPegawaiSummary(id: string) {
@@ -182,13 +184,21 @@ export class PrismaRencanaPenugasanRepository
           }
         }
 
-        await tx.rencanaPenugasan.update({
-          where: { id: input.id },
+        // Compare-and-swap: write hanya kalau rencana belum direalisasikan
+        // proses lain. count === 0 berarti race kalah — seluruh transaksi
+        // (termasuk penugasanJabatan.create di atas) di-rollback Prisma.
+        const { count } = await tx.rencanaPenugasan.updateMany({
+          where: { id: input.id, realisasiPada: null },
           data: {
             realisasiPada: input.realisasiPada,
             realisasiPenugasanId: penugasanBaruId,
           },
         });
+        if (count === 0) {
+          throw new ConflictError(
+            "Rencana ini sudah direalisasikan oleh proses lain."
+          );
+        }
 
         return { penugasanBaruId };
       })

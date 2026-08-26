@@ -3,6 +3,7 @@ import {
   CreatePeriodePerencanaanDTO,
 } from "@/core/repositories/IPeriodePerencanaanRepository";
 import { PeriodePerencanaan } from "@/core/entities/PeriodePerencanaan";
+import { ConflictError } from "@/core/errors/domain-error";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -65,9 +66,19 @@ export class PrismaPeriodePerencanaanRepository
     pada: Date
   ): Promise<PeriodePerencanaan> {
     const raw = await withPrismaErrorMapping(() =>
-      this.prisma.periodePerencanaan.update({
-        where: { id },
-        data: { finalisasiPada: pada, finalisasiOlehId: olehId },
+      this.prisma.$transaction(async (tx) => {
+        // Compare-and-swap: tulis hanya kalau belum difinalisasi proses lain.
+        // count === 0 → race kalah; $transaction di-rollback Prisma.
+        const { count } = await tx.periodePerencanaan.updateMany({
+          where: { id, finalisasiPada: null },
+          data: { finalisasiPada: pada, finalisasiOlehId: olehId },
+        });
+        if (count === 0) {
+          throw new ConflictError(
+            "Periode ini sudah difinalisasi oleh proses lain."
+          );
+        }
+        return tx.periodePerencanaan.findUniqueOrThrow({ where: { id } });
       })
     );
     return mapToEntity(raw);

@@ -50,7 +50,7 @@ export default async function KepalaPersetujuanPage() {
       statusUsulan: "SIAP_VERIFIKASI",
       unitKerjaIds,
     })
-  ).map((u) => u.toJSON());
+  ).data.map((u) => u.toJSON());
 
   const hasPenetapanPakRows = await prisma.penetapanPak.findMany({
     where: { pegawaiId: { in: usulan.map((u) => u.pegawaiId) } },

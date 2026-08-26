@@ -319,6 +319,20 @@ function fakeTransactionalPrisma(opts: { failChangelog?: boolean } = {}) {
           staging.rencana.set(where.id, row);
           return row;
         },
+        updateMany: async ({
+          where,
+          data,
+        }: {
+          where: { id: string; realisasiPada?: Date | null };
+          data: Record<string, unknown>;
+        }) => {
+          // Compare-and-swap: hanya tulis kalau realisasiPada masih null.
+          const row = staging.rencana.get(where.id);
+          const realisasiPada = row?.realisasiPada ?? null;
+          if (realisasiPada !== null) return { count: 0 };
+          staging.rencana.set(where.id, { ...row, ...data });
+          return { count: 1 };
+        },
       },
       unitKerja: {
         findUniqueOrThrow: async ({ where }: { where: { id: string } }) => ({

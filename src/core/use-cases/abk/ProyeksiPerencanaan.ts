@@ -208,21 +208,34 @@ export class ProyeksiPerencanaan {
     let referenceFormasi: PetaJabatanFormasiSnapshot[] = [];
     const pegawaiById = new Map<string, PetaJabatanPegawaiSnapshot>();
 
-    for (const tahun of tahunKolom) {
-      const snapshot = await this.petaRepo.loadSnapshot(tahun);
+    // Fetch baseline (year-invariant) sekali, kebutuhan per tahun paralel —
+    // bukan loadSnapshot(tahun) penuh per tahun yang refetch data sama.
+    const baseline = await this.petaRepo.loadBaseline();
+    const kebutuhanByTahun = await Promise.all(
+      tahunKolom.map((tahun) => this.petaRepo.loadKebutuhanForYear(tahun))
+    );
+
+    for (const [index, tahun] of tahunKolom.entries()) {
+      const kebutuhanMap = kebutuhanByTahun[index].byFormasiId;
+      const formasi: PetaJabatanFormasiSnapshot[] = baseline.formasi.map((f) => ({
+        ...f,
+        kebutuhan: kebutuhanMap.get(f.id)?.kebutuhan ?? 0,
+        existing: kebutuhanMap.get(f.id)?.existing ?? 0,
+        adaKebutuhanTahunIni: kebutuhanMap.has(f.id),
+      }));
       if (tahun === tahunKolom[0]) {
-        referenceSatker = snapshot.satker;
-        referenceFormasi = snapshot.formasi;
+        referenceSatker = baseline.satker;
+        referenceFormasi = formasi;
       }
-      for (const pegawai of snapshot.pegawai) {
+      for (const pegawai of baseline.pegawai) {
         if (!pegawaiById.has(pegawai.id)) pegawaiById.set(pegawai.id, pegawai);
       }
 
       const tanggalAcuan = referenceDateForYear(tahun, this.clock());
       const classification = classifyWorkforceSnapshot({
         tanggalAcuan,
-        formasi: snapshot.formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
-        pegawai: snapshot.pegawai
+        formasi: formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
+        pegawai: baseline.pegawai
           .filter((p) => !pensiunSebelum(p, tanggalAcuan))
           .map((p) => ({
             id: p.id,
@@ -231,7 +244,7 @@ export class ProyeksiPerencanaan {
             statusKepegawaian: p.statusKepegawaian,
             deletedAt: null,
           })),
-        penugasan: snapshot.formasi.flatMap((f) =>
+        penugasan: formasi.flatMap((f) =>
           f.penugasan.map((pen) => ({
             id: pen.id,
             pegawaiId: pen.pegawaiId,
@@ -241,8 +254,8 @@ export class ProyeksiPerencanaan {
           }))
         ),
         conflictEmployeeIds: new Set(
-          snapshot.pegawai
-            .filter((p) => snapshot.conflicts.some((c) => c.nip === p.nip))
+          baseline.pegawai
+            .filter((p) => baseline.conflicts.some((c) => c.nip === p.nip))
             .map((p) => p.id)
         ),
       });
@@ -256,7 +269,7 @@ export class ProyeksiPerencanaan {
       const overlay = applyRencanaOverlayByPeriode(
         {
           employees: Object.values(classification.byEmployeeId),
-          formasi: snapshot.formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
+          formasi: formasi.map((f) => ({ id: f.id, satkerId: f.satkerId })),
         },
         relevanTahunIni
       );
@@ -265,7 +278,7 @@ export class ProyeksiPerencanaan {
       overlayByYear.set(tahun, {
         employees: overlay.employees,
         kebutuhanByFormasi: new Map(
-          snapshot.formasi.map((f) => [
+          formasi.map((f) => [
             f.id,
             { kebutuhan: f.kebutuhan, ada: f.adaKebutuhanTahunIni },
           ])

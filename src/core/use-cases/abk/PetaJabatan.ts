@@ -220,6 +220,17 @@ function classifyEmployees(
   const assignments = snapshot.formasi.flatMap((formasi) =>
     formasi.penugasan.map((assignment) => ({ assignment, formasi }))
   );
+  // Group assignments by pegawaiId sekali di muka → O(1) lookup per
+  // pegawai di flatMap di bawah, bukan O(assignments) per pegawai.
+  const assignmentsByPegawaiId = new Map<
+    string,
+    Array<(typeof assignments)[number]>
+  >();
+  for (const entry of assignments) {
+    const list = assignmentsByPegawaiId.get(entry.assignment.pegawaiId) ?? [];
+    list.push(entry);
+    assignmentsByPegawaiId.set(entry.assignment.pegawaiId, list);
+  }
   const workforce = classifyWorkforceSnapshot({
     tanggalAcuan,
     formasi: snapshot.formasi.map((formasi) => ({
@@ -257,8 +268,7 @@ function classifyEmployees(
     const satker = satkerById.get(raw.unitKerjaId);
     if (!satker) return [];
 
-    const employeeAssignments = assignments
-      .filter(({ assignment }) => assignment.pegawaiId === raw.id)
+    const employeeAssignments = (assignmentsByPegawaiId.get(raw.id) ?? [])
       .filter(({ assignment }) => isCurrent(assignment))
       .sort((left, right) =>
         compareAssignment(left.assignment, right.assignment)

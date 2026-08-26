@@ -5,6 +5,7 @@ import {
   SetKebutuhanPegawaiDTO,
 } from "@/core/repositories/IKebutuhanPegawaiRepository";
 import { KebutuhanPegawai } from "@/core/entities/KebutuhanPegawai";
+import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -46,8 +47,7 @@ export class PrismaKebutuhanPegawaiRepository
   async findAll(
     filter: KebutuhanPegawaiFilter
   ): Promise<{ data: KebutuhanPegawai[]; total: number }> {
-    const { formasiJabatanId, satkerId, tahun, page = 1, limit = 20 } = filter;
-    const skip = (page - 1) * limit;
+    const { formasiJabatanId, satkerId, tahun, page, limit } = filter;
 
     const where: Prisma.KebutuhanPegawaiWhereInput = {};
     if (formasiJabatanId) where.formasiJabatanId = formasiJabatanId;
@@ -58,19 +58,20 @@ export class PrismaKebutuhanPegawaiRepository
       where.formasiJabatan = { deletedAt: null };
     }
 
-    const [data, total] = await this.prisma.$transaction(async (tx) => {
-      const data = await tx.kebutuhanPegawai.findMany({
+    const { rows, total } = await paginate(
+      this.prisma,
+      (tx) => tx.kebutuhanPegawai,
+      {
+        page,
+        limit,
         where,
-        include: { detail: true },
-        skip,
-        take: limit,
         orderBy: [{ tahun: "desc" }, { createdAt: "asc" }],
-      });
-      const total = await tx.kebutuhanPegawai.count({ where });
-      return [data, total] as const;
-    }, { isolationLevel: "RepeatableRead" });
+        include: { detail: true },
+        isolationLevel: "RepeatableRead",
+      }
+    );
 
-    return { data: data.map(mapToEntity), total };
+    return { data: rows.map((r) => mapToEntity(r as KebutuhanRow)), total };
   }
 
   /**

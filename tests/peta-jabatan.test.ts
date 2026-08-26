@@ -176,6 +176,12 @@ function makeRepository(): IPetaJabatanRepository {
     async loadSnapshot() {
       return snapshot;
     },
+    async loadBaseline() {
+      throw new Error("PetaJabatan use case tidak memakai loadBaseline");
+    },
+    async loadKebutuhanForYear() {
+      throw new Error("PetaJabatan use case tidak memakai loadKebutuhanForYear");
+    },
   };
 }
 
@@ -423,6 +429,12 @@ describe("peta jabatan", () => {
       },
       async loadSnapshot() {
         return { ...snapshot, satker: [], formasi: [], pegawai: [] };
+      },
+      async loadBaseline() {
+        throw new Error("PetaJabatan use case tidak memakai loadBaseline");
+      },
+      async loadKebutuhanForYear() {
+        throw new Error("PetaJabatan use case tidak memakai loadKebutuhanForYear");
       },
     };
     const result = unwrap(
