@@ -43,6 +43,7 @@ import { FormField } from "@/components/forms/FormField";
 import { Checkbox, TextInput } from "@/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
 import { HapusPegawai } from "./hapus-pegawai";
+import { RiwayatTimPanel } from "./riwayat-tim-panel";
 import {
   createPegawaiAccountAction,
   togglePegawaiAccountStatusAction,
@@ -449,6 +450,8 @@ export default async function PegawaiDetailPage({
           />
         </div>
       </div>
+
+      <RiwayatTimPanel pegawaiId={id} />
 
       {/* Aksi merusak sengaja ditaruh paling bawah, bukan di hero sebelah
           Edit: pengguna melewati seluruh data pegawai dulu sebelum sampai ke
