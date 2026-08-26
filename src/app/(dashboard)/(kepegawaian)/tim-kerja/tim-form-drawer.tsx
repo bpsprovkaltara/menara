@@ -32,9 +32,10 @@ export function TimFormDrawer({ options, trigger }: TimFormDrawerProps) {
     refresh: true,
   });
 
-  const onSubmit = async (values: TimKerjaFormValues) => {
+  const onSubmit = async (values: TimKerjaFormValues): Promise<boolean> => {
     const ok = await submit(buildPayload(values, false) as unknown as TimKerjaFormValues);
     if (ok) reset(EMPTY);
+    return ok;
   };
 
   return (
@@ -52,8 +53,8 @@ export function TimFormDrawer({ options, trigger }: TimFormDrawerProps) {
       {(close) => (
         <form
           onSubmit={handleSubmit(async (v) => {
-            await onSubmit(v);
-            close();
+            const ok = await onSubmit(v);
+            if (ok) close();
           })}
           className="space-y-4"
         >

@@ -24,7 +24,7 @@ interface Params {
 export async function PATCH(req: NextRequest, ctx: Params) {
   return withErrorMapping(async () => {
     const session = await requireWrite();
-    const { keanggotaanId } = await ctx.params;
+    const { id: timKerjaId, keanggotaanId } = await ctx.params;
 
     const body = await req.json().catch(() => null);
     const parsed = ubahPeranSchema.safeParse(body);
@@ -36,6 +36,7 @@ export async function PATCH(req: NextRequest, ctx: Params) {
     const keanggotaan = unwrap(
       await useCase.execute({
         keanggotaanId,
+        timKerjaId,
         peranBaru: parsed.data.peran,
         tanggalEfektif: parsed.data.tanggalEfektif,
         actorId: session.user.id,
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, ctx: Params) {
 export async function DELETE(req: NextRequest, ctx: Params) {
   return withErrorMapping(async () => {
     const session = await requireWrite();
-    const { keanggotaanId } = await ctx.params;
+    const { id: timKerjaId, keanggotaanId } = await ctx.params;
 
     const body = await req.json().catch(() => null);
     const parsed = keluarkanAnggotaSchema.safeParse(body);
@@ -62,6 +63,7 @@ export async function DELETE(req: NextRequest, ctx: Params) {
     unwrap(
       await useCase.execute({
         keanggotaanId,
+        timKerjaId,
         tanggalEfektif: parsed.data.tanggalEfektif,
         keterangan: parsed.data.keterangan,
         actorId: session.user.id,

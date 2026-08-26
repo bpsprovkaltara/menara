@@ -13,6 +13,7 @@ import {
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { Tags } from "lucide-react";
 import { FungsiFormDrawer } from "./fungsi-form-drawer";
+import { FungsiDeleteButton } from "./fungsi-row-actions";
 
 export default async function FungsiTimPage() {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
@@ -37,12 +38,13 @@ export default async function FungsiTimPage() {
             <TableHead>Nama</TableHead>
             <TableHead>Deskripsi</TableHead>
             <TableHead>Urutan</TableHead>
+            <TableHead className="text-right">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.length === 0 && (
             <TableEmpty
-              colSpan={4}
+              colSpan={5}
               icon={Tags}
               title="Belum ada fungsi tim"
               description="Tambah fungsi pertama (mis. SOSIAL, PRODUKSI)."
@@ -54,6 +56,28 @@ export default async function FungsiTimPage() {
               <TableCell className="font-medium">{f.nama}</TableCell>
               <TableCell className="text-muted-foreground">{f.deskripsi ?? "—"}</TableCell>
               <TableCell className="text-muted-foreground">{f.sortOrder}</TableCell>
+              <TableCell className="text-right">
+                <div className="flex justify-end gap-1">
+                  <FungsiFormDrawer
+                    row={{
+                      id: f.id,
+                      kode: f.kode,
+                      nama: f.nama,
+                      deskripsi: f.deskripsi,
+                      sortOrder: f.sortOrder,
+                    }}
+                  />
+                  <FungsiDeleteButton
+                    row={{
+                      id: f.id,
+                      kode: f.kode,
+                      nama: f.nama,
+                      deskripsi: f.deskripsi,
+                      sortOrder: f.sortOrder,
+                    }}
+                  />
+                </div>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -23,6 +23,7 @@ import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { recordAuditLog } from "@/core/services/audit-log";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { mapKeanggotaanToEntity, tambahHari } from "./keanggotaan-helpers";
 
 export interface TambahkanAnggotaTimInput {
@@ -34,21 +35,6 @@ export interface TambahkanAnggotaTimInput {
   keterangan?: string | null;
   actorId?: string | null;
 }
-
-/** Tambah/mundur hari di UTC midnight — konsisten dgn effectiveOnDate. */
-type CreatedRow = {
-  id: string;
-  timKerjaId: string;
-  pegawaiId: string;
-  peran: "KETUA" | "WAKIL" | "ANGGOTA";
-  jenis: "PRIMARY" | "SECONDARY";
-  sumber: "MANUAL" | "PENGAJUAN" | "KIPAPP";
-  tglMulai: Date;
-  tglSelesai: Date | null;
-  keterangan: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
 
 export class TambahkanAnggotaTim {
   constructor(private readonly prisma: PrismaClient) {}
@@ -139,51 +125,56 @@ export class TambahkanAnggotaTim {
       }
     }
 
-    // 9-10. SATU transaksi: tutup lama + buka baru + kedua audit (ruling P-1)
+    // 9-10. SATU transaksi: tutup lama + buka baru + kedua audit (ruling P-1).
+    // withPrismaErrorMapping: balapan dua pindah tim bersamaan kalah di partial
+    // index `keanggotaan_tim_primary_aktif_key` → P2002 → ConflictError (409),
+    // bukan 500 (spec §9.1/§11).
     const tglTutup = primaryAktif ? tambahHari(input.tanggalEfektif, -1) : null;
-    const created = await this.prisma.$transaction(async (tx) => {
-      if (primaryAktif && tglTutup) {
-        await tx.keanggotaanTim.update({
-          where: { id: primaryAktif.id },
-          data: { tglSelesai: tglTutup },
+    const created = await withPrismaErrorMapping(() =>
+      this.prisma.$transaction(async (tx) => {
+        if (primaryAktif && tglTutup) {
+          await tx.keanggotaanTim.update({
+            where: { id: primaryAktif.id },
+            data: { tglSelesai: tglTutup },
+          });
+          await recordAuditLog(tx, {
+            entity: "keanggotaan_tim",
+            entityId: primaryAktif.id,
+            action: "UPDATE",
+            actorId: input.actorId ?? null,
+            before: { tglSelesai: null },
+            after: { tglSelesai: tglTutup },
+            catatan: "Keanggotaan utama ditutup karena pindah tim",
+          });
+        }
+        const row = await tx.keanggotaanTim.create({
+          data: {
+            timKerjaId: input.timKerjaId,
+            pegawaiId: input.pegawaiId,
+            peran: input.peran,
+            jenis: input.jenis,
+            sumber: "MANUAL",
+            tglMulai: input.tanggalEfektif,
+            keterangan: input.keterangan ?? null,
+          },
         });
         await recordAuditLog(tx, {
           entity: "keanggotaan_tim",
-          entityId: primaryAktif.id,
-          action: "UPDATE",
+          entityId: row.id,
+          action: "CREATE",
           actorId: input.actorId ?? null,
-          before: { tglSelesai: null },
-          after: { tglSelesai: tglTutup },
-          catatan: "Keanggotaan utama ditutup karena pindah tim",
+          after: {
+            timKerjaId: input.timKerjaId,
+            pegawaiId: input.pegawaiId,
+            peran: input.peran,
+            jenis: input.jenis,
+            tglMulai: input.tanggalEfektif,
+          },
+          catatan: "Anggota ditambahkan ke tim",
         });
-      }
-      const row = await tx.keanggotaanTim.create({
-        data: {
-          timKerjaId: input.timKerjaId,
-          pegawaiId: input.pegawaiId,
-          peran: input.peran,
-          jenis: input.jenis,
-          sumber: "MANUAL",
-          tglMulai: input.tanggalEfektif,
-          keterangan: input.keterangan ?? null,
-        },
-      });
-      await recordAuditLog(tx, {
-        entity: "keanggotaan_tim",
-        entityId: row.id,
-        action: "CREATE",
-        actorId: input.actorId ?? null,
-        after: {
-          timKerjaId: input.timKerjaId,
-          pegawaiId: input.pegawaiId,
-          peran: input.peran,
-          jenis: input.jenis,
-          tglMulai: input.tanggalEfektif,
-        },
-        catatan: "Anggota ditambahkan ke tim",
-      });
-      return row;
-    });
+        return row;
+      }),
+    );
 
     return ok(mapKeanggotaanToEntity(created));
   }

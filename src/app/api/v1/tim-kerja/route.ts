@@ -40,8 +40,8 @@ export async function GET(req: NextRequest) {
     const { rows, total } = unwrap(
       await useCase.execute({
         ...parsed.data,
-        search: parsed.data.q,
         unitKerjaIds: unitKerjaIds ?? undefined,
+        take: parsed.data.limit,
       }),
     );
 

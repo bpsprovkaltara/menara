@@ -75,9 +75,19 @@ export const listTimKerjaQuerySchema = z
     unitKerjaId: z.string().uuid().optional(),
     fungsiTimId: z.string().uuid().optional(),
     q: z.string().optional(),
+    /** Alias `search` — dipakai global-search palette (pola listUnitKerjaSchema). */
+    search: z.string().optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional().default(20),
     page: z.coerce.number().int().min(1).optional().default(1),
   })
-  .strict();
+  .strict()
+  .transform((data) => ({
+    unitKerjaId: data.unitKerjaId,
+    fungsiTimId: data.fungsiTimId,
+    search: data.search ?? data.q,
+    limit: data.limit,
+    page: data.page,
+  }));
 
 export type CreateFungsiTimInput = z.infer<typeof createFungsiTimSchema>;
 export type UpdateFungsiTimInput = z.infer<typeof updateFungsiTimSchema>;

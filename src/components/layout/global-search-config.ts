@@ -26,7 +26,7 @@ export const ENTITY_LIMIT = 5;
 export const MIN_QUERY_LENGTH = 2;
 
 /**
- * Ketiga endpoint entitas dijaga `SUPER_ADMIN`/`ADMIN` di server. Gerbang klien
+ * Endpoint entitas dijaga guard server masing-masing. Gerbang klien
  * ini hanya mencegah request yang pasti 403 — bukan pengganti guard server.
  */
 const HR_ROLES = new Set(["SUPER_ADMIN", "ADMIN"]);

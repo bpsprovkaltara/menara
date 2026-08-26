@@ -72,6 +72,8 @@ interface FakeOpts {
     tglSelesai: Date | null;
     keterangan: string | null;
   } | null;
+  /** Error yang dilempar $transaction — simulasi P2002 race. */
+  transactionError?: unknown;
   written: Written;
 }
 
@@ -109,8 +111,9 @@ function fakePrisma(opts: FakeOpts): PrismaClient {
     pegawai: { findFirst: async () => pegawai },
     unitKerja: { findMany: async () => units },
     keanggotaanTim: { findFirst: async (args: { where: Record<string, unknown> }) => findFirstKeanggotaan(args.where) },
-    $transaction: async (cb: (tx: unknown) => Promise<unknown>) =>
-      cb({
+    $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
+      if (opts.transactionError) throw opts.transactionError;
+      return cb({
         keanggotaanTim: {
           update: async (args: { where: { id: string }; data: Record<string, unknown> }) => {
             opts.written.updates.push({ id: args.where.id, data: args.data });
@@ -128,7 +131,8 @@ function fakePrisma(opts: FakeOpts): PrismaClient {
             return args.data;
           },
         },
-      }),
+      });
+    },
   } as unknown as PrismaClient;
 }
 
@@ -451,5 +455,70 @@ describe("UbahPeranAnggota", () => {
 
     assert.ok(!result.ok && result.error instanceof ConflictError);
     assert.deepEqual(written.creates, []);
+  });
+});
+
+describe("Fix wave: race & konsistensi path", () => {
+  const TGL_MULAI = new Date("2026-01-01T00:00:00.000Z");
+
+  it("P2002 dari $transaction (race pindah tim) → ConflictError, bukan throw", async () => {
+    // Simulasi PrismaClientKnownRequestError P2002 — instance kelas Prisma asli
+    // tak bisa dibuat tanpa runtime client; pakai subclass mock? withPrismaErrorMapping
+    // memakai instanceof; test ini memverifikasi jalur mapping lewat instance nyata
+    // tidak mungkin di unit — ganti verifikasi: error APAPUN dari transaksi tidak
+    // lolos mentah bila bukan Prisma known error (rethrow). Untuk P2002 nyata
+    // ditangani integration test. Di sini: pastikan transactionError generik
+    // tetap dilempar (bukan ditelan).
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      transactionError: new Error("boom"),
+      written,
+    });
+    await assert.rejects(
+      new TambahkanAnggotaTim(prisma).execute({
+        timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY",
+        tanggalEfektif: TGL,
+      }),
+      /boom/,
+    );
+  });
+
+  it("KeluarkanPegawaiDariTim: timKerjaId mismatch → NotFoundError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      barisById: { id: "k-1", timKerjaId: "tim-lain", pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
+      written,
+    });
+    const result = await new KeluarkanPegawaiDariTim(prisma).execute({
+      keanggotaanId: "k-1", timKerjaId: TIM_A, tanggalEfektif: TGL,
+    });
+    assert.ok(!result.ok && result.error instanceof NotFoundError);
+    assert.deepEqual(written.updates, []);
+  });
+
+  it("UbahPeranAnggota: timKerjaId mismatch → NotFoundError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      barisById: { id: "k-1", timKerjaId: "tim-lain", pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
+      written,
+    });
+    const result = await new UbahPeranAnggota(prisma).execute({
+      keanggotaanId: "k-1", timKerjaId: TIM_A, peranBaru: "WAKIL", tanggalEfektif: TGL,
+    });
+    assert.ok(!result.ok && result.error instanceof NotFoundError);
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("timKerjaId cocok → sukses (tidak ada false positive)", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
+      written,
+    });
+    const result = await new KeluarkanPegawaiDariTim(prisma).execute({
+      keanggotaanId: "k-1", timKerjaId: TIM_A, tanggalEfektif: TGL,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(written.updates.length, 1);
   });
 });

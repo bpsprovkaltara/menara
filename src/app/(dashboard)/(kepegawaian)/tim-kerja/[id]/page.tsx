@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   requirePageRole,
@@ -7,6 +8,8 @@ import {
 import { AppRole } from "@/generated/prisma/client";
 import { resolveGetTimKerjaUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { NotFoundError } from "@/core/errors/domain-error";
+import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
 import {
   PageHeader,
   Table,
@@ -17,10 +20,23 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { Users } from "lucide-react";
+import { History, Users } from "lucide-react";
 import { AnggotaDrawer } from "../anggota-drawer";
 import { AnggotaRowActions } from "../anggota-row-actions";
+import { SectionCard } from "@/components/ui/section-card";
 import type { AnggotaTimDetail } from "@/core/use-cases/tim-kerja/GetTimKerja";
+
+const ANGGOTA_LABEL: Record<string, string> = { PRIMARY: "Utama", SECONDARY: "Tambahan" };
+const PERAN_LABEL: Record<string, string> = { KETUA: "Ketua", WAKIL: "Wakil", ANGGOTA: "Anggota" };
+const ANOMALI_LABEL: Record<string, string> = {
+  LUAR_SATKER: "Luar satker",
+  PEGAWAI_TIDAK_AKTIF: "Tidak aktif",
+  PEGAWAI_DIHAPUS: "Dihapus",
+};
+
+function fmt(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
 
 export default async function TimKerjaDetailPage({
   params,
@@ -38,78 +54,96 @@ export default async function TimKerjaDetailPage({
     session.user.role === AppRole.ADMIN;
   const unitKerjaIds = await resolveUnitScopeForSession(session);
 
-  const out = unwrap(
-    await resolveGetTimKerjaUseCase().execute({ id, unitKerjaIds }),
-  );
+  let out;
+  try {
+    out = unwrap(
+      await resolveGetTimKerjaUseCase().execute({ id, unitKerjaIds }),
+    );
+  } catch (e) {
+    // Tim di luar scope KEPALA / tidak ada → halaman 404, bukan error boundary.
+    if (e instanceof NotFoundError) notFound();
+    throw e;
+  }
   const tim = out.tim;
 
-  const [fungsi, unit, ketuaPegawai, pegawaiAktif, allUnits] = await Promise.all([
-    prisma.fungsiTim.findFirst({ where: { id: tim.fungsiTimId }, select: { kode: true, nama: true } }),
-    prisma.unitKerja.findFirst({ where: { id: tim.unitKerjaId }, select: { name: true } }),
-    prisma.keanggotaanTim.findFirst({
-      where: { timKerjaId: tim.id, peran: "KETUA", tglSelesai: null },
-      select: { pegawaiId: true },
-    }),
-    prisma.pegawai.findMany({
-      where: { deletedAt: null, status: "AKTIF" },
-      select: { id: true, namaLengkap: true, unitKerjaId: true },
-      orderBy: { namaLengkap: "asc" },
-    }),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null },
-      select: { id: true, parentId: true, name: true },
-    }),
-  ]);
-  const ketuaNama = ketuaPegawai
-    ? (await prisma.pegawai.findFirst({
-        where: { id: ketuaPegawai.pegawaiId },
-        select: { namaLengkap: true },
-      }))?.namaLengkap ?? null
+  const [fungsi, unit, ketuaKeanggotaan, pegawaiAktif, allUnits, riwayatRows, primaryRows] =
+    await Promise.all([
+      prisma.fungsiTim.findFirst({
+        where: { id: tim.fungsiTimId },
+        select: { kode: true, nama: true },
+      }),
+      prisma.unitKerja.findFirst({
+        where: { id: tim.unitKerjaId },
+        select: { name: true },
+      }),
+      prisma.keanggotaanTim.findFirst({
+        where: { timKerjaId: tim.id, peran: "KETUA", tglSelesai: null },
+        select: { pegawaiId: true },
+      }),
+      prisma.pegawai.findMany({
+        where: { deletedAt: null, status: "AKTIF" },
+        select: { id: true, namaLengkap: true, unitKerjaId: true },
+        orderBy: { namaLengkap: "asc" },
+      }),
+      prisma.unitKerja.findMany({
+        where: { deletedAt: null },
+        select: { id: true, parentId: true, name: true },
+      }),
+      // Seluruh keanggotaan (termasuk tertutup) urut tglMulai desc — spec §10.2.
+      prisma.keanggotaanTim.findMany({
+        where: { timKerjaId: tim.id },
+        orderBy: { tglMulai: "desc" },
+        include: { pegawai: { select: { namaLengkap: true } } },
+      }),
+      // Tim utama aktif seluruh pegawai — untuk peringatan per-pegawai di drawer.
+      prisma.keanggotaanTim.findMany({
+        where: { jenis: "PRIMARY", tglSelesai: null },
+        select: {
+          pegawaiId: true,
+          tim: { select: { nama: true } },
+        },
+      }),
+    ]);
+
+  const ketuaNama = ketuaKeanggotaan
+    ? (
+        await prisma.pegawai.findFirst({
+          where: { id: ketuaKeanggotaan.pegawaiId },
+          select: { namaLengkap: true },
+        })
+      )?.namaLengkap ?? null
     : null;
 
-  // Subtree unit kerja tim — untuk batasi pilihan pegawai PRIMARY di drawer.
-  const subtreeSet = new Set<string>([tim.unitKerjaId]);
-  const childrenByParent = new Map<string, string[]>();
-  for (const u of allUnits) {
-    if (!u.parentId) continue;
-    childrenByParent.set(u.parentId, [
-      ...(childrenByParent.get(u.parentId) ?? []),
-      u.id,
-    ]);
-  }
-  const queue = [tim.unitKerjaId];
-  while (queue.length) {
-    const uid = queue.shift()!;
-    for (const child of childrenByParent.get(uid) ?? []) {
-      if (!subtreeSet.has(child)) {
-        subtreeSet.add(child);
-        queue.push(child);
-      }
-    }
-  }
-
+  const subtreeSet = new Set(
+    kumpulkanSubtreeUnit(allUnits, tim.unitKerjaId).concat(tim.unitKerjaId),
+  );
   const satkerNamaById = new Map(allUnits.map((u) => [u.id, u.name] as const));
-
-  const ANGGOTA_LABEL: Record<string, string> = { PRIMARY: "Utama", SECONDARY: "Tambahan" };
-  const PERAN_LABEL: Record<string, string> = { KETUA: "Ketua", WAKIL: "Wakil", ANGGOTA: "Anggota" };
-  const ANOMALI_LABEL: Record<string, string> = {
-    LUAR_SATKER: "Luar satker",
-    PEGAWAI_TIDAK_AKTIF: "Tidak aktif",
-    PEGAWAI_DIHAPUS: "Dihapus",
-  };
-
-  function fmtTanggal(d: Date) {
-    return d.toISOString().slice(0, 10);
-  }
+  const primaryTimByPegawai: Record<string, string> = Object.fromEntries(
+    primaryRows.map((r) => [r.pegawaiId, r.tim.nama]),
+  );
 
   function AnggotaRow({ a }: { a: AnggotaTimDetail }) {
     const pegawai = a.pegawai;
     const isSecondary = a.keanggotaan.jenis === "SECONDARY";
-    const satkerAsal = pegawai ? satkerNamaById.get(pegawai.unitKerjaId) ?? "—" : "—";
+    const satkerAsal = pegawai
+      ? (satkerNamaById.get(pegawai.unitKerjaId) ?? null)
+      : null;
+    // Spec §10.2: anggota SECONDARY lintas satker menampilkan nama satker
+    // asalnya di kolom Jabatan supaya keadaannya terbaca sah.
+    const jabatanCell = isSecondary && satkerAsal && pegawai && pegawai.unitKerjaId !== tim.unitKerjaId
+      ? `${pegawai.jabatan} · satker asal: ${satkerAsal}`
+      : (pegawai?.jabatan ?? "—");
     return (
       <TableRow>
         <TableCell>
-          {pegawai ? pegawai.nama : <span className="text-muted-foreground italic">pegawai dihapus</span>}
+          {pegawai ? (
+            pegawai.nama
+          ) : (
+            <span className="italic text-muted-foreground">pegawai dihapus</span>
+          )}
+          {pegawai && (
+            <div className="text-xs text-muted-foreground">{pegawai.nip}</div>
+          )}
           {a.anomali.map((an) => (
             <span
               key={an.kode}
@@ -120,17 +154,20 @@ export default async function TimKerjaDetailPage({
             </span>
           ))}
         </TableCell>
-        <TableCell>
-          <span className="rounded bg-muted px-1.5 py-0.5 text-xs">{ANGGOTA_LABEL[a.keanggotaan.jenis]}</span>
-          {isSecondary && pegawai && pegawai.unitKerjaId !== tim.unitKerjaId && (
-            <span className="ml-1 text-xs text-muted-foreground">{satkerAsal}</span>
-          )}
-        </TableCell>
+        <TableCell className="text-muted-foreground">{jabatanCell}</TableCell>
         <TableCell>{PERAN_LABEL[a.keanggotaan.peran]}</TableCell>
-        <TableCell className="text-muted-foreground">{fmtTanggal(a.keanggotaan.tglMulai)}</TableCell>
+        <TableCell>
+          <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+            {ANGGOTA_LABEL[a.keanggotaan.jenis]}
+          </span>
+        </TableCell>
+        <TableCell className="text-muted-foreground">
+          {fmt(a.keanggotaan.tglMulai)}
+        </TableCell>
         {canWrite && (
           <TableCell className="text-right">
             <AnggotaRowActions
+              timKerjaId={tim.id}
               keanggotaanId={a.keanggotaan.id}
               peran={a.keanggotaan.peran}
               jenis={a.keanggotaan.jenis}
@@ -145,16 +182,19 @@ export default async function TimKerjaDetailPage({
     <div className="space-y-6">
       <PageHeader
         title={tim.nama}
-        description={
-          fungsi ? `${fungsi.kode} — ${fungsi.nama}` : undefined
-        }
+        description={fungsi ? `${fungsi.kode} — ${fungsi.nama}` : undefined}
         action={
           canWrite ? (
             <AnggotaDrawer
               timKerjaId={tim.id}
-              pegawaiOptions={pegawaiAktif.map((p) => ({ id: p.id, nama: p.namaLengkap, unitKerjaId: p.unitKerjaId }))}
+              pegawaiOptions={pegawaiAktif.map((p) => ({
+                id: p.id,
+                nama: p.namaLengkap,
+                unitKerjaId: p.unitKerjaId,
+              }))}
               subtreeUnitIds={[...subtreeSet]}
               timUnitKerjaId={tim.unitKerjaId}
+              primaryTimByPegawai={primaryTimByPegawai}
             />
           ) : null
         }
@@ -168,8 +208,9 @@ export default async function TimKerjaDetailPage({
         <TableHeader>
           <TableRow>
             <TableHead>Anggota</TableHead>
-            <TableHead>Jenis</TableHead>
+            <TableHead>Jabatan</TableHead>
             <TableHead>Peran</TableHead>
+            <TableHead>Jenis</TableHead>
             <TableHead>TMT</TableHead>
             {canWrite && <TableHead className="text-right">Aksi</TableHead>}
           </TableRow>
@@ -177,7 +218,7 @@ export default async function TimKerjaDetailPage({
         <TableBody>
           {out.anggota.length === 0 && (
             <TableEmpty
-              colSpan={canWrite ? 5 : 4}
+              colSpan={canWrite ? 6 : 5}
               icon={Users}
               title="Belum ada anggota aktif"
               description="Tambah anggota pertama ke tim ini."
@@ -189,8 +230,47 @@ export default async function TimKerjaDetailPage({
         </TableBody>
       </Table>
 
+      <SectionCard title="Riwayat Keanggotaan" icon={<History className="h-4 w-4" />}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Pegawai</TableHead>
+              <TableHead>Rentang</TableHead>
+              <TableHead>Peran</TableHead>
+              <TableHead>Jenis</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {riwayatRows.length === 0 && (
+              <TableEmpty
+                colSpan={4}
+                icon={History}
+                title="Belum ada riwayat"
+                description="Seluruh keanggotaan tim ini, termasuk yang tertutup, akan tampil di sini."
+              />
+            )}
+            {riwayatRows.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell>{r.pegawai.namaLengkap}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {fmt(r.tglMulai)} – {r.tglSelesai ? fmt(r.tglSelesai) : "sekarang"}
+                </TableCell>
+                <TableCell>{PERAN_LABEL[r.peran]}</TableCell>
+                <TableCell>
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                    {ANGGOTA_LABEL[r.jenis]}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </SectionCard>
+
       <div className="text-xs text-muted-foreground">
-        <Link href="/tim-kerja" className="hover:underline">← Kembali ke daftar tim</Link>
+        <Link href="/tim-kerja" className="hover:underline">
+          ← Kembali ke daftar tim
+        </Link>
       </div>
     </div>
   );

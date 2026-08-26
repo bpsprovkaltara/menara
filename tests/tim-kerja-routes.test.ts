@@ -164,7 +164,7 @@ describe("PATCH/DELETE anggota", () => {
     );
     expect(res.status).toBe(200);
     expect(mocks.ubahPeranExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ keanggotaanId: "k-1", peranBaru: "KETUA" }),
+      expect.objectContaining({ keanggotaanId: "k-1", timKerjaId: "tim-1", peranBaru: "KETUA" }),
     );
   });
 
@@ -175,7 +175,7 @@ describe("PATCH/DELETE anggota", () => {
     );
     expect(res.status).toBe(200);
     expect(mocks.keluarkanExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ keanggotaanId: "k-1", tanggalEfektif: expect.any(Date) }),
+      expect.objectContaining({ keanggotaanId: "k-1", timKerjaId: "tim-1", tanggalEfektif: expect.any(Date) }),
     );
   });
 

@@ -16,6 +16,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/dom
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { recordAuditLog } from "@/core/services/audit-log";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { mapKeanggotaanToEntity, tambahHari } from "./keanggotaan-helpers";
 
 export interface UbahPeranAnggotaInput {
@@ -23,6 +24,11 @@ export interface UbahPeranAnggotaInput {
   peranBaru: "KETUA" | "WAKIL" | "ANGGOTA";
   tanggalEfektif: Date;
   actorId?: string | null;
+  /**
+   * Konsistensi path vs data: bila diisi (dari param route `/tim-kerja/{id}/...`)
+   * dan baris bukan milik tim itu → NotFoundError.
+   */
+  timKerjaId?: string;
 }
 
 export class UbahPeranAnggota {
@@ -45,6 +51,13 @@ export class UbahPeranAnggota {
       },
     });
     if (!baris) return err(new NotFoundError("Keanggotaan tidak ditemukan"));
+
+    if (
+      input.timKerjaId !== undefined &&
+      baris.timKerjaId !== input.timKerjaId
+    ) {
+      return err(new NotFoundError("Keanggotaan tidak ditemukan"));
+    }
 
     if (baris.tglSelesai !== null) {
       return err(new ConflictError("Keanggotaan sudah ditutup"));
@@ -76,47 +89,51 @@ export class UbahPeranAnggota {
     }
 
     const tglTutup = tambahHari(input.tanggalEfektif, -1);
-    const created = await this.prisma.$transaction(async (tx) => {
-      await tx.keanggotaanTim.update({
-        where: { id: baris.id },
-        data: { tglSelesai: tglTutup },
-      });
-      await recordAuditLog(tx, {
-        entity: "keanggotaan_tim",
-        entityId: baris.id,
-        action: "UPDATE",
-        actorId: input.actorId ?? null,
-        before: { tglSelesai: null, peran: baris.peran },
-        after: { tglSelesai: tglTutup },
-        catatan: "Peran anggota diubah — baris lama ditutup",
-      });
+    // withPrismaErrorMapping: P2002 dari partial index (mis. ketua ganda pada
+    // balapan bersamaan) → ConflictError, bukan 500.
+    const created = await withPrismaErrorMapping(() =>
+      this.prisma.$transaction(async (tx) => {
+        await tx.keanggotaanTim.update({
+          where: { id: baris.id },
+          data: { tglSelesai: tglTutup },
+        });
+        await recordAuditLog(tx, {
+          entity: "keanggotaan_tim",
+          entityId: baris.id,
+          action: "UPDATE",
+          actorId: input.actorId ?? null,
+          before: { tglSelesai: null, peran: baris.peran },
+          after: { tglSelesai: tglTutup },
+          catatan: "Peran anggota diubah — baris lama ditutup",
+        });
 
-      const row = await tx.keanggotaanTim.create({
-        data: {
-          timKerjaId: baris.timKerjaId,
-          pegawaiId: baris.pegawaiId,
-          peran: input.peranBaru,
-          jenis: baris.jenis,
-          sumber: baris.sumber,
-          tglMulai: input.tanggalEfektif,
-        },
-      });
-      await recordAuditLog(tx, {
-        entity: "keanggotaan_tim",
-        entityId: row.id,
-        action: "CREATE",
-        actorId: input.actorId ?? null,
-        after: {
-          timKerjaId: baris.timKerjaId,
-          pegawaiId: baris.pegawaiId,
-          peran: input.peranBaru,
-          jenis: baris.jenis,
-          tglMulai: input.tanggalEfektif,
-        },
-        catatan: "Baris baru peran anggota",
-      });
-      return row;
-    });
+        const row = await tx.keanggotaanTim.create({
+          data: {
+            timKerjaId: baris.timKerjaId,
+            pegawaiId: baris.pegawaiId,
+            peran: input.peranBaru,
+            jenis: baris.jenis,
+            sumber: baris.sumber,
+            tglMulai: input.tanggalEfektif,
+          },
+        });
+        await recordAuditLog(tx, {
+          entity: "keanggotaan_tim",
+          entityId: row.id,
+          action: "CREATE",
+          actorId: input.actorId ?? null,
+          after: {
+            timKerjaId: baris.timKerjaId,
+            pegawaiId: baris.pegawaiId,
+            peran: input.peranBaru,
+            jenis: baris.jenis,
+            tglMulai: input.tanggalEfektif,
+          },
+          catatan: "Baris baru peran anggota",
+        });
+        return row;
+      }),
+    );
 
     return ok(mapKeanggotaanToEntity(created));
   }

@@ -28,6 +28,8 @@ export interface GetTimKerjaInput {
 export interface PegawaiRingkasTim {
   id: string;
   nama: string;
+  nip: string;
+  jabatan: string;
   unitKerjaId: string;
   status: StatusPegawai;
   deletedAt: Date | null;
@@ -115,6 +117,8 @@ export class GetTimKerja {
         pegawai: {
           id: pegawai.id,
           nama: pegawai.namaLengkap,
+          nip: pegawai.nip,
+          jabatan: pegawai.jabatan,
           unitKerjaId: pegawai.unitKerjaId,
           status: pegawai.status,
           deletedAt: pegawai.deletedAt,

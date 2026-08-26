@@ -6,6 +6,7 @@ import { AppRole } from "@/generated/prisma/client";
 import { resolveListRiwayatTimPegawaiUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import type { RiwayatTimPegawaiRow } from "@/core/repositories/IKeanggotaanTimRepository";
+import { NotFoundError } from "@/core/errors/domain-error";
 import { SectionCard } from "@/components/ui/section-card";
 import { History } from "lucide-react";
 
@@ -31,9 +32,9 @@ export async function RiwayatTimPanel({ pegawaiId }: { pegawaiId: string }) {
   ]);
   const unitKerjaIds = await resolveUnitScopeForSession(session);
 
-  // Pegawai di luar scope → use case kembalikan NotFoundError; di sini kita
-  // anggap tidak ada riwayat yang dapat ditampilkan (halaman pegawai detail
-  // sendiri yang mengatur akses; panel ini aux read-only).
+  // Pegawai di luar scope KEPALA → NotFoundError dari use case → tampil tanpa
+  // riwayat (halaman pegawai detail yang mengatur akses utama; panel ini
+  // read-only). Error lain (mis. DB) tetap dilempar — jangan ditelan.
   let rows: RiwayatTimPegawaiRow[] = [];
   try {
     const result = unwrap(
@@ -43,8 +44,8 @@ export async function RiwayatTimPanel({ pegawaiId }: { pegawaiId: string }) {
       }),
     );
     rows = result.rows;
-  } catch {
-    rows = [];
+  } catch (e) {
+    if (!(e instanceof NotFoundError)) throw e;
   }
 
   const aktifUtama = rows.find(

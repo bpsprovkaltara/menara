@@ -6,12 +6,14 @@ import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 
 interface AnggotaRowActionsProps {
+  timKerjaId: string;
   keanggotaanId: string;
   peran: "KETUA" | "WAKIL" | "ANGGOTA";
   jenis: "PRIMARY" | "SECONDARY";
 }
 
 export function AnggotaRowActions({
+  timKerjaId,
   keanggotaanId,
   peran,
   jenis,
@@ -19,16 +21,21 @@ export function AnggotaRowActions({
   const [mode, setMode] = useState<"idle" | "ubah" | "keluar">("idle");
   const [nextPeran, setNextPeran] = useState(peran);
   const [tgl, setTgl] = useState("");
+  const [keterangan, setKeterangan] = useState("");
 
   const ubah = useApiSubmit<{ peran: string; tanggalEfektif: string }, unknown>({
-    url: `/api/v1/tim-kerja/x/anggota/${keanggotaanId}`,
+    url: `/api/v1/tim-kerja/${timKerjaId}/anggota/${keanggotaanId}`,
     method: "PATCH",
     refresh: true,
   });
-  const keluar = useApiSubmit<{ tanggalEfektif: string; keterangan?: string }, unknown>({
-    url: `/api/v1/tim-kerja/x/anggota/${keanggotaanId}`,
+  const keluar = useApiSubmit<
+    { tanggalEfektif: string; keterangan?: string },
+    unknown
+  >({
+    url: `/api/v1/tim-kerja/${timKerjaId}/anggota/${keanggotaanId}`,
     method: "DELETE",
     refresh: true,
+    sendBodyOnDelete: true,
   });
 
   const ketuaDisabled = jenis === "SECONDARY";
@@ -36,18 +43,10 @@ export function AnggotaRowActions({
   if (mode === "idle") {
     return (
       <div className="flex justify-end gap-2">
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setMode("ubah")}
-        >
+        <Button size="sm" variant="ghost" onClick={() => setMode("ubah")}>
           Ubah peran
         </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setMode("keluar")}
-        >
+        <Button size="sm" variant="ghost" onClick={() => setMode("keluar")}>
           Keluarkan
         </Button>
       </div>
@@ -58,7 +57,11 @@ export function AnggotaRowActions({
     return (
       <div className="flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
+          <label htmlFor={`peran-${keanggotaanId}`} className="sr-only">
+            Peran baru
+          </label>
           <select
+            id={`peran-${keanggotaanId}`}
             value={nextPeran}
             onChange={(e) => setNextPeran(e.target.value as typeof peran)}
             disabled={ketuaDisabled}
@@ -68,7 +71,11 @@ export function AnggotaRowActions({
             <option value="WAKIL">Wakil</option>
             <option value="KETUA">Ketua</option>
           </select>
+          <label htmlFor={`tgl-ubah-${keanggotaanId}`} className="sr-only">
+            Tanggal efektif ubah peran
+          </label>
           <input
+            id={`tgl-ubah-${keanggotaanId}`}
             type="date"
             value={tgl}
             onChange={(e) => setTgl(e.target.value)}
@@ -78,9 +85,13 @@ export function AnggotaRowActions({
         <div className="flex gap-2">
           <Button
             size="sm"
+            disabled={!tgl}
             onClick={async () => {
               if (!tgl) return;
-              const ok = await ubah.submit({ peran: nextPeran, tanggalEfektif: tgl });
+              const ok = await ubah.submit({
+                peran: nextPeran,
+                tanggalEfektif: tgl,
+              });
               if (ok) setMode("idle");
             }}
           >
@@ -97,19 +108,38 @@ export function AnggotaRowActions({
 
   return (
     <div className="flex flex-col items-end gap-2">
+      <label htmlFor={`tgl-keluar-${keanggotaanId}`} className="sr-only">
+        Tanggal efektif keluar
+      </label>
       <input
+        id={`tgl-keluar-${keanggotaanId}`}
         type="date"
         value={tgl}
         onChange={(e) => setTgl(e.target.value)}
+        className="rounded-md border bg-background px-2 py-1 text-xs"
+      />
+      <label htmlFor={`ket-keluar-${keanggotaanId}`} className="sr-only">
+        Keterangan keluar
+      </label>
+      <input
+        id={`ket-keluar-${keanggotaanId}`}
+        value={keterangan}
+        onChange={(e) => setKeterangan(e.target.value)}
+        placeholder="Keterangan (opsional)"
         className="rounded-md border bg-background px-2 py-1 text-xs"
       />
       <div className="flex gap-2">
         <Button
           size="sm"
           variant="destructive"
+          disabled={!tgl}
           onClick={async () => {
             if (!tgl) return;
-            const ok = await keluar.submit({ tanggalEfektif: tgl });
+            const payload: { tanggalEfektif: string; keterangan?: string } = {
+              tanggalEfektif: tgl,
+            };
+            if (keterangan) payload.keterangan = keterangan;
+            const ok = await keluar.submit(payload);
             if (ok) setMode("idle");
           }}
         >
