@@ -131,3 +131,29 @@ Study-leave assessment per period: `pegawai_id` (FK), `periode`, `total_poin`,
 
 `JenisKelamin` · `StatusKepegawaian` · `KategoriJenjang` · `StatusPengisian` ·
 `JenisSatker` · `ModulPoin`.
+
+## Tim Kerja (sumbu kedua penempatan)
+
+Tiga tabel baru — lihat ADR `decisions/2026-08-24-tim-kerja-sumbu-kedua.md` dan
+spec `superpowers/specs/2026-08-24-tim-kerja-design.md`.
+
+- **`fungsi_tim`** — kategori teknis lintas satker (SOSIAL, PRODUKSI, NERWILIS,
+  IPDS, HUMAS, dst). Referensi yang di-seed, dikelola admin. Unique pada `kode`
+  (partial index, hanya `deleted_at IS NULL`).
+- **`tim_kerja`** — instance sebuah fungsi di satu unit kerja. Unique pada
+  `(unit_kerja_id, fungsi_tim_id)` (partial index, hanya `deleted_at IS NULL`).
+  `kode_eksternal` unik bila diisi — kunci KIPAPP disiapkan sejak awal untuk
+  integrasi menyusul; kosong di rilis pertama.
+- **`keanggotaan_tim`** — baris berperiode per peggota. `jenis` PRIMARY (utama,
+  maks 1 aktif, wajib dalam subtree unit tim) atau SECONDARY (tambahan, boleh
+  banyak & lintas satker). `peran` KETUA/WAKIL/ANGGOTA (riwayat, bukan sumbu
+  authorization). `sumber` MANUAL/PENGAJUAN/KIPAPP (hook modul lanjutan).
+  **Tanpa `deleted_at`**: append-only, id tidak dipakai ulang — inilah yang
+  membuatnya siap jadi sumber outbox sync tanpa backfill.
+
+Partial unique index PostgreSQL (bukan `@unique` Prisma) menjaga hanya baris
+aktif: `keanggotaan_tim_primary_aktif_key` (1 PRIMARY aktif/pegawai, sekaligus
+serialisasi dua permintaan pindah tim bersamaan), `keanggotaan_tim_pegawai_tim_aktif_key`
+(1 anggota aktif/pegawai+tim), `keanggotaan_tim_ketua_aktif_key` (1 ketua/tim),
+plus CHECK `tgl_selesai IS NULL OR tgl_selesai >= tgl_mulai`. Overlap antar
+baris historis dicegah di use case, bukan index.

@@ -12,6 +12,12 @@ interface UseApiSubmitOptions<TInput, TOutput> {
   onSuccess?: (data: TOutput, input: TInput) => void | Promise<void>;
   /** Bila true, panggil `router.refresh()` setelah sukses. */
   refresh?: boolean;
+  /**
+   * Kirim JSON body pada DELETE. Default false — pemanggil DELETE yang ada
+   * semuanya tanpa body. Endpoint yang butuh body di DELETE (mis. keluarkan
+   * anggota tim: `{tanggalEfektif}`) mengaktifkan ini eksplisit.
+   */
+  sendBodyOnDelete?: boolean;
 }
 
 /**
@@ -24,6 +30,7 @@ export function useApiSubmit<TInput, TOutput = unknown>({
   method = "POST",
   onSuccess,
   refresh = false,
+  sendBodyOnDelete = false,
 }: UseApiSubmitOptions<TInput, TOutput>) {
   const router = useRouter();
   const [status, setStatus] = useState<SubmitStatus>("idle");
@@ -35,13 +42,13 @@ export function useApiSubmit<TInput, TOutput = unknown>({
       setError(null);
       try {
         const target = typeof url === "function" ? url(input) : url;
+        const withBody = method !== "DELETE" || sendBodyOnDelete;
         const res = await fetch(target, {
           method,
-          headers:
-            method === "DELETE"
-              ? undefined
-              : { "Content-Type": "application/json" },
-          body: method === "DELETE" ? undefined : JSON.stringify(input),
+          headers: withBody
+            ? { "Content-Type": "application/json" }
+            : undefined,
+          body: withBody ? JSON.stringify(input) : undefined,
         });
         const json = (await res.json().catch(() => ({}))) as {
           success?: boolean;
@@ -71,7 +78,7 @@ export function useApiSubmit<TInput, TOutput = unknown>({
         return false;
       }
     },
-    [url, method, onSuccess, refresh, router]
+    [url, method, onSuccess, refresh, router, sendBodyOnDelete]
   );
 
   const reset = useCallback(() => {

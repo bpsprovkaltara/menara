@@ -23,6 +23,7 @@ const NAV_DEFS: NavDef[] = [
   // dicapai lewat strip tab di (kepegawaian)/layout.tsx, sama seperti
   // sub-halaman Perencanaan.
   { href: "/pegawai", label: "Pegawai", icon: "pegawai", group: "kepegawaian", roles: HR_ROLES },
+  { href: "/tim-kerja", label: "Tim Kerja", icon: "timKerja", group: "kepegawaian", roles: DASHBOARD_ROLES },
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", group: "proses", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", group: "proses", roles: HR_ROLES },
   { href: "/mutasi", label: "Mutasi & Tugas Belajar", icon: "mutasi", group: "proses", roles: HR_ROLES },

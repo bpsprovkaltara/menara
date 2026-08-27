@@ -10,13 +10,14 @@ export type SearchTarget = {
   hint?: string;
 };
 
-export type EntityKind = "pegawai" | "unit-kerja" | "formasi";
+export type EntityKind = "pegawai" | "unit-kerja" | "formasi" | "tim-kerja";
 
-/** Sumber entitas: ketiganya endpoint HR-only yang sudah ada. */
+/** Sumber entitas: endpoint HR/dashboard yang sudah ada. */
 export const ENTITY_SOURCES: { kind: EntityKind; group: string; endpoint: string }[] = [
   { kind: "pegawai", group: "Pegawai", endpoint: "/api/v1/pegawai" },
   { kind: "unit-kerja", group: "Unit Kerja", endpoint: "/api/v1/unit-kerja" },
   { kind: "formasi", group: "Formasi Jabatan", endpoint: "/api/v1/formasi-jabatan" },
+  { kind: "tim-kerja", group: "Tim Kerja", endpoint: "/api/v1/tim-kerja" },
 ];
 
 export const ENTITY_LIMIT = 5;
@@ -25,7 +26,7 @@ export const ENTITY_LIMIT = 5;
 export const MIN_QUERY_LENGTH = 2;
 
 /**
- * Ketiga endpoint entitas dijaga `SUPER_ADMIN`/`ADMIN` di server. Gerbang klien
+ * Endpoint entitas dijaga guard server masing-masing. Gerbang klien
  * ini hanya mencegah request yang pasti 403 — bukan pengganti guard server.
  */
 const HR_ROLES = new Set(["SUPER_ADMIN", "ADMIN"]);
@@ -86,6 +87,17 @@ export function toSearchTargets(kind: EntityKind, rows: unknown[]): SearchTarget
         href: `/unit-kerja#unit-${id}`,
         label,
         hint: str(record.code),
+      });
+      continue;
+    }
+
+    if (kind === "tim-kerja") {
+      const label = str(record.nama);
+      if (!label) continue;
+      targets.push({
+        id: `tim-kerja:${id}`,
+        href: `/tim-kerja/${id}`,
+        label,
       });
       continue;
     }
