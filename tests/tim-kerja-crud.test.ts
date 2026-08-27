@@ -290,6 +290,9 @@ function buatFakes() {
     async delete() {
       throw new Error("tidak dipakai");
     },
+    async findActiveDependents() {
+      throw new Error("tidak dipakai");
+    },
   };
 
   const pegawaiRepo: IPegawaiRepository = {
