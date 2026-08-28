@@ -51,12 +51,14 @@ function formasi(
     id,
     namaJabatan,
     jenisJabatan,
+    jenjangJabatanId: null,
     jenjangJabatan,
     kebutuhan,
+    adaKebutuhanTahunIni: true,
     existingManual: isi.length,
     existingAktual: isi.length,
-    gapManual: kebutuhan - isi.length,
-    gapAktual: kebutuhan - isi.length,
+    gapManual: isi.length - kebutuhan,
+    gapAktual: isi.length - kebutuhan,
     pegawai: isi,
   };
 }
@@ -64,12 +66,17 @@ function formasi(
 function satkerNode(
   satker: { id: string; nama: string; kode: string | null },
   formasi: PetaFormasi[],
-  buckets: Partial<Pick<PetaSatker, "belumTerpetakan" | "konflik" | "tugasBelajar" | "statusTidakLengkap">> = {}
+  buckets: Partial<Pick<PetaSatker, "belumTerpetakan" | "konflik" | "tugasBelajar" | "statusTidakLengkap">> = {},
+  kepala: Partial<Pick<PetaSatker, "formasiKepalaId" | "kepalaId" | "namaKepala" | "kepalaOptions">> = {}
 ): PetaSatker {
   return {
     id: satker.id,
     nama: satker.nama,
     kode: satker.kode,
+    formasiKepalaId: kepala.formasiKepalaId ?? null,
+    kepalaId: kepala.kepalaId ?? null,
+    namaKepala: kepala.namaKepala ?? null,
+    kepalaOptions: kepala.kepalaOptions ?? [],
     formasi,
     belumTerpetakan: buckets.belumTerpetakan ?? [],
     konflik: buckets.konflik ?? [],
@@ -116,23 +123,30 @@ function petaJabatanPalsu(daftarFormasi: PetaFormasi[] = formasiA): PetaJabatanR
       totalKebutuhan: 0,
       totalAktual: 0,
     })),
+    jenjangOptions: [],
     satkerAktif: satkerA.id,
+    lintasSatker: true,
     satker: [
-      satkerNode(satkerA, daftarFormasi, {
-        belumTerpetakan: [
-          pegawai("pegawai-joko", "Joko Susilo", "Staf Umum", satkerA, "BELUM_TERPETAKAN"),
-          pegawai("pegawai-gita", "Gita Melati", "Penata Leksika", satkerA, "BELUM_TERPETAKAN"),
-        ],
-        konflik: [
-          pegawai("pegawai-kurnia", "Kurnia Aji", "Statistisi", satkerA, "KONFLIK"),
-        ],
-        tugasBelajar: [
-          pegawai("pegawai-laila", "Laila Rahma", "Statistisi", satkerA, "TUGAS_BELAJAR"),
-        ],
-        statusTidakLengkap: [
-          pegawai("pegawai-mamat", "Mamat Suryana", "Pengadministrasi", satkerA, "STATUS_TIDAK_LENGKAP"),
-        ],
-      }),
+      satkerNode(
+        satkerA,
+        daftarFormasi,
+        {
+          belumTerpetakan: [
+            pegawai("pegawai-joko", "Joko Susilo", "Staf Umum", satkerA, "BELUM_TERPETAKAN"),
+            pegawai("pegawai-gita", "Gita Melati", "Penata Leksika", satkerA, "BELUM_TERPETAKAN"),
+          ],
+          konflik: [
+            pegawai("pegawai-kurnia", "Kurnia Aji", "Statistisi", satkerA, "KONFLIK"),
+          ],
+          tugasBelajar: [
+            pegawai("pegawai-laila", "Laila Rahma", "Statistisi", satkerA, "TUGAS_BELAJAR"),
+          ],
+          statusTidakLengkap: [
+            pegawai("pegawai-mamat", "Mamat Suryana", "Pengadministrasi", satkerA, "STATUS_TIDAK_LENGKAP"),
+          ],
+        },
+        { kepalaId: "pegawai-andi", namaKepala: "Andi Saputra" }
+      ),
       satkerNode(satkerB, [
         formasi("f-pel-b", "Pengadministrasi Perkantoran", JenisJabatan.PELAKSANA, null, 1, []),
       ]),
@@ -159,30 +173,37 @@ const unitKerjaPalsu = [
     code: "6500",
     name: satkerA.nama,
     level: 1,
-    kepalaId: "pegawai-andi",
-    kepalaNama: "Andi Saputra",
   },
   {
     id: satkerB.id,
     code: "6571",
     name: satkerB.nama,
     level: 1,
-    kepalaId: null,
-    kepalaNama: null,
   },
   {
     id: "unit-x",
     code: "UX",
     name: "Unit Simulasi Tanpa Data",
     level: 2,
-    kepalaId: null,
-    kepalaNama: null,
   },
 ];
 
 async function jalankan(formasi: PetaFormasi[] = formasiA) {
   const useCase = new PohonUnitKerja(
     async () => petaJabatanPalsu(formasi),
+    async () => unitKerjaPalsu
+  );
+  return unwrap(await useCase.execute({ tahun: 2025 }));
+}
+
+async function jalankanDenganKepala(
+  kepala: Partial<Pick<PetaSatker, "formasiKepalaId" | "kepalaId" | "namaKepala" | "kepalaOptions">>
+) {
+  const useCase = new PohonUnitKerja(
+    async () => ({
+      ...petaJabatanPalsu(),
+      satker: [satkerNode(satkerA, formasiA, {}, kepala)],
+    }),
     async () => unitKerjaPalsu
   );
   return unwrap(await useCase.execute({ tahun: 2025 }));
@@ -349,7 +370,7 @@ describe("pohon unit kerja", () => {
     assert.equal(hasil.pohon.length, 3);
   });
 
-  it("mengisi satkerMeta dari loadUnitKerja dan null-kan kepala satker yang tidak ada di daftar", async () => {
+  it("mengisi satkerMeta dari PetaSatker dan null-kan kepala satker yang tidak ditetapkan", async () => {
     const hasil = await jalankan();
 
     assert.equal(hasil.satkerMeta[satkerA.id].kepalaNama, "Andi Saputra");
@@ -361,32 +382,50 @@ describe("pohon unit kerja", () => {
     assert.equal(hasil.satkerMeta[satkerC.id].kode, "6572");
   });
 
-  it("mendeduplikasi dan mengurutkan pegawaiOptions per satker", async () => {
-    const hasil = await jalankan();
-    const options = hasil.satkerMeta[satkerA.id].pegawaiOptions;
+  it("menandai drift saat kepala tercatat bukan pengisi slot kepala", async () => {
+    const hasil = await jalankanDenganKepala({
+      formasiKepalaId: "f-jpt",
+      kepalaId: "pegawai-andi",
+      namaKepala: "Andi Saputra",
+      kepalaOptions: [
+        {
+          id: "f-jpt",
+          namaJabatan: "Kepala BPS Provinsi",
+          pengisi: [{ id: "pegawai-budi", namaLengkap: "Budi Hartono" }],
+        },
+      ],
+    });
 
-    assert.deepEqual(
-      options.map((row) => row.namaLengkap),
-      [
-        "Andi Saputra",
-        "Budi Hartono",
-        "Citra Dewi",
-        "Dewi Sartika",
-        "Erwin Putra",
-        "Fajar Ramadhan",
-        "Gita Melati",
-        "Habibah Nur",
-        "Irpan Maulana",
-        "Joko Susilo",
-        "Kurnia Aji",
-        "Laila Rahma",
-        "Mamat Suryana",
-      ]
-    );
-    assert.deepEqual(
-      hasil.satkerMeta[satkerC.id].pegawaiOptions.map((row) => row.id),
-      ["pegawai-mira"]
-    );
+    assert.equal(hasil.satkerMeta[satkerA.id].drift, true);
+    assert.equal(hasil.satkerMeta[satkerA.id].namaSlot, "Kepala BPS Provinsi");
+  });
+
+  it("tidak menandai drift saat kepala tercatat masih mengisi slot", async () => {
+    const hasil = await jalankanDenganKepala({
+      formasiKepalaId: "f-jpt",
+      kepalaId: "pegawai-andi",
+      namaKepala: "Andi Saputra",
+      kepalaOptions: [
+        {
+          id: "f-jpt",
+          namaJabatan: "Kepala BPS Provinsi",
+          pengisi: [{ id: "pegawai-andi", namaLengkap: "Andi Saputra" }],
+        },
+      ],
+    });
+
+    assert.equal(hasil.satkerMeta[satkerA.id].drift, false);
+  });
+
+  it("tidak menandai drift saat slot kepala belum ditandai", async () => {
+    const hasil = await jalankanDenganKepala({
+      formasiKepalaId: null,
+      kepalaId: "pegawai-andi",
+      namaKepala: "Andi Saputra",
+    });
+
+    assert.equal(hasil.satkerMeta[satkerA.id].drift, false);
+    assert.equal(hasil.satkerMeta[satkerA.id].namaSlot, null);
   });
 
   it("memasukkan unit tanpa kodeBps dan tanpa pegawai aktif ke unitTanpaData", async () => {

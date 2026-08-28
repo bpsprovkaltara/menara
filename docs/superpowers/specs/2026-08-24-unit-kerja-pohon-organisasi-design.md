@@ -3,7 +3,12 @@
 - **Tanggal:** 2026-08-24
 - **Status:** Disetujui, siap dieksekusi
 - **Branch/base:** `worktree-feat-unit-kerja`, base `origin/main` (`362a21c`)
-- **Lingkup:** Baca-saja, kecuali drawer penetapan kepala yang dipertahankan
+- **Lingkup:** Baca-saja. Kepala satker ditampilkan read-only beserta penanda
+  drift; penetapannya ada di `/perencanaan/peta-jabatan` sesuai
+  `docs/decisions/2026-08-23-penetapan-kepala-satker.md`. Pembaruan 2026-08-28
+  oleh rebase ke `main`: rujukan drawer di bagian bawah dokumen ini adalah
+  keadaan historis base `362a21c`, bukan desain akhir — lihat
+  `2026-08-28-unit-kerja-pohon-organisasi-implementation-plan.md`.
 
 Dokumen ini ditulis untuk dieksekusi tanpa konteks percakapan apa pun. Semua
 klaim faktual di bawah sudah diverifikasi langsung terhadap kode di worktree,
@@ -98,7 +103,7 @@ implementasi.**
 | Pegawai | Daun sungguhan, dimekarkan per cabang — bukan semua terbuka sekaligus |
 | Pita tengah | `JPT` + `ADMINISTRATOR` + `PENGAWAS` melebur jadi satu pita `Struktural`; `FUNGSIONAL` dipecah per `jenjangJabatan` (`Fungsional Ahli Madya`); `PELAKSANA` jadi `Pelaksana` |
 | Pegawai luar formasi | Cabang khusus per satker (`Belum terpetakan`, `Konflik`, `Tugas belajar`, `Status tidak lengkap`), hanya muncul bila isinya ada |
-| Lingkup tulis | **Baca-saja**, kecuali `KepalaEditDrawer` yang dipindah apa adanya ke panel detail |
+| Lingkup tulis | **Baca-saja** — kepala satker read-only + penanda drift; penetapan di Peta Jabatan |
 
 ---
 
@@ -116,7 +121,7 @@ page.tsx (Server Component)
   → unwrap()
   → <PohonUnitKerjaView />               // Client Component
       ├─ <EChart series.type="tree" />   // wrapper charts/echart.tsx
-      ├─ panel detail  → <KepalaEditDrawer />  (tidak diubah)
+      ├─ panel detail  → kepala satker read-only + penanda drift + tautan Peta Jabatan
       └─ daftar pendamping <ul>/<details>      (a11y + anchor deep link)
 ```
 
@@ -586,7 +591,7 @@ State `nodeTerpilih: PohonNode | null`, diisi dari `onNodeClick` lewat peta
 
 | Kind | Isi panel |
 |---|---|
-| `SATKER` | Nama, kode, jumlah pegawai, kepala saat ini (atau `StatusBadge variant="outline"` bertuliskan "Belum ditetapkan"), lalu `<KepalaEditDrawer />` |
+| `SATKER` | Nama, kode, jumlah pegawai, kepala saat ini (atau `StatusBadge variant="outline"` bertuliskan "Belum ditetapkan") beserta penanda drift, tautan ke Peta Jabatan dan profil unit |
 | `PITA` | Label pita, jumlah formasi, jumlah pegawai |
 | `FORMASI` | Nama jabatan, kebutuhan vs terisi, daftar pegawai pengisinya |
 | `PEGAWAI` | Nama, jabatan, NIP, status pemetaan, tautan `/pegawai/<id>` |

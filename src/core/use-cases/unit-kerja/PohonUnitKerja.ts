@@ -44,19 +44,19 @@ export interface PohonNode {
   statusPemetaan?: string | null;
 }
 
-export interface PohonPegawaiOption {
-  id: string;
-  namaLengkap: string;
-}
-
 export interface PohonSatkerMeta {
   unitKerjaId: string;
   nama: string;
   kode: string | null;
   kepalaId: string | null;
   kepalaNama: string | null;
-  /** Kandidat kepala untuk drawer: pegawai satker ini saja. */
-  pegawaiOptions: PohonPegawaiOption[];
+  /** Nama jabatan yang ditandai slot kepala; null bila belum ditandai. */
+  namaSlot: string | null;
+  /**
+   * Kepala tercatat bukan (lagi) pengisi slot kepala. Sengaja hanya
+   * ditampilkan, tidak diperbaiki otomatis — lihat kepemimpinan-unit.ts.
+   */
+  drift: boolean;
 }
 
 export interface PohonUnitKerjaResult {
@@ -64,7 +64,7 @@ export interface PohonUnitKerjaResult {
   tahunTersedia: number[];
   /** Satu node SATKER per satker; view membungkusnya dengan akar semu. */
   pohon: PohonNode[];
-  /** Diindeks `unitKerjaId`, dipakai panel detail dan drawer kepala. */
+  /** Diindeks `unitKerjaId`, dipakai panel detail. */
   satkerMeta: Record<string, PohonSatkerMeta>;
   ringkasan: {
     totalSatker: number;
@@ -83,8 +83,6 @@ export interface UnitKerjaRingkas {
   code: string;
   name: string;
   level: number;
-  kepalaId: string | null;
-  kepalaNama: string | null;
 }
 
 export type UnitKerjaLoader = () => Promise<UnitKerjaRingkas[]>;
@@ -217,18 +215,31 @@ function bangunSatker(
   return { node, totalFormasi, totalLuarFormasi };
 }
 
-function kumpulkanPegawaiOptions(satker: PetaSatker): PohonPegawaiOption[] {
-  const olehId = new Map<string, PohonPegawaiOption>();
-  const tambah = (pegawai: PetaPegawai) =>
-    olehId.set(pegawai.id, { id: pegawai.id, namaLengkap: pegawai.namaLengkap });
-  for (const row of satker.formasi) row.pegawai.forEach(tambah);
-  satker.belumTerpetakan.forEach(tambah);
-  satker.konflik.forEach(tambah);
-  satker.tugasBelajar.forEach(tambah);
-  satker.statusTidakLengkap.forEach(tambah);
-  return [...olehId.values()].sort((left, right) =>
-    left.namaLengkap.localeCompare(right.namaLengkap, "id-ID")
+/**
+ * Kepala satker dibaca dari `PetaSatker` — satu sumber kebenaran bersama
+ * Peta Jabatan, bukan dari loader unit kerja. Drift dihitung dengan definisi
+ * yang sama seperti `ringkasKepemimpinanUnit`: kepala tercatat bukan pengisi
+ * slot kepala saat ini. Tanpa slot yang ditandai tidak ada pembanding, jadi
+ * bukan drift — itu keadaan "belum disiapkan".
+ */
+function ringkasKepalaSatker(satker: PetaSatker): {
+  kepalaId: string | null;
+  kepalaNama: string | null;
+  namaSlot: string | null;
+  drift: boolean;
+} {
+  const slot = satker.kepalaOptions.find(
+    (option) => option.id === satker.formasiKepalaId
   );
+  return {
+    kepalaId: satker.kepalaId,
+    kepalaNama: satker.namaKepala,
+    namaSlot: slot?.namaJabatan ?? null,
+    drift:
+      satker.kepalaId !== null &&
+      satker.formasiKepalaId !== null &&
+      !(slot?.pengisi ?? []).some((p) => p.id === satker.kepalaId),
+  };
 }
 
 export class PohonUnitKerja {
@@ -245,20 +256,16 @@ export class PohonUnitKerja {
       this.loadUnitKerja(),
     ]);
 
-    const unitKerjaById = new Map(unitKerja.map((row) => [row.id, row]));
     const pohon: PohonNode[] = [];
     const satkerMeta: Record<string, PohonSatkerMeta> = {};
     const ringkasan = { totalSatker: 0, totalFormasi: 0, totalPegawai: 0, totalLuarFormasi: 0 };
 
     for (const satker of peta.satker) {
-      const unit = unitKerjaById.get(satker.id);
       const meta: PohonSatkerMeta = {
         unitKerjaId: satker.id,
         nama: satker.nama,
         kode: satker.kode,
-        kepalaId: unit?.kepalaId ?? null,
-        kepalaNama: unit?.kepalaNama ?? null,
-        pegawaiOptions: kumpulkanPegawaiOptions(satker),
+        ...ringkasKepalaSatker(satker),
       };
       const { node, totalFormasi, totalLuarFormasi } = bangunSatker(satker);
       pohon.push(node);

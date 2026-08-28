@@ -9,6 +9,7 @@ import {
   User,
   Building2,
   ExternalLink,
+  AlertTriangle,
 } from "lucide-react";
 import { StatusBadge } from "@bpsprovkaltara/design-system";
 import {
@@ -22,7 +23,6 @@ import type {
   PohonNode,
   PohonUnitKerjaResult,
 } from "@/core/use-cases/unit-kerja/PohonUnitKerja";
-import { KepalaEditDrawer } from "./kepala-edit-drawer";
 
 type UnitTanpaData = PohonUnitKerjaResult["unitTanpaData"][number];
 
@@ -226,19 +226,47 @@ function PanelDetail({
             Kepala satker
           </p>
           {meta?.kepalaNama ? (
-            <p className="text-sm text-content-primary">{meta.kepalaNama}</p>
+            <p className="flex items-start justify-between gap-2">
+              <span className="text-sm text-content-primary">
+                {meta.kepalaNama}
+              </span>
+              {meta.drift && (
+                <span
+                  title="Kepala tercatat bukan pengisi jabatan kepala saat ini"
+                  className="inline-flex items-center text-warning"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+                  <span className="sr-only">
+                    Kepala tercatat bukan pengisi jabatan kepala saat ini
+                  </span>
+                </span>
+              )}
+            </p>
           ) : (
             <StatusBadge variant="outline">Belum ditetapkan</StatusBadge>
           )}
+          {meta?.namaSlot && (
+            <p className="text-xs text-muted-foreground">Slot: {meta.namaSlot}</p>
+          )}
         </div>
-        {meta && (
-          <KepalaEditDrawer
-            unitKerjaId={meta.unitKerjaId}
-            unitKerjaName={meta.nama}
-            currentKepalaId={meta.kepalaId}
-            pegawaiOptions={meta.pegawaiOptions}
-          />
-        )}
+        <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
+          <Link
+            href="/perencanaan/peta-jabatan"
+            className="inline-flex items-center gap-1 text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          >
+            Kelola penetapan kepala di Peta Jabatan
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+          {meta && (
+            <Link
+              href={`/unit-kerja/${meta.unitKerjaId}`}
+              className="inline-flex items-center gap-1 text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Buka profil unit kerja
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          )}
+        </div>
       </div>
     );
   }
