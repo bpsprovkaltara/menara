@@ -176,83 +176,100 @@ export class TempatkanPegawaiMassal {
     }
 
     const formasiIds = [...new Set(input.baris.map((row) => row.formasiJabatanId))];
-    const [pegawai, formasi] = await Promise.all([
-      this.prisma.pegawai.findMany({
-        where: { id: { in: pegawaiIds }, deletedAt: null },
-        select: {
-          id: true,
-          namaLengkap: true,
-          unitKerjaId: true,
-          status: true,
-          penugasanJabatan: { where: { tglSelesai: null }, select: { id: true } },
-        },
-      }),
-      this.prisma.formasiJabatan.findMany({
-        where: { id: { in: formasiIds }, deletedAt: null },
-        select: { id: true, satkerId: true, jabatan: { select: { nama: true } } },
-      }),
-    ]);
 
-    const pegawaiById = new Map(pegawai.map((row) => [row.id, row]));
-    const formasiById = new Map(formasi.map((row) => [row.id, row]));
+    // Baca, validasi, dan tulis dalam satu transaksi Serializable.
+    // Memvalidasi di luar transaksi membuka write skew: dua penempatan
+    // bersamaan untuk pegawai yang sama sama-sama lolos cek "sudah punya
+    // penugasan aktif", lalu keduanya menulis. Tidak ada unique constraint di
+    // `penugasan_jabatan` yang menahannya, dan RepeatableRead pun tidak —
+    // Postgres hanya menolak write skew pada isolasi Serializable.
+    //
+    // Validasi yang gagal keluar sebelum satu pun `create`, jadi transaksi
+    // yang di-commit saat itu memang kosong.
+    return this.prisma.$transaction(
+      async (tx): Promise<Result<{ dibuat: number }, DomainError>> => {
+        const [pegawai, formasi] = await Promise.all([
+          tx.pegawai.findMany({
+            where: { id: { in: pegawaiIds }, deletedAt: null },
+            select: {
+              id: true,
+              namaLengkap: true,
+              unitKerjaId: true,
+              status: true,
+              penugasanJabatan: {
+                where: { tglSelesai: null },
+                select: { id: true },
+              },
+            },
+          }),
+          tx.formasiJabatan.findMany({
+            where: { id: { in: formasiIds }, deletedAt: null },
+            select: { id: true, satkerId: true, jabatan: { select: { nama: true } } },
+          }),
+        ]);
 
-    for (const row of input.baris) {
-      const orang = pegawaiById.get(row.pegawaiId);
-      if (!orang) {
-        return err(new NotFoundError(`Pegawai "${row.pegawaiId}" tidak ditemukan.`));
-      }
-      if (orang.status !== StatusPegawai.AKTIF) {
-        return err(
-          new ConflictError(`${orang.namaLengkap} berstatus bukan aktif.`)
-        );
-      }
-      if (orang.unitKerjaId !== input.satkerId) {
-        return err(
-          new ConflictError(
-            `${orang.namaLengkap} bukan pegawai satker ini; pindahkan datanya lebih dulu.`
-          )
-        );
-      }
-      if (orang.penugasanJabatan.length > 0) {
-        return err(
-          new ConflictError(
-            `${orang.namaLengkap} sudah punya penugasan aktif — tutup dulu penugasan lamanya.`
-          )
-        );
-      }
+        const pegawaiById = new Map(pegawai.map((row) => [row.id, row]));
+        const formasiById = new Map(formasi.map((row) => [row.id, row]));
 
-      const kursi = formasiById.get(row.formasiJabatanId);
-      if (!kursi) {
-        return err(
-          new NotFoundError(`Formasi "${row.formasiJabatanId}" tidak ditemukan.`)
-        );
-      }
-      if (kursi.satkerId !== input.satkerId) {
-        return err(
-          new ConflictError(
-            `Formasi "${kursi.jabatan.nama}" bukan milik satker ini.`
-          )
-        );
-      }
-    }
+        for (const row of input.baris) {
+          const orang = pegawaiById.get(row.pegawaiId);
+          if (!orang) {
+            return err(
+              new NotFoundError(`Pegawai "${row.pegawaiId}" tidak ditemukan.`)
+            );
+          }
+          if (orang.status !== StatusPegawai.AKTIF) {
+            return err(
+              new ConflictError(`${orang.namaLengkap} berstatus bukan aktif.`)
+            );
+          }
+          if (orang.unitKerjaId !== input.satkerId) {
+            return err(
+              new ConflictError(
+                `${orang.namaLengkap} bukan pegawai satker ini; pindahkan datanya lebih dulu.`
+              )
+            );
+          }
+          if (orang.penugasanJabatan.length > 0) {
+            return err(
+              new ConflictError(
+                `${orang.namaLengkap} sudah punya penugasan aktif — tutup dulu penugasan lamanya.`
+              )
+            );
+          }
 
-    const dibuat = await this.prisma.$transaction(async (tx) => {
-      let n = 0;
-      for (const row of input.baris) {
-        await tx.penugasanJabatan.create({
-          data: {
-            pegawaiId: row.pegawaiId,
-            formasiJabatanId: row.formasiJabatanId,
-            statusPengisian: row.statusPengisian,
-            tglMulai: row.tglMulai,
-            tglSelesai: null,
-          },
-        });
-        n += 1;
-      }
-      return n;
-    });
+          const kursi = formasiById.get(row.formasiJabatanId);
+          if (!kursi) {
+            return err(
+              new NotFoundError(`Formasi "${row.formasiJabatanId}" tidak ditemukan.`)
+            );
+          }
+          if (kursi.satkerId !== input.satkerId) {
+            return err(
+              new ConflictError(
+                `Formasi "${kursi.jabatan.nama}" bukan milik satker ini.`
+              )
+            );
+          }
+        }
 
-    return ok({ dibuat });
+        let dibuat = 0;
+        for (const row of input.baris) {
+          await tx.penugasanJabatan.create({
+            data: {
+              pegawaiId: row.pegawaiId,
+              formasiJabatanId: row.formasiJabatanId,
+              statusPengisian: row.statusPengisian,
+              tglMulai: row.tglMulai,
+              tglSelesai: null,
+            },
+          });
+          dibuat += 1;
+        }
+
+        return ok({ dibuat });
+      },
+      { isolationLevel: "Serializable" }
+    );
   }
 }

@@ -15,18 +15,21 @@ function prismaPenempatan(over: {
   formasi?: unknown[];
   onCreate?: (data: unknown) => void;
 }) {
-  return asPrisma({
+  // Pembacaan validasi ikut masuk ke dalam transaksi, jadi stub `tx` harus
+  // menyediakan `pegawai` dan `formasiJabatan` juga — bukan hanya `create`.
+  const tx = {
     pegawai: { findMany: async () => over.pegawai ?? [] },
     formasiJabatan: { findMany: async () => over.formasi ?? [] },
-    $transaction: async (fn: (tx: unknown) => unknown) =>
-      fn({
-        penugasanJabatan: {
-          create: async ({ data }: { data: unknown }) => {
-            over.onCreate?.(data);
-            return data;
-          },
-        },
-      }),
+    penugasanJabatan: {
+      create: async ({ data }: { data: unknown }) => {
+        over.onCreate?.(data);
+        return data;
+      },
+    },
+  };
+  return asPrisma({
+    ...tx,
+    $transaction: async (fn: (tx: unknown) => unknown) => fn(tx),
   });
 }
 
@@ -150,6 +153,75 @@ describe("penempatan massal", () => {
     assert.equal(hasil.ok, false);
     if (hasil.ok) return;
     assert.match(hasil.error.message, /lebih dari sekali/i);
+  });
+
+  // Regresi: cek "sudah punya penugasan aktif" pernah dibaca di luar
+  // transaksi. Dua penempatan bersamaan untuk pegawai yang sama sama-sama
+  // lolos cek, lalu keduanya menulis — tidak ada unique constraint di
+  // `penugasan_jabatan` yang menahannya. Dua test berikut mengunci kedua
+  // bagian perbaikannya.
+  it("membaca data validasi lewat tx, bukan client di luar transaksi", async () => {
+    let dibacaDiLuarTransaksi = false;
+    const tolak = async () => {
+      dibacaDiLuarTransaksi = true;
+      return [];
+    };
+    const tx = {
+      pegawai: { findMany: async () => [orangSiap] },
+      formasiJabatan: { findMany: async () => [kursiSatker] },
+      penugasanJabatan: { create: async ({ data }: { data: unknown }) => data },
+    };
+    const prisma = asPrisma({
+      pegawai: { findMany: tolak },
+      formasiJabatan: { findMany: tolak },
+      $transaction: async (fn: (tx: unknown) => unknown) => fn(tx),
+    });
+
+    const hasil = await new TempatkanPegawaiMassal(prisma).execute({
+      satkerId: "satker-1",
+      baris: [
+        {
+          pegawaiId: "p1",
+          formasiJabatanId: "f1",
+          statusPengisian: "DEFINITIF",
+          tglMulai: new Date("2026-01-01"),
+        },
+      ],
+    });
+
+    assert.equal(hasil.ok, true);
+    assert.equal(dibacaDiLuarTransaksi, false);
+  });
+
+  it("menjalankan transaksi pada isolasi Serializable", async () => {
+    let opsi: unknown = null;
+    const tx = {
+      pegawai: { findMany: async () => [orangSiap] },
+      formasiJabatan: { findMany: async () => [kursiSatker] },
+      penugasanJabatan: { create: async ({ data }: { data: unknown }) => data },
+    };
+    const prisma = asPrisma({
+      $transaction: async (fn: (tx: unknown) => unknown, o: unknown) => {
+        opsi = o;
+        return fn(tx);
+      },
+    });
+
+    await new TempatkanPegawaiMassal(prisma).execute({
+      satkerId: "satker-1",
+      baris: [
+        {
+          pegawaiId: "p1",
+          formasiJabatanId: "f1",
+          statusPengisian: "DEFINITIF",
+          tglMulai: new Date("2026-01-01"),
+        },
+      ],
+    });
+
+    // RepeatableRead tidak cukup: Postgres hanya menolak write skew pada
+    // Serializable.
+    assert.deepEqual(opsi, { isolationLevel: "Serializable" });
   });
 
   it("batch kosong tidak menulis apa pun", async () => {
