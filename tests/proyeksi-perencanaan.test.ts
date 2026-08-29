@@ -70,6 +70,7 @@ function buildRepository(
       return {
         satker: baseline.satker,
         jenjang: baseline.jenjang,
+        jabatan: baseline.jabatan,
         formasi: baseline.formasi.map((f) => ({
           ...f,
           kebutuhan: kebutuhan.byFormasiId.get(f.id)?.kebutuhan ?? 0,
@@ -84,9 +85,11 @@ function buildRepository(
       return {
         satker: [satkerA, satkerB],
         jenjang: [],
+        jabatan: [],
         formasi: formasiSpecs.map((f) => ({
           id: f.id,
           satkerId: f.satkerId,
+          jabatanId: `jabatan-${f.id}`,
           namaJabatan: f.namaJabatan,
           jenisJabatan: JenisJabatan.FUNGSIONAL,
           jenjangJabatanId: f.jenjangJabatanId ?? null,
@@ -107,6 +110,7 @@ function buildRepository(
           namaLengkap: p.namaLengkap,
           nip: p.nip,
           jabatan: p.jabatan,
+          jabatanId: null,
           statusKepegawaian: StatusKepegawaian.PNS,
           tanggalLahir: p.tanggalLahir,
           jenisJabatan: JenisJabatan.FUNGSIONAL,
@@ -586,11 +590,11 @@ describe("ProyeksiPerencanaan", () => {
       },
       async loadSnapshot() {
         loadSnapshotCalled = true;
-        return { satker: [], jenjang: [], formasi: [], pegawai: [], conflicts: [] };
+        return { satker: [], jenjang: [], jabatan: [], formasi: [], pegawai: [], conflicts: [] };
       },
       async loadBaseline() {
         loadSnapshotCalled = true;
-        return { satker: [], jenjang: [], formasi: [], pegawai: [], conflicts: [] };
+        return { satker: [], jenjang: [], jabatan: [], formasi: [], pegawai: [], conflicts: [] };
       },
       async loadKebutuhanForYear() {
         return { byFormasiId: new Map() };

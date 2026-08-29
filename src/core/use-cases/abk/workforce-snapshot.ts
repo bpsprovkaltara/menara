@@ -16,7 +16,22 @@ export interface AbkWorkforceEmployeeInput {
   status: StatusPegawai;
   statusKepegawaian: StatusKepegawaian | null;
   deletedAt: Date | null;
+  /** Tautan katalog jabatan. Opsional: pemanggil lama tidak menyediakannya. */
+  jabatanId?: string | null;
 }
+
+/**
+ * Kenapa seorang pegawai aktif belum terpetakan. Tiga keadaan ini menuntut
+ * tindakan yang berbeda, tapi selama ini dilabeli sama sehingga operator tidak
+ * bisa membedakan mana yang tinggal ditautkan.
+ */
+export type AlasanBelumTerpetakan =
+  /** Ada kursi sejenis di satkernya yang masih kosong — tinggal ditempatkan. */
+  | "ADA_KURSI_KOSONG"
+  /** Kursi sejenis ada tapi sudah penuh — butuh formasi, bukan penempatan. */
+  | "TANPA_KURSI_KOSONG"
+  /** `jabatanId` kosong: teks jabatannya bukan nama jabatan ("Staf …"). */
+  | "JABATAN_TIDAK_DIKENAL";
 
 export interface AbkWorkforceAssignmentInput {
   id: string;
@@ -31,6 +46,12 @@ export interface AbkWorkforceClassification {
   satkerId: string;
   bucket: AbkWorkforceBucket;
   formasiJabatanId: string | null;
+  /**
+   * Hanya terisi saat `bucket === "belumTerpetakan"` DAN pemanggil menyediakan
+   * `jabatanId` di kedua sisi input. Tanpa itu dibiarkan `undefined` — lebih
+   * baik tidak menjawab daripada menebak.
+   */
+  alasanBelumTerpetakan?: AlasanBelumTerpetakan;
 }
 
 export interface AbkWorkforceTotals {
@@ -75,12 +96,43 @@ export function formatAbkSnapshotDate(date: Date): string {
 
 export function classifyWorkforceSnapshot(input: {
   tanggalAcuan: Date;
-  formasi: Array<{ id: string; satkerId: string }>;
+  formasi: Array<{ id: string; satkerId: string; jabatanId?: string | null }>;
   pegawai: AbkWorkforceEmployeeInput[];
   penugasan: AbkWorkforceAssignmentInput[];
   conflictEmployeeIds?: ReadonlySet<string>;
 }): AbkWorkforceSnapshot {
   const formasiById = new Map(input.formasi.map((row) => [row.id, row]));
+  // Cacah kursi per (satker, jabatan) dan berapa yang sudah terisi — dasar
+  // membedakan "tinggal ditempatkan" dari "kursinya memang habis".
+  const kursiTerisi = new Map<string, number>();
+  for (const row of input.penugasan) {
+    if (!effectiveOnDate(row, input.tanggalAcuan)) continue;
+    kursiTerisi.set(
+      row.formasiJabatanId,
+      (kursiTerisi.get(row.formasiJabatanId) ?? 0) + 1
+    );
+  }
+  const adaJabatanId = input.formasi.some((row) => row.jabatanId !== undefined);
+  const kursiKosongPerKunci = new Map<string, boolean>();
+  if (adaJabatanId) {
+    for (const row of input.formasi) {
+      if (!row.jabatanId) continue;
+      const kunci = `${row.satkerId}:${row.jabatanId}`;
+      const kosong = (kursiTerisi.get(row.id) ?? 0) === 0;
+      kursiKosongPerKunci.set(kunci, (kursiKosongPerKunci.get(kunci) ?? false) || kosong);
+    }
+  }
+  const alasanUntuk = (
+    employee: AbkWorkforceEmployeeInput
+  ): AlasanBelumTerpetakan | undefined => {
+    if (!adaJabatanId || employee.jabatanId === undefined) return undefined;
+    if (!employee.jabatanId) return "JABATAN_TIDAK_DIKENAL";
+    const kunci = `${employee.unitKerjaId}:${employee.jabatanId}`;
+    if (!kursiKosongPerKunci.has(kunci)) return "TANPA_KURSI_KOSONG";
+    return kursiKosongPerKunci.get(kunci)
+      ? "ADA_KURSI_KOSONG"
+      : "TANPA_KURSI_KOSONG";
+  };
   const assignmentByEmployee = Map.groupBy(
     input.penugasan.filter((row) => effectiveOnDate(row, input.tanggalAcuan)),
     (row) => row.pegawaiId
@@ -126,11 +178,14 @@ export function classifyWorkforceSnapshot(input: {
       }
     }
 
+    const alasan =
+      bucket === "belumTerpetakan" ? alasanUntuk(employee) : undefined;
     byEmployeeId[employee.id] = {
       pegawaiId: employee.id,
       satkerId: employee.unitKerjaId,
       bucket,
       formasiJabatanId,
+      ...(alasan ? { alasanBelumTerpetakan: alasan } : {}),
     };
   }
 

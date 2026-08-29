@@ -5,10 +5,7 @@ import { resolveStatusDataKepegawaianUseCase } from "@/application/composition/p
 import { AppRole } from "@/generated/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import {
-  type ModulKesehatanData,
-  type StatusKesehatanData,
-} from "@/core/use-cases/pegawai/KesehatanDataPegawai";
+import { type StatusKesehatanData } from "@/core/use-cases/pegawai/KesehatanDataPegawai";
 import {
   StatusBadge,
   Table,
@@ -23,18 +20,12 @@ import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@/components/ui/data-table-card";
 import { KesehatanDataFilterBar } from "./kesehatan-data-filter-bar";
-import { MODUL_OPTIONS, STATUS_OPTIONS } from "./kesehatan-data-options";
+import { STATUS_OPTIONS } from "./kesehatan-data-options";
 
 const PAGE_SIZE = 20;
 
 function pickStr(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
-}
-
-function pickModul(value: string | undefined): ModulKesehatanData | undefined {
-  return MODUL_OPTIONS.some((option) => option.value === value)
-    ? (value as ModulKesehatanData)
-    : undefined;
 }
 
 function pickStatus(value: string | undefined): StatusKesehatanData | undefined {
@@ -67,7 +58,6 @@ export default async function StatusDataKepegawaianPage({
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
   const search = pickStr(sp.search);
   const satkerId = pickStr(sp.satkerId);
-  const modul = pickModul(pickStr(sp.modul));
   const status = pickStatus(pickStr(sp.status));
 
   const [result, satkerOptions] = await Promise.all([
@@ -76,7 +66,6 @@ export default async function StatusDataKepegawaianPage({
         tahun,
         search,
         satkerId,
-        modul,
         status,
         page,
         limit: PAGE_SIZE,
@@ -84,7 +73,7 @@ export default async function StatusDataKepegawaianPage({
       .then(unwrap),
     prisma.unitKerja.findMany({
       where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true, kodeBps: true },
+      select: { id: true, name: true },
       orderBy: { kodeBps: "asc" },
     }),
   ]);
@@ -98,20 +87,6 @@ export default async function StatusDataKepegawaianPage({
     return `/pegawai/status-data?${params.toString()}`;
   };
 
-  const readiness = (ready: number) =>
-    result.summary.total > 0
-      ? `${Math.round((ready / result.summary.total) * 100)}%`
-      : "0%";
-
-  const summary = [
-    { label: "Master siap", value: readiness(result.summary.masterSiap) },
-    { label: "ABK siap", value: readiness(result.summary.abkSiap) },
-    { label: "PAK siap", value: readiness(result.summary.pakSiap) },
-    { label: "Mutasi/TB siap", value: readiness(result.summary.mutasiTbSiap) },
-    { label: "Akun siap", value: readiness(result.summary.akunSiap) },
-    { label: "Total", value: `${result.summary.total} pegawai` },
-  ];
-
   return (
     <div className="space-y-6">
       <div className="space-y-3">
@@ -124,7 +99,6 @@ export default async function StatusDataKepegawaianPage({
       </div>
 
       <DataTableCard
-        summary={summary}
         footer={
           <TablePagination
             hideWhenSinglePage

@@ -13,6 +13,7 @@ const petaJabatan: PetaJabatanResult = {
   tahunTersedia: [2026],
   satkerOptions: [{ ...satker, totalKebutuhan: 1, totalAktual: 1 }],
   jenjangOptions: [],
+  jabatanOptions: [],
   satkerAktif: satker.id,
   lintasSatker: false,
   ringkasan: {
@@ -35,6 +36,7 @@ const petaJabatan: PetaJabatanResult = {
       formasi: [
         {
           id: "formasi-1",
+          jabatanId: "jabatan-1",
           namaJabatan: "Statistisi Ahli Muda",
           jenisJabatan: JenisJabatan.FUNGSIONAL,
           jenjangJabatanId: null,

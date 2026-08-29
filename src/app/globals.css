@@ -180,8 +180,9 @@ select {
 }
 
 /* Fraunces tersedia via .font-display untuk headline editorial (login hero,
-   angka besar InsightBand, stat kp-pipeline). Header halaman operasional
-   (PageHeader) tidak memakainya — judul operasional pakai IBM Plex Sans. */
+   total pegawai hero dashboard, angka besar InsightBand, stat kp-pipeline).
+   Header halaman operasional (PageHeader) tidak memakainya — judul
+   operasional pakai IBM Plex Sans. */
 .font-display {
   font-family: var(--font-display);
   font-feature-settings: "ss01" 1, "onum" 1;

@@ -62,7 +62,7 @@ export default async function PetaJabatanPage({
 
   const formOptions: FormasiFormOptions = {
     satker: result.satkerOptions.map(({ id, nama }) => ({ id, nama })),
-    jenjang: result.jenjangOptions,
+    jabatan: result.jabatanOptions,
   };
 
   const metrics = [

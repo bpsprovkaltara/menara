@@ -17,6 +17,7 @@ import {
   formatAbkSnapshotDate,
   referenceDateForYear,
 } from "./workforce-snapshot";
+import type { AlasanBelumTerpetakan } from "./workforce-snapshot";
 
 export const PETA_JABATAN_STATUSES = [
   "TERISI",
@@ -56,6 +57,12 @@ export interface PetaPegawai {
   nip: string;
   jabatan: string;
   status: PetaPegawaiStatus;
+  /**
+   * Hanya untuk status `BELUM_TERPETAKAN`. Membedakan "tinggal ditempatkan"
+   * dari "kursinya habis" dan dari "teks jabatannya bukan nama jabatan" —
+   * tiga keadaan yang menuntut tindakan berbeda.
+   */
+  alasanBelumTerpetakan?: AlasanBelumTerpetakan;
   satkerId: string;
   satkerNama: string;
   satkerKode: string | null;
@@ -69,6 +76,8 @@ export interface PetaPegawai {
 
 export interface PetaFormasi {
   id: string;
+  /** Tautan katalog — kunci join ke jabatan pegawai, dan default form edit. */
+  jabatanId: string;
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
   /** Id mentah jenjang — untuk defaults form edit; nama ada di `jenjangJabatan`. */
@@ -138,6 +147,8 @@ export interface PetaJabatanResult {
   }>;
   /** Options form formasi — satker dari snapshot, jenjang diteruskan dari snapshot. */
   jenjangOptions: Array<{ id: string; nama: string }>;
+  /** Katalog jabatan aktif — options form tambah/edit formasi. */
+  jabatanOptions: Array<{ id: string; nama: string; keterangan: string }>;
   satkerAktif: string | null;
   /**
    * `true` bila hasil tidak dikunci ke satu satker — pencarian tanpa satker
@@ -188,7 +199,8 @@ function createEmployee(
   satker: PetaJabatanSatkerSnapshot,
   status: PetaPegawaiStatus,
   assignment: PetaJabatanPenugasanSnapshot | null,
-  formasiAsal?: PetaPegawai["formasiAsal"]
+  formasiAsal?: PetaPegawai["formasiAsal"],
+  alasanBelumTerpetakan?: AlasanBelumTerpetakan
 ): PetaPegawai {
   return {
     id: raw.id,
@@ -201,6 +213,9 @@ function createEmployee(
     satkerKode: satker.kode,
     statusPengisian: assignment?.statusPengisian ?? null,
     ...(formasiAsal ? { formasiAsal } : {}),
+    ...(status === "BELUM_TERPETAKAN" && alasanBelumTerpetakan
+      ? { alasanBelumTerpetakan }
+      : {}),
   };
 }
 
@@ -236,6 +251,7 @@ function classifyEmployees(
     formasi: snapshot.formasi.map((formasi) => ({
       id: formasi.id,
       satkerId: formasi.satkerId,
+      jabatanId: formasi.jabatanId,
     })),
     pegawai: snapshot.pegawai.map((pegawai) => ({
       id: pegawai.id,
@@ -243,6 +259,7 @@ function classifyEmployees(
       status: StatusPegawai.AKTIF,
       statusKepegawaian: pegawai.statusKepegawaian,
       deletedAt: null,
+      jabatanId: pegawai.jabatanId,
     })),
     penugasan: assignments.map(({ assignment, formasi }) => ({
       id: assignment.id,
@@ -363,7 +380,9 @@ function classifyEmployees(
           raw,
           satker,
           "BELUM_TERPETAKAN",
-          null
+          null,
+          undefined,
+          classification?.alasanBelumTerpetakan
         ),
         formasiId: null,
       },
@@ -390,6 +409,7 @@ function buildFullMap(
           );
         return {
           id: row.id,
+          jabatanId: row.jabatanId,
           namaJabatan: row.namaJabatan,
           jenisJabatan: row.jenisJabatan,
           jenjangJabatanId: row.jenjangJabatanId,
@@ -596,6 +616,7 @@ export class PetaJabatan {
       tahunTersedia,
       satkerOptions,
       jenjangOptions: snapshot.jenjang,
+      jabatanOptions: snapshot.jabatan,
       satkerAktif: lintasSatker ? null : satkerAktif,
       lintasSatker,
       satker: filterMap(fullMap, { ...filter, satkerId: scopedSatkerId }),

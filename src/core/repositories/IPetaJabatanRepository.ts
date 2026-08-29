@@ -32,6 +32,8 @@ export interface PetaJabatanPenugasanSnapshot {
 export interface PetaJabatanFormasiSnapshot {
   id: string;
   satkerId: string;
+  /** Tautan katalog — dipakai form edit dan pencocokan pegawai. */
+  jabatanId: string;
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
   /** Id mentah `JenjangJabatan` — dibutuhkan form edit formasi; nama ada di `jenjangJabatan`. */
@@ -54,6 +56,8 @@ export interface PetaJabatanPegawaiSnapshot {
   namaLengkap: string;
   nip: string;
   jabatan: string;
+  /** Tautan katalog; `null` bila teks jabatannya bukan nama jabatan. */
+  jabatanId: string | null;
   statusKepegawaian: StatusKepegawaian | null;
   /**
    * Stage 3 (proyeksi multi-tahun/BUP): dipakai `ProyeksiPerencanaan` untuk
@@ -75,6 +79,8 @@ export interface PetaJabatanSnapshot {
   satker: PetaJabatanSatkerSnapshot[];
   /** Daftar jenjang tersedia — untuk options form formasi. */
   jenjang: Array<{ id: string; nama: string }>;
+  /** Katalog jabatan aktif — options form formasi. */
+  jabatan: Array<{ id: string; nama: string; keterangan: string }>;
   formasi: PetaJabatanFormasiSnapshot[];
   pegawai: PetaJabatanPegawaiSnapshot[];
   conflicts: PetaJabatanConflictSnapshot[];
@@ -89,6 +95,7 @@ export interface PetaJabatanSnapshot {
 export interface PetaJabatanBaseline {
   satker: PetaJabatanSatkerSnapshot[];
   jenjang: Array<{ id: string; nama: string }>;
+  jabatan: Array<{ id: string; nama: string; keterangan: string }>;
   formasi: Array<
     Omit<
       PetaJabatanFormasiSnapshot,

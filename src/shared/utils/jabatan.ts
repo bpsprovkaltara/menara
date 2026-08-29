@@ -8,6 +8,11 @@
  * (satu sumber kebenaran untuk sync Excel & agregasi dashboard).
  */
 
+// Import TIPE saja: `JenisJabatan` di client Prisma adalah const object +
+// union string, jadi ini tidak menambah impor runtime dan modul ini tetap
+// aman dipakai Client Component maupun skrip di `prisma/`.
+import type { JenisJabatan } from "@/generated/prisma/enums";
+
 export const JENJANG_KEYWORDS = [
   "Ahli Pertama",
   "Ahli Muda",
@@ -87,4 +92,122 @@ export const RUMPUN_JABATAN_FUNGSIONAL_BPS = [
  */
 export function normalisasiRumpun(rumpun: string): string {
   return rumpun.replace(/^Penugasan\s+/, "").trim();
+}
+
+// ---------------------------------------------------------------------------
+// Nama jabatan kanonis
+//
+// Sumber data memakai tiga ejaan berbeda untuk jabatan yang sama. Roster
+// SIMPEG menempelkan unit ke nama jabatan ("Statistisi Ahli Pertama BPS
+// Kabupaten/Kota") padahal unit sudah ada di `Pegawai.unitKerjaId`, dan sufiks
+// itu bahkan tidak menyebut kabupaten mana. Workbook ABK punya salah ketiknya
+// sendiri ("Trampil"). Fungsi di bawah menyatukan ketiganya jadi satu bentuk
+// kanonis yang sama dengan nama formasi di ABK.
+//
+// Lihat docs/superpowers/specs/2026-08-28-katalog-jabatan-kanonis-design.md.
+// ---------------------------------------------------------------------------
+
+/**
+ * Sufiks unit yang menempel di teks sumber dan tidak membawa informasi.
+ * Sengaja ditulis dalam bentuk sesudah `normalisasiEjaanJabatan` — "/" pada
+ * "Kabupaten/Kota" sudah jadi spasi di tahap itu.
+ */
+export const SUFIKS_UNIT_JABATAN = [
+  "BPS Provinsi",
+  "BPS Kabupaten Kota",
+  "Bagian Umum",
+  "Subbagian Umum",
+] as const;
+
+/**
+ * Samakan ejaan tanpa membuang apa pun: lipat spasi, buang awalan "Penugasan",
+ * satukan "Kabupaten/Kota" dengan "Kabupaten Kota", dan betulkan "Trampil".
+ * Aturan "Trampil" dipindah ke sini dari `canonicalPositionName` di parser ABK
+ * supaya tidak ada dua tabel ejaan.
+ */
+export function normalisasiEjaanJabatan(teks: string): string {
+  return teks
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^Penugasan\s+/, "")
+    .replace(/Kabupaten\s*\/\s*Kota/g, "Kabupaten Kota")
+    .replace(/\bTrampil\b/gi, "Terampil")
+    .trim();
+}
+
+/**
+ * Bentuk banding untuk kunci alias. Disimpan apa adanya di `JabatanAlias.alias`
+ * supaya pencarian jadi lookup peta biasa, bukan perbandingan berkelakuan.
+ */
+export function normalisasiAlias(teks: string): string {
+  return normalisasiEjaanJabatan(teks).toLocaleLowerCase("id-ID");
+}
+
+/**
+ * Kandidat nama jabatan kanonis dari teks sumber bebas.
+ *
+ * `null` berarti teksnya memang bukan nama jabatan — "Staf BPS Kabupaten/Kota"
+ * dan "Fungsional Umum BPS Kabupaten/Kota" adalah keterangan kosong, dan 35
+ * dari 38 orang yang memakainya ternyata punya jabatan nyata di workbook ABK.
+ * Menebak dari teks justru menutupi keadaan itu.
+ */
+export function kandidatNamaJabatan(teks: string): string | null {
+  const bersih = normalisasiEjaanJabatan(teks);
+  if (!bersih) return null;
+
+  // Pada jabatan struktural sufiksnya JUSTRU jabatannya: "Kepala Subbagian
+  // Umum" tanpa "Subbagian Umum" tinggal "Kepala". Ini kasus yang paling mahal
+  // kalau salah — jabatan kepala menentukan scope data role KEPALA.
+  if (/^Kepala\b/.test(bersih)) return bersih;
+
+  if (/^(Staf|Fungsional Umum)\b/.test(bersih)) return null;
+
+  // Untuk fungsional, rumpun + jenjang sudah merupakan nama kanonisnya; apa
+  // pun sesudah jenjang adalah sufiks unit yang dibuang.
+  const terpisah = pisahkanRumpunJenjang(bersih);
+  if (terpisah) return `${terpisah.rumpun} ${terpisah.jenjang}`;
+
+  // Pelaksana dan struktural non-"Kepala" tidak berjenjang, jadi tidak ada
+  // penanda batas yang bisa dipercaya. Biarkan utuh daripada memotong asal.
+  return bersih;
+}
+
+/**
+ * Jenis jabatan dari nama kanonis. Dipakai untuk MENGISI katalog `Jabatan`,
+ * bukan sebagai otoritas akhir — nilai di katalog bisa dikoreksi manusia lewat
+ * halaman katalog jabatan.
+ *
+ * Empat jabatan struktural diperiksa lebih dulu dan eksplisit. Sebelum ini ada
+ * empat tabel terpisah yang tidak sepakat: "Kepala BPS Kabupaten" pernah jadi
+ * `JPT` di importer pegawai sekaligus `PENGAWAS` di importer ABK, untuk orang
+ * yang sama.
+ */
+export function deriveJenisJabatan(nama: string): JenisJabatan {
+  const bersih = normalisasiEjaanJabatan(nama);
+
+  if (bersih === "Kepala BPS Provinsi") return "JPT";
+  if (/^Kepala Bagian\b/.test(bersih)) return "ADMINISTRATOR";
+  if (bersih === "Kepala BPS Kabupaten Kota" || /^Kepala Subbagian\b/.test(bersih)) {
+    return "PENGAWAS";
+  }
+  if (bersih.includes("Fungsional Umum")) return "PELAKSANA";
+  if (deriveJenjang(bersih)) return "FUNGSIONAL";
+  return "PELAKSANA";
+}
+
+/**
+ * Rumpun jabatan — nama tanpa jenjang. "Statistisi Ahli Pertama",
+ * "Statistisi Ahli Muda", dan "Statistisi Terampil" semuanya berumpun
+ * "Statistisi".
+ *
+ * Dipakai untuk mengelompokkan: melihat struktur pegawai satu satker per
+ * bidang keahlian, bukan per jenjang. Jabatan tanpa jenjang (struktural dan
+ * pelaksana) adalah rumpunnya sendiri — "Pengolah Data" tidak punya bentuk
+ * yang lebih umum, jadi memaksanya `null` justru mengeluarkannya dari
+ * pengelompokan.
+ */
+export function deriveRumpunJabatan(nama: string): string {
+  const bersih = normalisasiEjaanJabatan(nama);
+  const terpisah = pisahkanRumpunJenjang(bersih);
+  return terpisah ? normalisasiRumpun(terpisah.rumpun) : bersih;
 }

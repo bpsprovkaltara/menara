@@ -31,6 +31,7 @@ type SatkerRow = {
 type FormasiRow = {
   id: string;
   satkerId: string;
+  jabatanId: string;
   namaJabatan: string;
   jenisJabatan: import("@/generated/prisma/client").JenisJabatan;
   jenjangJabatanId: string | null;
@@ -41,6 +42,7 @@ type PegawaiRow = {
   namaLengkap: string;
   nip: string;
   jabatan: string;
+  jabatanId: string | null;
   statusKepegawaian: import("@/generated/prisma/client").StatusKepegawaian | null;
   tanggalLahir: Date | null;
   jenisJabatan: import("@/generated/prisma/client").JenisJabatan;
@@ -62,6 +64,7 @@ interface BaselineCore {
   formasi: FormasiRow[];
   pegawai: PegawaiRow[];
   jenjang: JenjangRow[];
+  jabatan: Array<{ id: string; nama: string; keterangan: string }>;
   penugasan: PenugasanRow[];
 }
 
@@ -81,7 +84,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
     tx: Prisma.TransactionClient,
     satkerFilter?: { satkerId?: string; satkerIds?: string[] }
   ): Promise<BaselineCore> {
-    const [satker, formasi, pegawai, jenjang, penugasan] = await Promise.all([
+    const [satker, formasi, pegawai, jenjang, jabatan, penugasan] = await Promise.all([
       tx.unitKerja.findMany({
         where: {
           deletedAt: null,
@@ -104,11 +107,16 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         select: {
           id: true,
           satkerId: true,
-          namaJabatan: true,
-          jenisJabatan: true,
-          jenjangJabatanId: true,
+          jabatanId: true,
+          // Nama, jenis, dan jenjang melekat pada katalog jabatan, bukan pada
+          // kursi. Dibaca lewat relasi lalu diratakan ke bentuk snapshot yang
+          // sudah dipakai use case, supaya `PetaJabatan` tidak perlu tahu
+          // perubahan penyimpanannya.
+          jabatan: {
+            select: { nama: true, jenisJabatan: true, jenjangJabatanId: true },
+          },
         },
-        orderBy: { namaJabatan: "asc" },
+        orderBy: { jabatan: { nama: "asc" } },
       }),
       tx.pegawai.findMany({
         where: {
@@ -127,6 +135,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           namaLengkap: true,
           nip: true,
           jabatan: true,
+          jabatanId: true,
           statusKepegawaian: true,
           tanggalLahir: true,
           jenisJabatan: true,
@@ -137,6 +146,19 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
       tx.jenjangJabatan.findMany({
         select: { id: true, nama: true },
         orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
+      }),
+      // Katalog jabatan aktif — options form formasi. Jabatan nonaktif
+      // sengaja tidak ditawarkan untuk kursi baru, tapi kursi lama yang
+      // memakainya tetap sah.
+      tx.jabatan.findMany({
+        where: { aktif: true },
+        select: {
+          id: true,
+          nama: true,
+          jenisJabatan: true,
+          jenjangJabatan: { select: { nama: true } },
+        },
+        orderBy: { nama: "asc" },
       }),
       tx.penugasanJabatan.findMany({
         select: {
@@ -149,7 +171,27 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         },
       }),
     ]);
-    return { satker, formasi, pegawai, jenjang, penugasan };
+    return {
+      satker,
+      formasi: formasi.map((row) => ({
+        id: row.id,
+        satkerId: row.satkerId,
+        jabatanId: row.jabatanId,
+        namaJabatan: row.jabatan.nama,
+        jenisJabatan: row.jabatan.jenisJabatan,
+        jenjangJabatanId: row.jabatan.jenjangJabatanId,
+      })),
+      pegawai,
+      jenjang,
+      jabatan: jabatan.map((row) => ({
+        id: row.id,
+        nama: row.nama,
+        keterangan: row.jenjangJabatan
+          ? `${row.jenisJabatan} · ${row.jenjangJabatan.nama}`
+          : row.jenisJabatan,
+      })),
+      penugasan,
+    };
   }
 
   private async fetchKebutuhan(
@@ -177,9 +219,11 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         kepalaId: row.kepalaId,
       })),
       jenjang: core.jenjang.map((row) => ({ id: row.id, nama: row.nama })),
+      jabatan: core.jabatan,
       formasi: core.formasi.map((row) => ({
         id: row.id,
         satkerId: row.satkerId,
+        jabatanId: row.jabatanId,
         namaJabatan: row.namaJabatan,
         jenisJabatan: row.jenisJabatan,
         jenjangJabatanId: row.jenjangJabatanId,
@@ -200,6 +244,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         namaLengkap: row.namaLengkap,
         nip: row.nip,
         jabatan: row.jabatan,
+        jabatanId: row.jabatanId,
         statusKepegawaian: row.statusKepegawaian,
         tanggalLahir: row.tanggalLahir,
         jenisJabatan: row.jenisJabatan,
@@ -232,6 +277,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
     return {
       satker: baseline.satker,
       jenjang: baseline.jenjang,
+      jabatan: baseline.jabatan,
       formasi,
       pegawai: baseline.pegawai,
       conflicts: baseline.conflicts,

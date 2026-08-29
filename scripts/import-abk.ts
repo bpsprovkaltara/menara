@@ -64,6 +64,7 @@ async function main(): Promise<void> {
     workbook: join(
       root,
       "docs",
+      "resources",
       "Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx"
     ),
     roster: join(root, "prisma", "seed-data", "pegawai.json"),

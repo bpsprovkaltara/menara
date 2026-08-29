@@ -63,7 +63,7 @@ export default async function ProyeksiPerencanaanPage({
           jenis: true,
           tahun: true,
           pegawai: { select: { namaLengkap: true } },
-          formasiJabatan: { select: { namaJabatan: true } },
+          formasiJabatan: { select: { jabatan: { select: { nama: true } } } },
         },
       })
     : [];
@@ -126,7 +126,7 @@ export default async function ProyeksiPerencanaanPage({
                           rencana.pegawai ? ` — ${rencana.pegawai.namaLengkap}` : ""
                         }${
                           rencana.formasiJabatan
-                            ? ` → ${rencana.formasiJabatan.namaJabatan}`
+                            ? ` → ${rencana.formasiJabatan.jabatan.nama}`
                             : ""
                         }`
                       : "Rencana tidak ditemukan"}

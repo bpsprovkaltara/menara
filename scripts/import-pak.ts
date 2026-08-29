@@ -25,7 +25,7 @@ function parseOptions(argv: string[]): CliOptions {
   const workbook =
     pathIndex >= 0
       ? args[pathIndex + 1]
-      : join(process.cwd(), "docs", "Proyeksi PAK.xlsx");
+      : join(process.cwd(), "docs", "resources", "Proyeksi PAK.xlsx");
   const consumed = new Set([
     "--apply",
     "--dry-run",

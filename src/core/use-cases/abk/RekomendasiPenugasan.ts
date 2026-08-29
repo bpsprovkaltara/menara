@@ -122,13 +122,23 @@ export class RekomendasiPenugasan {
   ): Promise<Result<RekomendasiPenugasanItem[], DomainError>> {
     const formasiRow = await this.prisma.formasiJabatan.findFirst({
       where: { id: formasiJabatanId, deletedAt: null },
+      include: {
+        jabatan: {
+          select: { nama: true, jenisJabatan: true, jenjangJabatanId: true },
+        },
+      },
     });
 
     if (!formasiRow) {
       return ok([]);
     }
 
-    const formasi = FormasiJabatan.reconstitute(formasiRow);
+    const formasi = FormasiJabatan.reconstitute({
+      ...formasiRow,
+      namaJabatan: formasiRow.jabatan.nama,
+      jenisJabatan: formasiRow.jabatan.jenisJabatan,
+      jenjangJabatanId: formasiRow.jabatan.jenjangJabatanId,
+    });
     const pegawai = await this.prisma.pegawai.findMany({
       where: {
         unitKerjaId: formasi.satkerId,

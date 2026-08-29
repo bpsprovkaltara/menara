@@ -83,14 +83,21 @@ export default async function FormasiDetailPage({
     penugasanAktual,
     totalPenugasan,
     satker,
-    jenjang,
+    katalogJabatan,
     rekomendasi,
   ] = await Promise.all([
     prisma.formasiJabatan.findFirst({
       where: { id, deletedAt: null },
       include: {
         satker: { select: { name: true, kodeBps: true } },
-        jenjangJabatan: { select: { nama: true } },
+        jabatan: {
+          select: {
+            id: true,
+            nama: true,
+            jenisJabatan: true,
+            jenjangJabatan: { select: { nama: true } },
+          },
+        },
       },
     }),
     prisma.kebutuhanPegawai.findMany({
@@ -147,9 +154,17 @@ export default async function FormasiDetailPage({
       select: { id: true, name: true },
       orderBy: { kodeBps: "asc" },
     }),
-    prisma.jenjangJabatan.findMany({
-      select: { id: true, nama: true },
-      orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
+    // Katalog jabatan sebagai pilihan form edit. Jabatan nonaktif tidak
+    // ditawarkan untuk kursi baru, tapi kursi yang sudah memakainya tetap sah.
+    prisma.jabatan.findMany({
+      where: { aktif: true },
+      select: {
+        id: true,
+        nama: true,
+        jenisJabatan: true,
+        jenjangJabatan: { select: { nama: true } },
+      },
+      orderBy: { nama: "asc" },
     }),
     new RekomendasiPenugasan(prisma).execute(id, 8).then(unwrap),
   ]);
@@ -203,11 +218,19 @@ export default async function FormasiDetailPage({
       target
     );
 
+  const jabatanOptions = katalogJabatan.map((row) => ({
+    id: row.id,
+    nama: row.nama,
+    keterangan: row.jenjangJabatan
+      ? `${row.jenisJabatan} · ${row.jenjangJabatan.nama}`
+      : row.jenisJabatan,
+  }));
+
   return (
     <div className="space-y-6">
-      <SetBreadcrumbLabel label={formasi.namaJabatan} />
+      <SetBreadcrumbLabel label={formasi.jabatan.nama} />
       <DetailHero
-        title={formasi.namaJabatan}
+        title={formasi.jabatan.nama}
         icon={<Briefcase />}
         badges={
           <>
@@ -216,11 +239,11 @@ export default async function FormasiDetailPage({
               {formasi.satker.kodeBps && ` (${formasi.satker.kodeBps})`}
             </StatusBadge>
             <StatusBadge variant="default">
-              {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
+              {JENIS_JABATAN_LABELS[formasi.jabatan.jenisJabatan]}
             </StatusBadge>
-            {formasi.jenjangJabatan && (
+            {formasi.jabatan.jenjangJabatan && (
               <StatusBadge variant="outline">
-                {formasi.jenjangJabatan.nama}
+                {formasi.jabatan.jenjangJabatan.nama}
               </StatusBadge>
             )}
           </>
@@ -233,12 +256,10 @@ export default async function FormasiDetailPage({
           <FormasiEditDialog
             formasiId={formasi.id}
             satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
-            jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
+            jabatanOptions={jabatanOptions}
             defaults={{
               satkerId: formasi.satkerId,
-              namaJabatan: formasi.namaJabatan,
-              jenisJabatan: formasi.jenisJabatan,
-              jenjangJabatanId: formasi.jenjangJabatanId,
+              jabatanId: formasi.jabatanId,
             }}
           />
         }

@@ -9,6 +9,11 @@ import { CreatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/Creat
 import { ListPenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/ListPenugasanJabatan";
 import { UpdatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/UpdatePenugasanJabatan";
 import { DeletePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/DeletePenugasanJabatan";
+import {
+  PapanPenempatan,
+  TempatkanPegawaiMassal,
+} from "@/core/use-cases/penugasan-jabatan/PapanPenempatan";
+import { AntreanBelumDitempatkan } from "@/core/use-cases/penugasan-jabatan/AntreanBelumDitempatkan";
 
 function buildRepository() {
   return new PrismaPenugasanJabatanRepository(prisma);
@@ -28,4 +33,16 @@ export function resolveUpdatePenugasanJabatanUseCase() {
 
 export function resolveDeletePenugasanJabatanUseCase() {
   return new DeletePenugasanJabatan(buildRepository());
+}
+
+export function resolvePapanPenempatanUseCase() {
+  return new PapanPenempatan(prisma);
+}
+
+export function resolveTempatkanPegawaiMassalUseCase() {
+  return new TempatkanPegawaiMassal(prisma);
+}
+
+export function resolveAntreanBelumDitempatkanUseCase() {
+  return new AntreanBelumDitempatkan(prisma);
 }

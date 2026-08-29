@@ -3,6 +3,13 @@ import { JenisJabatan } from "@/generated/prisma/client";
 export interface FormasiJabatanProps {
   id: string;
   satkerId: string;
+  /** Tautan ke katalog jabatan — kunci join, bukan teks yang dicocokkan. */
+  jabatanId: string;
+  /**
+   * Proyeksi dari `Jabatan`, bukan kolom tersimpan. Dulu `nama_jabatan` adalah
+   * teks bebas yang berulang di tiap satker tanpa relasi, sehingga jabatan
+   * yang sama hidup sebagai N string terpisah.
+   */
   namaJabatan: string;
   jenisJabatan: JenisJabatan;
   jenjangJabatanId: string | null;
@@ -23,6 +30,9 @@ export class FormasiJabatan {
   }
   get satkerId(): string {
     return this.props.satkerId;
+  }
+  get jabatanId(): string {
+    return this.props.jabatanId;
   }
   get namaJabatan(): string {
     return this.props.namaJabatan;

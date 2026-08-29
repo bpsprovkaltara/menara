@@ -4,6 +4,10 @@ import {
   StatusPegawai,
   StatusPengisian,
 } from "@/generated/prisma/enums";
+import {
+  kandidatNamaJabatan,
+  normalisasiAlias,
+} from "@/shared/utils/jabatan";
 import type {
   AbkAnnualHeadcount,
   MatchedAbkDefinitif,
@@ -32,10 +36,22 @@ export interface AbkEmployeeSnapshot {
 export interface AbkFormasiSnapshot {
   id: string;
   satkerId: string;
+  jabatanId: string;
+  /** Proyeksi dari katalog — dipakai mencocokkan baris workbook. */
   namaJabatan: string;
-  jenisJabatan: JenisJabatan;
-  jenjangJabatanId: string | null;
   deletedAt: Date | null;
+}
+
+/** Katalog jabatan yang sudah ada, dengan aliasnya. */
+export interface AbkJabatanSnapshot {
+  id: string;
+  nama: string;
+  jenjangJabatanId: string | null;
+}
+
+export interface AbkAliasSnapshot {
+  alias: string;
+  jabatanId: string;
 }
 
 export interface AbkKebutuhanSnapshot {
@@ -65,6 +81,8 @@ export interface AbkDatabaseSnapshot {
   jenjang: AbkJenjangSnapshot[];
   employees: AbkEmployeeSnapshot[];
   formasi: AbkFormasiSnapshot[];
+  jabatan: AbkJabatanSnapshot[];
+  alias: AbkAliasSnapshot[];
   kebutuhan: AbkKebutuhanSnapshot[];
   kebutuhanDetails: AbkKebutuhanDetailSnapshot[];
   assignments: AbkAssignmentSnapshot[];
@@ -74,9 +92,7 @@ export interface AbkDatabaseSnapshot {
 export interface AbkFormasiWrite {
   id: string;
   satkerId: string;
-  namaJabatan: string;
-  jenisJabatan: JenisJabatan;
-  jenjangJabatanId: string | null;
+  jabatanId: string;
 }
 
 export interface AbkKebutuhanWrite {
@@ -174,10 +190,24 @@ function sameFormasi(
 ): boolean {
   return (
     existing.satkerId === desired.satkerId &&
-    existing.namaJabatan === desired.namaJabatan &&
-    existing.jenisJabatan === desired.jenisJabatan &&
-    existing.jenjangJabatanId === desired.jenjangJabatanId
+    existing.jabatanId === desired.jabatanId
   );
+}
+
+/**
+ * Nama workbook → id katalog. Lewat nama kanonis dulu, lalu alias — satu jalur
+ * resolusi yang sama dengan skrip backfill, bukan pencocokan teks tersendiri.
+ */
+function resolveJabatanId(
+  namaSumber: string,
+  jabatanByNama: Map<string, string>,
+  aliasKeId: Map<string, string>
+): string | null {
+  const kanonis = kandidatNamaJabatan(namaSumber);
+  if (kanonis && jabatanByNama.has(kanonis)) {
+    return jabatanByNama.get(kanonis) ?? null;
+  }
+  return aliasKeId.get(normalisasiAlias(namaSumber)) ?? null;
 }
 
 function kebutuhanKey(formasiId: string, tahun: number): string {
@@ -236,8 +266,10 @@ export function buildAbkImportPlan(
       unit.kodeBps ? [[unit.kodeBps, unit] as const] : []
     )
   );
-  const jenjangByName = new Map(database.jenjang.map((row) => [row.nama, row]));
   const employeeByNip = new Map(database.employees.map((row) => [row.nip, row]));
+  const jabatanByNama = new Map(database.jabatan.map((row) => [row.nama, row.id]));
+  const aliasKeId = new Map(database.alias.map((row) => [row.alias, row.jabatanId]));
+  const jabatanById = new Map(database.jabatan.map((row) => [row.id, row]));
   const kebutuhanByKey = new Map(
     database.kebutuhan.map((row) => [
       kebutuhanKey(row.formasiJabatanId, row.tahun),
@@ -287,11 +319,22 @@ export function buildAbkImportPlan(
     }
 
     for (const position of satker.jabatan) {
+      // Nama workbook diresolusikan ke katalog lewat alias. Nama yang belum
+      // dikenal jadi BLOCKER, bukan baris katalog baru diam-diam: pertumbuhan
+      // katalog harus disengaja, dan nama tak dikenal biasanya berarti salah
+      // ketik di sumber — bukan jabatan baru.
+      const jabatanId = resolveJabatanId(position.nama, jabatanByNama, aliasKeId);
+      if (!jabatanId) {
+        blockers.push(
+          `Jabatan "${position.nama}" (${satker.kodeBps}) belum ada di katalog. ` +
+            "Tambahkan jabatan atau aliasnya lebih dulu."
+        );
+        continue;
+      }
+
       const candidates = database.formasi.filter(
         (row) =>
-          !row.deletedAt &&
-          row.satkerId === unit.id &&
-          row.namaJabatan === position.nama
+          !row.deletedAt && row.satkerId === unit.id && row.jabatanId === jabatanId
       );
       if (candidates.length > 1) {
         blockers.push(
@@ -300,12 +343,6 @@ export function buildAbkImportPlan(
         continue;
       }
 
-      const jenjangName = deriveAbkJenjangName(position.nama);
-      const jenjang = jenjangName ? jenjangByName.get(jenjangName) : null;
-      if (jenjangName && !jenjang) {
-        blockers.push(`Jenjang ${jenjangName} tidak ditemukan.`);
-        continue;
-      }
       const existingFormasi = candidates[0];
       const formasiId =
         existingFormasi?.id ??
@@ -313,10 +350,12 @@ export function buildAbkImportPlan(
       const desiredFormasi: AbkFormasiWrite = {
         id: formasiId,
         satkerId: unit.id,
-        namaJabatan: position.nama,
-        jenisJabatan: deriveAbkJenisJabatan(position.nama),
-        jenjangJabatanId: jenjang?.id ?? null,
+        jabatanId,
       };
+      // Rincian kebutuhan dipecah per jenjang. Jenjangnya ikut katalog, bukan
+      // diturunkan ulang dari teks nama jabatan.
+      const jenjangId = jabatanById.get(jabatanId)?.jenjangJabatanId ?? null;
+      const jenjang = jenjangId ? { id: jenjangId } : null;
       if (!existingFormasi) formasiCreates.push(desiredFormasi);
       else if (!sameFormasi(existingFormasi, desiredFormasi)) {
         formasiUpdates.push(desiredFormasi);

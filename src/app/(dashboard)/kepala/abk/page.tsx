@@ -16,18 +16,8 @@ import { SectionCard } from "@/components/ui/section-card";
 import { DataTableCard } from "@/components/ui/data-table-card";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { InsightBand } from "@/components/ui/insight-band";
+import { SelisihBadge } from "@/components/ui/selisih-badge";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
-
-/** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
-function selisihClass(selisih: number): string {
-  if (selisih > 0) return "bg-destructive/10 text-destructive";
-  if (selisih < 0) return "bg-warning/15 text-warning";
-  return "bg-success/10 text-success";
-}
-
-function fmtSelisih(selisih: number): string {
-  return selisih > 0 ? `+${selisih}` : String(selisih);
-}
 
 export default async function KepalaAbkPage({
   searchParams,
@@ -146,13 +136,7 @@ export default async function KepalaAbkPage({
                       {b.pegawaiTersedia}
                     </TableCell>
                     <TableCell className="text-center">
-                      <span
-                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
-                          b.selisihRiil
-                        )}`}
-                      >
-                        {fmtSelisih(b.selisihRiil)}
-                      </span>
+                      <SelisihBadge selisih={b.selisihRiil} />
                     </TableCell>
                   </TableRow>
                 ))}

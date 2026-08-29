@@ -153,8 +153,12 @@ type PegawaiSyncInputRow = Omit<PegawaiSyncSourceRow, "unitKerja">;
 
 export const PEGAWAI_OUTBOX_ADVISORY_LOCK_ID = 6_504_701;
 
+// `pg_advisory_xact_lock` mengembalikan `void`; `$queryRaw` mencoba mendekode
+// baris hasilnya dan `@prisma/adapter-pg` menolaknya dengan
+// `UnsupportedNativeDataType` (P2010). `$executeRaw` menjalankan pernyataan
+// yang sama tanpa membaca hasil, jadi lock tetap dipegang sampai commit.
 async function lockOutbox(tx: Prisma.TransactionClient): Promise<void> {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(${PEGAWAI_OUTBOX_ADVISORY_LOCK_ID})`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PEGAWAI_OUTBOX_ADVISORY_LOCK_ID})`;
 }
 
 async function attachUnitKerja(

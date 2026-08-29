@@ -50,7 +50,7 @@ export class TandaiSlotKepala {
     if (input.formasiJabatanId !== null) {
       const formasi = await this.prisma.formasiJabatan.findFirst({
         where: { id: input.formasiJabatanId, deletedAt: null },
-        select: { id: true, satkerId: true, namaJabatan: true },
+        select: { id: true, satkerId: true, jabatan: { select: { nama: true } } },
       });
       if (!formasi) {
         return err(

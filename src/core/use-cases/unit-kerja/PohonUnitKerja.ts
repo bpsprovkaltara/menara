@@ -12,6 +12,7 @@ import type {
   PetaPegawai,
   PetaSatker,
 } from "@/core/use-cases/abk/PetaJabatan";
+import type { AlasanBelumTerpetakan } from "@/core/use-cases/abk/workforce-snapshot";
 import { JenisJabatan } from "@/generated/prisma/enums";
 import { ok, type Result } from "@/shared-kernel/result";
 
@@ -42,6 +43,12 @@ export interface PohonNode {
   nip?: string | null;
   /** Hanya untuk node PEGAWAI — status pemetaan (TERPETAKAN, KONFLIK, dst.). */
   statusPemetaan?: string | null;
+  /**
+   * Hanya untuk node PEGAWAI berstatus BELUM_TERPETAKAN. Yang belum ada adalah
+   * baris penugasannya, bukan jabatannya — panel detail harus mengatakan itu
+   * terus terang.
+   */
+  alasanBelumTerpetakan?: AlasanBelumTerpetakan | null;
 }
 
 export interface PohonSatkerMeta {
@@ -126,7 +133,34 @@ function nodePegawai(id: string, row: PetaPegawai): PohonNode {
     anak: [],
     nip: row.nip,
     statusPemetaan: row.status,
+    alasanBelumTerpetakan: row.alasanBelumTerpetakan ?? null,
   };
+}
+
+const LABEL_ALASAN: Record<AlasanBelumTerpetakan, string> = {
+  ADA_KURSI_KOSONG: "ada kursi kosong",
+  TANPA_KURSI_KOSONG: "kursi sudah penuh",
+  JABATAN_TIDAK_DIKENAL: "jabatan belum dikenali",
+};
+
+/**
+ * Ringkasan sebab untuk keterangan node "Belum terpetakan". `null` bila sebab
+ * tidak tersedia — lebih baik diam daripada mengarang.
+ */
+function ringkasAlasan(rows: PetaPegawai[]): string | null {
+  const cacah = new Map<AlasanBelumTerpetakan, number>();
+  for (const row of rows) {
+    if (!row.alasanBelumTerpetakan) continue;
+    cacah.set(
+      row.alasanBelumTerpetakan,
+      (cacah.get(row.alasanBelumTerpetakan) ?? 0) + 1
+    );
+  }
+  if (cacah.size === 0) return null;
+  return [...cacah.entries()]
+    .sort((kiri, kanan) => kanan[1] - kiri[1])
+    .map(([alasan, jumlah]) => `${jumlah} ${LABEL_ALASAN[alasan]}`)
+    .join(" · ");
 }
 
 function bandingLabel(left: PohonNode, right: PohonNode): number {
@@ -198,7 +232,7 @@ function bangunSatker(
       id: `luar:${satker.id}:${kunci}`,
       kind: "LUAR_FORMASI",
       label,
-      keterangan: null,
+      keterangan: keranjang === "belumTerpetakan" ? ringkasAlasan(isi) : null,
       jumlahPegawai: anak.length,
       anak,
     });

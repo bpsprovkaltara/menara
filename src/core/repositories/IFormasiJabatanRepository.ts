@@ -13,19 +13,20 @@ export interface FormasiJabatanFilter {
   limit?: number;
 }
 
+/**
+ * Nama, jenis, dan jenjang tidak lagi diterima di sini — ketiganya melekat
+ * pada `Jabatan` yang ditunjuk `jabatanId`. Menyalinnya per kursi adalah asal
+ * dari peta jabatan yang tidak konsisten antar satker.
+ */
 export interface CreateFormasiJabatanDTO {
   id: string;
   satkerId: string;
-  namaJabatan: string;
-  jenisJabatan: JenisJabatan;
-  jenjangJabatanId: string | null;
+  jabatanId: string;
 }
 
 export interface UpdateFormasiJabatanDTO {
   satkerId?: string;
-  namaJabatan?: string;
-  jenisJabatan?: JenisJabatan;
-  jenjangJabatanId?: string | null;
+  jabatanId?: string;
 }
 
 export interface IFormasiJabatanRepository {

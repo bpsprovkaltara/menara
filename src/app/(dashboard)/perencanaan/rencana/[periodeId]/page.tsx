@@ -156,7 +156,11 @@ export default async function PeriodePerencanaanDetailPage({
   ];
   const formasiRows = await prisma.formasiJabatan.findMany({
     where: { id: { in: formasiIds } },
-    select: { id: true, namaJabatan: true, satker: { select: { name: true } } },
+    select: {
+      id: true,
+      jabatan: { select: { nama: true } },
+      satker: { select: { name: true } },
+    },
   });
   const formasiById = new Map(formasiRows.map((f) => [f.id, f]));
 
@@ -169,7 +173,7 @@ export default async function PeriodePerencanaanDetailPage({
       list.push({
         id: r.id,
         jenis: r.jenis,
-        formasiNama: formasi?.namaJabatan ?? null,
+        formasiNama: formasi?.jabatan.nama ?? null,
         jumlah: r.jumlah,
         catatan: r.catatan,
         tanggalEfektif: r.tanggalEfektif,
@@ -184,7 +188,7 @@ export default async function PeriodePerencanaanDetailPage({
         tanggalEfektif: r.tanggalEfektif,
         realisasiPada: r.realisasiPada,
         formasiJabatanId: formasi.id,
-        formasiNama: formasi.namaJabatan,
+        formasiNama: formasi.jabatan.nama,
         satkerNama: formasi.satker.name,
       });
     }
@@ -268,15 +272,19 @@ export default async function PeriodePerencanaanDetailPage({
       }),
       prisma.formasiJabatan.findMany({
         where: { deletedAt: null },
-        select: { id: true, namaJabatan: true, satker: { select: { name: true } } },
-        orderBy: { namaJabatan: "asc" },
+        select: {
+          id: true,
+          jabatan: { select: { nama: true } },
+          satker: { select: { name: true } },
+        },
+        orderBy: { jabatan: { nama: "asc" } },
       }),
     ]);
     formOptions = {
       pegawai: pegawaiAktif.map((p) => ({ id: p.id, nama: p.namaLengkap, nip: p.nip })),
       formasi: formasiAktif.map((f) => ({
         id: f.id,
-        nama: f.namaJabatan,
+        nama: f.jabatan.nama,
         satker: f.satker.name,
       })),
     };

@@ -9,12 +9,11 @@ import {
   SatkerFilterChips,
   type SatkerChipItem,
 } from "@/components/ui/satker-filter-chips";
-import { MODUL_OPTIONS, STATUS_OPTIONS } from "./kesehatan-data-options";
+import { STATUS_OPTIONS } from "./kesehatan-data-options";
 
 interface SatkerOption {
   id: string;
   name: string;
-  kodeBps: string | null;
 }
 
 export function KesehatanDataFilterBar({
@@ -28,16 +27,10 @@ export function KesehatanDataFilterBar({
   const [search, setSearch] = useState(sp.get("search") ?? "");
   const [tahun, setTahun] = useState(sp.get("tahun") ?? "");
 
-  // Label chip menyertakan kode BPS (mis. "6500 - Bulungan") sebagaimana
-  // dropdown lama; opsi "semua" memakai label standar SatkerFilterChips.
   const satkerIdParam = sp.get("satkerId") ?? null;
   const satkerChips: SatkerChipItem[] = [
     { id: null, nama: "Seluruh Kalimantan Utara", label: "Seluruh Kaltara" },
-    ...satkerOptions.map((s) => ({
-      id: s.id,
-      nama: s.name,
-      label: s.kodeBps ? `${s.kodeBps} - ${s.name}` : s.name,
-    })),
+    ...satkerOptions.map((s) => ({ id: s.id, nama: s.name })),
   ];
 
   return (
@@ -48,7 +41,7 @@ export function KesehatanDataFilterBar({
         selectedId={satkerIdParam}
         onSelect={(id) => navigate({ satkerId: id ?? "" })}
       />
-      <PageFilterBar onReset={hasFilter("search", "satkerId", "tahun", "modul", "status") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+      <PageFilterBar onReset={hasFilter("search", "satkerId", "tahun", "status") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
         { type: "search", id: "kesehatan-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama, NIP, atau jabatan" },
         { type: "custom", id: "kesehatan-tahun", label: "Tahun", content: <Input
           type="number"
@@ -58,17 +51,6 @@ export function KesehatanDataFilterBar({
           onChange={(e) => setTahun(e.target.value)}
           onBlur={() => navigate({ tahun })}
         /> },
-        { type: "custom", id: "kesehatan-modul", label: "Modul", content: <SelectInput
-          value={sp.get("modul") ?? ""}
-          onChange={(e) => navigate({ modul: e.target.value })}
-        >
-          <option value="">Semua modul</option>
-          {MODUL_OPTIONS.map((modul) => (
-            <option key={modul.value} value={modul.value}>
-              {modul.label}
-            </option>
-          ))}
-        </SelectInput> },
         { type: "custom", id: "kesehatan-status", label: "Status", content: <SelectInput
           value={sp.get("status") ?? ""}
           onChange={(e) => navigate({ status: e.target.value })}

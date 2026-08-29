@@ -62,17 +62,29 @@ export async function readAbkDatabaseSnapshot(
     }),
   ]);
   const unitIds = units.map((row) => row.id);
-  const formasi = await prisma.formasiJabatan.findMany({
-    where: { satkerId: { in: unitIds } },
-    select: {
-      id: true,
-      satkerId: true,
-      namaJabatan: true,
-      jenisJabatan: true,
-      jenjangJabatanId: true,
-      deletedAt: true,
-    },
-  });
+  const [formasiRows, jabatan, alias] = await Promise.all([
+    prisma.formasiJabatan.findMany({
+      where: { satkerId: { in: unitIds } },
+      select: {
+        id: true,
+        satkerId: true,
+        jabatanId: true,
+        jabatan: { select: { nama: true } },
+        deletedAt: true,
+      },
+    }),
+    prisma.jabatan.findMany({
+      select: { id: true, nama: true, jenjangJabatanId: true },
+    }),
+    prisma.jabatanAlias.findMany({ select: { alias: true, jabatanId: true } }),
+  ]);
+  const formasi = formasiRows.map((row) => ({
+    id: row.id,
+    satkerId: row.satkerId,
+    jabatanId: row.jabatanId,
+    namaJabatan: row.jabatan.nama,
+    deletedAt: row.deletedAt,
+  }));
   const formasiIds = formasi.map((row) => row.id);
   const employeeIds = employees.map((row) => row.id);
   const [kebutuhan, assignments] = await Promise.all([
@@ -111,6 +123,8 @@ export async function readAbkDatabaseSnapshot(
     jenjang,
     employees,
     formasi,
+    jabatan,
+    alias,
     kebutuhan,
     kebutuhanDetails,
     assignments,

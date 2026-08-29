@@ -1,4 +1,5 @@
 import type { AktivitasItem } from "@/core/use-cases/dashboard/AktivitasTerakhir";
+import type { PemenuhanHasil } from "@/shared/utils/pemenuhan";
 
 // Re-export: helper ini dulang didefinisikan lokal di sini. Dipindah ke
 // `@/shared/utils/satker` agar bisa dipakai bersama oleh SatkerFilterChips
@@ -13,163 +14,50 @@ const KATA_KERJA_AKTIVITAS: Record<string, string> = {
   "Status diubah": "mengubah status",
 };
 
-/** Rentang jumlah pegawai lintas cakupan (mis. semua satker + Kaltara) — dasar skala donut hero. */
-export interface RentangTotal {
-  min: number;
-  max: number;
-}
-
-export interface SkalaDonut {
-  size: number;
-  strokeWidth: number;
-}
-
-const DONUT_SIZE_MIN = 148;
-const DONUT_SIZE_MAX = 184;
-const DONUT_STROKE_MIN = 16;
-const DONUT_STROKE_MAX = 22;
-
-/**
- * Ukuran donut hero proporsional terhadap jumlah pegawai cakupan yang
- * sedang dilihat, tapi lewat skala `log1p` (bukan linier) — supaya satker
- * kecil (mis. Bulungan, Nunukan) tidak terlihat drastis lebih kecil
- * dibanding satker besar. Batas atas (184/22) sengaja sama dengan ukuran
- * default lama, jadi cakupan terbesar (biasanya Kaltara) tidak berubah
- * tampilan dari sebelum fitur ini ada.
- */
-export function skalaDonutPegawai(total: number, rentang: RentangTotal): SkalaDonut {
-  const { min, max } = rentang;
-  if (max <= min) return { size: DONUT_SIZE_MAX, strokeWidth: DONUT_STROKE_MAX };
-
-  const t = (Math.log1p(total) - Math.log1p(min)) / (Math.log1p(max) - Math.log1p(min));
-  const clamped = Math.min(1, Math.max(0, t));
-
-  return {
-    size: Math.round(DONUT_SIZE_MIN + clamped * (DONUT_SIZE_MAX - DONUT_SIZE_MIN)),
-    strokeWidth: Math.round(DONUT_STROKE_MIN + clamped * (DONUT_STROKE_MAX - DONUT_STROKE_MIN)),
-  };
-}
-
 export function buatKalimatAktivitas(item: AktivitasItem): string {
   const kataKerja = KATA_KERJA_AKTIVITAS[item.aksi] ?? item.aksi.toLowerCase();
   return `${item.nama} ${kataKerja} ${item.entitas}`;
 }
 
-/**
- * Slice pemenuhan ABK (kebutuhan vs pegawai tersedia, dengan rincian pemetaan)
- * untuk satu satker atau total. Invarian: `tersedia === terpetakan +
- * belumTerpetakan + konflik` (lihat `pegawaiTersedia` di workforce-snapshot.ts).
- */
-export interface PemenuhanSlice {
-  kebutuhan: number;
-  tersedia: number;
-  terpetakan: number;
-  belumTerpetakan: number;
-  konflik: number;
-}
+// Perhitungan pemenuhan jabatan ABK dipindah ke `@/shared/utils/pemenuhan`
+// agar halaman ringkasan Perencanaan ikut memakainya. Re-export menjaga
+// importer lama (`dashboard-hero.tsx`, `tests/dashboard-redesign.test.ts`).
+export {
+  hitungPemenuhan,
+  type PemenuhanSlice,
+  type SegmenPemenuhan,
+  type PemenuhanHasil,
+} from "@/shared/utils/pemenuhan";
 
-/** Satu segmen terisi pada bar bertumpuk pemenuhan (jumlah > 0 saja). */
-export interface SegmenPemenuhan {
-  kode: "terpetakan" | "belumDipetakan" | "konflik";
-  label: string;
-  jumlah: number;
-  /** Persen lebar terhadap skala bar (skala = max(kebutuhan, tersedia)). */
-  lebar: number;
-}
+/** Nada baris atensi hero — menentukan ikon dan warna, bukan satu-satunya pembawa arti. */
+export type NadaAtensi = "kekurangan" | "konflik" | "aman";
 
-export interface PemenuhanHasil {
-  /** Persentase sebenarnya — boleh >100 (kelebihan pegawai). */
-  persen: number;
-  /** max(0, kebutuhan − tersedia). */
-  kekurangan: number;
-  /** max(0, tersedia − kebutuhan). */
-  kelebihan: number;
-  /** Segmen terisi untuk bar bertumpuk, urutan tetap terpetakan → belum → konflik. */
-  segmen: SegmenPemenuhan[];
-  /** Persen track kosong (gap tak berlabel) — 0 saat tersedia > kebutuhan. */
-  lebarSisa: number;
+export interface AtensiPemenuhan {
+  nada: NadaAtensi;
+  /** Kalimat siap render, mis. "26 formasi belum terisi · 4 pemetaan konflik". */
+  teks: string;
 }
 
 /**
- * `kebutuhan === 0` atau slice `null` (satker tanpa data ABK) → `null`, hindari
- * bagi nol dan hindari diam-diam menampilkan angka provinsi untuk satker kosong.
+ * Satu kalimat "apa yang perlu diurus" dari hasil pemenuhan ABK — angka
+ * `kekurangan` dan `konflik` sudah dihitung `hitungPemenuhan` tapi sebelumnya
+ * tidak pernah dirender. `null` bila tidak ada data ABK sama sekali; hero
+ * menyembunyikan barisnya, bukan menampilkan nol yang menyesatkan.
+ *
+ * Kelebihan pegawai (`tersedia > kebutuhan`) sengaja **tidak** jadi peringatan:
+ * itu kondisi yang perlu dibaca di halaman perencanaan, bukan alarm di hero.
  */
-export function hitungPemenuhan(slice: PemenuhanSlice | null): PemenuhanHasil | null {
-  if (!slice || slice.kebutuhan === 0) return null;
-  const { kebutuhan, tersedia, terpetakan, belumTerpetakan, konflik } = slice;
-  // skala = max(kebutuhan, tersedia): supaya kasus kelebihan (tersedia > kebutuhan)
-  // tetap muat 100% lebar bar, tidak meluber.
-  const skala = Math.max(kebutuhan, tersedia);
-  const sumberSegmen: Array<[SegmenPemenuhan["kode"], string, number]> = [
-    ["terpetakan", "Terpetakan", terpetakan],
-    ["belumDipetakan", "Belum dipetakan", belumTerpetakan],
-    ["konflik", "Konflik", konflik],
-  ];
-  const segmen = sumberSegmen
-    .filter(([, , jumlah]) => jumlah > 0)
-    .map(([kode, label, jumlah]) => ({ kode, label, jumlah, lebar: (jumlah / skala) * 100 }));
-  const lebarTerisi = segmen.reduce((total, s) => total + s.lebar, 0);
-  return {
-    persen: Math.round((tersedia / kebutuhan) * 100),
-    kekurangan: Math.max(0, kebutuhan - tersedia),
-    kelebihan: Math.max(0, tersedia - kebutuhan),
-    segmen,
-    lebarSisa: Math.max(0, 100 - lebarTerisi),
-  };
-}
+export function ringkasAtensiPemenuhan(hasil: PemenuhanHasil | null): AtensiPemenuhan | null {
+  if (!hasil) return null;
 
-type UsiaGenderSlice = { kelompok: string; lk: number; pr: number };
+  const { kekurangan, konflik } = hasil;
+  const klausaKonflik = `${konflik} pemetaan konflik`;
 
-// Midpoint tiap band usia (dari RingkasanStatistikSDM.KELOMPOK_USIA) untuk
-// mengaproksimasi rata-rata usia dari agregat band. Band terbuka (≤30, ≥51)
-// pakai asumsi rentang kerja realistis (bukan 0/200) supaya tidak bias ekstrem.
-const MID_USIA: Record<string, number> = {
-  "≤ 30 tahun": 25,
-  "31–40 tahun": 35.5,
-  "41–50 tahun": 45.5,
-  "≥ 51 tahun": 54.5,
-};
-
-/**
- * Rata-rata usia aproksimasi dari band `perUsiaGender`. Catatan: band ini hanya
- * menghitung pegawai dengan `jenisKelamin` LK/PR **dan** `tanggalLahir` terisi —
- * penyebutnya lebih kecil dari `agregat.total`.
- */
-export function hitungRataUsia(perUsiaGender: UsiaGenderSlice[]): number | null {
-  let totalUsia = 0;
-  let hitung = 0;
-  for (const u of perUsiaGender) {
-    const c = u.lk + u.pr;
-    totalUsia += (MID_USIA[u.kelompok] ?? 0) * c;
-    hitung += c;
+  if (kekurangan > 0) {
+    const teks = `${kekurangan} formasi belum terisi`;
+    return { nada: "kekurangan", teks: konflik > 0 ? `${teks} · ${klausaKonflik}` : teks };
   }
-  return hitung > 0 ? Math.round(totalUsia / hitung) : null;
-}
+  if (konflik > 0) return { nada: "konflik", teks: klausaKonflik };
 
-/**
- * Label ringkas band usia untuk sumbu histogram di kolom hero yang sempit.
- * Map konstan (bukan parsing string `kelompok`) supaya tetap eksplisit kalau
- * `KELOMPOK_USIA` berubah — kunci yang tidak dikenal jatuh ke label penuh.
- */
-export const LABEL_BAND_USIA: Record<string, string> = {
-  "≤ 30 tahun": "≤30",
-  "31–40 tahun": "31–40",
-  "41–50 tahun": "41–50",
-  "≥ 51 tahun": "≥51",
-};
-
-/**
- * Indeks band (0-3, urutan tetap sesuai `KELOMPOK_USIA`: ≤30, 31-40, 41-50, ≥51)
- * yang memuat rata-rata usia — untuk disorot di histogram. `null` bila rata-rata
- * tidak ada (array kosong atau tidak ada pegawai dengan data usia lengkap).
- */
-export function bandUsiaDominan(
-  perUsiaGender: UsiaGenderSlice[],
-  rataUsia: number | null,
-): number | null {
-  if (rataUsia === null || perUsiaGender.length === 0) return null;
-  if (rataUsia <= 30) return 0;
-  if (rataUsia <= 40) return 1;
-  if (rataUsia <= 50) return 2;
-  return 3;
+  return { nada: "aman", teks: "Formasi terpenuhi, pemetaan bersih" };
 }

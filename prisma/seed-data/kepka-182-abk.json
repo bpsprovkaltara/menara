@@ -1349,7 +1349,7 @@
               "sourceRow": 65,
               "namaSumber": "Intan Putri Lestyani, S.Tr.Stat.",
               "catatan": null,
-              "matchStatus": "SATKER_CONFLICT",
+              "matchStatus": "EXACT",
               "nip": "199908152022012002"
             },
             {
@@ -1754,7 +1754,7 @@
               "sourceRow": 106,
               "namaSumber": "M. Sonny Aditama, S.Tr.Stat.",
               "catatan": null,
-              "matchStatus": "SATKER_CONFLICT",
+              "matchStatus": "EXACT",
               "nip": "199905132022011001"
             }
           ]
@@ -7108,28 +7108,11 @@
       ]
     }
   ],
-  "conflicts": [
-    {
-      "kodeBpsSumber": "6500",
-      "sourceRow": 65,
-      "namaSumber": "Intan Putri Lestyani, S.Tr.Stat.",
-      "namaJabatanSumber": "Statistisi Ahli Pertama",
-      "nip": "199908152022012002",
-      "kodeBpsPegawai": "6504"
-    },
-    {
-      "kodeBpsSumber": "6500",
-      "sourceRow": 106,
-      "namaSumber": "M. Sonny Aditama, S.Tr.Stat.",
-      "namaJabatanSumber": "Pranata Komputer Ahli Pertama",
-      "nip": "199905132022011001",
-      "kodeBpsPegawai": "6504"
-    }
-  ],
+  "conflicts": [],
   "stats": {
-    "exact": 184,
+    "exact": 186,
     "override": 7,
-    "satkerConflict": 2,
+    "satkerConflict": 0,
     "unmatched": 0
   }
 }

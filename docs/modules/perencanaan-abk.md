@@ -15,9 +15,29 @@ the ABK workbook are linked:
 ```bash
 pnpm db:seed
 pnpm db:import
-pnpm db:import-abk                 # dry-run and reconciliation report
-pnpm db:import-abk -- --apply      # apply after reviewing the report
+pnpm db:backfill-katalog-jabatan            # dry-run: catalogue + alias plan
+pnpm db:backfill-katalog-jabatan -- --apply
+pnpm db:import-abk                          # dry-run and reconciliation report
+pnpm db:import-abk -- --apply               # apply after reviewing the report
 ```
+
+The workbook is a **one-time population source, not a recurring workflow.**
+Once the data is in, positions and placements are maintained in the app: the
+job catalogue at `/perencanaan/jabatan`, seats at `/perencanaan/peta-jabatan`,
+placements at `/perencanaan/penempatan`, and the outstanding queue at
+`/perencanaan/antrean`. See
+`docs/decisions/2026-08-29-katalog-jabatan-kanonis.md`.
+
+`db:import` resolves each roster job title to the catalogue and writes a
+`PegawaiChangeLog` entry in the same transaction as the employee upsert, so the
+transactional outbox holds even during initial population. Titles it cannot
+resolve are left `null` and listed at the end of the run — never guessed.
+
+Position names resolve through the `jabatan` catalogue and its aliases. A
+workbook name with no matching catalogue entry or alias is reported as a
+**blocker** — never created silently — because an unknown name is usually a
+source typo rather than a new position. Resolve it by adding an alias in the
+catalogue UI.
 
 The importer only auto-links a unique normalized name in the same satker or an
 explicit reviewed name-to-NIP override. Fuzzy matches never write data. A name
@@ -76,7 +96,12 @@ an out-of-formasi status rather than being created as an ABK position.
 - `GET/POST /api/v1/formasi-jabatan`, `GET/PATCH/DELETE /api/v1/formasi-jabatan/:id`.
 - `GET/POST /api/v1/kebutuhan-pegawai`.
 - `GET /api/v1/dashboard/rekap-abk`.
-- `/(dashboard)/perencanaan` — gap matrix per satker × year, drill-down by jenjang.
+- `/(dashboard)/perencanaan` — ringkasan se-provinsi: InsightBand persen
+  pemenuhan, **Rantai Rekonsiliasi** (pegawai aktif → tersedia → mengisi
+  formasi, tiap luruh tautan ke `peta-jabatan?status=…&tahun=…`), chart selisih
+  + tren, tabel selisih per satker (satu tahun, drill per baris ke Peta
+  Jabatan), dan tabel Validasi Existing kondisional. Matriks multi-tahun per
+  satker × tahun ada di `/perencanaan/proyeksi`, bukan di sini.
 - `/(dashboard)/perencanaan/peta-jabatan` — **permukaan tunggal formasi**: peta
   slot↔pengisi per satker per tahun plus aksi CRUD formasi (tambah/ubah/hapus,
   set kebutuhan) langsung dari barisnya. Daftar `/perencanaan/formasi` lama

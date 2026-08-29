@@ -349,7 +349,7 @@ function fakeTransactionalPrisma(opts: { failChangelog?: boolean } = {}) {
           return args.data;
         },
       },
-      $queryRaw: async () => [],
+      $executeRaw: async () => 0,
     };
   }
 

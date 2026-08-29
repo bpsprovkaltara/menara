@@ -5,12 +5,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { updateFormasiJabatanSchema } from "@/shared/validations/formasi-jabatan.validation";
-import { JENIS_JABATAN_LABELS } from "@/shared/constants";
-import { JenisJabatan } from "@/generated/prisma/enums";
 import { Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/components/forms/FormField";
-import { TextInput, SelectInput } from "@/components/forms/inputs";
+import { SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
@@ -21,19 +19,15 @@ type FormValues = z.infer<typeof updateFormasiJabatanSchema>;
 export function FormasiEditForm({
   formasiId,
   satkerOptions,
-  jenjangOptions,
+  jabatanOptions,
   defaults,
   onCompleted,
 }: {
   formasiId: string;
   satkerOptions: { id: string; nama: string }[];
-  jenjangOptions: { id: string; nama: string }[];
-  defaults: {
-    satkerId: string;
-    namaJabatan: string;
-    jenisJabatan: JenisJabatan;
-    jenjangJabatanId: string | null;
-  };
+  /** Katalog jabatan — nama, jenis, dan jenjang ikut dari sini. */
+  jabatanOptions: { id: string; nama: string; keterangan: string }[];
+  defaults: { satkerId: string; jabatanId: string };
   onCompleted?: () => void;
 }) {
   const {
@@ -44,9 +38,7 @@ export function FormasiEditForm({
     resolver: zodResolver(updateFormasiJabatanSchema),
     defaultValues: {
       satkerId: defaults.satkerId,
-      namaJabatan: defaults.namaJabatan,
-      jenisJabatan: defaults.jenisJabatan,
-      jenjangJabatanId: defaults.jenjangJabatanId,
+      jabatanId: defaults.jabatanId,
     },
   });
 
@@ -59,12 +51,7 @@ export function FormasiEditForm({
 
   return (
     <form
-      onSubmit={handleSubmit((data) =>
-        submit({
-          ...data,
-          jenjangJabatanId: data.jenjangJabatanId || null,
-        })
-      )}
+      onSubmit={handleSubmit((data) => submit(data))}
       className="space-y-4"
     >
       <StatusBanner
@@ -84,35 +71,11 @@ export function FormasiEditForm({
           </SelectInput>
         </FormField>
 
-        <FormField
-          label="Jenis Jabatan"
-          error={errors.jenisJabatan?.message}
-        >
-          <SelectInput {...register("jenisJabatan")}>
-            {Object.entries(JENIS_JABATAN_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </SelectInput>
-        </FormField>
-
-        <FormField
-          label="Nama Jabatan"
-          error={errors.namaJabatan?.message}
-        >
-          <TextInput {...register("namaJabatan")} />
-        </FormField>
-
-        <FormField
-          label="Jenjang"
-          error={errors.jenjangJabatanId?.message}
-        >
-          <SelectInput {...register("jenjangJabatanId")}>
-            <option value="">— Tidak ada —</option>
-            {jenjangOptions.map((j) => (
+        <FormField label="Jabatan" error={errors.jabatanId?.message}>
+          <SelectInput {...register("jabatanId")}>
+            {jabatanOptions.map((j) => (
               <option key={j.id} value={j.id}>
-                {j.nama}
+                {j.nama} — {j.keterangan}
               </option>
             ))}
           </SelectInput>
@@ -133,13 +96,9 @@ export function FormasiEditDialog({
 }: {
   formasiId: string;
   satkerOptions: { id: string; nama: string }[];
-  jenjangOptions: { id: string; nama: string }[];
-  defaults: {
-    satkerId: string;
-    namaJabatan: string;
-    jenisJabatan: JenisJabatan;
-    jenjangJabatanId: string | null;
-  };
+  /** Katalog jabatan — nama, jenis, dan jenjang ikut dari sini. */
+  jabatanOptions: { id: string; nama: string; keterangan: string }[];
+  defaults: { satkerId: string; jabatanId: string };
   trigger?: ReactNode;
 }) {
   return (

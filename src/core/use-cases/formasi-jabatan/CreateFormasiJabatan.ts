@@ -4,15 +4,16 @@ import {
   CreateFormasiJabatanDTO,
 } from "@/core/repositories/IFormasiJabatanRepository";
 import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
-import { JenisJabatan } from "@/generated/prisma/client";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
+/**
+ * Kursi dibuat dengan MENUNJUK jabatan di katalog, bukan dengan mengetik ulang
+ * namanya. Nama, jenis, dan jenjang ikut dari katalog itu.
+ */
 export interface CreateFormasiJabatanInput {
   satkerId: string;
-  namaJabatan: string;
-  jenisJabatan: JenisJabatan;
-  jenjangJabatanId?: string | null;
+  jabatanId: string;
 }
 
 export class CreateFormasiJabatan {
@@ -22,9 +23,7 @@ export class CreateFormasiJabatan {
     const dto: CreateFormasiJabatanDTO = {
       id: randomUUID(),
       satkerId: input.satkerId,
-      namaJabatan: input.namaJabatan,
-      jenisJabatan: input.jenisJabatan,
-      jenjangJabatanId: input.jenjangJabatanId ?? null,
+      jabatanId: input.jabatanId,
     };
 
     return ok(await this.repo.create(dto));

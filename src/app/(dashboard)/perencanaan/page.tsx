@@ -1,5 +1,28 @@
-import type { ReactNode } from "react";
-import { MapPinned, Plus } from "lucide-react";
+/**
+ * Direction contract — halaman ringkasan modul Perencanaan ABK.
+ *
+ * THESIS      Halaman ini rantai rekonsiliasi dari kepala pegawai aktif ke
+ *             kursi formasi yang terisi; tiap kebocorannya antrean kerja yang
+ *             bisa diklik. Menolak susunan default kategori: tumpukan kartu KPI
+ *             + tabel paginasi yang menyajikan angka tanpa arah.
+ * OWN-WORLD   Dunia visual Menara tidak berubah (DESIGN.md): kanvas off-white
+ *             hangat, kartu putih border halus + shadow-elevation-1, IBM Plex
+ *             Sans, Fraunces hanya di InsightBand. Warna gap disatukan lewat
+ *             SelisihBadge: kekurangan --chart-4, kelebihan --chart-3.
+ * STORY       Operator melihat satu persen pemenuhan, membaca rantai aktif →
+ *             tersedia → mengisi formasi beserta luruhnya, lalu mengklik luruh
+ *             terbesar dan mendarat di Peta Jabatan yang sudah terfilter.
+ * FIRST VIEW  PageHeader + chips tahun (kondisi per tanggal acuan), InsightBand
+ *             (persen pemenuhan + 4 chip konteks), lalu Rantai Rekonsiliasi
+ *             selebar halaman. Aksi primer adalah angka-luruh yang bisa diklik
+ *             di dalam rantai itu.
+ * FORM        Rantai rekonsiliasi (funnel) — kandidat 3 dari daftar terurut,
+ *             seed key 2415ff7a.
+ * FINISH      unreviewed and undocumented is unfinished; this build ends with
+ *             the finish review, the verdict, and DESIGN.md
+ */
+
+import { Plus } from "lucide-react";
 import {
   resolveRekapSelisihUseCase,
   resolveValidasiExistingUseCase,
@@ -21,8 +44,14 @@ import { SectionCard } from "@/components/ui/section-card";
 import { DataTableCard } from "@/components/ui/data-table-card";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { InsightBand } from "@/components/ui/insight-band";
+import { SelisihBadge } from "@/components/ui/selisih-badge";
+import { RowDetailLink } from "@/components/ui/row-detail-link";
 import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
 import { SelisihSatkerChart, KebutuhanTrenChart } from "./abk-charts";
+import { RantaiRekonsiliasiView } from "./rantai-rekonsiliasi";
+import { hitungRantaiRekonsiliasi, ringkasHeadlineAbk } from "./abk-presenters";
+import { hitungPemenuhan } from "@/shared/utils/pemenuhan";
+import { labelSingkatSatker } from "@/shared/utils/satker";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
   buildPageHref,
@@ -31,36 +60,20 @@ import {
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
-const MATRIX_PAGE_SIZE = 10;
 const VALIDASI_PAGE_SIZE = 20;
-
-/** Warna badge selisih: positif = kekurangan, negatif = kelebihan. */
-function selisihClass(selisih: number): string {
-  if (selisih > 0) return "bg-destructive/10 text-destructive";
-  if (selisih < 0) return "bg-warning/15 text-warning";
-  return "bg-success/10 text-success";
-}
-
-function fmtSelisih(selisih: number): string {
-  return selisih > 0 ? `+${selisih}` : String(selisih);
-}
 
 export default async function PerencanaanPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const sp = await searchParams;
-  const abkPage = parsePageParam(sp.abkPage);
   const validasiPage = parsePageParam(sp.validasiPage);
   const tahunParam = Array.isArray(sp.tahun) ? sp.tahun[0] : sp.tahun;
-  const requestedYear = tahunParam && /^\d{4}$/.test(tahunParam)
-    ? Number(tahunParam)
-    : undefined;
+  const requestedYear =
+    tahunParam && /^\d{4}$/.test(tahunParam) ? Number(tahunParam) : undefined;
+
   const rekap = unwrap(
     await resolveRekapSelisihUseCase().execute({ tahun: requestedYear })
   );
@@ -68,118 +81,53 @@ export default async function PerencanaanPage({
     await resolveValidasiExistingUseCase().execute(rekap.tahunDipilih ?? undefined)
   );
 
-  // Pivot baris (satker × tahun) → matriks: satker sebagai baris, tahun sebagai kolom.
-  const satkerMap = new Map<
-    string,
-    { id: string; nama: string; kode: string | null }
-  >();
-  for (const b of rekap.baris) {
-    if (!satkerMap.has(b.satkerId)) {
-      satkerMap.set(b.satkerId, {
-        id: b.satkerId,
-        nama: b.satkerNama,
-        kode: b.satkerKode,
-      });
-    }
-  }
-  const satkers = [...satkerMap.values()].sort((a, b) =>
-    (a.kode ?? "").localeCompare(b.kode ?? "")
-  );
-  const satkerRows = getPageSlice(satkers, abkPage, MATRIX_PAGE_SIZE);
-  const validasiRows = getPageSlice(
-    validasi.ketidaksesuaian,
-    validasiPage,
-    VALIDASI_PAGE_SIZE
-  );
-  const sel = (satkerId: string, tahun: number) =>
-    rekap.baris.find((b) => b.satkerId === satkerId && b.tahun === tahun);
-  const pageHref = (pageParam: string, target: number) =>
-    buildPageHref(
-      "/perencanaan",
-      {
-        abkPage: String(abkPage),
-        validasiPage: String(validasiPage),
-        tahun: rekap.tahunDipilih == null ? undefined : String(rekap.tahunDipilih),
-      },
-      pageParam,
-      target
-    );
+  const tahun = rekap.tahunDipilih;
+  const { total } = rekap;
 
-  const tahunTerbaru = rekap.tahunDipilih;
-  const selectedYears = tahunTerbaru == null ? [] : [tahunTerbaru];
-  const barisTerbaru = rekap.baris.filter((b) => b.tahun === tahunTerbaru);
-  const kekuranganRows = [...barisTerbaru]
-    .filter((b) => b.selisihRiil > 0)
-    .sort((a, b) => b.selisihRiil - a.selisihRiil);
-  const kelebihanRows = [...barisTerbaru]
-    .filter((b) => b.selisihRiil < 0)
-    .sort((a, b) => a.selisihRiil - b.selisihRiil);
-  // rekap.total menjumlah SEMUA tahun — band ber-kicker "TAHUN X" harus
-  // pakai agregat tahun terbaru saja agar angkanya tidak menyesatkan.
-  const totalTerbaru = barisTerbaru.reduce(
-    (acc, b) => ({
-      kebutuhan: acc.kebutuhan + b.kebutuhan,
-      existingAktual: acc.existingAktual + b.pegawaiTersedia,
-      selisihAktual: acc.selisihAktual + b.selisihRiil,
-    }),
-    { kebutuhan: 0, existingAktual: 0, selisihAktual: 0 }
+  const persenTerpenuhi =
+    hitungPemenuhan({
+      kebutuhan: total.kebutuhan,
+      tersedia: total.pegawaiTersedia,
+      terpetakan: total.terpetakanFormasi,
+      belumTerpetakan: total.belumTerpetakan,
+      konflik: total.konflik,
+    })?.persen ?? 0;
+  const rantai = hitungRantaiRekonsiliasi(total);
+  const headline = ringkasHeadlineAbk(rekap.baris, tahun);
+
+  const barisTerurut = [...rekap.baris].sort(
+    (a, b) => b.selisihRiil - a.selisihRiil
   );
-
-  let headline: ReactNode;
-  if (kekuranganRows.length > 0) {
-    headline = (
-      <>
-        Kekurangan di {kekuranganRows.length} satker — terbesar di{" "}
-        <strong>{kekuranganRows[0]?.satkerNama ?? "-"}</strong> (
-        {fmtSelisih(kekuranganRows[0]?.selisihRiil ?? 0)})
-      </>
-    );
-  } else if (kelebihanRows.length > 0) {
-    headline = (
-      <>
-        Kelebihan pegawai di {kelebihanRows.length} satker — terbesar di{" "}
-        <strong>{kelebihanRows[0]?.satkerNama ?? "-"}</strong> (
-        {fmtSelisih(kelebihanRows[0]?.selisihRiil ?? 0)})
-      </>
-    );
-  } else {
-    headline = `Kebutuhan dan ketersediaan pegawai seimbang di seluruh satker tahun ${tahunTerbaru}.`;
-  }
-
-  const selisihChartData = [...barisTerbaru]
+  const satkerKekurangan = rekap.baris.filter((b) => b.selisihRiil > 0).length;
+  const selisihChartData = [...rekap.baris]
     .sort((a, b) => Math.abs(b.selisihRiil) - Math.abs(a.selisihRiil))
     .slice(0, 10)
-    .map((b) => ({ satkerNama: b.satkerNama, selisihAktual: b.selisihRiil }));
-
+    .map((b) => ({
+      satkerNama: labelSingkatSatker(b.satkerNama),
+      selisihRiil: b.selisihRiil,
+    }));
   const trenData = rekap.tren.map((row) => ({
     tahun: row.tahun,
     kebutuhan: row.kebutuhan,
     existingAktual: row.existingAktual,
   }));
 
-  const maxAbsSelisih = Math.max(
-    1,
-    ...rekap.baris.map((b) => Math.abs(b.selisihRiil))
+  const validasiRows = getPageSlice(
+    validasi.ketidaksesuaian,
+    validasiPage,
+    VALIDASI_PAGE_SIZE
   );
+  const validasiPageHref = (target: number) =>
+    buildPageHref(
+      "/perencanaan",
+      { tahun: tahun == null ? undefined : String(tahun) },
+      "validasiPage",
+      target
+    );
 
-  const judulValidasi = (
-    <>
-      Validasi Existing
-      {validasi.tahun != null && (
-        <span className="font-normal text-content-tertiary">
-          {" "}
-          — tahun {validasi.tahun}
-        </span>
-      )}
-      {!validasi.cocok && (
-        <span className="ml-2 inline-flex items-center rounded-full bg-feedback-warning-bg px-2 py-0.5 text-[11px] font-semibold text-feedback-warning">
-          {validasi.ketidaksesuaian.length} tidak sesuai
-        </span>
-      )}
-    </>
-  );
-  const deskripsiValidasi =
-    "Membandingkan angka existing dengan jumlah penugasan jabatan efektif pada tahun terkait.";
+  const drillSatker = (satkerId: string) =>
+    `/perencanaan/peta-jabatan?satkerId=${satkerId}` +
+    (tahun == null ? "" : `&tahun=${tahun}`);
 
   return (
     <div className="space-y-6">
@@ -203,13 +151,13 @@ export default async function PerencanaanPage({
             <FilterChips
               label="Tahun kebutuhan"
               showLabel
-              items={rekap.tahunTersedia.map((tahun) => ({
-                href: `/perencanaan?tahun=${tahun}`,
-                label: String(tahun),
-                active: tahun === rekap.tahunDipilih,
+              items={rekap.tahunTersedia.map((t) => ({
+                href: `/perencanaan?tahun=${t}`,
+                label: String(t),
+                active: t === tahun,
               }))}
             />
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-content-tertiary">
               Kondisi pegawai per {rekap.tanggalAcuan}
             </span>
           </div>
@@ -225,7 +173,8 @@ export default async function PerencanaanPage({
             compact
           />
           <div className="flex flex-wrap justify-center gap-2 pb-2">
-            <LinkButton size="sm"
+            <LinkButton
+              size="sm"
               href="/perencanaan/peta-jabatan"
               iconLeft={<Plus className="h-4 w-4" />}
             >
@@ -236,26 +185,29 @@ export default async function PerencanaanPage({
       ) : (
         <>
           <InsightBand
-            kicker={`PERENCANAAN ABK — TAHUN ${tahunTerbaru}`}
-            value={
-              rekap.total.kekuranganBruto > 0
-                ? rekap.total.kekuranganBruto
-                : rekap.total.kelebihanBruto
-            }
-            valueSuffix="pegawai"
-            headline={headline}
+            kicker={`PEMENUHAN JABATAN ${tahun}`}
+            value={persenTerpenuhi}
+            valueSuffix="% terpenuhi"
+            headline={headline.teks}
             chips={[
-              { label: "Kebutuhan", value: totalTerbaru.kebutuhan },
-              { label: "Pegawai Tersedia", value: totalTerbaru.existingAktual },
-              { label: "Terpetakan", value: rekap.total.terpetakanFormasi },
-              { label: "Kelebihan Bruto", value: rekap.total.kelebihanBruto },
+              { label: "Kebutuhan", value: total.kebutuhan },
+              { label: "Pegawai tersedia", value: total.pegawaiTersedia },
+              { label: "Kekurangan", value: total.kekuranganBruto },
+              { label: "Kelebihan", value: total.kelebihanBruto },
             ]}
           />
+
+          <SectionCard
+            title="Rantai Rekonsiliasi"
+            description="Dari pegawai aktif hingga mengisi formasi — tiap yang lepas bisa ditindaklanjuti di Peta Jabatan."
+          >
+            <RantaiRekonsiliasiView rantai={rantai} tahun={tahun} />
+          </SectionCard>
 
           <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
             <SectionCard
               title="Selisih Terbesar per Satuan Kerja"
-              description={`Top ${selisihChartData.length} satker dengan gap terbesar — tahun ${tahunTerbaru}.`}
+              description={`Top ${selisihChartData.length} satker dengan gap terbesar — tahun ${tahun}.`}
             >
               <SelisihSatkerChart data={selisihChartData} />
             </SectionCard>
@@ -270,145 +222,86 @@ export default async function PerencanaanPage({
           </div>
 
           <DataTableCard
-            title="Matriks Selisih per Satuan Kerja"
-            description={`Angka tiap sel menunjukkan berapa pegawai yang masih kurang (angka positif) atau berlebih (angka negatif) di satuan kerja itu, dihitung dari kebutuhan tahun tersebut dikurangi pegawai yang tersedia per ${rekap.tanggalAcuan}.`}
-            footer={
-              <TablePagination
-                hideWhenSinglePage
-                page={abkPage}
-                total={satkers.length}
-                pageSize={MATRIX_PAGE_SIZE}
-                hrefForPage={(target) => pageHref("abkPage", target)}
-              />
-            }
+            title="Selisih per Satuan Kerja"
+            description={`Kebutuhan dikurangi pegawai tersedia per ${rekap.tanggalAcuan}. Selisih positif berarti kekurangan, negatif berarti kelebihan.`}
+            summary={[
+              {
+                label: "Satker kekurangan",
+                value: `${satkerKekurangan} dari ${rekap.baris.length}`,
+              },
+              {
+                label: validasi.cocok
+                  ? "Existing tervalidasi"
+                  : "Existing tidak sesuai",
+                value: validasi.cocok
+                  ? "sesuai"
+                  : `${validasi.ketidaksesuaian.length} jabatan`,
+              },
+            ]}
           >
-            <Table className="table-polished">
+            <Table className="table-polished max-w-4xl">
               <TableHeader>
                 <TableRow>
                   <TableHead>Satuan Kerja</TableHead>
-                  {selectedYears.map((t) => (
-                    <TableHead key={t} className="text-center">
-                      {t}
-                    </TableHead>
-                  ))}
+                  <TableHead className="w-24 text-right">Kebutuhan</TableHead>
+                  <TableHead className="w-24 text-right">Tersedia</TableHead>
+                  <TableHead className="w-24 text-right">Terpetakan</TableHead>
+                  <TableHead className="w-24 text-center">Selisih</TableHead>
+                  <TableHead className="w-10">
+                    <span className="sr-only">Aksi</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {satkerRows.map((s) => (
-                  <TableRow key={s.id}>
+                {barisTerurut.map((b) => (
+                  <TableRow key={b.satkerId}>
                     <TableCell>
                       <div className="font-medium text-foreground">
-                        {s.nama}
+                        {b.satkerNama}
                       </div>
-                      {s.kode && (
-                        <div className="text-xs text-muted-foreground">
-                          {s.kode}
+                      {b.satkerKode && (
+                        <div className="text-xs text-content-tertiary">
+                          {b.satkerKode}
                         </div>
                       )}
                     </TableCell>
-                    {selectedYears.map((t) => {
-                      const cell = sel(s.id, t);
-                      if (!cell) {
-                        return (
-                          <TableCell
-                            key={t}
-                            className="text-center text-muted-foreground"
-                          >
-                            –
-                          </TableCell>
-                        );
-                      }
-                      const alpha = Math.min(
-                        0.25,
-                        0.06 + (0.19 * Math.abs(cell.selisihRiil)) / maxAbsSelisih
-                      );
-                      const tintVar =
-                            cell.selisihRiil > 0
-                          ? "var(--destructive)"
-                          : cell.selisihRiil < 0
-                            ? "var(--chart-3)"
-                            : null;
-                      return (
-                        <TableCell
-                          key={t}
-                          className="text-center"
-                          style={
-                            tintVar
-                              ? { backgroundColor: `hsl(${tintVar} / ${alpha})` }
-                              : undefined
-                          }
-                        >
-                          <span
-                            className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${selisihClass(
-                              cell.selisihRiil
-                            )}`}
-                          >
-                            {fmtSelisih(cell.selisihRiil)}
-                          </span>
-                          <div className="mt-1 text-xs text-muted-foreground">
-                            {cell.kebutuhan} / {cell.pegawaiTersedia}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-muted-foreground">
-                            Terpetakan: {cell.terpetakanFormasi}
-                          </div>
-                          {cell.existing !== cell.existingAktual && (
-                            <div className="mt-0.5 text-[11px] text-warning">
-                              Manual: {cell.existing}
-                            </div>
-                          )}
-                        </TableCell>
-                      );
-                    })}
+                    <TableCell className="text-right tabular-nums text-content-secondary">
+                      {b.kebutuhan}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-content-secondary">
+                      {b.pegawaiTersedia}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-content-secondary">
+                      {b.terpetakanFormasi}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <SelisihBadge selisih={b.selisihRiil} />
+                    </TableCell>
+                    <TableCell>
+                      <RowDetailLink
+                        href={drillSatker(b.satkerId)}
+                        label={`Buka Peta Jabatan ${b.satkerNama}`}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </DataTableCard>
 
-          <SectionCard
-            title="Kualitas Pemetaan Pegawai"
-            description="Pegawai tersedia tetap dihitung pada tingkat satker; pemetaan formasi yang belum tuntas ditampilkan terpisah."
-          >
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div><div className="text-xs text-muted-foreground">Belum terpetakan</div><div className="text-xl font-semibold">{rekap.total.belumTerpetakan}</div></div>
-              <div><div className="text-xs text-muted-foreground">Konflik</div><div className="text-xl font-semibold">{rekap.total.konflik}</div></div>
-              <div><div className="text-xs text-muted-foreground">Tugas belajar</div><div className="text-xl font-semibold">{rekap.total.tugasBelajar}</div></div>
-              <div><div className="text-xs text-muted-foreground">Status belum lengkap</div><div className="text-xl font-semibold">{rekap.total.statusTidakLengkap}</div></div>
-            </div>
-            <div className="mt-4">
-              <LinkButton size="sm"
-                variant="outline"
-                href={`/perencanaan/peta-jabatan?tahun=${rekap.tahunDipilih}`}
-                iconLeft={<MapPinned className="h-4 w-4" />}
-              >
-                Buka Peta Jabatan
-              </LinkButton>
-            </div>
-          </SectionCard>
-
-          {/* Dua wadah berbeda karena isinya beda jenis: kalimat singkat saat
-              semuanya cocok, tabel selisih saat tidak — judul & deskripsinya
-              sama, jadi dipakai ulang lewat variabel di atas. */}
-          {validasi.cocok ? (
-            <SectionCard
-              title={judulValidasi}
-              description={deskripsiValidasi}
-            >
-              <p className="text-sm text-success">
-                Semua angka existing manual cocok dengan existing aktual.
-              </p>
-            </SectionCard>
-          ) : (
+          {!validasi.cocok && (
             <DataTableCard
-              title={judulValidasi}
-              description={deskripsiValidasi}
+              title="Validasi Existing"
+              description={`Membandingkan angka existing manual dengan penugasan jabatan efektif${
+                validasi.tahun != null ? ` tahun ${validasi.tahun}` : ""
+              }. ${validasi.ketidaksesuaian.length} jabatan tidak sesuai.`}
               footer={
                 <TablePagination
                   hideWhenSinglePage
                   page={validasiPage}
                   total={validasi.ketidaksesuaian.length}
                   pageSize={VALIDASI_PAGE_SIZE}
-                  hrefForPage={(target) => pageHref("validasiPage", target)}
+                  hrefForPage={validasiPageHref}
                 />
               }
             >
@@ -418,9 +311,7 @@ export default async function PerencanaanPage({
                     <TableHead>Jabatan</TableHead>
                     <TableHead>Satuan Kerja</TableHead>
                     <TableHead className="text-center">Tercatat</TableHead>
-                    <TableHead className="text-center">
-                      Terpetakan Aktual
-                    </TableHead>
+                    <TableHead className="text-center">Terpetakan Aktual</TableHead>
                     <TableHead className="text-center">Selisih</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -428,17 +319,17 @@ export default async function PerencanaanPage({
                   {validasiRows.map((k) => (
                     <TableRow key={k.formasiJabatanId}>
                       <TableCell>{k.namaJabatan}</TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="text-content-tertiary">
                         {k.satkerNama}
                       </TableCell>
-                      <TableCell className="text-center text-muted-foreground">
+                      <TableCell className="text-center tabular-nums text-content-secondary">
                         {k.existingTercatat}
                       </TableCell>
-                      <TableCell className="text-center text-muted-foreground">
+                      <TableCell className="text-center tabular-nums text-content-secondary">
                         {k.penugasanAktif}
                       </TableCell>
-                      <TableCell className="text-center font-medium text-destructive">
-                        {fmtSelisih(k.selisih)}
+                      <TableCell className="text-center">
+                        <SelisihBadge selisih={k.selisih} />
                       </TableCell>
                     </TableRow>
                   ))}

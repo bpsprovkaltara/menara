@@ -2,40 +2,32 @@
 
 import { useForm } from "react-hook-form";
 import { FormField } from "@/components/forms/FormField";
-import { TextInput, SelectInput } from "@/components/forms/inputs";
+import { SelectInput } from "@/components/forms/inputs";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import type { ReactNode } from "react";
 
 export type FormasiFormOptions = {
   satker: { id: string; nama: string }[];
-  jenjang: { id: string; nama: string }[];
+  /**
+   * Katalog jabatan. Nama jabatan tidak lagi diketik bebas di sini — dulu
+   * itulah sebabnya "Statistisi Ahli Pertama" hidup sebagai string terpisah
+   * di tiap satker dan tidak bisa dicocokkan dengan jabatan pegawai.
+   */
+  jabatan: { id: string; nama: string; keterangan: string }[];
 };
 
 type FormasiFormValues = {
   satkerId: string;
-  namaJabatan: string;
-  jenisJabatan: string;
-  jenjangJabatanId: string;
+  jabatanId: string;
 };
 
-const EMPTY: FormasiFormValues = {
-  satkerId: "",
-  namaJabatan: "",
-  jenisJabatan: "",
-  jenjangJabatanId: "",
-};
+const EMPTY: FormasiFormValues = { satkerId: "", jabatanId: "" };
 
 function buildPayload(v: FormasiFormValues) {
-  return {
-    satkerId: v.satkerId,
-    namaJabatan: v.namaJabatan,
-    jenisJabatan: v.jenisJabatan,
-    jenjangJabatanId: v.jenjangJabatanId || null,
-  };
+  return { satkerId: v.satkerId, jabatanId: v.jabatanId };
 }
 
 /** Create-only form — editing routes through FormasiEditDialog instead. */
@@ -88,45 +80,25 @@ function FormasiForm({
         </FormField>
 
         <FormField
-          label="Nama Jabatan"
+          label="Jabatan"
           required
-          error={errors.namaJabatan?.message}
-          hint="Mis. Statistisi Ahli Pertama, Pranata Komputer Ahli Muda."
+          error={errors.jabatanId?.message}
+          hint="Dipilih dari katalog jabatan. Belum ada di daftar? Tambahkan lebih dulu di Katalog Jabatan."
         >
-          <TextInput {...register("namaJabatan", { required: "Wajib diisi" })} />
-        </FormField>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="Jenis Jabatan" required error={errors.jenisJabatan?.message}>
-            <SelectInput
-              {...register("jenisJabatan", { required: "Wajib dipilih" })}
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Pilih jenis…
-              </option>
-              {Object.entries(JENIS_JABATAN_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </SelectInput>
-          </FormField>
-
-          <FormField
-            label="Jenjang"
-            hint="Opsional — untuk jabatan fungsional."
+          <SelectInput
+            {...register("jabatanId", { required: "Wajib dipilih" })}
+            defaultValue=""
           >
-            <SelectInput {...register("jenjangJabatanId")} defaultValue="">
-              <option value="">— Tidak ada —</option>
-              {options.jenjang.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.nama}
-                </option>
-              ))}
-            </SelectInput>
-          </FormField>
-        </div>
+            <option value="" disabled>
+              Pilih jabatan…
+            </option>
+            {options.jabatan.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.nama} — {j.keterangan}
+              </option>
+            ))}
+          </SelectInput>
+        </FormField>
       </section>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">

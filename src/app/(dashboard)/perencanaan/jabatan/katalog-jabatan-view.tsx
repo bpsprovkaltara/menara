@@ -1,0 +1,328 @@
+"use client";
+
+import { Fragment, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Search, Tag, Trash2 } from "lucide-react";
+import {
+  Button,
+  ConfirmDialog,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
+import { TextInput } from "@/components/forms/inputs";
+import { FormField } from "@/components/forms/FormField";
+import { FormDrawer } from "@/components/ui/form-drawer";
+import { StatusBanner } from "@/components/forms/StatusBanner";
+import { SubmitButton } from "@/components/forms/SubmitButton";
+import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { JENIS_JABATAN_LABELS } from "@/shared/constants";
+import type { JabatanRingkas } from "@/core/use-cases/jabatan/KatalogJabatan";
+
+function TambahJabatan({ onDone }: { onDone: () => void }) {
+  const [nama, setNama] = useState("");
+  const { submit, status, error } = useApiSubmit<{ nama: string }>({
+    url: "/api/v1/jabatan",
+    method: "POST",
+    refresh: true,
+    onSuccess: onDone,
+  });
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit({ nama });
+      }}
+      className="space-y-6"
+    >
+      <StatusBanner status={status} error={error} />
+      <FormField
+        label="Nama jabatan"
+        required
+        hint="Tulis bentuk bakunya tanpa nama unit — mis. “Statistisi Ahli Pertama”, bukan “Statistisi Ahli Pertama BPS Provinsi”. Sufiks unit akan dibuang otomatis, dan jenis serta jenjangnya diturunkan dari nama."
+      >
+        <TextInput
+          value={nama}
+          onChange={(e) => setNama(e.target.value)}
+          required
+        />
+      </FormField>
+      <div className="flex justify-end border-t border-border pt-4">
+        <SubmitButton isSubmitting={status === "loading"}>
+          Tambah Jabatan
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function TambahAlias({
+  jabatan,
+  onDone,
+}: {
+  jabatan: JabatanRingkas;
+  onDone: () => void;
+}) {
+  const [alias, setAlias] = useState("");
+  const { submit, status, error } = useApiSubmit<{ alias: string }>({
+    url: `/api/v1/jabatan/${jabatan.id}/alias`,
+    method: "POST",
+    refresh: true,
+    onSuccess: onDone,
+  });
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit({ alias });
+      }}
+      className="space-y-6"
+    >
+      <StatusBanner status={status} error={error} />
+      <FormField
+        label={`Ejaan alternatif untuk “${jabatan.nama}”`}
+        required
+        hint="Tulis persis seperti yang muncul di sumber data — mis. “Analis Pengelolaan Keuangan APBN Ahli Muda”. Impor berikutnya akan mengenali ejaan ini tanpa perubahan kode."
+      >
+        <TextInput
+          value={alias}
+          onChange={(e) => setAlias(e.target.value)}
+          required
+        />
+      </FormField>
+      <div className="flex justify-end border-t border-border pt-4">
+        <SubmitButton isSubmitting={status === "loading"}>
+          Tambah Alias
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function AksiNonaktif({ jabatan }: { jabatan: JabatanRingkas }) {
+  const { submit, status, error } = useApiSubmit({
+    url: `/api/v1/jabatan/${jabatan.id}`,
+    method: "PATCH",
+    refresh: true,
+  });
+
+  return (
+    <ConfirmDialog
+      showReason={false}
+      title={jabatan.aktif ? "Nonaktifkan jabatan ini?" : "Aktifkan kembali?"}
+      description={
+        jabatan.aktif
+          ? `“${jabatan.nama}” tidak akan ditawarkan lagi saat membuat formasi baru. Formasi yang sudah memakainya tetap sah.`
+          : `“${jabatan.nama}” akan muncul lagi sebagai pilihan saat membuat formasi.`
+      }
+      busy={status === "loading"}
+      error={error}
+      onConfirm={() => submit({ aktif: !jabatan.aktif })}
+      trigger={
+        <Button size="sm" variant="ghost">
+          {jabatan.aktif ? "Nonaktifkan" : "Aktifkan"}
+        </Button>
+      }
+    />
+  );
+}
+
+function HapusAlias({
+  jabatanId,
+  aliasId,
+  alias,
+}: {
+  jabatanId: string;
+  aliasId: string;
+  alias: string;
+}) {
+  const { submit, status, error } = useApiSubmit({
+    url: `/api/v1/jabatan/${jabatanId}/alias/${aliasId}`,
+    method: "DELETE",
+    refresh: true,
+  });
+
+  return (
+    <ConfirmDialog
+      showReason={false}
+      title="Hapus ejaan alternatif ini?"
+      description={`Impor berikutnya tidak akan lagi mengenali “${alias}”.`}
+      busy={status === "loading"}
+      error={error}
+      onConfirm={() => submit({})}
+      trigger={
+        <button
+          type="button"
+          aria-label={`Hapus alias ${alias}`}
+          title="Hapus alias"
+          className="rounded p-0.5 text-content-secondary transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+        >
+          <Trash2 className="h-3 w-3" aria-hidden />
+        </button>
+      }
+    />
+  );
+}
+
+export function KatalogJabatanView({
+  daftar,
+  search,
+}: {
+  daftar: JabatanRingkas[];
+  search: string;
+}) {
+  const router = useRouter();
+  const [kataKunci, setKataKunci] = useState(search);
+
+  // Dikelompokkan per rumpun: jenjang satu bidang keahlian berdampingan, yang
+  // adalah bentuk yang dipakai orang saat membaca struktur pegawai.
+  const perRumpun = useMemo(() => {
+    const grup = new Map<string, JabatanRingkas[]>();
+    for (const row of daftar) {
+      grup.set(row.rumpun, [...(grup.get(row.rumpun) ?? []), row]);
+    }
+    return [...grup.entries()];
+  }, [daftar]);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = kataKunci.trim();
+            router.push(
+              q ? `/perencanaan/jabatan?search=${encodeURIComponent(q)}` : "/perencanaan/jabatan"
+            );
+          }}
+          className="flex w-full max-w-sm items-end gap-2"
+          role="search"
+        >
+          <div className="flex-1">
+            <FormField label="Cari jabatan atau ejaannya">
+            <TextInput
+              value={kataKunci}
+              onChange={(e) => setKataKunci(e.target.value)}
+              placeholder="Statistisi, Pranata Komputer…"
+              />
+            </FormField>
+          </div>
+          <Button type="submit" variant="outline" iconLeft={<Search className="h-4 w-4" />}>
+            Cari
+          </Button>
+        </form>
+
+        <FormDrawer
+          trigger={
+            <Button iconLeft={<Plus className="h-4 w-4" />}>Tambah Jabatan</Button>
+          }
+          title="Tambah Jabatan"
+          description="Jabatan baru untuk katalog. Nama ditulis dalam bentuk baku, tanpa nama unit."
+        >
+          {(close) => <TambahJabatan onDone={close} />}
+        </FormDrawer>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-border-subtle bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Jabatan</TableHead>
+              <TableHead>Jenis</TableHead>
+              <TableHead className="text-right">Dipakai</TableHead>
+              <TableHead>Ejaan alternatif</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {perRumpun.map(([rumpun, anggota]) => (
+              <Fragment key={rumpun}>
+                {anggota.length > 1 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={5}
+                      className="bg-surface-sunken text-xs font-semibold uppercase tracking-wide text-content-secondary"
+                    >
+                      {rumpun}
+                      <span className="ml-2 font-normal normal-case">
+                        {anggota.length} jenjang ·{" "}
+                        {anggota.reduce((n, row) => n + row.jumlahPegawai, 0)} pegawai
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )}
+                {anggota.map((jabatan) => (
+              <TableRow key={jabatan.id}>
+                <TableCell className="align-top">
+                  <div className="font-medium text-content-primary">
+                    {jabatan.nama}
+                  </div>
+                  <div className="text-xs text-content-secondary">
+                    rumpun {jabatan.rumpun}
+                  </div>
+                  {!jabatan.aktif && (
+                    <StatusBadge variant="outline">nonaktif</StatusBadge>
+                  )}
+                </TableCell>
+                <TableCell className="align-top whitespace-nowrap">
+                  {JENIS_JABATAN_LABELS[jabatan.jenisJabatan]}
+                  {jabatan.jenjangJabatan && (
+                    <div className="text-xs text-content-secondary">
+                      {jabatan.jenjangJabatan}
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell className="align-top whitespace-nowrap text-right tabular-nums">
+                  {jabatan.jumlahFormasi} formasi
+                  <div className="text-xs text-content-secondary">
+                    {jabatan.jumlahPegawai} pegawai
+                  </div>
+                </TableCell>
+                <TableCell className="align-top">
+                  <ul className="flex flex-wrap gap-1.5">
+                    {jabatan.alias.map((alias) => (
+                      <li
+                        key={alias.id}
+                        className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5 text-xs text-content-secondary"
+                      >
+                        <Tag className="h-3 w-3" aria-hidden />
+                        {alias.alias}
+                        <HapusAlias
+                          jabatanId={jabatan.id}
+                          aliasId={alias.id}
+                          alias={alias.alias}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </TableCell>
+                <TableCell className="align-top whitespace-nowrap text-right">
+                  <FormDrawer
+                    trigger={
+                      <Button size="sm" variant="ghost">
+                        Tambah alias
+                      </Button>
+                    }
+                    title="Tambah Ejaan Alternatif"
+                    description="Ejaan lain yang menunjuk jabatan yang sama."
+                  >
+                    {(close) => <TambahAlias jabatan={jabatan} onDone={close} />}
+                  </FormDrawer>
+                  <AksiNonaktif jabatan={jabatan} />
+                </TableCell>
+              </TableRow>
+                ))}
+              </Fragment>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}

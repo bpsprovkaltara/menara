@@ -63,7 +63,7 @@ export class ValidasiExisting {
         formasiJabatan: {
           select: {
             id: true,
-            namaJabatan: true,
+            jabatan: { select: { nama: true } },
             satker: { select: { id: true, name: true } },
           },
         },
@@ -112,7 +112,7 @@ export class ValidasiExisting {
       if (existingAktual !== row.existing) {
         ketidaksesuaian.push({
           formasiJabatanId: formasi.id,
-          namaJabatan: formasi.namaJabatan,
+          namaJabatan: formasi.jabatan.nama,
           satkerNama: formasi.satker.name,
           existingTercatat: row.existing,
           penugasanAktif: existingAktual,

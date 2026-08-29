@@ -8,9 +8,7 @@ import {
   buatKalimatAktivitas,
   labelSingkatSatker,
   hitungPemenuhan,
-  hitungRataUsia,
-  bandUsiaDominan,
-  skalaDonutPegawai,
+  ringkasAtensiPemenuhan,
 } from "../src/app/(dashboard)/dashboard/dashboard-presenters";
 
 describe("kelompokGolongan (dashboard komposisi)", () => {
@@ -129,6 +127,7 @@ describe("hitungPemenuhan", () => {
     assert.equal(hasil.persen, 78);
     assert.equal(hasil.kekurangan, 26);
     assert.equal(hasil.kelebihan, 0);
+    assert.equal(hasil.konflik, 4);
     assert.deepEqual(
       hasil.segmen.map((s) => s.kode),
       ["terpetakan", "belumDipetakan", "konflik"],
@@ -179,85 +178,88 @@ describe("hitungPemenuhan", () => {
   it("tersedia 0 → persen 0, segmen kosong, lebarSisa 100", () => {
     const slice = { kebutuhan: 50, tersedia: 0, terpetakan: 0, belumTerpetakan: 0, konflik: 0 };
     const hasil = hitungPemenuhan(slice);
-    assert.deepEqual(hasil, { persen: 0, kekurangan: 50, kelebihan: 0, segmen: [], lebarSisa: 100 });
+    assert.deepEqual(hasil, {
+      persen: 0,
+      kekurangan: 50,
+      kelebihan: 0,
+      konflik: 0,
+      segmen: [],
+      lebarSisa: 100,
+    });
   });
 });
 
-describe("hitungRataUsia", () => {
-  it("sebaran normal: rata-rata tertimbang dari midpoint tiap band", () => {
-    // 10 org di ≤30 (mid 25), 5 org di 31-40 (mid 35.5)
-    // total = 10*25 + 5*35.5 = 250 + 177.5 = 427.5, /15 = 28.5 → round 29
-    const rata = hitungRataUsia([
-      { kelompok: "≤ 30 tahun", lk: 6, pr: 4 },
-      { kelompok: "31–40 tahun", lk: 3, pr: 2 },
-    ]);
-    assert.equal(rata, 29);
+describe("ringkasAtensiPemenuhan", () => {
+  const hasil = (slice: {
+    kebutuhan: number;
+    tersedia: number;
+    terpetakan: number;
+    belumTerpetakan: number;
+    konflik: number;
+  }) => hitungPemenuhan(slice);
+
+  it("tanpa data ABK → null, hero menyembunyikan baris atensi", () => {
+    assert.equal(ringkasAtensiPemenuhan(null), null);
+    assert.equal(ringkasAtensiPemenuhan(hitungPemenuhan(null)), null);
   });
 
-  it("array kosong → null", () => {
-    assert.equal(hitungRataUsia([]), null);
+  it("kekurangan saja → nada kekurangan, teks menyebut jumlah formasi", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 120, tersedia: 94, terpetakan: 94, belumTerpetakan: 0, konflik: 0 }),
+    );
+    assert.ok(atensi);
+    assert.equal(atensi.nada, "kekurangan");
+    assert.equal(atensi.teks, "26 formasi belum terisi");
   });
 
-  it("satu band saja → sama dengan midpoint band itu", () => {
-    const rata = hitungRataUsia([{ kelompok: "41–50 tahun", lk: 2, pr: 1 }]);
-    assert.equal(rata, 46); // round(45.5)
-  });
-});
-
-describe("bandUsiaDominan", () => {
-  const perUsiaGender = [
-    { kelompok: "≤ 30 tahun", lk: 1, pr: 0 },
-    { kelompok: "31–40 tahun", lk: 1, pr: 0 },
-    { kelompok: "41–50 tahun", lk: 1, pr: 0 },
-    { kelompok: "≥ 51 tahun", lk: 1, pr: 0 },
-  ];
-
-  it("rata-rata tepat di batas band (40 → band 1, 41 → band 2)", () => {
-    assert.equal(bandUsiaDominan(perUsiaGender, 40), 1);
-    assert.equal(bandUsiaDominan(perUsiaGender, 41), 2);
+  it("kekurangan memimpin, konflik jadi klausa kedua", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 120, tersedia: 94, terpetakan: 78, belumTerpetakan: 12, konflik: 4 }),
+    );
+    assert.ok(atensi);
+    assert.equal(atensi.nada, "kekurangan");
+    assert.equal(atensi.teks, "26 formasi belum terisi · 4 pemetaan konflik");
   });
 
-  it("rata-rata null → null", () => {
-    assert.equal(bandUsiaDominan(perUsiaGender, null), null);
+  it("konflik saja (kebutuhan terpenuhi) → nada konflik", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 50, tersedia: 50, terpetakan: 44, belumTerpetakan: 0, konflik: 6 }),
+    );
+    assert.ok(atensi);
+    assert.equal(atensi.nada, "konflik");
+    assert.equal(atensi.teks, "6 pemetaan konflik");
   });
 
-  it("perUsiaGender kosong → null meski rata-rata ada", () => {
-    assert.equal(bandUsiaDominan([], 35), null);
-  });
-});
-
-describe("skalaDonutPegawai", () => {
-  it("total di batas bawah rentang → ukuran minimum", () => {
-    const hasil = skalaDonutPegawai(10, { min: 10, max: 1000 });
-    assert.deepEqual(hasil, { size: 148, strokeWidth: 16 });
+  it("kekurangan 0 dan konflik 0 → nada aman", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 50, tersedia: 50, terpetakan: 50, belumTerpetakan: 0, konflik: 0 }),
+    );
+    assert.deepEqual(atensi, { nada: "aman", teks: "Formasi terpenuhi, pemetaan bersih" });
   });
 
-  it("total di batas atas rentang → ukuran maksimum (sama seperti default lama)", () => {
-    const hasil = skalaDonutPegawai(1000, { min: 10, max: 1000 });
-    assert.deepEqual(hasil, { size: 184, strokeWidth: 22 });
+  it("kelebihan pegawai bukan peringatan — tetap aman selama tidak ada konflik", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 100, tersedia: 120, terpetakan: 120, belumTerpetakan: 0, konflik: 0 }),
+    );
+    assert.ok(atensi);
+    assert.equal(atensi.nada, "aman");
   });
 
-  it("skala log, bukan linier: rata-rata aritmetika total sudah dekat ukuran maksimum", () => {
-    // min=10, max=1000, mid aritmetika = 505 — kalau linier hasilnya persis
-    // di tengah (166), tapi skala log1p mendorongnya jauh lebih dekat ke max
-    // karena kompresi di ujung atas rentang.
-    const hasil = skalaDonutPegawai(505, { min: 10, max: 1000 });
-    assert.ok(hasil.size > 170, `size ${hasil.size} harus jelas di atas titik tengah linier (166)`);
-    assert.ok(hasil.size < 184);
+  it("kelebihan pegawai dengan konflik → nada konflik, kekurangan tidak disebut", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 100, tersedia: 120, terpetakan: 100, belumTerpetakan: 15, konflik: 5 }),
+    );
+    assert.ok(atensi);
+    assert.equal(atensi.nada, "konflik");
+    assert.equal(atensi.teks, "5 pemetaan konflik");
   });
 
-  it("total di luar rentang di-clamp, tidak meluber dari batas", () => {
-    const dibawah = skalaDonutPegawai(0, { min: 10, max: 1000 });
-    assert.deepEqual(dibawah, { size: 148, strokeWidth: 16 });
-    const diatas = skalaDonutPegawai(5000, { min: 10, max: 1000 });
-    assert.deepEqual(diatas, { size: 184, strokeWidth: 22 });
-  });
-
-  it("rentang.max <= rentang.min (satu data point / semua satker sama besar) → ukuran maksimum, bukan NaN", () => {
-    const sama = skalaDonutPegawai(50, { min: 50, max: 50 });
-    assert.deepEqual(sama, { size: 184, strokeWidth: 22 });
-    const terbalik = skalaDonutPegawai(50, { min: 80, max: 20 });
-    assert.deepEqual(terbalik, { size: 184, strokeWidth: 22 });
+  it("satu formasi → satuan tetap sama (tanpa pluralisasi Inggris)", () => {
+    const atensi = ringkasAtensiPemenuhan(
+      hasil({ kebutuhan: 51, tersedia: 50, terpetakan: 50, belumTerpetakan: 0, konflik: 0 }),
+    );
+    assert.ok(atensi);
+    assert.equal(atensi.teks, "1 formasi belum terisi");
   });
 });
 

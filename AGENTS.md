@@ -155,6 +155,25 @@ membangun ulang plan dari file dan gagal bila masih ada blocker.
   dalam satu transaksi.
 - Report tersimpan dan response preview **wajib masking NIP/PII**.
 
+### Katalog jabatan
+
+Nama jabatan adalah **referensi**, bukan teks. `Jabatan` (nama kanonis unik,
+rumpun, jenis, jenjang) plus `JabatanAlias` (ejaan alternatif yang sudah
+dinormalkan) adalah satu-satunya sumber. `rumpun` adalah nama tanpa jenjang —
+tiga jenjang Statistisi berbagi rumpun "Statistisi" — dan dipakai untuk
+mengelompokkan struktur pegawai per bidang keahlian. `FormasiJabatan.jabatanId` wajib dan tabel itu
+**tidak lagi menyimpan** `namaJabatan`/`jenisJabatan`/`jenjangJabatanId` —
+ketiganya dibaca lewat relasi, jadi setiap query yang menampilkan nama kursi
+wajib menyertakan `jabatan`. `Pegawai.jabatanId` nullable permanen karena
+sebagian roster hanya menuliskan "Staf ...".
+
+Seluruh penurunan jenis/jenjang dan normalisasi ejaan ada di
+`src/shared/utils/jabatan.ts` — jangan membuat tabel ejaan baru di tempat lain.
+Nama sumber yang belum dikenal saat impor adalah **blocker**, bukan baris
+katalog baru; selesaikan dengan menambah alias lewat `/perencanaan/jabatan`.
+Penempatan pegawai **tidak pernah** diturunkan dari teks `Pegawai.jabatan`.
+Lihat `docs/decisions/2026-08-29-katalog-jabatan-kanonis.md`.
+
 ## Keamanan dan kontrak
 
 Secret hanya dari environment — jangan hardcode, cetak, log, atau memasukkan
@@ -259,12 +278,12 @@ Skill khusus repo ini ada di `.claude/skills/` dan otomatis terbaca Claude Code
 maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowers,
 `documentation-lookup`, dll.) global — tidak diulang di sini.
 
-| Skill | Pakai untuk |
+| Skill | Kondisi Pemicu (Trigger) |
 |---|---|
-| `impeccable` | Review dan perbaikan UI/UX: hierarki visual, aksesibilitas, motion, state kosong |
-| `prisma-cli` | CLI Prisma: migrate, generate, db push, seed |
-| `prisma-client-api` | Query Prisma Client: relasi, transaksi, tipe |
-| `tanstack-query` | TanStack Query: caching, invalidation, mutation, server state |
-| `vercel-composition-patterns` | Mendesain API komponen reusable: compound component, render prop, context |
-| `vercel-react-best-practices` | Performa React/Next: pola render, data fetching, ukuran bundle |
+| `impeccable` | Buka sebelum menyentuh file di `src/components/` atau `src/app/**/page.tsx` yang mengubah tampilan/hierarki/state kosong UI |
+| `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
+| `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
+| `tanstack-query` | Repo ini punya `@tanstack/react-query` di manifest tapi belum dipakai di `src/`. Buka skill ini hanya kalau adopsinya sudah diputuskan eksplisit |
+| `vercel-composition-patterns` | Buka sebelum merancang atau refactoring komponen reusable lintas modul (compound components, render props) |
+| `vercel-react-best-practices` | Buka saat mengoptimalkan performa Server/Client Components, re-render, waterfall data fetching, atau bundle size |
 <!-- SKILL-ROUTING:END -->

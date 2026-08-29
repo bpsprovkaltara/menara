@@ -1,0 +1,409 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import {
+  PapanPenempatan,
+  TempatkanPegawaiMassal,
+} from "../src/core/use-cases/penugasan-jabatan/PapanPenempatan";
+import { AntreanBelumDitempatkan } from "../src/core/use-cases/penugasan-jabatan/AntreanBelumDitempatkan";
+import type { PrismaClient } from "../src/generated/prisma/client";
+
+type Fake = Record<string, unknown>;
+const asPrisma = (fake: Fake) => fake as unknown as PrismaClient;
+
+function prismaPenempatan(over: {
+  pegawai?: unknown[];
+  formasi?: unknown[];
+  onCreate?: (data: unknown) => void;
+}) {
+  return asPrisma({
+    pegawai: { findMany: async () => over.pegawai ?? [] },
+    formasiJabatan: { findMany: async () => over.formasi ?? [] },
+    $transaction: async (fn: (tx: unknown) => unknown) =>
+      fn({
+        penugasanJabatan: {
+          create: async ({ data }: { data: unknown }) => {
+            over.onCreate?.(data);
+            return data;
+          },
+        },
+      }),
+  });
+}
+
+const orangSiap = {
+  id: "p1",
+  namaLengkap: "Budi",
+  unitKerjaId: "satker-1",
+  status: "AKTIF",
+  penugasanJabatan: [],
+};
+const kursiSatker = {
+  id: "f1",
+  satkerId: "satker-1",
+  jabatan: { nama: "Statistisi Ahli Pertama" },
+};
+
+describe("penempatan massal", () => {
+  it("menempatkan beberapa pegawai dalam satu transaksi", async () => {
+    const dibuat: unknown[] = [];
+    const useCase = new TempatkanPegawaiMassal(
+      prismaPenempatan({
+        pegawai: [orangSiap, { ...orangSiap, id: "p2", namaLengkap: "Citra" }],
+        formasi: [kursiSatker],
+        onCreate: (data) => dibuat.push(data),
+      })
+    );
+
+    const hasil = await useCase.execute({
+      satkerId: "satker-1",
+      baris: [
+        { pegawaiId: "p1", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+        { pegawaiId: "p2", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+      ],
+    });
+
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+    assert.equal(hasil.value.dibuat, 2);
+    assert.equal(dibuat.length, 2);
+  });
+
+  it("menolak pegawai yang sudah punya penugasan aktif — tanpa menulis apa pun", async () => {
+    const dibuat: unknown[] = [];
+    const useCase = new TempatkanPegawaiMassal(
+      prismaPenempatan({
+        pegawai: [
+          orangSiap,
+          {
+            ...orangSiap,
+            id: "p2",
+            namaLengkap: "Citra",
+            penugasanJabatan: [{ id: "lama" }],
+          },
+        ],
+        formasi: [kursiSatker],
+        onCreate: (data) => dibuat.push(data),
+      })
+    );
+
+    const hasil = await useCase.execute({
+      satkerId: "satker-1",
+      baris: [
+        { pegawaiId: "p1", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+        { pegawaiId: "p2", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+      ],
+    });
+
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /Citra/);
+    // Baris pertama sah, tapi seluruh batch dibatalkan — separuh tersimpan
+    // lebih buruk daripada tidak sama sekali.
+    assert.deepEqual(dibuat, []);
+  });
+
+  it("menolak pegawai dari satker lain", async () => {
+    const useCase = new TempatkanPegawaiMassal(
+      prismaPenempatan({
+        pegawai: [{ ...orangSiap, unitKerjaId: "satker-lain" }],
+        formasi: [kursiSatker],
+      })
+    );
+    const hasil = await useCase.execute({
+      satkerId: "satker-1",
+      baris: [
+        { pegawaiId: "p1", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+      ],
+    });
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /bukan pegawai satker ini/i);
+  });
+
+  it("menolak formasi milik satker lain", async () => {
+    const useCase = new TempatkanPegawaiMassal(
+      prismaPenempatan({
+        pegawai: [orangSiap],
+        formasi: [{ ...kursiSatker, satkerId: "satker-lain" }],
+      })
+    );
+    const hasil = await useCase.execute({
+      satkerId: "satker-1",
+      baris: [
+        { pegawaiId: "p1", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+      ],
+    });
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /bukan milik satker ini/i);
+  });
+
+  it("menolak pegawai yang sama muncul dua kali dalam satu batch", async () => {
+    const useCase = new TempatkanPegawaiMassal(prismaPenempatan({}));
+    const hasil = await useCase.execute({
+      satkerId: "satker-1",
+      baris: [
+        { pegawaiId: "p1", formasiJabatanId: "f1", statusPengisian: "DEFINITIF", tglMulai: null },
+        { pegawaiId: "p1", formasiJabatanId: "f2", statusPengisian: "DEFINITIF", tglMulai: null },
+      ],
+    });
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /lebih dari sekali/i);
+  });
+
+  it("batch kosong tidak menulis apa pun", async () => {
+    const useCase = new TempatkanPegawaiMassal(prismaPenempatan({}));
+    const hasil = await useCase.execute({ satkerId: "satker-1", baris: [] });
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+    assert.equal(hasil.value.dibuat, 0);
+  });
+});
+
+describe("papan penempatan", () => {
+  it("menandai kursi yang jabatannya sama sebagai kandidat, bukan menebak nama", async () => {
+    const useCase = new PapanPenempatan(
+      asPrisma({
+        unitKerja: {
+          findFirst: async () => ({
+            id: "satker-1",
+            name: "BPS Provinsi",
+            kodeBps: "6500",
+          }),
+        },
+        formasiJabatan: {
+          findMany: async () => [
+            {
+              id: "f1",
+              jabatanId: "jab-statistisi",
+              jabatan: { nama: "Statistisi Ahli Pertama" },
+              kebutuhan: [{ kebutuhan: 2 }],
+              penugasan: [],
+            },
+            {
+              id: "f2",
+              jabatanId: "jab-pranata",
+              jabatan: { nama: "Pranata Komputer Ahli Pertama" },
+              kebutuhan: [{ kebutuhan: 1 }],
+              penugasan: [],
+            },
+          ],
+        },
+        pegawai: {
+          findMany: async () => [
+            {
+              id: "p1",
+              namaLengkap: "Budi",
+              nip: "1",
+              jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+              jabatanId: "jab-statistisi",
+            },
+            {
+              id: "p2",
+              namaLengkap: "Citra",
+              nip: "2",
+              jabatan: "Staf BPS Provinsi",
+              jabatanId: null,
+            },
+          ],
+        },
+      })
+    );
+
+    const hasil = await useCase.execute("satker-1", 2026);
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+
+    assert.deepEqual(hasil.value.belumDitempatkan[0].formasiCocok, ["f1"]);
+    // Tanpa tautan katalog tidak ada kandidat — lebih baik kosong daripada
+    // menyodorkan tebakan.
+    assert.deepEqual(hasil.value.belumDitempatkan[1].formasiCocok, []);
+    assert.equal(hasil.value.kursi[0].kebutuhan, 2);
+  });
+
+  it("melaporkan NotFound untuk satker yang tidak ada", async () => {
+    const useCase = new PapanPenempatan(
+      asPrisma({ unitKerja: { findFirst: async () => null } })
+    );
+    const hasil = await useCase.execute("hilang", 2026);
+    assert.equal(hasil.ok, false);
+  });
+});
+
+describe("antrean belum ditempatkan", () => {
+  function prismaAntrean(
+    pegawai: unknown[],
+    formasi: unknown[],
+    penugasan: unknown[] = []
+  ) {
+    return asPrisma({
+      pegawai: { findMany: async () => pegawai },
+      formasiJabatan: { findMany: async () => formasi },
+      penugasanJabatan: { findMany: async () => penugasan },
+    });
+  }
+
+  const orang = (over: Record<string, unknown>) => ({
+    id: "p1",
+    namaLengkap: "Budi",
+    nip: "1",
+    jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+    jabatanId: "jab-1",
+    statusKepegawaian: "PNS",
+    unitKerjaId: "satker-1",
+    unitKerja: { name: "BPS Provinsi" },
+    ...over,
+  });
+
+  it("memilah sebab dan menghitung kursi kosong sejenis", async () => {
+    const useCase = new AntreanBelumDitempatkan(
+      prismaAntrean(
+        [
+          {
+            id: "p1",
+            namaLengkap: "Budi",
+            nip: "1",
+            jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+            jabatanId: "jab-1",
+            statusKepegawaian: "PNS",
+            unitKerjaId: "satker-1",
+            unitKerja: { name: "BPS Provinsi" },
+          },
+          {
+            id: "p2",
+            namaLengkap: "Citra",
+            nip: "2",
+            jabatan: "Pranata Komputer Ahli Muda",
+            jabatanId: "jab-2",
+            statusKepegawaian: "PNS",
+            unitKerjaId: "satker-1",
+            unitKerja: { name: "BPS Provinsi" },
+          },
+          {
+            id: "p3",
+            namaLengkap: "Dedi",
+            nip: "3",
+            jabatan: "Staf BPS Provinsi",
+            jabatanId: null,
+            statusKepegawaian: "PNS",
+            unitKerjaId: "satker-1",
+            unitKerja: { name: "BPS Provinsi" },
+          },
+        ],
+        [
+          { id: "f1", satkerId: "satker-1", jabatanId: "jab-1" },
+          { id: "f2", satkerId: "satker-1", jabatanId: "jab-2" },
+        ],
+        [
+          {
+            id: "a1",
+            pegawaiId: "orang-lain",
+            formasiJabatanId: "f2",
+            tglMulai: null,
+            tglSelesai: null,
+          },
+        ]
+      )
+    );
+
+    const hasil = await useCase.execute();
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+
+    assert.deepEqual(hasil.value.ringkasan, {
+      ADA_KURSI_KOSONG: 1,
+      TANPA_KURSI_KOSONG: 1,
+      JABATAN_TIDAK_DIKENAL: 1,
+    });
+    assert.equal(hasil.value.baris[0].alasan, "ADA_KURSI_KOSONG");
+    assert.equal(hasil.value.baris[0].kursiKosong, 1);
+    assert.equal(hasil.value.baris[1].alasan, "TANPA_KURSI_KOSONG");
+    assert.equal(hasil.value.baris[2].alasan, "JABATAN_TIDAK_DIKENAL");
+  });
+
+  it("mengecualikan pegawai tugas belajar — mereka punya keranjang sendiri", async () => {
+    // Pernah terjadi: halaman antrean menulis aturannya sendiri, sehingga
+    // pegawai PNS_TB muncul sebagai "belum ditempatkan" di sini padahal pohon
+    // unit kerja menaruhnya di "Tugas belajar". Dua halaman berselisih soal
+    // orang yang sama.
+    const useCase = new AntreanBelumDitempatkan(
+      prismaAntrean(
+        [orang({ statusKepegawaian: "PNS_TB", jabatanId: null })],
+        [{ id: "f1", satkerId: "satker-1", jabatanId: "jab-1" }]
+      )
+    );
+    const hasil = await useCase.execute();
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+    assert.deepEqual(hasil.value.baris, []);
+    assert.equal(hasil.value.ringkasan.JABATAN_TIDAK_DIKENAL, 0);
+  });
+
+  it("mengecualikan pegawai berstatus kepegawaian tidak lengkap", async () => {
+    const useCase = new AntreanBelumDitempatkan(
+      prismaAntrean(
+        [orang({ statusKepegawaian: null, jabatanId: null })],
+        [{ id: "f1", satkerId: "satker-1", jabatanId: "jab-1" }]
+      )
+    );
+    const hasil = await useCase.execute();
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+    assert.deepEqual(hasil.value.baris, []);
+  });
+
+  it("mengecualikan pegawai yang sudah punya penugasan aktif", async () => {
+    const useCase = new AntreanBelumDitempatkan(
+      prismaAntrean(
+        [orang({})],
+        [{ id: "f1", satkerId: "satker-1", jabatanId: "jab-1" }],
+        [
+          {
+            id: "a1",
+            pegawaiId: "p1",
+            formasiJabatanId: "f1",
+            tglMulai: null,
+            tglSelesai: null,
+          },
+        ]
+      )
+    );
+    const hasil = await useCase.execute();
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+    assert.deepEqual(hasil.value.baris, []);
+  });
+
+  it("scope KEPALA kosong menghasilkan hasil kosong tanpa menyentuh repository", async () => {
+    let dipanggil = false;
+    const useCase = new AntreanBelumDitempatkan(
+      asPrisma({
+        pegawai: {
+          findMany: async () => {
+            dipanggil = true;
+            return [];
+          },
+        },
+        formasiJabatan: {
+          findMany: async () => {
+            dipanggil = true;
+            return [];
+          },
+        },
+        penugasanJabatan: {
+          findMany: async () => {
+            dipanggil = true;
+            return [];
+          },
+        },
+      })
+    );
+
+    const hasil = await useCase.execute({ satkerIds: [] });
+    assert.equal(hasil.ok, true);
+    if (!hasil.ok) return;
+    assert.deepEqual(hasil.value.baris, []);
+    assert.equal(dipanggil, false);
+  });
+});

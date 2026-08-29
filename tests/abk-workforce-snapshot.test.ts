@@ -7,6 +7,7 @@ import {
   referenceDateForYear,
   selectAbkYear,
 } from "../src/core/use-cases/abk/workforce-snapshot";
+import type { AbkWorkforceAssignmentInput } from "../src/core/use-cases/abk/workforce-snapshot";
 import {
   StatusKepegawaian,
   StatusPegawai,
@@ -261,5 +262,101 @@ describe("referenceDateForYear", () => {
       formatAbkSnapshotDate(referenceDateForYear(2025, now)),
       "2025-12-31"
     );
+  });
+});
+
+describe("alasan belum terpetakan", () => {
+  const acuan = new Date("2026-07-17T00:00:00.000+08:00");
+
+  function jalankan(over: {
+    formasi?: Array<{ id: string; satkerId: string; jabatanId?: string | null }>;
+    penugasan?: AbkWorkforceAssignmentInput[];
+    jabatanPegawai?: string | null;
+  }) {
+    return classifyWorkforceSnapshot({
+      tanggalAcuan: acuan,
+      formasi: over.formasi ?? [],
+      pegawai: [
+        {
+          id: "p1",
+          unitKerjaId: "satker-6500",
+          status: StatusPegawai.AKTIF,
+          statusKepegawaian: StatusKepegawaian.PNS,
+          deletedAt: null,
+          ...(over.jabatanPegawai !== undefined
+            ? { jabatanId: over.jabatanPegawai }
+            : {}),
+        },
+      ],
+      penugasan: over.penugasan ?? [],
+    }).byEmployeeId["p1"];
+  }
+
+  it("menandai ADA_KURSI_KOSONG saat kursi sejenis di satkernya masih kosong", () => {
+    const hasil = jalankan({
+      formasi: [{ id: "f1", satkerId: "satker-6500", jabatanId: "jab-1" }],
+      jabatanPegawai: "jab-1",
+    });
+    assert.equal(hasil.bucket, "belumTerpetakan");
+    assert.equal(hasil.alasanBelumTerpetakan, "ADA_KURSI_KOSONG");
+  });
+
+  it("menandai TANPA_KURSI_KOSONG saat kursi sejenis sudah terisi semua", () => {
+    const hasil = jalankan({
+      formasi: [{ id: "f1", satkerId: "satker-6500", jabatanId: "jab-1" }],
+      jabatanPegawai: "jab-1",
+      penugasan: [
+        {
+          id: "a1",
+          pegawaiId: "orang-lain",
+          formasiJabatanId: "f1",
+          tglMulai: null,
+          tglSelesai: null,
+        },
+      ],
+    });
+    assert.equal(hasil.alasanBelumTerpetakan, "TANPA_KURSI_KOSONG");
+  });
+
+  it("menandai TANPA_KURSI_KOSONG saat satkernya tidak punya kursi sejenis", () => {
+    const hasil = jalankan({
+      formasi: [{ id: "f1", satkerId: "satker-6500", jabatanId: "jab-lain" }],
+      jabatanPegawai: "jab-1",
+    });
+    assert.equal(hasil.alasanBelumTerpetakan, "TANPA_KURSI_KOSONG");
+  });
+
+  it("menandai JABATAN_TIDAK_DIKENAL saat pegawai tidak tertaut katalog", () => {
+    const hasil = jalankan({
+      formasi: [{ id: "f1", satkerId: "satker-6500", jabatanId: "jab-1" }],
+      jabatanPegawai: null,
+    });
+    assert.equal(hasil.alasanBelumTerpetakan, "JABATAN_TIDAK_DIKENAL");
+  });
+
+  it("tidak menebak saat pemanggil tidak menyediakan jabatanId", () => {
+    const hasil = jalankan({ formasi: [{ id: "f1", satkerId: "satker-6500" }] });
+    assert.equal(hasil.bucket, "belumTerpetakan");
+    assert.equal(hasil.alasanBelumTerpetakan, undefined);
+  });
+
+  it("tidak mengisi alasan untuk bucket selain belumTerpetakan", () => {
+    const hasil = classifyWorkforceSnapshot({
+      tanggalAcuan: acuan,
+      formasi: [{ id: "f1", satkerId: "satker-6500", jabatanId: "jab-1" }],
+      pegawai: [
+        {
+          id: "p1",
+          unitKerjaId: "satker-6500",
+          status: StatusPegawai.AKTIF,
+          statusKepegawaian: StatusKepegawaian.PNS_TB,
+          deletedAt: null,
+          jabatanId: "jab-1",
+        },
+      ],
+      penugasan: [],
+    }).byEmployeeId["p1"];
+    assert.equal(hasil.bucket, "tugasBelajar");
+    assert.equal(hasil.alasanBelumTerpetakan, undefined);
   });
 });

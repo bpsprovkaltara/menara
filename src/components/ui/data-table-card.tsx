@@ -61,8 +61,8 @@ export function DataTableCard({
     >
       <div className="overflow-x-auto">{children}</div>
       {footer && (
-        <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-6 py-4 text-sm">
-          {footer}
+        <div className="flex items-center border-t border-border-subtle px-6 py-4 text-sm">
+          <div className="w-full">{footer}</div>
         </div>
       )}
     </SectionCard>

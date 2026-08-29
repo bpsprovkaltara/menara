@@ -51,13 +51,17 @@ describe.runIf(databaseUrl)("realisasi rencana-penugasan race", () => {
     await prisma.unitKerja.create({
       data: { id: unitId, code: marker, name: `Satker ${marker}`, level: 1 },
     });
-    await prisma.formasiJabatan.create({
+    // Formasi menunjuk katalog; nama jabatan tidak lagi disimpan per kursi.
+    const jabatan = await prisma.jabatan.create({
       data: {
-        id: formasiId,
-        satkerId: unitId,
-        namaJabatan: `Jabatan ${marker}`,
+        nama: `Jabatan ${marker}`,
+        rumpun: `Jabatan ${marker}`,
         jenisJabatan: "FUNGSIONAL",
       },
+      select: { id: true },
+    });
+    await prisma.formasiJabatan.create({
+      data: { id: formasiId, satkerId: unitId, jabatanId: jabatan.id },
     });
     await prisma.pegawai.create({
       data: {

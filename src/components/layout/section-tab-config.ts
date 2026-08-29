@@ -78,6 +78,21 @@ export const SECTION_TAB_GROUPS: SectionTabGroup[] = [
         roles: HR_ROLES,
       },
       {
+        href: "/perencanaan/penempatan",
+        label: "Penempatan",
+        roles: HR_ROLES,
+      },
+      {
+        href: "/perencanaan/antrean",
+        label: "Belum Ditempatkan",
+        roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"],
+      },
+      {
+        href: "/perencanaan/jabatan",
+        label: "Katalog Jabatan",
+        roles: HR_ROLES,
+      },
+      {
         href: "/perencanaan/rencana",
         label: "Rencana",
         // Halaman detail periode (`/perencanaan/rencana/{periodeId}`) tidak

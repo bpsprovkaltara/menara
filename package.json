@@ -14,6 +14,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:import": "tsx prisma/import-pegawai.ts",
     "db:import-abk": "tsx scripts/import-abk.ts",
+    "db:backfill-katalog-jabatan": "tsx scripts/backfill-katalog-jabatan.ts",
     "db:import-pak": "tsx scripts/import-pak.ts",
     "db:backfill-changelog": "tsx prisma/backfill-pegawai-changelog.ts",
     "db:migrate-skp": "tsx scripts/migrate-skp-to-ak-bulanan.ts",

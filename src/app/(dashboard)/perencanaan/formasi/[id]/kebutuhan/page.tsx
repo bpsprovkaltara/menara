@@ -26,7 +26,10 @@ export default async function KebutuhanPage({
   const [formasi, jenjang] = await Promise.all([
     prisma.formasiJabatan.findFirst({
       where: { id, deletedAt: null },
-      include: { satker: { select: { name: true } } },
+      include: {
+        satker: { select: { name: true } },
+        jabatan: { select: { nama: true } },
+      },
     }),
     prisma.jenjangJabatan.findMany({
       select: { id: true, nama: true },
@@ -46,7 +49,7 @@ export default async function KebutuhanPage({
 
   return (
     <div className="space-y-6">
-      <SetBreadcrumbLabel label={formasi.namaJabatan} />
+      <SetBreadcrumbLabel label={formasi.jabatan.nama} />
       <PageHeader
         title="Set Kebutuhan Tahunan"
         description={`${formasi.satker.name} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}

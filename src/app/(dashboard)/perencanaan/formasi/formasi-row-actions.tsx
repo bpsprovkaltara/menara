@@ -1,7 +1,6 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
-import type { JenisJabatan } from "@/generated/prisma/enums";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { RowDetailLink } from "@/components/ui/row-detail-link";
@@ -20,12 +19,7 @@ export function FormasiRowActions({
   formasiId: string;
   namaJabatan: string;
   options: FormasiFormOptions;
-  defaults: {
-    satkerId: string;
-    namaJabatan: string;
-    jenisJabatan: JenisJabatan;
-    jenjangJabatanId: string | null;
-  };
+  defaults: { satkerId: string; jabatanId: string };
 }) {
   const { submit, status, error } = useApiSubmit({
     url: `/api/v1/formasi-jabatan/${formasiId}`,
@@ -43,7 +37,7 @@ export function FormasiRowActions({
       <FormasiEditDialog
         formasiId={formasiId}
         satkerOptions={options.satker}
-        jenjangOptions={options.jenjang}
+        jabatanOptions={options.jabatan}
         defaults={defaults}
         trigger={
           <button type="button" aria-label="Edit" title="Edit" className={iconBtn}>

@@ -167,7 +167,13 @@ function buildPrisma(opts: {
   pegawai: PegawaiFixture[];
   jenjang?: JenjangRow[];
   rencana?: { pegawaiId: string; tahun: number; periodeId?: string | null }[];
-  formasi?: { id: string; satkerId: string; jenjangJabatanId: string; namaJabatan: string }[];
+  // Bentuk baris mengikuti query nyata: nama dan jenjang dibaca lewat relasi
+  // katalog, bukan kolom `formasi_jabatan`.
+  formasi?: {
+    id: string;
+    satkerId: string;
+    jabatan: { nama: string; jenjangJabatanId: string };
+  }[];
   periode?: { id: string; tahun: number; semester: number }[];
   periodeKp?: { id: string; nama: string; tahun: number; tanggalEfektif: Date; aktif?: boolean }[];
   predikatBaikId?: string | null;
@@ -419,8 +425,7 @@ describe("SaranPromosi", () => {
         {
           id: "formasi-ahli-muda-satker-1",
           satkerId: budi.unitKerjaId,
-          jenjangJabatanId: jjAhliMuda.id,
-          namaJabatan: "Statistisi Ahli Muda",
+          jabatan: { nama: "Statistisi Ahli Muda", jenjangJabatanId: jjAhliMuda.id },
         },
       ],
     });
@@ -477,8 +482,7 @@ describe("SaranPromosi", () => {
         {
           id: "formasi-ahli-muda-satker-1",
           satkerId: budi.unitKerjaId,
-          jenjangJabatanId: jjAhliMuda.id,
-          namaJabatan: "Statistisi Ahli Muda",
+          jabatan: { nama: "Statistisi Ahli Muda", jenjangJabatanId: jjAhliMuda.id },
         },
       ],
     });

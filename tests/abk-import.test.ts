@@ -148,24 +148,50 @@ describe("ABK employee matcher", () => {
     const matched = matchAbkEmployees(parsed, roster, overrides);
 
     assert.deepEqual(matched.stats, {
-      exact: 184,
+      exact: 186,
       override: 7,
-      satkerConflict: 2,
+      satkerConflict: 0,
       unmatched: 0,
     });
-    assert.equal(matched.conflicts.length, 2);
+    assert.equal(matched.conflicts.length, 0);
 
     const sodiq = getSatker(matched, "6500").jabatan
       .flatMap((row) => row.definitif)
       .find((row) => row.namaSumber === "Sodiq");
     assert.equal(sodiq?.matchStatus, "OVERRIDE");
     assert.equal(sodiq?.nip, "199308042025211046");
+  });
 
+  // Roster nyata sudah bebas konflik sejak Intan dan Sonny pindah ke BPS
+  // Provinsi (2026-05-01). Deteksi konfliknya tetap harus terbukti, jadi
+  // wilayah satu pegawai dikembalikan ke satker lamanya di memori — bukan
+  // mengandalkan kebetulan isi berkas roster.
+  it("flags a satker conflict when the roster puts the employee elsewhere", () => {
+    const parsed = parseAbkWorkbookFile(workbookPath);
+    const roster = loadJson<AbkEmployeeRosterRow[]>(
+      "prisma/seed-data/pegawai.json"
+    ).map((row) =>
+      row.nip === "199908152022012002"
+        ? { ...row, wilayah: "Kab. Nunukan" }
+        : row
+    );
+    const overrides = loadJson<AbkNameOverride[]>(
+      "prisma/seed-data/kepka-182-name-overrides.json"
+    );
+
+    const matched = matchAbkEmployees(parsed, roster, overrides);
+
+    assert.equal(matched.stats.satkerConflict, 1);
     const conflict = matched.conflicts.find(
       (row) => row.namaSumber === "Intan Putri Lestyani, S.Tr.Stat."
     );
     assert.equal(conflict?.kodeBpsSumber, "6500");
     assert.equal(conflict?.kodeBpsPegawai, "6504");
+
+    const baris = getSatker(matched, "6500")
+      .jabatan.flatMap((row) => row.definitif)
+      .find((row) => row.namaSumber === "Intan Putri Lestyani, S.Tr.Stat.");
+    assert.equal(baris?.matchStatus, "SATKER_CONFLICT");
   });
 });
 
@@ -206,6 +232,21 @@ describe("ABK database import plan", () => {
   const emptySnapshot: AbkDatabaseSnapshot = {
     units: [{ id: "unit-6500", kodeBps: "6500" }],
     jenjang: [{ id: "jenjang-pertama", nama: "Ahli Pertama" }],
+    // Katalog jabatan wajib terisi: nama workbook yang belum dikenal jadi
+    // blocker, bukan formasi baru diam-diam.
+    jabatan: [
+      {
+        id: "jabatan-statistisi-pertama",
+        nama: "Statistisi Ahli Pertama",
+        jenjangJabatanId: "jenjang-pertama",
+      },
+    ],
+    alias: [
+      {
+        alias: "statistisi ahli pertama",
+        jabatanId: "jabatan-statistisi-pertama",
+      },
+    ],
     employees: [
       {
         id: "pegawai-123",
@@ -256,7 +297,7 @@ describe("ABK database import plan", () => {
 
     const rerun = buildAbkImportPlan(fixture, {
       ...emptySnapshot,
-      formasi: [{ ...formasi, deletedAt: null }],
+      formasi: [{ ...formasi, namaJabatan: "Statistisi Ahli Pertama", deletedAt: null }],
       kebutuhan,
       kebutuhanDetails: details,
       assignments: [
@@ -360,7 +401,7 @@ describe("ABK database import plan", () => {
 
     const plan = buildAbkImportPlan(fixture, {
       ...emptySnapshot,
-      formasi: [{ ...formasi, deletedAt: null }],
+      formasi: [{ ...formasi, namaJabatan: "Statistisi Ahli Pertama", deletedAt: null }],
       kebutuhan,
       kebutuhanDetails: [...details, stale],
     });

@@ -37,3 +37,23 @@ export type UpdatePenugasanJabatanInput = z.infer<
 export type ListPenugasanJabatanInput = z.infer<
   typeof listPenugasanJabatanSchema
 >;
+
+/**
+ * Penempatan banyak pegawai sekaligus dari papan penempatan satker.
+ * Batasnya 200 baris — satu satker terbesar pun jauh di bawah itu, dan batas
+ * ini menahan payload yang tidak masuk akal.
+ */
+export const penempatanMassalSchema = z.object({
+  satkerId: z.string().uuid(),
+  baris: z
+    .array(
+      z.object({
+        pegawaiId: z.string().uuid(),
+        formasiJabatanId: z.string().uuid(),
+        statusPengisian: z.nativeEnum(StatusPengisian).default("DEFINITIF"),
+        tglMulai: z.coerce.date().nullable().optional(),
+      })
+    )
+    .min(1)
+    .max(200),
+});

@@ -28,4 +28,6 @@ ke masing-masing file. Dokumen baru wajib terdaftar di halaman ini.
 - [decisions/](decisions/) — ADR bernomor. Keputusan yang mengubah batas
   arsitektur, kontrak, atau model data ditulis di sini, bukan di dokumen lain.
   Termasuk `2026-08-24-tim-kerja-sumbu-kedua.md` (tim kerja sebagai sumbu
-  kedua penempatan, integrasi Kinara ditunda).
+  kedua penempatan, integrasi Kinara ditunda) dan
+  `2026-08-29-katalog-jabatan-kanonis.md` (nama jabatan jadi referensi
+  bersama; workbook turun pangkat jadi pengisian awal).

@@ -12,13 +12,20 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   PrismaClient,
-  JenisJabatan,
+  ChangeAction,
   JenisKelamin,
   OrganizationRole,
   StatusKepegawaian,
   StatusPegawai,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import {
+  deriveJenisJabatan,
+  deriveJenjang,
+  kandidatNamaJabatan,
+  normalisasiAlias,
+} from "../src/shared/utils/jabatan";
+import { recordPegawaiChange } from "../src/core/services/pegawai-change-log";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -62,32 +69,6 @@ const WILAYAH_KE_KODEBPS: Record<string, string> = {
 };
 
 /** Kata kunci jenjang — urut dari yang paling spesifik. */
-const JENJANG_KEYWORDS = [
-  "Ahli Pertama",
-  "Ahli Muda",
-  "Ahli Madya",
-  "Ahli Utama",
-  "Penyelia",
-  "Mahir",
-  "Terampil",
-  "Pemula",
-];
-
-function deriveJenjang(jabatan: string): string | null {
-  for (const k of JENJANG_KEYWORDS) if (jabatan.includes(k)) return k;
-  return null;
-}
-
-function deriveJenisJabatan(
-  jabatan: string,
-  jenjang: string | null
-): JenisJabatan {
-  if (jabatan.includes("Fungsional Umum")) return JenisJabatan.PELAKSANA;
-  if (jenjang) return JenisJabatan.FUNGSIONAL;
-  if (jabatan.includes("Kepala BPS")) return JenisJabatan.JPT;
-  if (jabatan.includes("Kepala")) return JenisJabatan.ADMINISTRATOR;
-  return JenisJabatan.PELAKSANA;
-}
 
 function deriveStatusKepegawaian(s: string | null): StatusKepegawaian {
   const u = (s ?? "").toUpperCase();
@@ -121,6 +102,27 @@ async function main() {
   const jenjangByNama = new Map<string, string>();
   for (const j of await prisma.jenjangJabatan.findMany())
     jenjangByNama.set(j.nama, j.id);
+
+  // Katalog jabatan: teks bebas dari roster diresolusikan ke referensi lewat
+  // nama kanonis atau alias. Yang tidak ketemu dibiarkan null dan dilaporkan
+  // di akhir — jangan menebak, dan jangan membuat baris katalog baru dari
+  // teks sumber.
+  const jabatanByNama = new Map<string, string>();
+  for (const j of await prisma.jabatan.findMany({ select: { id: true, nama: true } }))
+    jabatanByNama.set(j.nama, j.id);
+  const aliasKeId = new Map<string, string>();
+  for (const a of await prisma.jabatanAlias.findMany({
+    select: { alias: true, jabatanId: true },
+  }))
+    aliasKeId.set(a.alias, a.jabatanId);
+  const resolveJabatanId = (teks: string): string | null => {
+    const kanonis = kandidatNamaJabatan(teks);
+    if (kanonis && jabatanByNama.has(kanonis)) {
+      return jabatanByNama.get(kanonis) ?? null;
+    }
+    return aliasKeId.get(normalisasiAlias(teks)) ?? null;
+  };
+  const tanpaKatalog = new Map<string, number>();
 
   const roster = load<RosterRow[]>("pegawai.json");
   const usedEmail = new Set<string>();
@@ -163,7 +165,8 @@ async function main() {
       username: r.username,
       jabatan,
       jabatanPenugasan: r.jabatanPenugasan,
-      jenisJabatan: deriveJenisJabatan(jabatan, jenjang),
+      jabatanId: resolveJabatanId(jabatan),
+      jenisJabatan: deriveJenisJabatan(jabatan),
       jenjangJabatanId: jenjang ? (jenjangByNama.get(jenjang) ?? null) : null,
       golongan: r.golongan ?? "-",
       golonganId: r.golongan ? (golByKode.get(r.golongan) ?? null) : null,
@@ -185,15 +188,42 @@ async function main() {
         toDate(r.tmtCpns) ?? toDate(r.tmtGolongan) ?? new Date("2000-01-01"),
     };
 
-    await prisma.pegawai.upsert({
-      where: { nip: r.nip, deletedAt: null },
-      update: data,
-      create: { id: randomUUID(), nip: r.nip, kinaraUserId: null, ...data },
+    if (!data.jabatanId) {
+      tanpaKatalog.set(jabatan, (tanpaKatalog.get(jabatan) ?? 0) + 1);
+    }
+
+    // Mutasi pegawai dan entri changelog wajib satu transaksi — itu pola
+    // transactional outbox yang menjaga konsumen sync tidak melewatkan
+    // perubahan. Skrip ini mengubah `jabatan`, `jenisJabatan`, dan
+    // `jenjangJabatanId`, yang ketiganya ADA di payload sync.
+    await prisma.$transaction(async (tx) => {
+      const row = await tx.pegawai.upsert({
+        where: { nip: r.nip, deletedAt: null },
+        update: data,
+        create: { id: randomUUID(), nip: r.nip, kinaraUserId: null, ...data },
+      });
+      await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "backfill");
     });
     ok++;
   }
 
   console.log(`\nSelesai: ${ok} pegawai diimpor, ${skip} dilewati.`);
+
+  if (tanpaKatalog.size > 0) {
+    const total = [...tanpaKatalog.values()].reduce((a, b) => a + b, 0);
+    console.log(
+      `\n${total} pegawai belum tertaut katalog jabatan (jabatan_id null):`
+    );
+    for (const [teks, jumlah] of [...tanpaKatalog.entries()].sort(
+      (a, b) => b[1] - a[1]
+    )) {
+      console.log(`  ${String(jumlah).padStart(3)} × ${teks}`);
+    }
+    console.log(
+      "Selesaikan lewat /perencanaan/jabatan (tambah jabatan atau alias) " +
+        "atau /perencanaan/antrean untuk yang memang bukan nama jabatan."
+    );
+  }
 }
 
 main()

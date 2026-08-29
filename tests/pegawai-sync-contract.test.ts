@@ -83,7 +83,7 @@ describe("pegawai sync contract", () => {
   it("takes the transaction advisory lock before allocating an outbox cursor", async () => {
     const calls: string[] = [];
     const tx = {
-      $queryRaw: async () => { calls.push("lock"); },
+      $executeRaw: async () => { calls.push("lock"); },
       unitKerja: {
         findUniqueOrThrow: async () => {
           calls.push("unit");
@@ -105,7 +105,7 @@ describe("pegawai sync contract", () => {
     const calls: string[] = [];
     let inserted: Array<{ payload: unknown }> = [];
     const tx = {
-      $queryRaw: async () => { calls.push("lock"); },
+      $executeRaw: async () => { calls.push("lock"); },
       unitKerja: {
         findMany: async () => {
           calls.push("units");
@@ -129,7 +129,7 @@ describe("pegawai sync contract", () => {
 
   it("does not lock or insert an empty bulk outbox write", async () => {
     const query = vi.fn();
-    const tx = { $queryRaw: query } as unknown as Prisma.TransactionClient;
+    const tx = { $executeRaw: query } as unknown as Prisma.TransactionClient;
     await recordPegawaiChanges(tx, [], ChangeAction.UPSERT, "excel-sync");
     expect(query).not.toHaveBeenCalled();
   });

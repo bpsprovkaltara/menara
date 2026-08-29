@@ -7,20 +7,18 @@ import {
   readChartColorVar,
   type EChartOption,
 } from "@/components/charts/echart";
-
-function fmtSelisih(selisih: number): string {
-  return selisih > 0 ? `+${selisih}` : String(selisih);
-}
+import { fmtSelisih } from "@/shared/utils/selisih";
 
 /**
- * Diverging horizontal bar: top satker dengan |selisih| terbesar (server
- * sudah pre-sort/slice tahun terbaru). Kekurangan (positif) → coral,
- * kelebihan (negatif) → teal — legend manual di atas chart.
+ * Diverging horizontal bar: top satker dengan |selisih riil| terbesar (server
+ * sudah pre-sort/slice tahun terpilih). Kekurangan (positif) → coral,
+ * kelebihan (negatif) → teal — legend manual di atas chart, senada dengan
+ * `SelisihBadge` di tabel.
  */
 export function SelisihSatkerChart({
   data,
 }: {
-  data: { satkerNama: string; selisihAktual: number }[];
+  data: { satkerNama: string; selisihRiil: number }[];
 }) {
   const [colors, setColors] = useState<{ coral: string; teal: string } | null>(
     null
@@ -48,7 +46,7 @@ export function SelisihSatkerChart({
             .join("<br/>");
         },
       },
-      grid: { left: 140, right: 40, top: 8, bottom: 24 },
+      grid: { left: 100, right: 44, top: 8, bottom: 24 },
       xAxis: {
         type: "value",
         axisLine: { lineStyle: { color: "hsl(var(--border-default))" } },
@@ -58,20 +56,21 @@ export function SelisihSatkerChart({
         inverse: true,
         data: data.map((d) => d.satkerNama),
         axisTick: { show: false },
+        axisLabel: { width: 88, overflow: "truncate" },
       },
       series: [
         {
           type: "bar",
           barMaxWidth: 20,
           data: data.map((d) => ({
-            value: d.selisihAktual,
+            value: d.selisihRiil,
             itemStyle: {
-              color: hslUntukECharts(d.selisihAktual >= 0 ? colors.coral : colors.teal),
+              color: hslUntukECharts(d.selisihRiil >= 0 ? colors.coral : colors.teal),
             },
             label: {
               show: true,
-              position: d.selisihAktual >= 0 ? ("right" as const) : ("left" as const),
-              formatter: () => fmtSelisih(d.selisihAktual),
+              position: d.selisihRiil >= 0 ? ("right" as const) : ("left" as const),
+              formatter: () => fmtSelisih(d.selisihRiil),
             },
           })),
         },
@@ -101,6 +100,7 @@ export function SelisihSatkerChart({
       </div>
       <EChart
         option={option}
+        ariaLabel="Diagram batang selisih pegawai per satuan kerja, kekurangan ke kanan dan kelebihan ke kiri"
         style={{ height: Math.max(220, data.length * 30 + 40), width: "100%" }}
       />
     </div>
@@ -181,7 +181,11 @@ export function KebutuhanTrenChart({
           Existing Aktual (31 Des)
         </span>
       </div>
-      <EChart option={option} style={{ height: 220, width: "100%" }} />
+      <EChart
+        option={option}
+        ariaLabel="Diagram kebutuhan pegawai per tahun dibanding existing aktual pada 31 Desember"
+        style={{ height: 220, width: "100%" }}
+      />
     </div>
   );
 }

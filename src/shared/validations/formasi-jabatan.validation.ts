@@ -3,18 +3,17 @@ import { z } from "zod";
 // menarik runtime Prisma ke bundle browser saat dipakai client component.
 import { JenisJabatan } from "@/generated/prisma/enums";
 
+// Kursi dibuat dengan MENUNJUK jabatan di katalog. Nama, jenis, dan jenjang
+// tidak diterima di sini — ketiganya melekat pada katalog, dan menerimanya per
+// kursi adalah asal dari peta jabatan yang tidak konsisten antar satker.
 export const createFormasiJabatanSchema = z.object({
   satkerId: z.string().uuid(),
-  namaJabatan: z.string().min(1).max(255),
-  jenisJabatan: z.nativeEnum(JenisJabatan),
-  jenjangJabatanId: z.string().uuid().nullable().optional(),
+  jabatanId: z.string().uuid(),
 });
 
 export const updateFormasiJabatanSchema = z.object({
   satkerId: z.string().uuid().optional(),
-  namaJabatan: z.string().min(1).max(255).optional(),
-  jenisJabatan: z.nativeEnum(JenisJabatan).optional(),
-  jenjangJabatanId: z.string().uuid().nullable().optional(),
+  jabatanId: z.string().uuid().optional(),
 });
 
 export const listFormasiJabatanSchema = z.object({

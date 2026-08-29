@@ -51,7 +51,7 @@ export async function ringkasKepemimpinanUnit(
     slotIds.length
       ? prisma.formasiJabatan.findMany({
           where: { id: { in: slotIds } },
-          select: { id: true, namaJabatan: true },
+          select: { id: true, jabatan: { select: { nama: true } } },
         })
       : Promise.resolve([]),
     slotIds.length
@@ -70,7 +70,9 @@ export async function ringkasKepemimpinanUnit(
   const namaKepalaById = new Map(
     kepalaRows.map((row) => [row.id, row.namaLengkap])
   );
-  const namaSlotById = new Map(slotRows.map((row) => [row.id, row.namaJabatan]));
+  const namaSlotById = new Map(
+    slotRows.map((row) => [row.id, row.jabatan.nama])
+  );
 
   const pengisiBySlot = new Map<string, Array<{ id: string; namaLengkap: string }>>();
   for (const row of penugasanRows) {

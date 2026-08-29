@@ -49,6 +49,7 @@ function formasi(
 ): PetaFormasi {
   return {
     id,
+    jabatanId: `jabatan-${id}`,
     namaJabatan,
     jenisJabatan,
     jenjangJabatanId: null,
@@ -124,6 +125,7 @@ function petaJabatanPalsu(daftarFormasi: PetaFormasi[] = formasiA): PetaJabatanR
       totalAktual: 0,
     })),
     jenjangOptions: [],
+    jabatanOptions: [],
     satkerAktif: satkerA.id,
     lintasSatker: true,
     satker: [
@@ -461,5 +463,61 @@ describe("pohon unit kerja", () => {
     });
     assert.equal(hasil.tahun, 2025);
     assert.deepEqual(hasil.tahunTersedia, [2024, 2025, 2026]);
+  });
+});
+
+describe("sebab belum terpetakan di pohon", () => {
+  const satkerRef = { id: "satker-sebab", nama: "BPS Sebab", kode: "9999" };
+
+  function pegawaiTanpaPeta(
+    id: string,
+    alasan?: "ADA_KURSI_KOSONG" | "TANPA_KURSI_KOSONG" | "JABATAN_TIDAK_DIKENAL"
+  ): PetaPegawai {
+    return {
+      ...pegawai(id, `Pegawai ${id}`, "Staf BPS Kabupaten/Kota", satkerRef, "BELUM_TERPETAKAN"),
+      ...(alasan ? { alasanBelumTerpetakan: alasan } : {}),
+    };
+  }
+
+  async function jalankanSebab(belumTerpetakan: PetaPegawai[]) {
+    const useCase = new PohonUnitKerja(
+      async () => ({
+        ...petaJabatanPalsu(),
+        satker: [satkerNode(satkerRef, [], { belumTerpetakan })],
+      }),
+      async () => unitKerjaPalsu
+    );
+    const hasil = unwrap(await useCase.execute({ tahun: 2025 }));
+    return cariSatker(hasil, satkerRef.id).anak.find(
+      (node) => node.label === "Belum terpetakan"
+    );
+  }
+
+  it("meringkas cacah per sebab di keterangan keranjang", async () => {
+    const keranjang = await jalankanSebab([
+      pegawaiTanpaPeta("a", "ADA_KURSI_KOSONG"),
+      pegawaiTanpaPeta("b", "JABATAN_TIDAK_DIKENAL"),
+      pegawaiTanpaPeta("c", "JABATAN_TIDAK_DIKENAL"),
+    ]);
+    assert.equal(
+      keranjang?.keterangan,
+      "2 jabatan belum dikenali · 1 ada kursi kosong"
+    );
+    assert.equal(keranjang?.jumlahPegawai, 3);
+  });
+
+  it("membiarkan keterangan null saat sebab tidak tersedia", async () => {
+    const keranjang = await jalankanSebab([
+      pegawaiTanpaPeta("a"),
+      pegawaiTanpaPeta("b"),
+    ]);
+    assert.equal(keranjang?.keterangan, null);
+  });
+
+  it("membawa sebab ke node pegawai untuk panel detail", async () => {
+    const keranjang = await jalankanSebab([
+      pegawaiTanpaPeta("a", "ADA_KURSI_KOSONG"),
+    ]);
+    assert.equal(keranjang?.anak[0].alasanBelumTerpetakan, "ADA_KURSI_KOSONG");
   });
 });

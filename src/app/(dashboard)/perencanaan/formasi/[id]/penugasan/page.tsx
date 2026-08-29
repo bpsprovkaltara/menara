@@ -19,7 +19,7 @@ export default async function PenugasanPage({
   const formasi = await prisma.formasiJabatan.findFirst({
     where: { id, deletedAt: null },
     select: {
-      namaJabatan: true,
+      jabatan: { select: { nama: true } },
       satkerId: true,
       satker: { select: { name: true } },
     },
@@ -40,7 +40,7 @@ export default async function PenugasanPage({
 
   return (
     <div className="space-y-6">
-      <SetBreadcrumbLabel label={formasi.namaJabatan} />
+      <SetBreadcrumbLabel label={formasi.jabatan.nama} />
       <PageHeader title="Tambah Penugasan" description={formasi.satker.name} />
 
       <Card>

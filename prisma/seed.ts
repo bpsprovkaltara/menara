@@ -30,6 +30,13 @@ import {
   totalPoin,
 } from "../src/shared/utils/skoring";
 import { hitungMasaKerja } from "../src/shared/utils/masa-kerja";
+import {
+  deriveJenisJabatan,
+  deriveJenjang,
+  deriveRumpunJabatan,
+  kandidatNamaJabatan,
+  normalisasiAlias,
+} from "../src/shared/utils/jabatan";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -152,37 +159,6 @@ function stableUuid(namespace: string, key: string): string {
   ].join("-");
 }
 
-const JENJANG_SUFFIXES = [
-  "Ahli Pertama",
-  "Ahli Muda",
-  "Ahli Madya",
-  "Ahli Utama",
-  "Penyelia",
-  "Mahir",
-  "Terampil",
-  "Pemula",
-] as const;
-
-function deriveJenjangNama(namaJabatan: string): string | null {
-  return (
-    JENJANG_SUFFIXES.find((jenjang) => namaJabatan.endsWith(jenjang)) ?? null
-  );
-}
-
-function deriveJenisJabatanSeed(namaJabatan: string): JenisJabatan {
-  if (namaJabatan === "Kepala BPS Provinsi") return JenisJabatan.JPT;
-  if (namaJabatan === "Kepala Bagian Umum") {
-    return JenisJabatan.ADMINISTRATOR;
-  }
-  if (
-    namaJabatan === "Kepala BPS Kabupaten Kota" ||
-    namaJabatan === "Kepala Subbagian Umum"
-  ) {
-    return JenisJabatan.PENGAWAS;
-  }
-  if (deriveJenjangNama(namaJabatan)) return JenisJabatan.FUNGSIONAL;
-  return JenisJabatan.PELAKSANA;
-}
 
 function shouldSeedDemoData(): boolean {
   const defaultValue = process.env.NODE_ENV === "production" ? "false" : "true";
@@ -205,6 +181,43 @@ async function seedDefaultAbk(log = true): Promise<void> {
   );
   const jenjangByNama = new Map(jenjangJabatan.map((j) => [j.nama, j]));
 
+  // Katalog jabatan disemai lebih dulu: sebuah kursi menunjuk jabatan, bukan
+  // menyimpan namanya sendiri.
+  const jabatanByNama = new Map<string, { id: string }>();
+  for (const nama of new Set(
+    abk.satker.flatMap((satker) => satker.jabatan.map((row) => row.nama))
+  )) {
+    const kanonis = kandidatNamaJabatan(nama);
+    if (!kanonis) continue;
+    const jenjangNama = deriveJenjang(kanonis);
+    const jenjang = jenjangNama ? jenjangByNama.get(jenjangNama) : null;
+    const row = await prisma.jabatan.upsert({
+      where: { nama: kanonis },
+      create: {
+        nama: kanonis,
+        rumpun: deriveRumpunJabatan(kanonis),
+        jenisJabatan: deriveJenisJabatan(kanonis),
+        jenjangJabatanId: jenjang?.id ?? null,
+      },
+      update: {
+        rumpun: deriveRumpunJabatan(kanonis),
+        jenisJabatan: deriveJenisJabatan(kanonis),
+        jenjangJabatanId: jenjang?.id ?? null,
+      },
+      select: { id: true },
+    });
+    jabatanByNama.set(nama, row);
+    await prisma.jabatanAlias.upsert({
+      where: { alias: normalisasiAlias(nama) },
+      create: {
+        alias: normalisasiAlias(nama),
+        jabatanId: row.id,
+        sumber: "ABK",
+      },
+      update: {},
+    });
+  }
+
   let formasiCount = 0;
   let kebutuhanCount = 0;
 
@@ -212,21 +225,17 @@ async function seedDefaultAbk(log = true): Promise<void> {
     const unit = requireRef(unitByKodeBps.get(satker.kodeBps), `satker ${satker.kodeBps}`);
 
     for (const jabatan of satker.jabatan) {
-      const jenjangNama = deriveJenjangNama(jabatan.nama);
+      const katalog = requireRef(
+        jabatanByNama.get(jabatan.nama),
+        `jabatan katalog ${jabatan.nama}`
+      );
+      const dataFormasi = { satkerId: unit.id, jabatanId: katalog.id };
+      // Rincian kebutuhan dipecah per jenjang; jenjangnya ikut katalog.
+      const jenjangNama = deriveJenjang(jabatan.nama);
       const jenjang = jenjangNama ? jenjangByNama.get(jenjangNama) : null;
-      const dataFormasi = {
-        satkerId: unit.id,
-        namaJabatan: jabatan.nama,
-        jenisJabatan: deriveJenisJabatanSeed(jabatan.nama),
-        jenjangJabatanId: jenjang?.id ?? null,
-      };
 
       const existingFormasi = await prisma.formasiJabatan.findFirst({
-        where: {
-          satkerId: unit.id,
-          namaJabatan: jabatan.nama,
-          deletedAt: null,
-        },
+        where: { satkerId: unit.id, jabatanId: katalog.id, deletedAt: null },
       });
       const formasi = existingFormasi
         ? await prisma.formasiJabatan.update({
@@ -563,7 +572,7 @@ async function seedDemoData(adminId: string) {
     await prisma.formasiJabatan.findFirst({
       where: {
         satkerId: unitProvinsi.id,
-        namaJabatan: "Statistisi Ahli Muda",
+        jabatan: { nama: "Statistisi Ahli Muda" },
         deletedAt: null,
       },
     }),
@@ -573,7 +582,7 @@ async function seedDemoData(adminId: string) {
     await prisma.formasiJabatan.findFirst({
       where: {
         satkerId: unitMalinau.id,
-        namaJabatan: "Pranata Komputer Ahli Pertama",
+        jabatan: { nama: "Pranata Komputer Ahli Pertama" },
         deletedAt: null,
       },
     }),
@@ -614,7 +623,7 @@ async function seedDemoData(adminId: string) {
   const formasiKepalaProvinsi = await prisma.formasiJabatan.findFirst({
     where: {
       satkerId: unitProvinsi.id,
-      namaJabatan: { startsWith: "Kepala BPS" },
+      jabatan: { nama: { startsWith: "Kepala BPS" } },
       deletedAt: null,
     },
   });

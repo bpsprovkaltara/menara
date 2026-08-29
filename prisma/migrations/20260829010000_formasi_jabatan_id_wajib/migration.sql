@@ -1,0 +1,11 @@
+-- `formasi_jabatan.jabatan_id` jadi wajib.
+--
+-- Hanya boleh dijalankan sesudah `pnpm db:backfill-katalog-jabatan --apply`
+-- memetakan SELURUH baris formasi. Skrip itu menolak apply selama masih ada
+-- formasi tanpa padanan katalog, jadi kolom kosong di sini berarti backfill
+-- memang belum dijalankan di database ini — bukan sesuatu yang boleh ditambal
+-- dengan nilai karangan.
+--
+-- `pegawai.jabatan_id` sengaja TETAP nullable: sebagian roster hanya menuliskan
+-- "Staf …" atau "Fungsional Umum …", yang bukan nama jabatan.
+ALTER TABLE "formasi_jabatan" ALTER COLUMN "jabatan_id" SET NOT NULL;

@@ -461,6 +461,7 @@ describe("rekomendasi penugasan", () => {
     const formasi = FormasiJabatan.reconstitute({
       id: "formasi-1",
       satkerId: "satker-1",
+      jabatanId: "jabatan-statistisi-muda",
       namaJabatan: "Statistisi Ahli Muda",
       jenisJabatan: JenisJabatan.FUNGSIONAL,
       jenjangJabatanId: "jenjang-muda",

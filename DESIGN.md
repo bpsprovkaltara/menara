@@ -74,7 +74,7 @@ Tiga keluarga, masing-masing punya tugas tunggal (`src/app/layout.tsx:2`):
 | --- | --- | --- |
 | IBM Plex Sans | `--font-sans` | Seluruh teks UI, kontrol, tabel, prosa, **dan judul halaman** |
 | IBM Plex Mono | `--font-mono` | Angka, ID, nilai teknis |
-| Fraunces | `--font-display` | Headline editorial opt-in (login hero, angka besar `InsightBand`, stat kp-pipeline) lewat kelas `.font-display` — **bukan** untuk header halaman operasional |
+| Fraunces | `--font-display` | Headline editorial opt-in (login hero, total pegawai `DashboardHero`, angka besar `InsightBand`, stat kp-pipeline) lewat kelas `.font-display` — **bukan** untuk header halaman operasional |
 
 `.font-display` mengaktifkan `font-feature-settings: "ss01" 1, "onum" 1` (`globals.css`). Tidak dipakai pada `PageHeader` — judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`). Pakai `.font-display` hanya untuk headline editorial, bukan setiap heading.
 
@@ -145,11 +145,15 @@ Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableC
 PageHeader
 [FilterChips]
 InsightBand
-grid SectionCard
-[DataTableCard]
+[SectionCard rantai/sebab-akibat]
+grid SectionCard (chart)
+DataTableCard
+[DataTableCard kondisional — mis. validasi]
 ```
 
 `InsightBand` adalah babak pembuka modul dan **eksklusif untuk arketipe ini**. Tingginya ~200px dengan angka `text-5xl`; memakainya di halaman list akan memperparah masalah yang justru ingin dipecahkan. `StatCard` juga hanya boleh di sini.
+
+Angka besar `InsightBand` harus **berkonteks dalam satu kata** — persen pemenuhan, hitungan diproyeksikan — bukan angka bruto yang butuh headline untuk tahu arahnya. `/perencanaan` (`page.tsx`) adalah eksemplarnya: value = persen pemenuhan, lalu `SectionCard` "Rantai Rekonsiliasi" (`rantai-rekonsiliasi.tsx`) memecah satu angka itu jadi rantai sebab-akibat `pegawai aktif → tersedia → mengisi formasi`, tiap luruh di antaranya adalah tautan ke halaman kerja yang sudah terfilter (`peta-jabatan?status=…&tahun=…`). Angka ringkasan tambahan tetap masuk `summary` `DataTableCard`, bukan grid `StatCard`. Sebuah `DataTableCard` boleh kondisional — muncul hanya saat ada yang perlu ditindak (mis. tabel "Validasi Existing" saat `!validasi.cocok`; saat cocok, angkanya cukup di `summary` strip tabel utama).
 
 ### Kanvas
 
@@ -197,6 +201,7 @@ Di `src/components/ui/`:
 | `PageSkeleton` | Skeleton loading | Varian `table`, `cards`, `detail` |
 | `DetailHero` | Header halaman detail | Tanpa afordans kembali sendiri — itu tugas `AppBreadcrumb` |
 | `RowDetailLink` | Aksi baris tabel | Tombol aksi eksplisit, bukan klik baris atau stretched-link |
+| `SelisihBadge` | Badge selisih ABK (kebutuhan − tersedia) | Tanda `+`/`−` selalu di teks; warna senada chart selisih (kekurangan `--chart-4`, kelebihan `--chart-3`), teks pakai token gelap ber-kontras tinggi. Satu bahasa warna untuk konsep selisih lintas `/perencanaan` dan `/kepala/abk` |
 | `FormDrawer`, `FormDialog`, `FormStepper` | Permukaan form | |
 | `BadgeTooltip`, `TermAbbr` | Anotasi istilah | |
 
@@ -258,7 +263,7 @@ Baseline WCAG 2.2 Level AA.
 Sebuah layar sesuai bahasa visual Menara bila:
 
 - kanvasnya off-white hangat, kartunya putih dengan border halus dan elevasi tipis;
-- judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`); Fraunces via `.font-display` hanya untuk headline editorial (login, InsightBand, kp-pipeline);
+- judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`); Fraunces via `.font-display` hanya untuk headline editorial (login, total pegawai hero dashboard, InsightBand, kp-pipeline);
 - navigasi navy gelap dengan indikator aktif amber;
 - breadcrumb dan SectionTabs tidak pernah muncul bersamaan di halaman yang sama;
 - tabel mulai terlihat tanpa scroll vertikal pada 1440×900;

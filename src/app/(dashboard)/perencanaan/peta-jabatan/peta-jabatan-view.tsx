@@ -211,12 +211,7 @@ function FormasiTable({
                   formasiId={formasi.id}
                   namaJabatan={formasi.namaJabatan}
                   options={options}
-                  defaults={{
-                    satkerId,
-                    namaJabatan: formasi.namaJabatan,
-                    jenisJabatan: formasi.jenisJabatan,
-                    jenjangJabatanId: formasi.jenjangJabatanId,
-                  }}
+                  defaults={{ satkerId, jabatanId: formasi.jabatanId }}
                 />
               </TableCell>
             </TableRow>

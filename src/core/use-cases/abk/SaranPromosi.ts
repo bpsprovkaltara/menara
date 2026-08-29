@@ -255,15 +255,23 @@ export class SaranPromosi {
     const formasiRows = await this.prisma.formasiJabatan.findMany({
       where: {
         deletedAt: null,
-        jenjangJabatanId: { in: [...new Set(sisa.map((k) => k.jenjangTujuan.id))] },
+        jabatan: {
+          jenjangJabatanId: {
+            in: [...new Set(sisa.map((k) => k.jenjangTujuan.id))],
+          },
+        },
         satkerId: { in: [...new Set(sisa.map((k) => k.pegawai.unitKerjaId))] },
       },
-      select: { id: true, satkerId: true, jenjangJabatanId: true, namaJabatan: true },
-      orderBy: { namaJabatan: "asc" },
+      select: {
+        id: true,
+        satkerId: true,
+        jabatan: { select: { nama: true, jenjangJabatanId: true } },
+      },
+      orderBy: { jabatan: { nama: "asc" } },
     });
     const formasiByKey = new Map<string, string>();
     for (const f of formasiRows) {
-      const key = `${f.satkerId}:${f.jenjangJabatanId}`;
+      const key = `${f.satkerId}:${f.jabatan.jenjangJabatanId}`;
       if (!formasiByKey.has(key)) formasiByKey.set(key, f.id);
     }
 
