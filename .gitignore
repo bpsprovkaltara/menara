@@ -54,3 +54,6 @@ next-env.d.ts
 # graphify-out: snapshot code graph, selalu dihasilkan ulang via `rtk graphify update .`.
 # Besar, noisy di diff, dan regenerable. Cukup lokal, jangan masuk repository.
 # Sebelumnya graph.html (3.6MB) ter-commit dan mendominasi language stats GitHub.
+
+# Isolated worktrees for subagent-driven-development plan execution
+.worktrees/
