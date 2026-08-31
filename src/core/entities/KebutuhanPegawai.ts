@@ -13,14 +13,10 @@ export interface KebutuhanPegawaiProps {
   formasiJabatanId: string;
   tahun: number;
   kebutuhan: number;
-  existing: number;
   detail: KebutuhanPegawaiDetailItem[];
   createdAt: Date;
   updatedAt: Date;
 }
-
-/** Bentuk `toJSON()` — menyertakan `selisih` yang dihitung. */
-export type KebutuhanPegawaiJSON = KebutuhanPegawaiProps & { selisih: number };
 
 export class KebutuhanPegawai {
   private constructor(private readonly props: KebutuhanPegawaiProps) {}
@@ -41,9 +37,6 @@ export class KebutuhanPegawai {
   get kebutuhan(): number {
     return this.props.kebutuhan;
   }
-  get existing(): number {
-    return this.props.existing;
-  }
   get detail(): KebutuhanPegawaiDetailItem[] {
     return this.props.detail;
   }
@@ -54,16 +47,7 @@ export class KebutuhanPegawai {
     return this.props.updatedAt;
   }
 
-  /**
-   * Selisih = kebutuhan − existing. Tidak disimpan di DB; dihitung saat diminta
-   * agar tidak ada kolom turunan yang bisa basi (lihat ADR 0004).
-   * Positif = kekurangan pegawai; negatif = kelebihan.
-   */
-  get selisih(): number {
-    return this.props.kebutuhan - this.props.existing;
-  }
-
-  toJSON(): KebutuhanPegawaiJSON {
-    return { ...this.props, selisih: this.selisih };
+  toJSON(): KebutuhanPegawaiProps {
+    return { ...this.props };
   }
 }

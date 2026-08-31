@@ -25,7 +25,6 @@ export interface SetKebutuhanPegawaiDTO {
   formasiJabatanId: string;
   tahun: number;
   kebutuhan: number;
-  existing: number;
   detail: KebutuhanPegawaiDetailDTO[];
 }
 
