@@ -42,6 +42,11 @@ Tiga akar masalah:
 
 **Prinsip menyeluruh:** tiap keputusan penanganan data meragukan memilih menghasilkan kepala **lebih sedikit**. Proyeksi yang kelebihan orang membuat kepala merasa aman padahal tidak.
 
+> **Revisi 2026-08-31:** Keputusan #8 digantikan oleh
+> `docs/decisions/2026-08-31-retire-existing-manual.md` — kolom `existing`
+> manual dihapus dari skema, bukan lagi dipertahankan di halaman
+> rekap/validasi.
+
 ## Mengapa rencana disimpan di tabel terpisah
 
 Alternatif "penugasan bertanggal masa depan + diskriminator `sifat`" ditolak: lima pembaca penugasan harus ditambahi `WHERE` dan semuanya *fail-open* — satu yang terlewat membuat rencana 2027 mencemari angka hari ini atau memblokir pengangkatan nyata.

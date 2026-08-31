@@ -48,7 +48,7 @@ an out-of-formasi status rather than being created as an ABK position.
 ## Scope
 
 - Maintain budgeted positions (`formasi_jabatan`) per satker.
-- Record yearly **Need / Existing manual** figures and the per-jenjang breakdown.
+- Record yearly **Need** figures and the per-jenjang breakdown.
 - Record who occupies each position (`penugasan_jabatan`).
 - **Gap dashboard dua lapis**: `selisihRiil = kebutuhan − pegawaiTersedia`
   untuk satker, serta `selisihAktual = kebutuhan − terpetakanFormasi` untuk
@@ -64,28 +64,27 @@ an out-of-formasi status rather than being created as an ABK position.
 
 - The source spreadsheet is *wide* (2025/2026/2027 as column blocks). It is
   stored *long*: one `kebutuhan_pegawai` row per `(formasi_jabatan, tahun)`.
-  All three years are seeded; `existing` retains the spreadsheet value and is
-  never recalculated by the seed.
-- `selisihAktual` and `selisihManual` are **computed**, never stored.
-- `existing` is the manual spreadsheet value retained for audit.
+  All three years are seeded.
+- `existingAktual` and `selisihAktual` are **computed live** from
+  `penugasan_jabatan`, never stored. There is no manual "existing" figure
+  anywhere in the schema — `PenugasanJabatan` aktual is the only source of
+  "how many filled". See
+  `docs/decisions/2026-08-31-retire-existing-manual.md`.
 - `pegawaiTersedia` is the current snapshot of active PNS/CPNS/PPPK in the
   employee's authoritative satker. `PNS_TB` is excluded and shown separately.
   Unmapped/conflicting employees still count at satker level but do not fill a
   specific formasi.
-- `existingAktual` remains the valid current formasi mapping for compatibility.
-  Selecting another requirement year does not turn current staffing into a
-  historical or future workforce snapshot; the response exposes `tanggalAcuan`.
-- `existing` should be reconcilable with `existingAktual`; a validation use-case
-  flags mismatches.
+- `existingAktual` is the valid current formasi mapping. Selecting another
+  requirement year does not turn current staffing into a historical or future
+  workforce snapshot; the response exposes `tanggalAcuan`.
 - The `Definitif` / `Penugasan` columns (employee names as free text) map to
   `penugasan_jabatan` rows with `status_pengisian`.
 
 ## Use-cases (planned)
 
 - `ListFormasiJabatan`, `Create/Update/DeleteFormasiJabatan`.
-- `SetKebutuhanTahunan(formasiJabatanId, tahun, kebutuhan, existing, detail[])`.
+- `SetKebutuhanTahunan(formasiJabatanId, tahun, kebutuhan, detail[])`.
 - `RekapSelisih(filter)` — gap aggregation for the dashboard.
-- `ValidasiExisting()` — cross-check manual `existing` against `existingAktual`.
 - `RekomendasiPenugasan(formasiJabatanId)` — suggests active, unassigned
   employees in the same satker, ranked by jenis jabatan, jenjang, and name
   similarity. Admin confirmation creates `penugasan_jabatan`; imports never
@@ -96,12 +95,17 @@ an out-of-formasi status rather than being created as an ABK position.
 - `GET/POST /api/v1/formasi-jabatan`, `GET/PATCH/DELETE /api/v1/formasi-jabatan/:id`.
 - `GET/POST /api/v1/kebutuhan-pegawai`.
 - `GET /api/v1/dashboard/rekap-abk`.
-- `/(dashboard)/perencanaan` — ringkasan se-provinsi: InsightBand persen
-  pemenuhan, **Rantai Rekonsiliasi** (pegawai aktif → tersedia → mengisi
-  formasi, tiap luruh tautan ke `peta-jabatan?status=…&tahun=…`), chart selisih
-  + tren, tabel selisih per satker (satu tahun, drill per baris ke Peta
-  Jabatan), dan tabel Validasi Existing kondisional. Matriks multi-tahun per
-  satker × tahun ada di `/perencanaan/proyeksi`, bukan di sini.
+- `/(dashboard)/perencanaan` — ringkasan se-provinsi: satu `InsightBand` hero
+  (persen pemenuhan, kalimat takeaway `ringkasHeadlineAbk` dengan arah + satker
+  gap terbesar, satu deret chip yang menyambung komposisi statis
+  non-nol dengan chip kebocoran non-nol yang bisa diklik —
+  `KebocoranChips`, tautan ke `peta-jabatan?status=…&tahun=…` — lewat slot
+  `chipsExtra`), lalu satu kartu tabel flat tanpa judul (`TabelKonsolidasiSatker`):
+  satu baris per satker dengan agregat kebutuhan/tersedia/terpetakan/selisih
+  dan tautan drill ke Peta Jabatan. Tidak ada lagi expand per-jabatan atau
+  badge "N perlu validasi" di halaman ini — breakdown per jabatan cuma ada di
+  Peta Jabatan. Matriks multi-tahun per satker × tahun ada di
+  `/perencanaan/proyeksi`, bukan di sini.
 - `/(dashboard)/perencanaan/peta-jabatan` — **permukaan tunggal formasi**: peta
   slot↔pengisi per satker per tahun plus aksi CRUD formasi (tambah/ubah/hapus,
   set kebutuhan) langsung dari barisnya. Daftar `/perencanaan/formasi` lama
@@ -109,7 +113,7 @@ an out-of-formasi status rather than being created as an ABK position.
   sebagai halaman detail multi-tahun. Tampilan default satu satker; pencarian
   tanpa `satkerId` eksplisit menjangkau seluruh satker (`lintasSatker`).
 - `/(dashboard)/perencanaan/proyeksi` — dashboard proyeksi multi-tahun
-  (read-only), kebutuhan-vs-existing per satker, overlay seluruh rencana
+  (read-only), kebutuhan-vs-proyeksi per satker, overlay seluruh rencana
   (termasuk yang masih draft).
 - `/(dashboard)/perencanaan/rencana` — redirect ke periode perencanaan aktif.
   `/perencanaan/rencana/:periodeId` adalah halaman kerja sesungguhnya:
