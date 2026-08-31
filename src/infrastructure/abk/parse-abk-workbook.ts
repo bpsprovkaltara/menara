@@ -24,8 +24,6 @@ interface MutablePosition extends ParsedAbkPosition {
 
 const ZERO_HEADCOUNT: AbkHeadcount = {
   kebutuhan: 0,
-  existing: 0,
-  selisih: 0,
 };
 
 function text(value: CellValue): string {
@@ -62,16 +60,12 @@ function readHeadcount(row: WorkbookRow, offset: number): AbkHeadcount | null {
   if (values.every((value) => value === null)) return null;
   return {
     kebutuhan: values[0] ?? 0,
-    existing: values[1] ?? 0,
-    selisih: values[2] ?? 0,
   };
 }
 
 function addHeadcount(a: AbkHeadcount, b: AbkHeadcount): AbkHeadcount {
   return {
     kebutuhan: a.kebutuhan + b.kebutuhan,
-    existing: a.existing + b.existing,
-    selisih: a.selisih + b.selisih,
   };
 }
 

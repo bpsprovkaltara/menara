@@ -17,8 +17,6 @@ export type AbkMatchStatus =
 
 export interface AbkHeadcount {
   kebutuhan: number;
-  existing: number;
-  selisih: number;
 }
 
 export interface AbkAnnualHeadcount extends AbkHeadcount {
