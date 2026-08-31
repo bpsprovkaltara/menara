@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import { AppShell } from "@bpsprovkaltara/design-system";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
-import { AppBreadcrumb } from "./app-breadcrumb";
 import { GlobalSearch } from "./global-search";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
 import type { NavItem } from "./nav-config";
@@ -87,9 +86,6 @@ export function DashboardShell({
           topbarEnd={<NotificationBell role={user.role} />}
           mainClassName="menara-main-scroll overflow-x-hidden p-4 sm:p-6 lg:p-8"
         >
-          {/* Breadcrumb hidup di area konten, bukan topbar: di sini ia punya
-              lebar untuk wrap alih-alih dipotong setinggi header. */}
-          <AppBreadcrumb navItems={navItems} role={user.role} />
           {children}
         </AppShell>
       </BreadcrumbLabelProvider>

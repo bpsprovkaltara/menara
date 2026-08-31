@@ -8,8 +8,8 @@ import {
 } from "../src/components/layout/section-tab-config";
 
 describe("isSectionTabPath", () => {
-  it("path yang jadi tab kepegawaian → true", () => {
-    assert.equal(isSectionTabPath("/pegawai/status-data", "ADMIN"), true);
+  it("tab tanpa hideBreadcrumbOnMatch tidak lagi menyembunyikan breadcrumb → false", () => {
+    assert.equal(isSectionTabPath("/pegawai/status-data", "ADMIN"), false);
   });
 
   it("halaman detail dinamis bukan exact match → false", () => {
@@ -20,8 +20,8 @@ describe("isSectionTabPath", () => {
     assert.equal(isSectionTabPath("/mutasi", "KEPALA"), false);
   });
 
-  it("KEPALA menyisakan 2 tab di perencanaan (proyeksi, rencana) → true", () => {
-    assert.equal(isSectionTabPath("/perencanaan/proyeksi", "KEPALA"), true);
+  it("tab proyeksi tanpa hideBreadcrumbOnMatch tetap tidak disuppress → false", () => {
+    assert.equal(isSectionTabPath("/perencanaan/proyeksi", "KEPALA"), false);
   });
 
   it("halaman di luar semua grup → false", () => {
@@ -64,8 +64,8 @@ describe("isPathActiveInGroup — aturan >1 tab", () => {
     assert.equal(isPathActiveInGroup(satuTab, "/x", "ADMIN"), false);
   });
 
-  it("grup yang menyisakan >1 tab setelah filter role → true untuk exact match", () => {
-    assert.equal(isPathActiveInGroup(duaTab, "/x", "ADMIN"), true);
+  it("tab tanpa hideBreadcrumbOnMatch TIDAK disuppress meski >1 tab dan exact match", () => {
+    assert.equal(isPathActiveInGroup(duaTab, "/x", "ADMIN"), false);
   });
 
   it("tab dengan hideBreadcrumbOnMatch cocok lewat matchPrefixes, bukan cuma exact", () => {

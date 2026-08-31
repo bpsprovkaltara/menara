@@ -15,7 +15,7 @@ import { fadeUp, transitionEnter } from "@/shared/lib/motion";
  * Hero header for detail pages: an avatar/initial (or icon) chip, a title +
  * subtitle, and a row of status badges. Gives every detail page a consistent,
  * prominent header. Back navigation lives in the breadcrumb row above
- * (AppBreadcrumb), not here — avoids a duplicate back affordance.
+ * (ModuleNav), not here — avoids a duplicate back affordance.
  *
  * Background full-card bertema (gradient + pattern SVG) — tema per rumpun
  * jabatan via `resolveHeroTheme` (detail-hero-theme.tsx); tanpa prop `theme`

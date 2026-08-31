@@ -4,7 +4,7 @@ import { Skeleton, cn } from "@bpsprovkaltara/design-system";
  * Skeleton generik untuk loading.tsx tiap grup route. Tiga varian mengikuti
  * bentuk halaman yang ada di codebase — bukan spinner generik:
  * - `table`: PageHeader + toolbar filter + tabel + pagination (mis. /pegawai, /kepala/*)
- * - `cards`: PageHeader + InsightBand + grid section card + tabel (mis. /kenaikan-pangkat, /perencanaan)
+ * - `cards`: PageHeader + InsightBand + grid section card + tabel (mis. /kenaikan-pangkat)
  * - `detail`: hero band + kartu ringkasan + daftar aktivitas (mis. /dashboard)
  */
 

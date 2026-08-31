@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { auth } from "@/infrastructure/auth";
-import { SectionTabs } from "@/components/ui/section-tabs";
 import { resolveSectionTabsForGroup } from "@/components/layout/section-tab-config";
+import { buildNavItemsForRole } from "@/components/layout/nav-config";
+import { ModuleNav } from "@/components/layout/module-nav";
 
 /**
  * Route group `(kepegawaian)` — tidak muncul di URL, jadi /pegawai dan
@@ -18,14 +19,11 @@ export default async function KepegawaianLayout({
   const session = await auth();
   const role = session?.user.role;
   const { label, tabs } = resolveSectionTabsForGroup("kepegawaian", role);
+  const navItems = buildNavItemsForRole(role);
 
   return (
     <>
-      {tabs.length > 1 && (
-        <div className="mb-6">
-          <SectionTabs tabs={tabs} label={label} />
-        </div>
-      )}
+      <ModuleNav tabs={tabs} label={label} navItems={navItems} role={role} icon="pegawai" />
       {children}
     </>
   );

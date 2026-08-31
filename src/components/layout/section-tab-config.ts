@@ -1,4 +1,4 @@
-// Type-only: `app-breadcrumb.tsx` yang mengonsumsi file ini adalah client
+// Type-only: `module-nav.tsx` yang mengonsumsi file ini adalah client
 // component, jadi impor nilai `AppRole` akan menyeret runtime Prisma ke bundle
 // browser dan Turbopack gagal ("does not support external modules: node:module").
 // `AppRole` adalah union literal string, jadi literal di bawah tetap terketik.
@@ -131,28 +131,29 @@ export function resolveSectionTabsForGroup(
 }
 
 /**
- * Exact match, ATAU (kalau tab mengaktifkan `hideBreadcrumbOnMatch`) prefix
- * match lewat `matchPrefixes` — dipakai tab Rencana supaya breadcrumb tetap
- * tersembunyi di halaman detail periode (`/perencanaan/rencana/{periodeId}`),
- * yang secara sengaja tidak berlaku untuk tab lain (mis. Peta Jabatan) yang
- * justru butuh breadcrumb di halaman detailnya.
+ * Suppress breadcrumb HANYA untuk tab yang eksplisit menandai
+ * `hideBreadcrumbOnMatch: true` (saat ini cuma Rencana, karena
+ * `/perencanaan/rencana` selalu redirect ke halaman detail periode aktif dan
+ * tidak punya "halaman list" bermakna). Tab lain — termasuk exact match ke
+ * `tab.href` — TIDAK menyembunyikan breadcrumb; breadcrumb standar tampil
+ * konsisten di semua halaman, tab bar cukup jadi penanda posisi tambahan.
  */
 function tabMatchesForBreadcrumb(
   tab: SectionTab & { hideBreadcrumbOnMatch?: boolean },
   pathname: string
 ): boolean {
-  if (tab.href === pathname) return true;
   if (!tab.hideBreadcrumbOnMatch) return false;
+  if (tab.href === pathname) return true;
   return (tab.matchPrefixes ?? []).some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
 /**
- * true hanya bila `pathname` cocok dengan salah satu tab yang lolos filter
- * role DI SEBUAH grup yang benar-benar merender strip tab (>1 tab tersisa).
- * Diekspos terpisah dari `isSectionTabPath` supaya aturan ">1" bisa diuji
- * langsung dengan grup sintetis, bukan cuma lewat data asli.
+ * true hanya bila `pathname` cocok dengan tab ber-`hideBreadcrumbOnMatch`
+ * yang lolos filter role DI SEBUAH grup yang benar-benar merender strip tab
+ * (>1 tab tersisa). Diekspos terpisah dari `isSectionTabPath` supaya aturan
+ * ">1" bisa diuji langsung dengan grup sintetis, bukan cuma lewat data asli.
  */
 export function isPathActiveInGroup(
   group: SectionTabGroup,
@@ -164,8 +165,8 @@ export function isPathActiveInGroup(
 }
 
 /**
- * Dipakai breadcrumb: kalau true, halaman ini sudah punya `SectionTabs` yang
- * menyampaikan posisi navigasi yang sama, jadi breadcrumb tidak perlu tampil.
+ * Dipakai breadcrumb: true hanya untuk rollup ber-`hideBreadcrumbOnMatch`
+ * (Rencana) — satu-satunya kasus breadcrumb sengaja tidak tampil.
  */
 export function isSectionTabPath(
   pathname: string,

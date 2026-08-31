@@ -56,7 +56,7 @@ export default async function PetaJabatanPage({
       search,
       status,
       jenisJabatan,
-    })
+    }),
   );
   const adaFilter = Boolean(search || status || jenisJabatan);
 
@@ -71,11 +71,14 @@ export default async function PetaJabatanPage({
     { label: "Belum terpetakan", value: result.ringkasan.belumTerpetakan },
     { label: "Konflik", value: result.ringkasan.konflik },
     { label: "Tugas belajar", value: result.ringkasan.tugasBelajar },
-    { label: "Status tidak lengkap", value: result.ringkasan.statusTidakLengkap },
+    {
+      label: "Status tidak lengkap",
+      value: result.ringkasan.statusTidakLengkap,
+    },
   ];
 
   const namaSatkerAktif = result.satkerOptions.find(
-    (option) => option.id === result.satkerAktif
+    (option) => option.id === result.satkerAktif,
   )?.nama;
 
   return (
@@ -112,17 +115,6 @@ export default async function PetaJabatanPage({
 
         <PetaJabatanFilterBar tahunTersedia={result.tahunTersedia} />
       </div>
-
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-border-subtle bg-card px-5 py-4 shadow-elevation-1">
-        {metrics.map((metric) => (
-          <div key={metric.label}>
-            <dt className="text-xs text-content-tertiary">{metric.label}</dt>
-            <dd className="text-sm font-semibold tabular-nums text-content-primary">
-              {metric.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
 
       {result.satker.length === 0 ? (
         <EmptyState

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { auth } from "@/infrastructure/auth";
-import { SectionTabs } from "@/components/ui/section-tabs";
 import { resolveSectionTabsForGroup } from "@/components/layout/section-tab-config";
+import { buildNavItemsForRole } from "@/components/layout/nav-config";
+import { ModuleNav } from "@/components/layout/module-nav";
 
 /**
  * Sub-nav lokal — lihat catatan di perencanaan/layout.tsx. Filter tab di
@@ -15,14 +16,11 @@ export default async function MutasiLayout({
   const session = await auth();
   const role = session?.user.role;
   const { label, tabs } = resolveSectionTabsForGroup("mutasi", role);
+  const navItems = buildNavItemsForRole(role);
 
   return (
     <>
-      {tabs.length > 1 && (
-        <div className="mb-6">
-          <SectionTabs tabs={tabs} label={label} />
-        </div>
-      )}
+      <ModuleNav tabs={tabs} label={label} navItems={navItems} role={role} icon="mutasi" />
       {children}
     </>
   );
