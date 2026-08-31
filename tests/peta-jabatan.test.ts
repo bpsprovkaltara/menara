@@ -47,7 +47,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatanId: "jenjang-muda",
       jenjangJabatan: "Ahli Muda",
       kebutuhan: 2,
-      existing: 2,
       adaKebutuhanTahunIni: true,
       penugasan: [
         {
@@ -68,7 +67,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatanId: "jenjang-pertama",
       jenjangJabatan: "Ahli Pertama",
       kebutuhan: 1,
-      existing: 1,
       adaKebutuhanTahunIni: true,
       penugasan: [
         {
@@ -89,7 +87,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatanId: null,
       jenjangJabatan: null,
       kebutuhan: 1,
-      existing: 0,
       adaKebutuhanTahunIni: true,
       penugasan: [],
     },
@@ -102,7 +99,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenjangJabatanId: null,
       jenjangJabatan: null,
       kebutuhan: 0,
-      existing: 0,
       adaKebutuhanTahunIni: false,
       penugasan: [],
     },
@@ -256,10 +252,8 @@ describe("peta jabatan", () => {
       .find((row) => row.id === "formasi-statistisi");
 
     assert.equal(formasi?.kebutuhan, 2);
-    assert.equal(formasi?.existingManual, 2);
     assert.equal(formasi?.existingAktual, 1);
     assert.equal(formasi?.gapAktual, -1);
-    assert.equal(formasi?.gapManual, 0);
   });
 
   it("snapshots a past year at 31 Dec: an assignment starting after that date is not yet effective", async () => {

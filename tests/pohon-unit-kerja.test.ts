@@ -56,9 +56,7 @@ function formasi(
     jenjangJabatan,
     kebutuhan,
     adaKebutuhanTahunIni: true,
-    existingManual: isi.length,
     existingAktual: isi.length,
-    gapManual: isi.length - kebutuhan,
     gapAktual: isi.length - kebutuhan,
     pegawai: isi,
   };
