@@ -59,7 +59,6 @@ export interface AbkKebutuhanSnapshot {
   formasiJabatanId: string;
   tahun: number;
   kebutuhan: number;
-  existing: number;
 }
 
 export interface AbkAssignmentSnapshot {
@@ -100,7 +99,6 @@ export interface AbkKebutuhanWrite {
   formasiJabatanId: string;
   tahun: number;
   kebutuhan: number;
-  existing: number;
   jenjangJabatanId: string | null;
 }
 
@@ -250,11 +248,7 @@ function annualNeedsMatch(
   existing: AbkKebutuhanSnapshot | undefined,
   desired: AbkAnnualHeadcount
 ): boolean {
-  return Boolean(
-    existing &&
-      existing.kebutuhan === desired.kebutuhan &&
-      existing.existing === desired.existing
-  );
+  return Boolean(existing && existing.kebutuhan === desired.kebutuhan);
 }
 
 export function buildAbkImportPlan(
@@ -375,7 +369,6 @@ export function buildAbkImportPlan(
             formasiJabatanId: formasiId,
             tahun: annual.tahun,
             kebutuhan: annual.kebutuhan,
-            existing: annual.existing,
             jenjangJabatanId: jenjang?.id ?? null,
           });
         }

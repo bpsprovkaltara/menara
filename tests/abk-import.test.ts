@@ -272,7 +272,6 @@ describe("ABK database import plan", () => {
       plan.formasiCreates[0].id,
       stableAbkUuid("formasi", "6500:Statistisi Ahli Pertama")
     );
-    assert.equal(plan.kebutuhanUpserts[1].existing, 1);
     assert.equal(
       plan.assignmentCreates[0].tglMulai?.toISOString().slice(0, 10),
       "2025-01-01"
@@ -287,7 +286,6 @@ describe("ABK database import plan", () => {
       formasiJabatanId: row.formasiJabatanId,
       tahun: row.tahun,
       kebutuhan: row.kebutuhan,
-      existing: row.existing,
     }));
     const assignment = first.assignmentCreates[0];
     const details = first.kebutuhanDetailUpserts.map((row) => ({ ...row }));
@@ -384,7 +382,6 @@ describe("ABK database import plan", () => {
       formasiJabatanId: row.formasiJabatanId,
       tahun: row.tahun,
       kebutuhan: row.kebutuhan,
-      existing: row.existing,
     }));
     const details = first.kebutuhanDetailUpserts.map((row, index) =>
       index === 0 ? { ...row, jumlah: 999 } : { ...row }
