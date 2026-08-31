@@ -148,17 +148,7 @@ export function ringkasHeadlineAbk(
   };
 }
 
-/** Satu jabatan yang angka existing manual-nya belum cocok dengan penugasan aktual. */
-export interface JabatanBermasalah {
-  formasiJabatanId: string;
-  namaJabatan: string;
-  existingTercatat: number;
-  penugasanAktif: number;
-  /** existingTercatat − penugasanAktif; selalu bukan nol. */
-  selisih: number;
-}
-
-/** Satu satker: agregat gap dari RekapSelisih + jabatan yang perlu validasi. */
+/** Satu satker: agregat gap dari RekapSelisih. */
 export interface SatkerKonsolidasi {
   satkerId: string;
   satkerNama: string;
@@ -167,18 +157,10 @@ export interface SatkerKonsolidasi {
   pegawaiTersedia: number;
   terpetakanFormasi: number;
   selisihRiil: number;
-  jabatanBermasalah: JabatanBermasalah[];
 }
 
-/**
- * Gabungkan agregat per-satker (`RekapSelisih.baris`) dengan daftar jabatan yang
- * existing manual-nya tidak cocok dengan penugasan aktual
- * (`ValidasiExisting.ketidaksesuaian`), dikelompokkan per satker. Satker
- * diurutkan `selisihRiil` terbesar dulu; jabatan di dalamnya `|selisih|` terbesar
- * dulu. Satker tanpa ketidaksesuaian tetap muncul dengan `jabatanBermasalah: []`.
- * Baris ketidaksesuaian yang satker-nya tidak ada di `baris` diabaikan.
- */
-export function kelompokkanValidasiPerSatker(
+/** Urutkan baris rekap per satker, gap terbesar dulu — bentuk siap-tampil untuk TabelKonsolidasiSatker. */
+export function ringkasKonsolidasiSatker(
   baris: ReadonlyArray<{
     satkerId: string;
     satkerNama: string;
@@ -188,28 +170,7 @@ export function kelompokkanValidasiPerSatker(
     terpetakanFormasi: number;
     selisihRiil: number;
   }>,
-  ketidaksesuaian: ReadonlyArray<{
-    formasiJabatanId: string;
-    satkerId: string;
-    namaJabatan: string;
-    existingTercatat: number;
-    penugasanAktif: number;
-    selisih: number;
-  }>,
 ): SatkerKonsolidasi[] {
-  const perSatker = new Map<string, JabatanBermasalah[]>();
-  for (const k of ketidaksesuaian) {
-    const list = perSatker.get(k.satkerId) ?? [];
-    list.push({
-      formasiJabatanId: k.formasiJabatanId,
-      namaJabatan: k.namaJabatan,
-      existingTercatat: k.existingTercatat,
-      penugasanAktif: k.penugasanAktif,
-      selisih: k.selisih,
-    });
-    perSatker.set(k.satkerId, list);
-  }
-
   return [...baris]
     .sort((a, b) => b.selisihRiil - a.selisihRiil)
     .map((b) => ({
@@ -220,9 +181,6 @@ export function kelompokkanValidasiPerSatker(
       pegawaiTersedia: b.pegawaiTersedia,
       terpetakanFormasi: b.terpetakanFormasi,
       selisihRiil: b.selisihRiil,
-      jabatanBermasalah: (perSatker.get(b.satkerId) ?? []).sort(
-        (x, y) => Math.abs(y.selisih) - Math.abs(x.selisih),
-      ),
     }));
 }
 
