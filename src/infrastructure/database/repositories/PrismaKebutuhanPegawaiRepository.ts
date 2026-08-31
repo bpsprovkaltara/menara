@@ -20,7 +20,6 @@ function mapToEntity(raw: KebutuhanRow): KebutuhanPegawai {
     formasiJabatanId: raw.formasiJabatanId,
     tahun: raw.tahun,
     kebutuhan: raw.kebutuhan,
-    existing: raw.existing,
     detail: raw.detail.map((d) => ({
       id: d.id,
       jenjangJabatanId: d.jenjangJabatanId,
@@ -93,9 +92,8 @@ export class PrismaKebutuhanPegawaiRepository
           formasiJabatanId: dto.formasiJabatanId,
           tahun: dto.tahun,
           kebutuhan: dto.kebutuhan,
-          existing: dto.existing,
         },
-        update: { kebutuhan: dto.kebutuhan, existing: dto.existing },
+        update: { kebutuhan: dto.kebutuhan },
       });
 
       await tx.kebutuhanPegawaiDetail.deleteMany({
