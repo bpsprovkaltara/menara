@@ -40,8 +40,8 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST — Upsert: menetapkan Kebutuhan/Existing satu jabatan untuk satu tahun.
- * Memanggil ulang dengan `(formasiJabatanId, tahun)` yang sama menimpa angkanya.
+ * POST — Upsert: menetapkan Kebutuhan satu jabatan untuk satu tahun. Memanggil
+ * ulang dengan `(formasiJabatanId, tahun)` yang sama menimpa angkanya.
  */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {

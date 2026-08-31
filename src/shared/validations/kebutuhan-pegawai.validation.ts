@@ -4,7 +4,6 @@ export const setKebutuhanPegawaiSchema = z.object({
   formasiJabatanId: z.string().uuid(),
   tahun: z.coerce.number().int().min(2000).max(2100),
   kebutuhan: z.coerce.number().int().min(0),
-  existing: z.coerce.number().int().min(0),
   detail: z
     .array(
       z.object({
