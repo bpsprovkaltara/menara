@@ -12,8 +12,8 @@
  * STORY       Operator membaca satu persen pemenuhan dan satu kalimat yang
  *             menyebut arah beserta satker terberatnya, mengklik chip kebocoran
  *             dan mendarat di Peta Jabatan terfilter — lalu, di kartu tepat di
- *             bawahnya, membuka baris satker untuk jabatan yang perlu
- *             divalidasi.
+ *             bawahnya, drill dari baris satker mana pun ke breakdown per
+ *             jabatan di Peta Jabatan.
  * FIRST VIEW  PageHeader + chips tahun (kondisi per tanggal acuan), lalu
  *             InsightBand: persen pemenuhan, kalimat takeaway dari
  *             `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), chip
@@ -23,23 +23,21 @@
  *             terpetakan, konflik).
  *             Kebocoran tidak dipasang di kolom `aside` karena dua chip di
  *             tepi kanan menyisakan lubang selebar setengah kartu. Di bawahnya
- *             satu kartu tabel tanpa judul: baris satker dengan agregat gap
- *             yang bisa dibuka ke jabatan yang existing-nya belum sesuai. Tanpa chart, tanpa tabel validasi terpisah.
+ *             satu kartu tabel tanpa judul: baris satker dengan agregat gap,
+ *             tautan drill ke Peta Jabatan untuk breakdown per jabatan. Tanpa
+ *             chart, tanpa tabel validasi terpisah.
  *             Multi-tahun di /perencanaan/proyeksi.
  * FORM        InsightBand di atas, satu kartu tabel di bawah — pola yang sama
  *             dipakai modul lain. Komposisi kebutuhan dan kebocoran rantai
- *             rekonsiliasi berbagi satu deret chip; tabel selisih +
- *             validasi tetap satu tabel hierarkis, tanpa judul kartu karena
- *             breakdown per satuan kerja sudah ada di barisnya.
+ *             rekonsiliasi berbagi satu deret chip; tabel selisih per satker
+ *             flat, tanpa judul kartu karena breakdown per jabatan sudah
+ *             dipindah ke Peta Jabatan.
  * FINISH      unreviewed and undocumented is unfinished; this build ends with
  *             the finish review, the verdict, and DESIGN.md
  */
 
 import { Plus } from "lucide-react";
-import {
-  resolveRekapSelisihUseCase,
-  resolveValidasiExistingUseCase,
-} from "@/application/composition/abk";
+import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
@@ -54,9 +52,9 @@ import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog
 import { KebocoranChips } from "./rantai-rekonsiliasi";
 import {
   hitungRantaiRekonsiliasi,
-  kelompokkanValidasiPerSatker,
   ringkasHeadlineAbk,
   ringkasKomposisiFormasi,
+  ringkasKonsolidasiSatker,
 } from "./abk-presenters";
 import { TabelKonsolidasiSatker } from "./tabel-konsolidasi-satker";
 import { hitungPemenuhan } from "@/shared/utils/pemenuhan";
@@ -76,11 +74,6 @@ export default async function PerencanaanPage({
   const rekap = unwrap(
     await resolveRekapSelisihUseCase().execute({ tahun: requestedYear }),
   );
-  const validasi = unwrap(
-    await resolveValidasiExistingUseCase().execute(
-      rekap.tahunDipilih ?? undefined,
-    ),
-  );
 
   const tahun = rekap.tahunDipilih;
   const { total } = rekap;
@@ -97,10 +90,7 @@ export default async function PerencanaanPage({
   const komposisi = ringkasKomposisiFormasi(total);
   const headline = ringkasHeadlineAbk(rekap.baris, tahun);
   const adaKebocoran = rantai.luruh.some((l) => l.nilai > 0);
-  const konsolidasi = kelompokkanValidasiPerSatker(
-    rekap.baris,
-    validasi.ketidaksesuaian,
-  );
+  const konsolidasi = ringkasKonsolidasiSatker(rekap.baris);
 
   return (
     <div className="space-y-6">
