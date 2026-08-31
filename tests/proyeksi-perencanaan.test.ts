@@ -74,7 +74,6 @@ function buildRepository(
         formasi: baseline.formasi.map((f) => ({
           ...f,
           kebutuhan: kebutuhan.byFormasiId.get(f.id)?.kebutuhan ?? 0,
-          existing: kebutuhan.byFormasiId.get(f.id)?.existing ?? 0,
           adaKebutuhanTahunIni: kebutuhan.byFormasiId.has(f.id),
         })),
         pegawai: baseline.pegawai,
@@ -128,7 +127,6 @@ function buildRepository(
               f.id,
               {
                 kebutuhan: f.kebutuhanByYear[tahun] ?? 0,
-                existing: 0,
                 adaKebutuhanTahunIni: true,
               },
             ])

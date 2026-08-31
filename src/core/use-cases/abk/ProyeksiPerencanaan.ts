@@ -220,7 +220,6 @@ export class ProyeksiPerencanaan {
       const formasi: PetaJabatanFormasiSnapshot[] = baseline.formasi.map((f) => ({
         ...f,
         kebutuhan: kebutuhanMap.get(f.id)?.kebutuhan ?? 0,
-        existing: kebutuhanMap.get(f.id)?.existing ?? 0,
         adaKebutuhanTahunIni: kebutuhanMap.has(f.id),
       }));
       if (tahun === tahunKolom[0]) {
