@@ -547,7 +547,6 @@ model KebutuhanPegawai {
   formasiJabatanId String   @map("formasi_jabatan_id")
   tahun            Int
   kebutuhan        Int
-  existing         Int // selisih = kebutuhan - existing (dihitung di use-case)
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
