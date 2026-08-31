@@ -20,6 +20,7 @@ export function InsightBand({
   valueSuffix,
   headline,
   chips,
+  chipsExtra,
   aside,
   className,
 }: {
@@ -28,6 +29,14 @@ export function InsightBand({
   valueSuffix?: string;
   headline: ReactNode;
   chips?: { label: string; value: ReactNode }[];
+  /**
+   * Elemen tambahan di deret chip yang sama — mis. chip yang bisa diklik ke
+   * antrean kerja. Dipisahkan sendiri dari `chips` karena `chips` adalah angka
+   * statis bertint, sedangkan slot ini boleh membawa markup sendiri (tautan,
+   * pemisah). Dipakai kalau chip tambahan itu satu napas dengan chip angka;
+   * kalau isinya blok tersendiri, pakai `aside`.
+   */
+  chipsExtra?: ReactNode;
   aside?: ReactNode;
   className?: string;
 }) {
@@ -60,14 +69,14 @@ export function InsightBand({
           <p className="mt-2 max-w-prose text-sm text-content-secondary">
             {headline}
           </p>
-          {chips && chips.length > 0 && (
+          {((chips && chips.length > 0) || chipsExtra) && (
             <motion.div
               className="mt-4 flex flex-wrap gap-2"
               variants={staggerContainer}
               initial="hidden"
               animate="visible"
             >
-              {chips.map((c, i) => (
+              {chips?.map((c, i) => (
                 <motion.span
                   key={c.label}
                   variants={staggerItem}
@@ -80,6 +89,7 @@ export function InsightBand({
                   <span className="tabular-nums font-semibold">{c.value}</span>
                 </motion.span>
               ))}
+              {chipsExtra}
             </motion.div>
           )}
         </div>

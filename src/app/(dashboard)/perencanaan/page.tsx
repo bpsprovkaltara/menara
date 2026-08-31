@@ -9,46 +9,57 @@
  *             hangat, kartu putih border halus + shadow-elevation-1, IBM Plex
  *             Sans, Fraunces hanya di InsightBand. Warna gap disatukan lewat
  *             SelisihBadge: kekurangan --chart-4, kelebihan --chart-3.
- * STORY       Operator melihat satu persen pemenuhan, membaca rantai aktif →
- *             tersedia → mengisi formasi beserta luruhnya, lalu mengklik luruh
- *             terbesar dan mendarat di Peta Jabatan yang sudah terfilter.
- * FIRST VIEW  PageHeader + chips tahun (kondisi per tanggal acuan), InsightBand
- *             (persen pemenuhan + 4 chip konteks), lalu Rantai Rekonsiliasi
- *             selebar halaman. Aksi primer adalah angka-luruh yang bisa diklik
- *             di dalam rantai itu.
- * FORM        Rantai rekonsiliasi (funnel) — kandidat 3 dari daftar terurut,
- *             seed key 2415ff7a.
+ * STORY       Operator membaca satu persen pemenuhan dan satu kalimat yang
+ *             menyebut arah beserta satker terberatnya, mengklik chip kebocoran
+ *             dan mendarat di Peta Jabatan terfilter — lalu, di kartu tepat di
+ *             bawahnya, membuka baris satker untuk jabatan yang perlu
+ *             divalidasi.
+ * FIRST VIEW  PageHeader + chips tahun (kondisi per tanggal acuan), lalu
+ *             InsightBand: persen pemenuhan, kalimat takeaway dari
+ *             `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), chip
+ *             komposisi non-nol (terpetakan / kurang) yang disambung — di
+ *             baris yang sama, sesudah pemisah tipis — chip kebocoran non-nol
+ *             yang bisa diklik (tugas belajar, status belum lengkap, belum
+ *             terpetakan, konflik).
+ *             Kebocoran tidak dipasang di kolom `aside` karena dua chip di
+ *             tepi kanan menyisakan lubang selebar setengah kartu. Di bawahnya
+ *             satu kartu tabel tanpa judul: baris satker dengan agregat gap
+ *             yang bisa dibuka ke jabatan yang existing-nya belum sesuai. Tanpa chart, tanpa tabel validasi terpisah.
+ *             Multi-tahun di /perencanaan/proyeksi.
+ * FORM        InsightBand di atas, satu kartu tabel di bawah — pola yang sama
+ *             dipakai modul lain. Komposisi kebutuhan dan kebocoran rantai
+ *             rekonsiliasi berbagi satu deret chip; tabel selisih +
+ *             validasi tetap satu tabel hierarkis, tanpa judul kartu karena
+ *             breakdown per satuan kerja sudah ada di barisnya.
  * FINISH      unreviewed and undocumented is unfinished; this build ends with
  *             the finish review, the verdict, and DESIGN.md
  */
 
 import { Plus } from "lucide-react";
-import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
+import {
+  resolveRekapSelisihUseCase,
+  resolveValidasiExistingUseCase,
+} from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
   EmptyState,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  LinkButton,
+  PageHeader,
 } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@/components/ui/section-card";
-import { DataTableCard } from "@/components/ui/data-table-card";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { InsightBand } from "@/components/ui/insight-band";
-import { SelisihBadge } from "@/components/ui/selisih-badge";
-import { RowDetailLink } from "@/components/ui/row-detail-link";
 import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
-import { SelisihSatkerChart, KebutuhanTrenChart } from "./abk-charts";
-import { RantaiRekonsiliasiView } from "./rantai-rekonsiliasi";
-import { hitungRantaiRekonsiliasi, ringkasHeadlineAbk } from "./abk-presenters";
+import { KebocoranChips } from "./rantai-rekonsiliasi";
+import {
+  hitungRantaiRekonsiliasi,
+  kelompokkanValidasiPerSatker,
+  ringkasHeadlineAbk,
+  ringkasKomposisiFormasi,
+} from "./abk-presenters";
+import { TabelKonsolidasiSatker } from "./tabel-konsolidasi-satker";
 import { hitungPemenuhan } from "@/shared/utils/pemenuhan";
-import { labelSingkatSatker } from "@/shared/utils/satker";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 export default async function PerencanaanPage({
@@ -63,7 +74,12 @@ export default async function PerencanaanPage({
     tahunParam && /^\d{4}$/.test(tahunParam) ? Number(tahunParam) : undefined;
 
   const rekap = unwrap(
-    await resolveRekapSelisihUseCase().execute({ tahun: requestedYear })
+    await resolveRekapSelisihUseCase().execute({ tahun: requestedYear }),
+  );
+  const validasi = unwrap(
+    await resolveValidasiExistingUseCase().execute(
+      rekap.tahunDipilih ?? undefined,
+    ),
   );
 
   const tahun = rekap.tahunDipilih;
@@ -78,28 +94,13 @@ export default async function PerencanaanPage({
       konflik: total.konflik,
     })?.persen ?? 0;
   const rantai = hitungRantaiRekonsiliasi(total);
+  const komposisi = ringkasKomposisiFormasi(total);
   const headline = ringkasHeadlineAbk(rekap.baris, tahun);
-
-  const barisTerurut = [...rekap.baris].sort(
-    (a, b) => b.selisihRiil - a.selisihRiil
+  const adaKebocoran = rantai.luruh.some((l) => l.nilai > 0);
+  const konsolidasi = kelompokkanValidasiPerSatker(
+    rekap.baris,
+    validasi.ketidaksesuaian,
   );
-  const satkerKekurangan = rekap.baris.filter((b) => b.selisihRiil > 0).length;
-  const selisihChartData = [...rekap.baris]
-    .sort((a, b) => Math.abs(b.selisihRiil) - Math.abs(a.selisihRiil))
-    .slice(0, 10)
-    .map((b) => ({
-      satkerNama: labelSingkatSatker(b.satkerNama),
-      selisihRiil: b.selisihRiil,
-    }));
-  const trenData = rekap.tren.map((row) => ({
-    tahun: row.tahun,
-    kebutuhan: row.kebutuhan,
-    existingAktual: row.existingAktual,
-  }));
-
-  const drillSatker = (satkerId: string) =>
-    `/perencanaan/peta-jabatan?satkerId=${satkerId}` +
-    (tahun == null ? "" : `&tahun=${tahun}`);
 
   return (
     <div className="space-y-6">
@@ -157,101 +158,28 @@ export default async function PerencanaanPage({
       ) : (
         <>
           <InsightBand
-            kicker={`PEMENUHAN JABATAN ${tahun}`}
+            kicker={`PEMENUHAN FORMASI — TAHUN ${tahun}`}
             value={persenTerpenuhi}
             valueSuffix="% terpenuhi"
             headline={headline.teks}
-            chips={[
-              { label: "Kebutuhan", value: total.kebutuhan },
-              { label: "Pegawai tersedia", value: total.pegawaiTersedia },
-              { label: "Kekurangan", value: total.kekuranganBruto },
-              { label: "Kelebihan", value: total.kelebihanBruto },
-            ]}
+            // Segmen `belum` dan `konflik` sengaja tidak jadi chip statis:
+            // angkanya persis sama dengan chip kebocoran yang bisa diklik di
+            // deret yang sama, jadi menampilkan keduanya berarti dua chip
+            // berlabel dan berangka identik bersebelahan.
+            chips={komposisi.segmen
+              .filter(
+                (s) =>
+                  s.jumlah > 0 && (s.kode === "terpetakan" || s.kode === "kurang"),
+              )
+              .map((s) => ({ label: s.label, value: s.jumlah }))}
+            chipsExtra={
+              adaKebocoran ? (
+                <KebocoranChips luruh={rantai.luruh} tahun={tahun} />
+              ) : undefined
+            }
           />
 
-          <SectionCard
-            title="Rantai Rekonsiliasi"
-            description="Dari pegawai aktif hingga mengisi formasi — tiap yang lepas bisa ditindaklanjuti di Peta Jabatan."
-          >
-            <RantaiRekonsiliasiView rantai={rantai} tahun={tahun} />
-          </SectionCard>
-
-          <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-            <SectionCard
-              title="Selisih Terbesar per Satuan Kerja"
-              description={`Top ${selisihChartData.length} satker dengan gap terbesar — tahun ${tahun}.`}
-            >
-              <SelisihSatkerChart data={selisihChartData} />
-            </SectionCard>
-            {trenData.length > 1 && (
-              <SectionCard
-                title="Tren Kebutuhan vs Existing"
-                description="Kebutuhan per tahun dibanding existing aktual (headcount terpetakan) pada snapshot 31 Des tahun itu."
-              >
-                <KebutuhanTrenChart data={trenData} />
-              </SectionCard>
-            )}
-          </div>
-
-          <DataTableCard
-            title="Selisih per Satuan Kerja"
-            description={`Kebutuhan dikurangi pegawai tersedia per ${rekap.tanggalAcuan}. Selisih positif berarti kekurangan, negatif berarti kelebihan.`}
-            summary={[
-              {
-                label: "Satker kekurangan",
-                value: `${satkerKekurangan} dari ${rekap.baris.length}`,
-              },
-            ]}
-          >
-            <Table className="table-polished max-w-4xl">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Satuan Kerja</TableHead>
-                  <TableHead className="w-24 text-right">Kebutuhan</TableHead>
-                  <TableHead className="w-24 text-right">Tersedia</TableHead>
-                  <TableHead className="w-24 text-right">Terpetakan</TableHead>
-                  <TableHead className="w-24 text-center">Selisih</TableHead>
-                  <TableHead className="w-10">
-                    <span className="sr-only">Aksi</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {barisTerurut.map((b) => (
-                  <TableRow key={b.satkerId}>
-                    <TableCell>
-                      <div className="font-medium text-foreground">
-                        {b.satkerNama}
-                      </div>
-                      {b.satkerKode && (
-                        <div className="text-xs text-content-tertiary">
-                          {b.satkerKode}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-content-secondary">
-                      {b.kebutuhan}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-content-secondary">
-                      {b.pegawaiTersedia}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-content-secondary">
-                      {b.terpetakanFormasi}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <SelisihBadge selisih={b.selisihRiil} />
-                    </TableCell>
-                    <TableCell>
-                      <RowDetailLink
-                        href={drillSatker(b.satkerId)}
-                        label={`Buka Peta Jabatan ${b.satkerNama}`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </DataTableCard>
+          <TabelKonsolidasiSatker rows={konsolidasi} tahun={tahun} />
         </>
       )}
     </div>
