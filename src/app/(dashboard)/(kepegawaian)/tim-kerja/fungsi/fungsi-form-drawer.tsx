@@ -2,8 +2,10 @@
 
 import { useForm } from "react-hook-form";
 import { Plus, Pencil } from "lucide-react";
-import { Button, Label } from "@bpsprovkaltara/design-system";
+import { Button } from "@bpsprovkaltara/design-system";
 import { FormDrawer } from "@/components/ui/form-drawer";
+import { FormField } from "@/components/forms/FormField";
+import { TextInput, Textarea, NumberInput } from "@/components/forms/inputs";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { SubmitButton } from "@/components/forms/SubmitButton";
@@ -54,8 +56,9 @@ export function FungsiFormDrawer({ row }: { row?: FungsiRow }) {
   });
 
   const onSubmit = async (values: FormValues): Promise<boolean> => {
-    const payload: Record<string, unknown> =
-      isEdit ? { nama: values.nama } : { kode: values.kode.toUpperCase(), nama: values.nama };
+    const payload: Record<string, unknown> = isEdit
+      ? { nama: values.nama }
+      : { kode: values.kode.toUpperCase(), nama: values.nama };
     if (values.deskripsi) payload.deskripsi = values.deskripsi;
     if (values.sortOrder) payload.sortOrder = Number(values.sortOrder);
     const ok = await submit(payload);
@@ -85,13 +88,18 @@ export function FungsiFormDrawer({ row }: { row?: FungsiRow }) {
             const ok = await onSubmit(v);
             if (ok) close();
           })}
-          className="space-y-4"
+          className="space-y-6"
         >
+          <StatusBanner status={status} error={error} />
+
           {!isEdit && (
-            <div className="space-y-2">
-              <Label htmlFor="kode">Kode (uppercase A–Z dan _)</Label>
-              <input
-                id="kode"
+            <FormField
+              label="Kode"
+              required
+              hint="Huruf besar A–Z dan _, 2–32 karakter."
+              error={errors.kode?.message}
+            >
+              <TextInput
                 {...register("kode", {
                   required: "Wajib diisi",
                   pattern: {
@@ -99,53 +107,36 @@ export function FungsiFormDrawer({ row }: { row?: FungsiRow }) {
                     message: "Hanya A-Z dan _, 2–32 char",
                   },
                 })}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm font-mono uppercase"
+                className="font-mono uppercase"
                 placeholder="mis. SOSIAL"
               />
-              {errors.kode && (
-                <p className="text-xs text-destructive">{errors.kode.message}</p>
-              )}
-            </div>
+            </FormField>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="nama">Nama</Label>
-            <input
-              id="nama"
+          <FormField label="Nama" required error={errors.nama?.message}>
+            <TextInput
               {...register("nama", { required: "Wajib diisi" })}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
               placeholder="mis. Tim Sosial"
             />
-            {errors.nama && (
-              <p className="text-xs text-destructive">{errors.nama.message}</p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="deskripsi">Deskripsi (opsional)</Label>
-            <textarea
-              id="deskripsi"
-              {...register("deskripsi")}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              rows={2}
-            />
-          </div>
+          <FormField label="Deskripsi" error={errors.deskripsi?.message}>
+            <Textarea {...register("deskripsi")} rows={2} />
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="sortOrder">Urutan (opsional)</Label>
-            <input
-              id="sortOrder"
-              type="number"
-              {...register("sortOrder")}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              placeholder="mis. 10"
-            />
-          </div>
+          <FormField
+            label="Urutan"
+            hint="Opsional — angka lebih kecil tampil lebih dulu."
+            error={errors.sortOrder?.message}
+          >
+            <NumberInput {...register("sortOrder")} placeholder="mis. 10" />
+          </FormField>
 
-          <StatusBanner status={status} error={error} />
-          <SubmitButton isSubmitting={status === "loading"}>
-            {isEdit ? "Simpan Perubahan" : "Simpan Fungsi"}
-          </SubmitButton>
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <SubmitButton isSubmitting={status === "loading"}>
+              {isEdit ? "Simpan Perubahan" : "Simpan Fungsi"}
+            </SubmitButton>
+          </div>
         </form>
       )}
     </FormDrawer>

@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Plus } from "lucide-react";
-import { Button, Label } from "@bpsprovkaltara/design-system";
+import { useRouter } from "next/navigation";
+import { Plus, X } from "lucide-react";
+import { Alert, AlertDescription, Badge, Button } from "@bpsprovkaltara/design-system";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormField } from "@/components/forms/FormField";
+import { SelectInput, Textarea, DateInput } from "@/components/forms/inputs";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { SubmitButton } from "@/components/forms/SubmitButton";
+import {
+  buildAnggotaBody,
+  formatBulkSummary,
+  pegawaiOptionLabel,
+  resolvePegawaiIds,
+  type BulkItemResult,
+  type PeranDrawer,
+} from "./anggota-form-shared";
+import { PegawaiSearch } from "./pegawai-search";
 
 interface PegawaiOption {
   id: string;
@@ -25,20 +36,46 @@ interface AnggotaDrawerProps {
 }
 
 interface FormValues {
+  peran: PeranDrawer | "";
   pegawaiId: string;
-  peran: "KETUA" | "WAKIL" | "ANGGOTA";
-  jenis: "PRIMARY" | "SECONDARY";
+  pegawaiIds: string[];
   tanggalEfektif: string;
   keterangan: string;
 }
 
 const EMPTY: FormValues = {
+  peran: "",
   pegawaiId: "",
-  peran: "ANGGOTA",
-  jenis: "PRIMARY",
+  pegawaiIds: [],
   tanggalEfektif: "",
   keterangan: "",
 };
+
+async function postAnggota(
+  timKerjaId: string,
+  body: ReturnType<typeof buildAnggotaBody>,
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch(`/api/v1/tim-kerja/${timKerjaId}/anggota`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    success?: boolean;
+    error?: string;
+    details?: Array<{ message?: string; path?: string[] }>;
+  };
+  if (!res.ok || json.success === false) {
+    const detail = json.details?.[0];
+    const pesanZod =
+      detail?.message &&
+      (detail.path?.length
+        ? `${detail.path.join(".")}: ${detail.message}`
+        : detail.message);
+    return { ok: false, error: pesanZod ?? json.error ?? `Gagal (${res.status})` };
+  }
+  return { ok: true };
+}
 
 export function AnggotaDrawer({
   timKerjaId,
@@ -47,39 +84,105 @@ export function AnggotaDrawer({
   timUnitKerjaId,
   primaryTimByPegawai,
 }: AnggotaDrawerProps) {
-  const [jenis, setJenis] = useState<FormValues["jenis"]>("PRIMARY");
+  const router = useRouter();
+  const [submitStatus, setSubmitStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    setError,
+    clearErrors,
     reset,
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: EMPTY });
 
-  const { submit, status, error } = useApiSubmit<FormValues, unknown>({
-    url: `/api/v1/tim-kerja/${timKerjaId}/anggota`,
-    refresh: true,
-  });
+  const peran = watch("peran");
+  const pegawaiId = watch("pegawaiId");
+  const pegawaiIds = watch("pegawaiIds");
 
-  const pegawaiList =
-    jenis === "PRIMARY"
-      ? pegawaiOptions.filter((p) => subtreeUnitIds.includes(p.unitKerjaId))
-      : pegawaiOptions;
+  const pegawaiList = useMemo(
+    () => pegawaiOptions.filter((p) => subtreeUnitIds.includes(p.unitKerjaId)),
+    [pegawaiOptions, subtreeUnitIds],
+  );
 
-  const onSubmit = async (values: FormValues): Promise<boolean> => {
-    const ok = await submit(values);
-    if (ok) reset(EMPTY);
-    return ok;
+  const comboboxOptions = useMemo(
+    () =>
+      pegawaiList.map((p) => ({
+        value: p.id,
+        label: pegawaiOptionLabel(p.nama, p.unitKerjaId, timUnitKerjaId),
+      })),
+    [pegawaiList, timUnitKerjaId],
+  );
+
+  const idsTerpilih = resolvePegawaiIds(peran, pegawaiId, pegawaiIds);
+
+  const yangPunyaTimUtama = idsTerpilih
+    .map((id) => {
+      const namaTim = primaryTimByPegawai[id];
+      const pegawai = pegawaiList.find((p) => p.id === id);
+      return namaTim && pegawai ? { nama: pegawai.nama, tim: namaTim } : null;
+    })
+    .filter((x): x is { nama: string; tim: string } => x !== null);
+
+  const togglePegawai = (id: string, checked: boolean) => {
+    const next = checked
+      ? [...new Set([...pegawaiIds, id])]
+      : pegawaiIds.filter((x) => x !== id);
+    setValue("pegawaiIds", next);
+    if (next.length > 0) clearErrors("pegawaiIds");
   };
 
-  // KETUA dinonaktifkan untuk SECONDARY (keputusan #6); reset peran bila
-  // kombinasi KETUA+SECONDARY terbentuk saat jenis berubah.
-  const peranDisabled = watch("jenis") === "SECONDARY";
-  const pegawaiTerpilih = watch("pegawaiId");
-  const timUtamaSaatIni = pegawaiTerpilih
-    ? (primaryTimByPegawai[pegawaiTerpilih] ?? null)
-    : null;
+  const onSubmit = async (values: FormValues): Promise<boolean> => {
+    if (!values.peran) return false;
+    const ids = resolvePegawaiIds(values.peran, values.pegawaiId, values.pegawaiIds);
+    if (ids.length === 0) {
+      setError(values.peran === "KETUA" ? "pegawaiId" : "pegawaiIds", {
+        message: values.peran === "KETUA" ? "Wajib dipilih" : "Pilih paling tidak satu pegawai",
+      });
+      return false;
+    }
+
+    setSubmitStatus("loading");
+    setSubmitMessage(null);
+
+    const results: BulkItemResult[] = [];
+    for (const id of ids) {
+      const nama = pegawaiList.find((p) => p.id === id)?.nama ?? id;
+      const posted = await postAnggota(
+        timKerjaId,
+        buildAnggotaBody({
+          pegawaiId: id,
+          peran: values.peran,
+          tanggalEfektif: values.tanggalEfektif,
+          keterangan: values.keterangan,
+        }),
+      );
+      results.push({
+        pegawaiId: id,
+        nama,
+        ok: posted.ok,
+        error: posted.error,
+      });
+    }
+
+    const summary = formatBulkSummary(results);
+    if (summary.allOk) {
+      setSubmitStatus("success");
+      setSubmitMessage(summary.message);
+      reset(EMPTY);
+      router.refresh();
+      return true;
+    }
+    setSubmitStatus("error");
+    setSubmitMessage(summary.message);
+    if (summary.okCount > 0) router.refresh();
+    return false;
+  };
 
   return (
     <FormDrawer
@@ -89,7 +192,7 @@ export function AnggotaDrawer({
         </Button>
       }
       title="Tambah Anggota Tim"
-      description="Pilih jenis keanggotaan lebih dulu — PRIMARY membatasi pegawai ke subtree satker tim."
+      description="Pilih peran, lalu pegawai. Ketua satu orang; Anggota bisa banyak sekaligus."
     >
       {(close) => (
         <form
@@ -97,95 +200,148 @@ export function AnggotaDrawer({
             const ok = await onSubmit(v);
             if (ok) close();
           })}
-          className="space-y-4"
+          className="space-y-6"
         >
-          <div className="space-y-2">
-            <Label htmlFor="jenis">Jenis Keanggotaan</Label>
-            <select
-              id="jenis"
-              {...register("jenis")}
-              onChange={(e) => {
-                const next = e.target.value as FormValues["jenis"];
-                setJenis(next);
-                if (next === "SECONDARY") setValue("peran", "ANGGOTA");
-              }}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-            >
-              <option value="PRIMARY">Utama (pindah tim utama)</option>
-              <option value="SECONDARY">Tambahan (penugasan lintas satker)</option>
-            </select>
-          </div>
+          <StatusBanner
+            status={submitStatus}
+            error={submitMessage}
+            successMessage={submitMessage ?? "Berhasil disimpan."}
+          />
 
-          <div className="space-y-2">
-            <Label htmlFor="pegawaiId">Pegawai</Label>
-            <select
-              id="pegawaiId"
-              {...register("pegawaiId", { required: "Wajib dipilih" })}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          <FormField
+            label="Peran"
+            required
+            error={errors.peran?.message}
+          >
+            <SelectInput
+              {...register("peran", {
+                required: "Wajib dipilih",
+                onChange: () => {
+                  setValue("pegawaiId", "");
+                  setValue("pegawaiIds", []);
+                  clearErrors(["pegawaiId", "pegawaiIds"]);
+                },
+              })}
+              defaultValue=""
             >
-              <option value="">— pilih pegawai —</option>
-              {pegawaiList.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nama}
-                  {p.unitKerjaId !== timUnitKerjaId ? ` (satker lain)` : ""}
-                </option>
-              ))}
-            </select>
-            {errors.pegawaiId && (
-              <p className="text-xs text-destructive">{errors.pegawaiId.message}</p>
-            )}
-            {jenis === "PRIMARY" && timUtamaSaatIni && (
-              <p className="rounded bg-amber-100 px-2 py-1.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                Pegawai sudah punya tim utama: <strong>{timUtamaSaatIni}</strong>.
-                Keanggotaan itu akan ditutup pada tanggal efektif − 1 hari.
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="peran">Peran</Label>
-            <select
-              id="peran"
-              {...register("peran")}
-              disabled={peranDisabled}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-50"
-            >
-              <option value="ANGGOTA">Anggota</option>
-              <option value="WAKIL">Wakil</option>
+              <option value="" disabled>
+                Pilih peran…
+              </option>
               <option value="KETUA">Ketua</option>
-            </select>
-            {peranDisabled && (
-              <p className="text-xs text-muted-foreground">
-                Ketua harus dari keanggotaan utama (keputusan domain).
-              </p>
-            )}
-          </div>
+              <option value="ANGGOTA">Anggota</option>
+            </SelectInput>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="tanggalEfektif">Tanggal Efektif</Label>
-            <input
-              id="tanggalEfektif"
-              type="date"
+          {peran === "KETUA" ? (
+            <FormField
+              label="Pegawai"
+              required
+              hint="Ketik nama untuk mencari, lalu pilih."
+              error={errors.pegawaiId?.message}
+            >
+              {pegawaiId ? (
+                <p className="mb-2 text-sm text-foreground">
+                  {comboboxOptions.find((o) => o.value === pegawaiId)?.label ?? pegawaiId}
+                </p>
+              ) : null}
+              <PegawaiSearch
+                options={comboboxOptions}
+                excludeIds={pegawaiId ? [pegawaiId] : []}
+                onSelect={(id) => {
+                  setValue("pegawaiId", id);
+                  clearErrors("pegawaiId");
+                }}
+                placeholder="Cari nama pegawai…"
+              />
+            </FormField>
+          ) : null}
+
+          {peran === "ANGGOTA" ? (
+            <FormField
+              label="Pegawai"
+              required
+              hint={
+                idsTerpilih.length === 0
+                  ? "Ketik nama untuk mencari, lalu pilih. Bisa lebih dari satu."
+                  : `${idsTerpilih.length} dipilih`
+              }
+              error={errors.pegawaiIds?.message}
+            >
+              <PegawaiSearch
+                options={comboboxOptions}
+                excludeIds={pegawaiIds}
+                onSelect={(id) => togglePegawai(id, true)}
+                placeholder="Cari nama pegawai…"
+              />
+              {pegawaiIds.length > 0 ? (
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {pegawaiIds.map((id) => {
+                    const opt = comboboxOptions.find((o) => o.value === id);
+                    const nama = opt?.label ?? id;
+                    return (
+                      <li key={id}>
+                        <Badge variant="secondary" className="gap-1 pr-1">
+                          {nama}
+                          <button
+                            type="button"
+                            className="rounded-sm p-0.5 hover:bg-muted"
+                            aria-label={`Hapus ${nama}`}
+                            onClick={() => togglePegawai(id, false)}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </FormField>
+          ) : null}
+
+          {yangPunyaTimUtama.length === 1 ? (
+            <Alert variant="warning">
+              <AlertDescription>
+                {yangPunyaTimUtama[0].nama} sudah punya tim utama:{" "}
+                <strong>{yangPunyaTimUtama[0].tim}</strong>. Keanggotaan itu
+                akan ditutup pada tanggal efektif − 1 hari.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {yangPunyaTimUtama.length > 1 ? (
+            <Alert variant="warning">
+              <AlertDescription>
+                {yangPunyaTimUtama.length} dari {idsTerpilih.length} terpilih
+                sudah punya tim utama
+                {yangPunyaTimUtama.length <= 3
+                  ? `: ${yangPunyaTimUtama.map((x) => x.nama).join(", ")}`
+                  : ""}
+                . Keanggotaan itu akan ditutup pada tanggal efektif − 1 hari.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <FormField
+            label="Tanggal Efektif"
+            required
+            error={errors.tanggalEfektif?.message}
+          >
+            <DateInput
               {...register("tanggalEfektif", { required: "Wajib diisi" })}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
             />
-            {errors.tanggalEfektif && (
-              <p className="text-xs text-destructive">{errors.tanggalEfektif.message}</p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="keterangan">Keterangan (opsional)</Label>
-            <textarea
-              id="keterangan"
-              {...register("keterangan")}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              rows={2}
-            />
-          </div>
+          <FormField label="Keterangan" error={errors.keterangan?.message}>
+            <Textarea {...register("keterangan")} rows={2} />
+          </FormField>
 
-          <StatusBanner status={status} error={error} />
-          <SubmitButton isSubmitting={status === "loading"}>Tambah Anggota</SubmitButton>
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <SubmitButton isSubmitting={submitStatus === "loading"}>
+              {peran === "ANGGOTA" && idsTerpilih.length > 1
+                ? `Tambah ${idsTerpilih.length} Anggota`
+                : "Tambah Anggota"}
+            </SubmitButton>
+          </div>
         </form>
       )}
     </FormDrawer>

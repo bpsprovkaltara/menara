@@ -2,8 +2,10 @@
 
 import { useForm } from "react-hook-form";
 import { Plus } from "lucide-react";
-import { Button, Label } from "@bpsprovkaltara/design-system";
+import { Button } from "@bpsprovkaltara/design-system";
 import { FormDrawer } from "@/components/ui/form-drawer";
+import { FormField } from "@/components/forms/FormField";
+import { SelectInput, TextInput, Textarea } from "@/components/forms/inputs";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { SubmitButton } from "@/components/forms/SubmitButton";
@@ -56,64 +58,70 @@ export function TimFormDrawer({ options, trigger }: TimFormDrawerProps) {
             const ok = await onSubmit(v);
             if (ok) close();
           })}
-          className="space-y-4"
+          className="space-y-6"
         >
-          <div className="space-y-2">
-            <Label htmlFor="unitKerjaId">Unit Kerja</Label>
-            <select
-              id="unitKerjaId"
+          <StatusBanner status={status} error={error} />
+
+          <FormField
+            label="Unit Kerja"
+            required
+            error={errors.unitKerjaId?.message}
+          >
+            <SelectInput
               {...register("unitKerjaId", { required: "Wajib dipilih" })}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              defaultValue=""
             >
-              <option value="">— pilih satker —</option>
+              <option value="" disabled>
+                Pilih satker…
+              </option>
               {options.unitKerja.map((u) => (
-                <option key={u.id} value={u.id}>{u.nama}</option>
+                <option key={u.id} value={u.id}>
+                  {u.nama}
+                </option>
               ))}
-            </select>
-            {errors.unitKerjaId && (
-              <p className="text-xs text-destructive">{errors.unitKerjaId.message}</p>
-            )}
-          </div>
+            </SelectInput>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="fungsiTimId">Fungsi Tim</Label>
-            <select
-              id="fungsiTimId"
+          <FormField
+            label="Fungsi Tim"
+            required
+            error={errors.fungsiTimId?.message}
+          >
+            <SelectInput
               {...register("fungsiTimId", { required: "Wajib dipilih" })}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              defaultValue=""
             >
-              <option value="">— pilih fungsi —</option>
+              <option value="" disabled>
+                Pilih fungsi…
+              </option>
               {options.fungsi.map((f) => (
-                <option key={f.id} value={f.id}>{f.kode} — {f.nama}</option>
+                <option key={f.id} value={f.id}>
+                  {f.kode} — {f.nama}
+                </option>
               ))}
-            </select>
-            {errors.fungsiTimId && (
-              <p className="text-xs text-destructive">{errors.fungsiTimId.message}</p>
-            )}
-          </div>
+            </SelectInput>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="nama">Nama Tim (opsional — diturunkan bila kosong)</Label>
-            <input
-              id="nama"
+          <FormField
+            label="Nama Tim"
+            hint="Opsional — diturunkan dari fungsi + unit bila kosong."
+            error={errors.nama?.message}
+          >
+            <TextInput
               {...register("nama")}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
               placeholder="mis. Tim Sosial Bulungan"
             />
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="deskripsi">Deskripsi (opsional)</Label>
-            <textarea
-              id="deskripsi"
-              {...register("deskripsi")}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              rows={3}
-            />
-          </div>
+          <FormField label="Deskripsi" error={errors.deskripsi?.message}>
+            <Textarea {...register("deskripsi")} rows={3} />
+          </FormField>
 
-          <StatusBanner status={status} error={error} />
-          <SubmitButton isSubmitting={status === "loading"}>Simpan Tim</SubmitButton>
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <SubmitButton isSubmitting={status === "loading"}>
+              Simpan Tim
+            </SubmitButton>
+          </div>
         </form>
       )}
     </FormDrawer>
