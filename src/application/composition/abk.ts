@@ -5,7 +5,6 @@
 
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { RekapSelisih } from "@/core/use-cases/abk/RekapSelisih";
-import { ValidasiExisting } from "@/core/use-cases/abk/ValidasiExisting";
 import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
 import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
 import { ProyeksiPerencanaan } from "@/core/use-cases/abk/ProyeksiPerencanaan";
@@ -26,10 +25,6 @@ const KNOWN_CONFLICT_NIPS = new Set(
 
 export function resolveRekapSelisihUseCase() {
   return new RekapSelisih(prisma, () => new Date(), KNOWN_CONFLICT_NIPS);
-}
-
-export function resolveValidasiExistingUseCase() {
-  return new ValidasiExisting(prisma);
 }
 
 export function resolveRekomendasiPenugasanUseCase() {

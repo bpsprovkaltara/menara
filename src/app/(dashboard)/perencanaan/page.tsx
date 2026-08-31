@@ -23,10 +23,7 @@
  */
 
 import { Plus } from "lucide-react";
-import {
-  resolveRekapSelisihUseCase,
-  resolveValidasiExistingUseCase,
-} from "@/application/composition/abk";
+import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/client";
 import {
@@ -52,15 +49,7 @@ import { RantaiRekonsiliasiView } from "./rantai-rekonsiliasi";
 import { hitungRantaiRekonsiliasi, ringkasHeadlineAbk } from "./abk-presenters";
 import { hitungPemenuhan } from "@/shared/utils/pemenuhan";
 import { labelSingkatSatker } from "@/shared/utils/satker";
-import { TablePagination } from "@bpsprovkaltara/design-system";
-import {
-  buildPageHref,
-  getPageSlice,
-  parsePageParam,
-} from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-
-const VALIDASI_PAGE_SIZE = 20;
 
 export default async function PerencanaanPage({
   searchParams,
@@ -69,16 +58,12 @@ export default async function PerencanaanPage({
 }) {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const sp = await searchParams;
-  const validasiPage = parsePageParam(sp.validasiPage);
   const tahunParam = Array.isArray(sp.tahun) ? sp.tahun[0] : sp.tahun;
   const requestedYear =
     tahunParam && /^\d{4}$/.test(tahunParam) ? Number(tahunParam) : undefined;
 
   const rekap = unwrap(
     await resolveRekapSelisihUseCase().execute({ tahun: requestedYear })
-  );
-  const validasi = unwrap(
-    await resolveValidasiExistingUseCase().execute(rekap.tahunDipilih ?? undefined)
   );
 
   const tahun = rekap.tahunDipilih;
@@ -111,19 +96,6 @@ export default async function PerencanaanPage({
     kebutuhan: row.kebutuhan,
     existingAktual: row.existingAktual,
   }));
-
-  const validasiRows = getPageSlice(
-    validasi.ketidaksesuaian,
-    validasiPage,
-    VALIDASI_PAGE_SIZE
-  );
-  const validasiPageHref = (target: number) =>
-    buildPageHref(
-      "/perencanaan",
-      { tahun: tahun == null ? undefined : String(tahun) },
-      "validasiPage",
-      target
-    );
 
   const drillSatker = (satkerId: string) =>
     `/perencanaan/peta-jabatan?satkerId=${satkerId}` +
@@ -229,14 +201,6 @@ export default async function PerencanaanPage({
                 label: "Satker kekurangan",
                 value: `${satkerKekurangan} dari ${rekap.baris.length}`,
               },
-              {
-                label: validasi.cocok
-                  ? "Existing tervalidasi"
-                  : "Existing tidak sesuai",
-                value: validasi.cocok
-                  ? "sesuai"
-                  : `${validasi.ketidaksesuaian.length} jabatan`,
-              },
             ]}
           >
             <Table className="table-polished max-w-4xl">
@@ -288,55 +252,6 @@ export default async function PerencanaanPage({
               </TableBody>
             </Table>
           </DataTableCard>
-
-          {!validasi.cocok && (
-            <DataTableCard
-              title="Validasi Existing"
-              description={`Membandingkan angka existing manual dengan penugasan jabatan efektif${
-                validasi.tahun != null ? ` tahun ${validasi.tahun}` : ""
-              }. ${validasi.ketidaksesuaian.length} jabatan tidak sesuai.`}
-              footer={
-                <TablePagination
-                  hideWhenSinglePage
-                  page={validasiPage}
-                  total={validasi.ketidaksesuaian.length}
-                  pageSize={VALIDASI_PAGE_SIZE}
-                  hrefForPage={validasiPageHref}
-                />
-              }
-            >
-              <Table className="table-polished">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Jabatan</TableHead>
-                    <TableHead>Satuan Kerja</TableHead>
-                    <TableHead className="text-center">Tercatat</TableHead>
-                    <TableHead className="text-center">Terpetakan Aktual</TableHead>
-                    <TableHead className="text-center">Selisih</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {validasiRows.map((k) => (
-                    <TableRow key={k.formasiJabatanId}>
-                      <TableCell>{k.namaJabatan}</TableCell>
-                      <TableCell className="text-content-tertiary">
-                        {k.satkerNama}
-                      </TableCell>
-                      <TableCell className="text-center tabular-nums text-content-secondary">
-                        {k.existingTercatat}
-                      </TableCell>
-                      <TableCell className="text-center tabular-nums text-content-secondary">
-                        {k.penugasanAktif}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <SelisihBadge selisih={k.selisih} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </DataTableCard>
-          )}
         </>
       )}
     </div>
