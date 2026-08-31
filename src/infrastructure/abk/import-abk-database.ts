@@ -95,7 +95,6 @@ export async function readAbkDatabaseSnapshot(
         formasiJabatanId: true,
         tahun: true,
         kebutuhan: true,
-        existing: true,
       },
     }),
     prisma.penugasanJabatan.findMany({
@@ -165,7 +164,6 @@ export async function applyAbkDatabaseImport(
         formasiJabatanId: data.formasiJabatanId,
         tahun: data.tahun,
         kebutuhan: data.kebutuhan,
-        existing: data.existing,
       };
       await tx.kebutuhanPegawai.upsert({
         where: {
@@ -177,7 +175,6 @@ export async function applyAbkDatabaseImport(
         create: { id: data.id, ...values },
         update: {
           kebutuhan: values.kebutuhan,
-          existing: values.existing,
         },
       });
     }

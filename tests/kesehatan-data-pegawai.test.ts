@@ -43,9 +43,7 @@ const petaJabatan: PetaJabatanResult = {
           jenjangJabatan: "Ahli Muda",
           kebutuhan: 1,
           adaKebutuhanTahunIni: true,
-          existingManual: 1,
           existingAktual: 1,
-          gapManual: 0,
           gapAktual: 0,
           pegawai: [
             {

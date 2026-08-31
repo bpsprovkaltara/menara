@@ -3,9 +3,9 @@
  * kelebihan (`-2`), nol = `0`. Tanda selalu ada di teks supaya arah selisih
  * tidak bergantung pada warna saja (WCAG 2.2 — status bukan warna-saja).
  *
- * Dulu disalin verbatim di tiga tempat (`perencanaan/page.tsx`,
- * `kepala/abk/page.tsx`, `abk-charts.tsx`); DESIGN.md menaruh ambang ekstraksi
- * di lebih dari dua tempat.
+ * Dulu disalin verbatim di beberapa tempat (`perencanaan/page.tsx`,
+ * `kepala/abk/page.tsx`); DESIGN.md menaruh ambang ekstraksi di lebih dari dua
+ * tempat.
  */
 export function fmtSelisih(selisih: number): string {
   return selisih > 0 ? `+${selisih}` : String(selisih);

@@ -147,3 +147,98 @@ export function ringkasHeadlineAbk(
     teks: `Kebutuhan dan ketersediaan pegawai seimbang di seluruh satker${sufiksTahun}.`,
   };
 }
+
+/** Satu satker: agregat gap dari RekapSelisih. */
+export interface SatkerKonsolidasi {
+  satkerId: string;
+  satkerNama: string;
+  satkerKode: string | null;
+  kebutuhan: number;
+  pegawaiTersedia: number;
+  terpetakanFormasi: number;
+  selisihRiil: number;
+}
+
+/** Urutkan baris rekap per satker, gap terbesar dulu — bentuk siap-tampil untuk TabelKonsolidasiSatker. */
+export function ringkasKonsolidasiSatker(
+  baris: ReadonlyArray<{
+    satkerId: string;
+    satkerNama: string;
+    satkerKode: string | null;
+    kebutuhan: number;
+    pegawaiTersedia: number;
+    terpetakanFormasi: number;
+    selisihRiil: number;
+  }>,
+): SatkerKonsolidasi[] {
+  return [...baris]
+    .sort((a, b) => b.selisihRiil - a.selisihRiil)
+    .map((b) => ({
+      satkerId: b.satkerId,
+      satkerNama: b.satkerNama,
+      satkerKode: b.satkerKode,
+      kebutuhan: b.kebutuhan,
+      pegawaiTersedia: b.pegawaiTersedia,
+      terpetakanFormasi: b.terpetakanFormasi,
+      selisihRiil: b.selisihRiil,
+    }));
+}
+
+/** Satu segmen meter komposisi kebutuhan formasi. */
+export interface SegmenKomposisi {
+  kode: "terpetakan" | "belum" | "konflik" | "kurang";
+  label: string;
+  jumlah: number;
+  /** jumlah / skala * 100; skala = max(kebutuhan, pegawaiTersedia); 0 bila skala 0. */
+  lebarPersen: number;
+}
+
+export interface KomposisiFormasi {
+  kebutuhan: number;
+  /** Selalu empat elemen, urutan tetap: terpetakan, belum, konflik, kurang. */
+  segmen: SegmenKomposisi[];
+}
+
+/**
+ * Komposisi kebutuhan formasi satu tahun untuk meter `aside` InsightBand: berapa
+ * kursi terisi bersih, berapa diisi pegawai yang belum/konflik dipetakan, dan
+ * berapa yang masih kurang. `kurang = max(0, kebutuhan − pegawaiTersedia)` — gap
+ * tingkat satker; sama dengan `RekapSelisihTotal.selisihRiil` saat positif. Lebar
+ * disetarakan ke `skala = max(kebutuhan, pegawaiTersedia)` supaya kasus kelebihan
+ * pegawai tetap muat 100% lebar bar (mengikuti `hitungPemenuhan`).
+ */
+export function ringkasKomposisiFormasi(total: {
+  kebutuhan: number;
+  terpetakanFormasi: number;
+  belumTerpetakan: number;
+  konflik: number;
+  pegawaiTersedia: number;
+}): KomposisiFormasi {
+  const kurang = Math.max(0, total.kebutuhan - total.pegawaiTersedia);
+  const skala = Math.max(total.kebutuhan, total.pegawaiTersedia);
+  const lebar = (n: number) => (skala === 0 ? 0 : (n / skala) * 100);
+
+  const segmen: SegmenKomposisi[] = [
+    {
+      kode: "terpetakan",
+      label: "Terpetakan",
+      jumlah: total.terpetakanFormasi,
+      lebarPersen: lebar(total.terpetakanFormasi),
+    },
+    {
+      kode: "belum",
+      label: "Belum terpetakan",
+      jumlah: total.belumTerpetakan,
+      lebarPersen: lebar(total.belumTerpetakan),
+    },
+    {
+      kode: "konflik",
+      label: "Konflik",
+      jumlah: total.konflik,
+      lebarPersen: lebar(total.konflik),
+    },
+    { kode: "kurang", label: "Kurang", jumlah: kurang, lebarPersen: lebar(kurang) },
+  ];
+
+  return { kebutuhan: total.kebutuhan, segmen };
+}

@@ -291,9 +291,8 @@ export default async function FormasiDetailPage({
               <TableRow>
                 <TableHead>Tahun</TableHead>
                 <TableHead className="text-right">Kebutuhan</TableHead>
-                <TableHead className="text-right">Existing Aktual</TableHead>
-                <TableHead className="text-right">Existing Manual</TableHead>
-                <TableHead className="text-right">Selisih Aktual</TableHead>
+                <TableHead className="text-right">Terisi</TableHead>
+                <TableHead className="text-right">Selisih</TableHead>
                 <TableHead>Rincian Jenjang</TableHead>
                 <TableHead className="text-right" />
               </TableRow>
@@ -301,7 +300,7 @@ export default async function FormasiDetailPage({
             <TableBody>
               {totalKebutuhan === 0 && (
                 <TableEmpty
-                  colSpan={7}
+                  colSpan={6}
                   title="Belum ada angka kebutuhan tahunan"
                   description="Tetapkan kebutuhan lewat tombol Set Kebutuhan di atas."
                   action={
@@ -327,17 +326,6 @@ export default async function FormasiDetailPage({
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">
                       {existingAktual}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span
-                        className={
-                          k.existing !== existingAktual
-                            ? "text-warning"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {k.existing}
-                      </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <span

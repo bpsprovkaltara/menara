@@ -90,13 +90,11 @@ type FungsiTimRow = { kode: string; nama: string; sortOrder?: number };
 type KepkaAbkTahunRow = {
   tahun: number;
   kebutuhan: number;
-  existing: number;
-  selisih: number;
 };
 type KepkaAbkJabatanRow = {
   nama: string;
   sourceRows: number[];
-  snapshot: { kebutuhan: number; existing: number; selisih: number };
+  snapshot: { kebutuhan: number };
   tahun: KepkaAbkTahunRow[];
 };
 type KepkaAbkSatkerRow = { kodeBps: string; jabatan: KepkaAbkJabatanRow[] };
@@ -263,7 +261,6 @@ async function seedDefaultAbk(log = true): Promise<void> {
           },
           update: {
             kebutuhan: angka.kebutuhan,
-            existing: angka.existing,
           },
           create: {
             id: stableUuid(
@@ -273,7 +270,6 @@ async function seedDefaultAbk(log = true): Promise<void> {
             formasiJabatanId: formasi.id,
             tahun: angka.tahun,
             kebutuhan: angka.kebutuhan,
-            existing: angka.existing,
           },
         });
         kebutuhanCount++;

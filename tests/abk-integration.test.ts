@@ -99,7 +99,7 @@ describe("ABK existing aktual", () => {
     assert.equal(counts.get("formasi-1"), 1);
   });
 
-  it("returns manual and actual fields in ABK recap", async () => {
+  it("computes actual headcount fields in ABK recap", async () => {
     const prisma = {
       kebutuhanPegawai: {
         async findMany() {
@@ -107,7 +107,6 @@ describe("ABK existing aktual", () => {
             {
               tahun: 2026,
               kebutuhan: 4,
-              existing: 1,
               formasiJabatan: {
                 id: "formasi-1",
                 satker: {
@@ -183,11 +182,8 @@ describe("ABK existing aktual", () => {
 
     const result = unwrap(await new RekapSelisih(prisma as never).execute());
 
-    assert.equal(result.baris[0].existing, 1);
     assert.equal(result.baris[0].existingAktual, 2);
-    assert.equal(result.baris[0].selisihManual, 3);
     assert.equal(result.baris[0].selisihAktual, 2);
-    assert.equal(result.total.existing, 1);
     assert.equal(result.total.existingAktual, 2);
     assert.equal(result.total.selisihAktual, 2);
   });
@@ -200,7 +196,6 @@ describe("ABK existing aktual", () => {
             {
               tahun: 2024,
               kebutuhan: 3,
-              existing: 1,
               formasiJabatan: {
                 id: "formasi-1",
                 satker: {
@@ -275,7 +270,6 @@ describe("ABK existing aktual", () => {
             {
               tahun: 2024,
               kebutuhan: 3,
-              existing: 1,
               formasiJabatan: {
                 id: "formasi-1",
                 satker: {
@@ -289,7 +283,6 @@ describe("ABK existing aktual", () => {
             {
               tahun: 2027,
               kebutuhan: 5,
-              existing: 1,
               formasiJabatan: {
                 id: "formasi-1",
                 satker: {

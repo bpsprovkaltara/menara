@@ -28,7 +28,6 @@ export function KebutuhanForm({
   defaults: {
     tahun: number;
     kebutuhan: number;
-    existing: number;
     detail: { jenjangJabatanId: string; jumlah: number }[];
   };
 }) {
@@ -44,7 +43,6 @@ export function KebutuhanForm({
       formasiJabatanId: formasiId,
       tahun: defaults.tahun,
       kebutuhan: defaults.kebutuhan,
-      existing: defaults.existing,
       detail: defaults.detail,
     },
   });
@@ -69,7 +67,7 @@ export function KebutuhanForm({
 
       <input type="hidden" {...register("formasiJabatanId")} />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField label="Tahun" error={errors.tahun?.message} required>
           <NumberInput
             {...register("tahun", { valueAsNumber: true })}
@@ -84,17 +82,6 @@ export function KebutuhanForm({
         >
           <NumberInput
             {...register("kebutuhan", { valueAsNumber: true })}
-            min={0}
-          />
-        </FormField>
-        <FormField
-          label="Existing"
-          error={errors.existing?.message}
-          required
-          hint="Jumlah pegawai yang saat ini menempati formasi."
-        >
-          <NumberInput
-            {...register("existing", { valueAsNumber: true })}
             min={0}
           />
         </FormField>

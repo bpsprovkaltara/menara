@@ -63,7 +63,6 @@ export default async function KebutuhanPage({
             defaults={{
               tahun: existing?.tahun ?? tahunDefault,
               kebutuhan: existing?.kebutuhan ?? 0,
-              existing: existing?.existing ?? 0,
               detail:
                 existing?.detail.map((d) => ({
                   jenjangJabatanId: d.jenjangJabatanId,

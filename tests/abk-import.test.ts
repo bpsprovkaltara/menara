@@ -85,7 +85,6 @@ describe("ABK Kepka 182 workbook parser", () => {
     );
     assert.deepEqual(pengelola?.sourceRows, [119, 120]);
     assert.equal(pengelola?.snapshot.kebutuhan, 2);
-    assert.equal(pengelola?.snapshot.existing, 2);
     assert.equal(pengelola?.definitif.length, 2);
   });
 
@@ -102,8 +101,6 @@ describe("ABK Kepka 182 workbook parser", () => {
     assert.deepEqual(formasi?.tahun[2], {
       tahun: 2027,
       kebutuhan: 15,
-      existing: 7,
-      selisih: 8,
     });
   });
 
@@ -205,11 +202,11 @@ describe("ABK database import plan", () => {
           {
             nama: "Statistisi Ahli Pertama",
             sourceRows: [10],
-            snapshot: { kebutuhan: 2, existing: 1, selisih: 1 },
+            snapshot: { kebutuhan: 2 },
             tahun: [
-              { tahun: 2025, kebutuhan: 2, existing: 1, selisih: 1 },
-              { tahun: 2026, kebutuhan: 3, existing: 1, selisih: 2 },
-              { tahun: 2027, kebutuhan: 4, existing: 1, selisih: 3 },
+              { tahun: 2025, kebutuhan: 2 },
+              { tahun: 2026, kebutuhan: 3 },
+              { tahun: 2027, kebutuhan: 4 },
             ],
             definitif: [
               {
@@ -275,7 +272,6 @@ describe("ABK database import plan", () => {
       plan.formasiCreates[0].id,
       stableAbkUuid("formasi", "6500:Statistisi Ahli Pertama")
     );
-    assert.equal(plan.kebutuhanUpserts[1].existing, 1);
     assert.equal(
       plan.assignmentCreates[0].tglMulai?.toISOString().slice(0, 10),
       "2025-01-01"
@@ -290,7 +286,6 @@ describe("ABK database import plan", () => {
       formasiJabatanId: row.formasiJabatanId,
       tahun: row.tahun,
       kebutuhan: row.kebutuhan,
-      existing: row.existing,
     }));
     const assignment = first.assignmentCreates[0];
     const details = first.kebutuhanDetailUpserts.map((row) => ({ ...row }));
@@ -387,7 +382,6 @@ describe("ABK database import plan", () => {
       formasiJabatanId: row.formasiJabatanId,
       tahun: row.tahun,
       kebutuhan: row.kebutuhan,
-      existing: row.existing,
     }));
     const details = first.kebutuhanDetailUpserts.map((row, index) =>
       index === 0 ? { ...row, jumlah: 999 } : { ...row }

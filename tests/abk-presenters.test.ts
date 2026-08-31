@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import {
   hitungRantaiRekonsiliasi,
   ringkasHeadlineAbk,
+  ringkasKomposisiFormasi,
   type RantaiTotal,
 } from "../src/app/(dashboard)/perencanaan/abk-presenters";
 
@@ -147,5 +148,80 @@ describe("ringkasHeadlineAbk", () => {
     const h = ringkasHeadlineAbk([], null);
     assert.equal(h.nada, "seimbang");
     assert.doesNotMatch(h.teks, /satker/i);
+  });
+});
+
+describe("ringkasKomposisiFormasi", () => {
+  it("kekurangan normal: kurang = kebutuhan - tersedia, lebar berjumlah ~100", () => {
+    const k = ringkasKomposisiFormasi({
+      kebutuhan: 372,
+      terpetakanFormasi: 194,
+      belumTerpetakan: 0,
+      konflik: 0,
+      pegawaiTersedia: 194,
+    });
+    assert.deepEqual(
+      k.segmen.map((s) => s.kode),
+      ["terpetakan", "belum", "konflik", "kurang"],
+    );
+    assert.equal(k.segmen[3]!.jumlah, 178);
+    assert.equal(k.segmen[0]!.jumlah, 194);
+    const jml = k.segmen.reduce((s, x) => s + x.lebarPersen, 0);
+    assert.ok(Math.abs(jml - 100) < 1e-6, `lebar total ${jml}`);
+  });
+
+  it("belum & konflik non-nol dihitung terpisah", () => {
+    const k = ringkasKomposisiFormasi({
+      kebutuhan: 100,
+      terpetakanFormasi: 60,
+      belumTerpetakan: 15,
+      konflik: 5,
+      pegawaiTersedia: 80,
+    });
+    assert.deepEqual(
+      k.segmen.map((s) => s.jumlah),
+      [60, 15, 5, 20],
+    );
+    const jml = k.segmen.reduce((s, x) => s + x.lebarPersen, 0);
+    assert.ok(Math.abs(jml - 100) < 1e-6, `lebar total ${jml}`);
+  });
+
+  it("kelebihan pegawai: kurang 0, skala = pegawaiTersedia", () => {
+    const k = ringkasKomposisiFormasi({
+      kebutuhan: 372,
+      terpetakanFormasi: 380,
+      belumTerpetakan: 20,
+      konflik: 0,
+      pegawaiTersedia: 400,
+    });
+    assert.equal(k.segmen[3]!.jumlah, 0);
+    assert.equal(k.segmen[3]!.lebarPersen, 0);
+    assert.equal(k.segmen[0]!.lebarPersen, 95);
+  });
+
+  it("kebutuhan 0: semua lebar 0, tidak melempar", () => {
+    const k = ringkasKomposisiFormasi({
+      kebutuhan: 0,
+      terpetakanFormasi: 0,
+      belumTerpetakan: 0,
+      konflik: 0,
+      pegawaiTersedia: 0,
+    });
+    assert.ok(k.segmen.every((s) => s.lebarPersen === 0));
+    assert.equal(k.segmen[3]!.jumlah, 0);
+  });
+
+  it("label segmen tetap", () => {
+    const k = ringkasKomposisiFormasi({
+      kebutuhan: 10,
+      terpetakanFormasi: 5,
+      belumTerpetakan: 0,
+      konflik: 0,
+      pegawaiTersedia: 5,
+    });
+    assert.deepEqual(
+      k.segmen.map((s) => s.label),
+      ["Terpetakan", "Belum terpetakan", "Konflik", "Kurang"],
+    );
   });
 });

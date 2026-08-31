@@ -49,7 +49,7 @@ type PegawaiRow = {
   jenjangJabatanId: string | null;
 };
 type JenjangRow = { id: string; nama: string };
-type KebutuhanRow = { formasiJabatanId: string; kebutuhan: number; existing: number };
+type KebutuhanRow = { formasiJabatanId: string; kebutuhan: number };
 type PenugasanRow = {
   id: string;
   formasiJabatanId: string;
@@ -200,7 +200,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
   ): Promise<KebutuhanRow[]> {
     return tx.kebutuhanPegawai.findMany({
       where: { tahun },
-      select: { formasiJabatanId: true, kebutuhan: true, existing: true },
+      select: { formasiJabatanId: true, kebutuhan: true },
     });
   }
 
@@ -271,7 +271,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
     const formasi: PetaJabatanFormasiSnapshot[] = baseline.formasi.map((row) => ({
       ...row,
       kebutuhan: kebutuhanByFormasi.get(row.id)?.kebutuhan ?? 0,
-      existing: kebutuhanByFormasi.get(row.id)?.existing ?? 0,
       adaKebutuhanTahunIni: kebutuhanByFormasi.has(row.id),
     }));
     return {
@@ -310,7 +309,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           row.formasiJabatanId,
           {
             kebutuhan: row.kebutuhan,
-            existing: row.existing,
             adaKebutuhanTahunIni: true,
           },
         ])

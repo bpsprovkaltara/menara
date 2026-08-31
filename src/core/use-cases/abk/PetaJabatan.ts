@@ -89,9 +89,7 @@ export interface PetaFormasi {
    * beda dari `kebutuhan === 0` yang berarti barisnya ada tapi bernilai nol.
    */
   adaKebutuhanTahunIni: boolean;
-  existingManual: number;
   existingAktual: number;
-  gapManual: number;
   gapAktual: number;
   pegawai: PetaPegawai[];
 }
@@ -416,9 +414,7 @@ function buildFullMap(
           jenjangJabatan: row.jenjangJabatan,
           kebutuhan: row.kebutuhan,
           adaKebutuhanTahunIni: row.adaKebutuhanTahunIni,
-          existingManual: row.existing,
           existingAktual: mapped.length,
-          gapManual: row.existing - row.kebutuhan,
           gapAktual: mapped.length - row.kebutuhan,
           pegawai: mapped,
         };

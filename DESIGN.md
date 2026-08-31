@@ -148,12 +148,11 @@ InsightBand
 [SectionCard rantai/sebab-akibat]
 grid SectionCard (chart)
 DataTableCard
-[DataTableCard kondisional — mis. validasi]
 ```
 
 `InsightBand` adalah babak pembuka modul dan **eksklusif untuk arketipe ini**. Tingginya ~200px dengan angka `text-5xl`; memakainya di halaman list akan memperparah masalah yang justru ingin dipecahkan. `StatCard` juga hanya boleh di sini.
 
-Angka besar `InsightBand` harus **berkonteks dalam satu kata** — persen pemenuhan, hitungan diproyeksikan — bukan angka bruto yang butuh headline untuk tahu arahnya. `/perencanaan` (`page.tsx`) adalah eksemplarnya: value = persen pemenuhan, lalu `SectionCard` "Rantai Rekonsiliasi" (`rantai-rekonsiliasi.tsx`) memecah satu angka itu jadi rantai sebab-akibat `pegawai aktif → tersedia → mengisi formasi`, tiap luruh di antaranya adalah tautan ke halaman kerja yang sudah terfilter (`peta-jabatan?status=…&tahun=…`). Angka ringkasan tambahan tetap masuk `summary` `DataTableCard`, bukan grid `StatCard`. Sebuah `DataTableCard` boleh kondisional — muncul hanya saat ada yang perlu ditindak (mis. tabel "Validasi Existing" saat `!validasi.cocok`; saat cocok, angkanya cukup di `summary` strip tabel utama).
+Angka besar `InsightBand` harus **berkonteks dalam satu kata** — persen pemenuhan, hitungan diproyeksikan — bukan angka bruto yang butuh headline untuk tahu arahnya. `/perencanaan` (`page.tsx`) adalah eksemplarnya: value = persen pemenuhan, headline = kalimat takeaway `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), lalu satu deret chip yang menyatukan chip komposisi statis (terpetakan/kurang) dengan `KebocoranChips` (`rantai-rekonsiliasi.tsx`) lewat slot `chipsExtra` — tiap chip kebocoran non-nol adalah tautan ke halaman kerja yang sudah terfilter (`peta-jabatan?status=…&tahun=…`). Di bawahnya satu `TabelKonsolidasiSatker` flat tanpa judul kartu: breakdown per jabatan sudah pindah ke Peta Jabatan, jadi tabel ini tidak lagi kondisional maupun punya baris expand.
 
 ### Kanvas
 

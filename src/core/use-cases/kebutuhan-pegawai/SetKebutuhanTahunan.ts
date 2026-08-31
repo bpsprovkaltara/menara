@@ -12,14 +12,13 @@ export interface SetKebutuhanTahunanInput {
   formasiJabatanId: string;
   tahun: number;
   kebutuhan: number;
-  existing: number;
   detail?: KebutuhanPegawaiDetailDTO[];
 }
 
 /**
- * Menetapkan angka Kebutuhan/Existing satu jabatan untuk satu tahun.
- * Bersifat upsert: pemanggilan ulang untuk `(formasiJabatan, tahun)` yang sama
- * memperbarui angkanya — sesuai sifat spreadsheet ABK yang direvisi berkala.
+ * Menetapkan angka Kebutuhan satu jabatan untuk satu tahun. Bersifat upsert:
+ * pemanggilan ulang untuk `(formasiJabatan, tahun)` yang sama memperbarui
+ * angkanya — sesuai sifat spreadsheet ABK yang direvisi berkala.
  */
 export class SetKebutuhanTahunan {
   constructor(
@@ -44,7 +43,6 @@ export class SetKebutuhanTahunan {
       formasiJabatanId: input.formasiJabatanId,
       tahun: input.tahun,
       kebutuhan: input.kebutuhan,
-      existing: input.existing,
       detail,
     }));
   }

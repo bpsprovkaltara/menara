@@ -187,17 +187,15 @@ Aggregate counts: total pegawai, breakdown per satker, gender, status, jenis jab
 
 ### `GET /api/v1/dashboard/rekap-abk?tahun=YYYY[&satkerId=<uuid>]`
 
-ABK gap matrix using actual staffing from `penugasan_jabatan`. Each row keeps
-stored manual `existing` for audit/backward compatibility and adds
-`existingAktual`, `selisihAktual`, and `selisihManual`. `selisih` remains as a
-compatibility alias for `selisihAktual`. The `validasi` block reconciles manual
-`existing` against active employees whose assignments are effective in the
-current workforce snapshot. New fields include `tahunDipilih`, `tanggalAcuan`,
-`pegawaiTersedia`, `terpetakanFormasi`, mapping-quality buckets, `selisihRiil`,
-and gross shortage/surplus totals. Satker-level `selisihRiil` excludes
-`PNS_TB`; legacy `existingAktual` continues to mean valid formasi mapping. The
-current year is selected by default when available, otherwise the latest year.
-**Auth**: session.
+ABK gap matrix. Response shape: `{ rekap }`. `existingAktual` is computed live
+from active `penugasan_jabatan` assignments (via `classifyWorkforceSnapshot`)
+— it is the only "terisi" figure; there is no stored manual counterpart to
+reconcile against. Fields include `tahunDipilih`, `tanggalAcuan`,
+`pegawaiTersedia`, `terpetakanFormasi`, mapping-quality buckets, `selisihRiil`
+(`kebutuhan − pegawaiTersedia`, satker-level, excludes `PNS_TB`),
+`selisihAktual` (`kebutuhan − existingAktual`, per-formasi audit figure), and
+gross shortage/surplus totals. The current year is selected by default when
+available, otherwise the latest year. **Auth**: session.
 
 ### `GET /api/v1/dashboard/kenaikan-pangkat?tahun=YYYY`
 
@@ -231,7 +229,7 @@ List rows in long format (one row per `formasi × tahun`). **Auth**: session.
 
 **Upsert** by `(formasiJabatanId, tahun)`. Re-posting with the same key overwrites the row. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
 
-Required: `formasiJabatanId`, `tahun`, `kebutuhan`, `existing`. Optional `detail[]` of `{ jenjangJabatanId, jumlah }` mapped onto `kebutuhan_pegawai_detail`.
+Required: `formasiJabatanId`, `tahun`, `kebutuhan`. Optional `detail[]` of `{ jenjangJabatanId, jumlah }` mapped onto `kebutuhan_pegawai_detail`.
 
 ---
 

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Info } from "lucide-react";
 import {
   StatusBadge,
   Table,
@@ -97,11 +96,10 @@ function FormasiTable({
   const totals = rows.reduce(
     (acc, formasi) => ({
       kebutuhan: acc.kebutuhan + formasi.kebutuhan,
-      existingManual: acc.existingManual + formasi.existingManual,
       existingAktual: acc.existingAktual + formasi.existingAktual,
       gapAktual: acc.gapAktual + formasi.gapAktual,
     }),
-    { kebutuhan: 0, existingManual: 0, existingAktual: 0, gapAktual: 0 }
+    { kebutuhan: 0, existingAktual: 0, gapAktual: 0 }
   );
 
   return (
@@ -112,15 +110,7 @@ function FormasiTable({
             <TableHead className="w-[26%]">Formasi Jabatan</TableHead>
             <TableHead className="w-[30%]">Pegawai Pengisi</TableHead>
             <TableHead className="text-center">Kebutuhan</TableHead>
-            <TableHead className="text-center">
-              <span className="inline-flex items-center justify-center gap-1">
-                Manual
-                <BadgeTooltip content="Kebutuhan yang diinput manual — pembanding terhadap Aktual (pegawai yang benar-benar terpetakan).">
-                  <Info className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-                </BadgeTooltip>
-              </span>
-            </TableHead>
-            <TableHead className="text-center">Aktual</TableHead>
+            <TableHead className="text-center">Terisi</TableHead>
             <TableHead className="text-center">Gap</TableHead>
             <TableHead className="sticky right-0 z-10 whitespace-nowrap border-l border-border-subtle bg-card text-right">
               Aksi
@@ -130,7 +120,7 @@ function FormasiTable({
         <TableBody>
           {rows.length === 0 && (
             <TableEmpty
-              colSpan={7}
+              colSpan={6}
               title={
                 adaFilter
                   ? "Tidak ada formasi yang cocok"
@@ -188,9 +178,6 @@ function FormasiTable({
                   </div>
                 )}
               </TableCell>
-              <TableCell className="text-center align-top text-muted-foreground tabular-nums">
-                {formasi.existingManual}
-              </TableCell>
               <TableCell className="text-center align-top font-medium tabular-nums">
                 {formasi.existingAktual}
               </TableCell>
@@ -200,11 +187,6 @@ function FormasiTable({
                 )}`}
               >
                 {formatGap(formasi.gapAktual)}
-                {formasi.gapManual !== formasi.gapAktual && (
-                  <div className="mt-1 text-[11px] font-normal text-muted-foreground">
-                    Manual {formatGap(formasi.gapManual)}
-                  </div>
-                )}
               </TableCell>
               <TableCell className="sticky right-0 z-10 whitespace-nowrap border-l border-border-subtle bg-card align-top text-right">
                 <FormasiRowActions
@@ -225,9 +207,6 @@ function FormasiTable({
               </TableCell>
               <TableCell className="text-center font-semibold tabular-nums">
                 {totals.kebutuhan}
-              </TableCell>
-              <TableCell className="text-center font-semibold text-muted-foreground tabular-nums">
-                {totals.existingManual}
               </TableCell>
               <TableCell className="text-center font-semibold tabular-nums">
                 {totals.existingAktual}

@@ -40,7 +40,6 @@ export interface PetaJabatanFormasiSnapshot {
   jenjangJabatanId: string | null;
   jenjangJabatan: string | null;
   kebutuhan: number;
-  existing: number;
   penugasan: PetaJabatanPenugasanSnapshot[];
   /**
    * Stage 3 (proyeksi multi-tahun): apakah formasi ini punya baris
@@ -89,7 +88,7 @@ export interface PetaJabatanSnapshot {
 /**
  * Bagian snapshot yang sama untuk semua tahun proyeksi — satker, jenjang,
  * pegawai aktif, conflicts, dan formasi (inti + penugasan saat ini).
- * `kebutuhan`/`existing`/`adaKebutuhanTahunIni` sengaja TIDAK ada di sini
+ * `kebutuhan`/`adaKebutuhanTahunIni` sengaja TIDAK ada di sini
  * karena bervariasi per tahun — lihat {@link KebutuhanPegawaiSnapshot}.
  */
 export interface PetaJabatanBaseline {
@@ -97,10 +96,7 @@ export interface PetaJabatanBaseline {
   jenjang: Array<{ id: string; nama: string }>;
   jabatan: Array<{ id: string; nama: string; keterangan: string }>;
   formasi: Array<
-    Omit<
-      PetaJabatanFormasiSnapshot,
-      "kebutuhan" | "existing" | "adaKebutuhanTahunIni"
-    >
+    Omit<PetaJabatanFormasiSnapshot, "kebutuhan" | "adaKebutuhanTahunIni">
   >;
   pegawai: PetaJabatanPegawaiSnapshot[];
   conflicts: PetaJabatanConflictSnapshot[];
@@ -111,7 +107,7 @@ export interface KebutuhanPegawaiSnapshot {
   /** key: formasiJabatanId */
   byFormasiId: Map<
     string,
-    { kebutuhan: number; existing: number; adaKebutuhanTahunIni: boolean }
+    { kebutuhan: number; adaKebutuhanTahunIni: boolean }
   >;
 }
 

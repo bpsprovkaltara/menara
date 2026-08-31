@@ -23,12 +23,9 @@ export interface RekapSelisihBaris {
   satkerKode: string | null;
   tahun: number;
   kebutuhan: number;
-  existing: number;
   existingAktual: number;
   /** kebutuhan − existingAktual; positif = kekurangan, negatif = kelebihan. */
   selisihAktual: number;
-  /** kebutuhan − existing manual. */
-  selisihManual: number;
   /** Alias kompatibilitas untuk selisihAktual. */
   selisih: number;
   /** Jumlah jabatan (formasi) yang punya angka kebutuhan pada tahun itu. */
@@ -45,10 +42,8 @@ export interface RekapSelisihBaris {
 
 export interface RekapSelisihTotal {
   kebutuhan: number;
-  existing: number;
   existingAktual: number;
   selisihAktual: number;
-  selisihManual: number;
   selisih: number;
   pegawaiAktif: number;
   pegawaiTersedia: number;
@@ -80,8 +75,8 @@ export interface RekapSelisihResult {
  * Agregasi gap ABK (Kebutuhan vs Existing Aktual) per satker × tahun.
  *
  * Sumber data adalah baris `kebutuhan_pegawai` (format panjang — satu baris per
- * jabatan per tahun). `existing` tetap angka manual dari spreadsheet, sedangkan
- * `existingAktual` dihitung dari penugasan pegawai aktif pada tahun terkait.
+ * jabatan per tahun). `existingAktual` dihitung dari penugasan pegawai aktif
+ * pada tahun terkait — satu-satunya sumber "berapa terisi".
  */
 export class RekapSelisih {
   constructor(
@@ -103,7 +98,6 @@ export class RekapSelisih {
       select: {
         tahun: true,
         kebutuhan: true,
-        existing: true,
         formasiJabatan: {
           select: {
             id: true,
@@ -243,10 +237,8 @@ export class RekapSelisih {
           satkerKode: satker.kodeBps,
           tahun: row.tahun,
           kebutuhan: 0,
-          existing: 0,
           existingAktual: 0,
           selisihAktual: 0,
-          selisihManual: 0,
           selisih: 0,
           jumlahJabatan: 0,
           pegawaiAktif: countSatker(row.tahun, satker.id),
@@ -269,10 +261,8 @@ export class RekapSelisih {
       const existingAktual = countFormasi(row.tahun, row.formasiJabatan.id);
 
       baris.kebutuhan += row.kebutuhan;
-      baris.existing += row.existing;
       baris.existingAktual += existingAktual;
       baris.selisihAktual = baris.kebutuhan - baris.existingAktual;
-      baris.selisihManual = baris.kebutuhan - baris.existing;
       baris.selisih = baris.selisihAktual;
       baris.selisihRiil = baris.kebutuhan - baris.pegawaiTersedia;
       baris.jumlahJabatan += 1;
@@ -302,10 +292,8 @@ export class RekapSelisih {
     const total = totalRows.reduce<RekapSelisihTotal>(
       (acc, b) => ({
         kebutuhan: acc.kebutuhan + b.kebutuhan,
-        existing: acc.existing + b.existing,
         existingAktual: acc.existingAktual + b.existingAktual,
         selisihAktual: acc.selisihAktual + b.selisihAktual,
-        selisihManual: acc.selisihManual + b.selisihManual,
         selisih: acc.selisih + b.selisihAktual,
         pegawaiAktif: acc.pegawaiAktif + b.pegawaiAktif,
         pegawaiTersedia: acc.pegawaiTersedia + b.pegawaiTersedia,
@@ -320,10 +308,8 @@ export class RekapSelisih {
       }),
       {
         kebutuhan: 0,
-        existing: 0,
         existingAktual: 0,
         selisihAktual: 0,
-        selisihManual: 0,
         selisih: 0,
         pegawaiAktif: 0,
         pegawaiTersedia: 0,
