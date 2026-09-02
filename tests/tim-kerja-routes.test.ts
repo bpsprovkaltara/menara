@@ -276,6 +276,29 @@ describe("PATCH /api/v1/tim-kerja/[id]", () => {
     );
   });
 
+  it("200 — deskripsi dan tanggal null (kosongkan pada edit)", async () => {
+    const res = await TIM_PATCH(
+      new NextRequest("http://test/api", {
+        method: "PATCH",
+        body: JSON.stringify({
+          deskripsi: null,
+          tglMulai: null,
+          tglSelesai: null,
+        }),
+      }),
+      { params: Promise.resolve({ id: "tim-1" }) },
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.updateExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "tim-1",
+        deskripsi: null,
+        tglMulai: null,
+        tglSelesai: null,
+      }),
+    );
+  });
+
   it("400 — fungsiTimId ditolak (.strict)", async () => {
     const res = await TIM_PATCH(
       new NextRequest("http://test/api", {

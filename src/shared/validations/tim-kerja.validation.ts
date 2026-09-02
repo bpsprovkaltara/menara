@@ -64,7 +64,7 @@ export const createTimKerjaSchema = z
 export const updateTimKerjaSchema = z
   .object({
     nama: z.string().min(1).max(160).optional(),
-    deskripsi: z.string().optional(),
+    deskripsi: z.string().max(500).nullish(),
     berlakuPadaJenisSatker: z.array(jenisSatkerEnum).min(1).optional(),
     jabatanPenugasanIds: z.array(z.string().uuid()).min(1).optional(),
     tglMulai: tanggalEfektif.nullable().optional(),
