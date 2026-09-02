@@ -4,7 +4,9 @@ Date: 2026-08-23
 
 ## Status
 
-Accepted
+Superseded by `2026-08-30-kepala-satker-dari-katalog-jabatan.md` (2026-08-30).
+
+Accepted (2026-08-23).
 
 ## Context
 

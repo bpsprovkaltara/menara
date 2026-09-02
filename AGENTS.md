@@ -114,6 +114,10 @@ jadi query tak terbatas dan jangan menampilkan tabel kosong tanpa penjelasan.
 diizinkan. Untuk rekomendasi dan usulan kenaikan pangkat, izin actor dan scope
 objek diperiksa **bersama**.
 
+`unit_kerja.kepala_id` hanya ditulis lewat `TetapkanKepalaSatker` (aksi admin
+tercatat audit). Kursi kepala yang divalidasi diturunkan dari
+`Jabatan.kepalaSatker` — lihat ADR `2026-08-30-kepala-satker-dari-katalog-jabatan.md`.
+
 ### Sync API, transactional outbox, tombstone, dan PII
 
 Menara adalah source of truth data pegawai. Konsumen memakai Bearer API key per
@@ -166,6 +170,10 @@ mengelompokkan struktur pegawai per bidang keahlian. `FormasiJabatan.jabatanId` 
 ketiganya dibaca lewat relasi, jadi setiap query yang menampilkan nama kursi
 wajib menyertakan `jabatan`. `Pegawai.jabatanId` nullable permanen karena
 sebagian roster hanya menuliskan "Staf ...".
+
+`Jabatan.kepalaSatker` menandai jabatan kepala satker ("Kepala BPS Provinsi",
+"Kepala BPS Kabupaten Kota"); kursi kepala tiap satker diturunkan dari flag itu
+(formasi di satker yang jabatannya berflag), bukan penanda per-satker.
 
 Seluruh penurunan jenis/jenjang dan normalisasi ejaan ada di
 `src/shared/utils/jabatan.ts` — jangan membuat tabel ejaan baru di tempat lain.
