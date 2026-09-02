@@ -1,0 +1,87 @@
+import { prisma } from "@/infrastructure/database/prisma/client";
+import { requirePageRole } from "@/shared/lib/authz";
+import { AppRole } from "@/generated/prisma/client";
+import {
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { Tags } from "lucide-react";
+import { JabatanPenugasanFormDrawer } from "./jabatan-penugasan-form-drawer";
+import { JabatanPenugasanDeleteButton } from "./jabatan-penugasan-row-actions";
+
+export default async function JabatanPenugasanPage() {
+  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+
+  const rows = await prisma.jabatanPenugasan.findMany({
+    where: { deletedAt: null },
+    orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Jabatan Penugasan"
+        description={`${rows.length} jabatan terdaftar`}
+        action={<JabatanPenugasanFormDrawer />}
+      />
+
+      <Table className="table-polished">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Kode</TableHead>
+            <TableHead>Nama</TableHead>
+            <TableHead>Deskripsi</TableHead>
+            <TableHead>Urutan</TableHead>
+            <TableHead className="text-right">Aksi</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length === 0 && (
+            <TableEmpty
+              colSpan={5}
+              icon={Tags}
+              title="Belum ada jabatan penugasan"
+              description="Tambah jabatan pertama (mis. KETUA, PPK)."
+            />
+          )}
+          {rows.map((f) => (
+            <TableRow key={f.id}>
+              <TableCell className="font-mono text-xs">{f.kode}</TableCell>
+              <TableCell className="font-medium">{f.nama}</TableCell>
+              <TableCell className="text-muted-foreground">{f.deskripsi ?? "—"}</TableCell>
+              <TableCell className="text-muted-foreground">{f.sortOrder}</TableCell>
+              <TableCell className="text-right">
+                <div className="flex justify-end gap-1">
+                  <JabatanPenugasanFormDrawer
+                    row={{
+                      id: f.id,
+                      kode: f.kode,
+                      nama: f.nama,
+                      deskripsi: f.deskripsi,
+                      sortOrder: f.sortOrder,
+                    }}
+                  />
+                  <JabatanPenugasanDeleteButton
+                    row={{
+                      id: f.id,
+                      kode: f.kode,
+                      nama: f.nama,
+                      deskripsi: f.deskripsi,
+                      sortOrder: f.sortOrder,
+                    }}
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
