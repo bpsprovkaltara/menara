@@ -15,6 +15,7 @@ import type { JenisJabatan, PrismaClient } from "@/generated/prisma/client";
 import {
   deriveJenisJabatan,
   deriveJenjang,
+  deriveKepalaSatker,
   deriveRumpunJabatan,
   kandidatNamaJabatan,
   normalisasiAlias,
@@ -88,6 +89,8 @@ export interface BuatJabatanInput {
   nama: string;
   /** Kosongkan untuk diturunkan dari nama; isi untuk mengoreksi turunannya. */
   jenisJabatan?: JenisJabatan;
+  /** Kosongkan untuk diturunkan dari nama; isi untuk mengoreksi turunannya. */
+  kepalaSatker?: boolean;
 }
 
 export class BuatJabatan {
@@ -123,6 +126,7 @@ export class BuatJabatan {
           rumpun: deriveRumpunJabatan(nama),
           jenisJabatan: input.jenisJabatan ?? deriveJenisJabatan(nama),
           jenjangJabatanId: jenjang?.id ?? null,
+          kepalaSatker: input.kepalaSatker ?? deriveKepalaSatker(nama),
         },
         select: { id: true },
       });

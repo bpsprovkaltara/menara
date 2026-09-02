@@ -7,6 +7,8 @@ export const buatJabatanSchema = z.object({
   nama: z.string().min(1).max(255),
   /** Opsional: kosong berarti diturunkan dari nama. */
   jenisJabatan: z.nativeEnum(JenisJabatan).optional(),
+  /** Opsional: kosong berarti diturunkan dari nama. */
+  kepalaSatker: z.boolean().optional(),
 });
 
 export const ubahAktifJabatanSchema = z.object({

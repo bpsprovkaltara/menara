@@ -65,12 +65,65 @@ describe("buat jabatan", () => {
       rumpun: "Statistisi",
       jenisJabatan: "FUNGSIONAL",
       jenjangJabatanId: "jenjang-pertama",
+      kepalaSatker: false,
     });
     assert.deepEqual(dibuat[1], {
       jabatanId: "j-baru",
       alias: "statistisi ahli pertama",
       sumber: "manual",
     });
+  });
+
+  it("menandai kepalaSatker turunan untuk jabatan kepala BPS", async () => {
+    const dibuat: Array<Record<string, unknown>> = [];
+    const useCase = new BuatJabatan(
+      asPrisma({
+        jabatan: { findUnique: async () => null },
+        jenjangJabatan: { findUnique: async () => null },
+        $transaction: async (fn: (tx: unknown) => unknown) =>
+          fn({
+            jabatan: {
+              create: async ({ data }: { data: Record<string, unknown> }) => {
+                dibuat.push(data);
+                return { id: "j-kepala" };
+              },
+            },
+            jabatanAlias: { create: async () => ({}) },
+          }),
+      })
+    );
+
+    const hasil = await useCase.execute({ nama: "Kepala BPS Kabupaten/Kota" });
+    assert.equal(hasil.ok, true);
+    assert.equal(dibuat[0].nama, "Kepala BPS Kabupaten Kota");
+    assert.equal(dibuat[0].kepalaSatker, true);
+  });
+
+  it("menghormati override kepalaSatker eksplisit", async () => {
+    const dibuat: Array<Record<string, unknown>> = [];
+    const useCase = new BuatJabatan(
+      asPrisma({
+        jabatan: { findUnique: async () => null },
+        jenjangJabatan: { findUnique: async () => null },
+        $transaction: async (fn: (tx: unknown) => unknown) =>
+          fn({
+            jabatan: {
+              create: async ({ data }: { data: Record<string, unknown> }) => {
+                dibuat.push(data);
+                return { id: "j-x" };
+              },
+            },
+            jabatanAlias: { create: async () => ({}) },
+          }),
+      })
+    );
+
+    const hasil = await useCase.execute({
+      nama: "Kepala BPS Provinsi",
+      kepalaSatker: false,
+    });
+    assert.equal(hasil.ok, true);
+    assert.equal(dibuat[0].kepalaSatker, false);
   });
 });
 

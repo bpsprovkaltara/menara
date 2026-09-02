@@ -33,6 +33,7 @@ import { hitungMasaKerja } from "../src/shared/utils/masa-kerja";
 import {
   deriveJenisJabatan,
   deriveJenjang,
+  deriveKepalaSatker,
   deriveRumpunJabatan,
   kandidatNamaJabatan,
   normalisasiAlias,
@@ -196,11 +197,13 @@ async function seedDefaultAbk(log = true): Promise<void> {
         rumpun: deriveRumpunJabatan(kanonis),
         jenisJabatan: deriveJenisJabatan(kanonis),
         jenjangJabatanId: jenjang?.id ?? null,
+        kepalaSatker: deriveKepalaSatker(kanonis),
       },
       update: {
         rumpun: deriveRumpunJabatan(kanonis),
         jenisJabatan: deriveJenisJabatan(kanonis),
         jenjangJabatanId: jenjang?.id ?? null,
+        kepalaSatker: deriveKepalaSatker(kanonis),
       },
       select: { id: true },
     });
@@ -613,8 +616,8 @@ async function seedDemoData(adminId: string) {
     });
   }
 
-  // Kepala satker provinsi. Slot kepala ditandai eksplisit dan pengisinya
-  // dibuat sebagai penugasan nyata, supaya data demo memenuhi aturan
+  // Kepala satker provinsi. Pengisinya dibuat sebagai penugasan nyata pada
+  // formasi berjabatan `kepalaSatker`, supaya data demo memenuhi aturan
   // `TetapkanKepalaSatker` — bukan `kepalaId` yang menggantung tanpa jabatan.
   const formasiKepalaProvinsi = await prisma.formasiJabatan.findFirst({
     where: {
@@ -639,7 +642,6 @@ async function seedDemoData(adminId: string) {
     await prisma.unitKerja.update({
       where: { id: unitProvinsi.id },
       data: {
-        formasiKepalaId: formasiKepalaProvinsi.id,
         kepalaId: DEMO_IDS.kepalaProvinsi,
       },
     });
