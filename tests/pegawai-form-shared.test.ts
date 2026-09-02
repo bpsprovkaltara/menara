@@ -30,7 +30,6 @@ describe("pegawai form helpers", () => {
       unitKerjaId: "unit-1",
       atasanId: "atasan-1",
       jabatan: "Statistisi Ahli Muda",
-      jabatanPenugasan: "Ketua Tim Statistik",
       jenisJabatan: "FUNGSIONAL",
       jenjangJabatanId: "jenjang-1",
       golongan: "III/c",
@@ -61,7 +60,6 @@ describe("pegawai form helpers", () => {
       unitKerjaId: "unit-1",
       atasanId: "atasan-1",
       jabatan: "Statistisi Ahli Muda",
-      jabatanPenugasan: "Ketua Tim Statistik",
       jenisJabatan: "FUNGSIONAL",
       jenjangJabatanId: "jenjang-1",
       golongan: "III/c",
@@ -95,7 +93,6 @@ describe("pegawai form helpers", () => {
         unitKerjaId: "unit-1",
         atasanId: "",
         jabatan: "Statistisi Ahli Muda",
-        jabatanPenugasan: "",
         jenisJabatan: "FUNGSIONAL",
         jenjangJabatanId: "",
         golongan: "III/c",
@@ -115,6 +112,7 @@ describe("pegawai form helpers", () => {
     );
 
     assert.equal("nip" in payload, false);
+    assert.equal("jabatanPenugasan" in payload, false);
     assert.deepEqual(payload, {
       nipBps: null,
       namaLengkap: "Sari Statistik",
@@ -129,7 +127,6 @@ describe("pegawai form helpers", () => {
       unitKerjaId: "unit-1",
       atasanId: null,
       jabatan: "Statistisi Ahli Muda",
-      jabatanPenugasan: null,
       jenisJabatan: "FUNGSIONAL",
       jenjangJabatanId: null,
       golongan: "III/c",

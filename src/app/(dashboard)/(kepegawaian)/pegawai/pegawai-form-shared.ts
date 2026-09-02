@@ -21,7 +21,6 @@ export type PegawaiFormValues = {
   unitKerjaId: string;
   atasanId: string;
   jabatan: string;
-  jabatanPenugasan: string;
   jenisJabatan: string;
   jenjangJabatanId: string;
   golongan: string;
@@ -52,7 +51,6 @@ export const EMPTY: PegawaiFormValues = {
   unitKerjaId: "",
   atasanId: "",
   jabatan: "",
-  jabatanPenugasan: "",
   jenisJabatan: "",
   jenjangJabatanId: "",
   golongan: "",
@@ -110,7 +108,6 @@ export const STEP_FIELDS: Record<
     "unitKerjaId",
     "atasanId",
     "jabatan",
-    "jabatanPenugasan",
     "jenisJabatan",
     "jenjangJabatanId",
     "golongan",
@@ -165,9 +162,6 @@ export function mapApiToFormValues(
     unitKerjaId: String(d.unitKerjaId ?? ""),
     atasanId: d.atasanId ? String(d.atasanId) : "",
     jabatan: String(d.jabatan ?? ""),
-    jabatanPenugasan: d.jabatanPenugasan
-      ? String(d.jabatanPenugasan)
-      : "",
     jenisJabatan: String(d.jenisJabatan ?? ""),
     jenjangJabatanId: d.jenjangJabatanId ? String(d.jenjangJabatanId) : "",
     golongan: String(d.golongan ?? ""),
@@ -205,7 +199,6 @@ export function buildPayload(
     unitKerjaId: v.unitKerjaId,
     atasanId: v.atasanId || null,
     jabatan: v.jabatan,
-    jabatanPenugasan: optionalText(v.jabatanPenugasan),
     jenisJabatan: v.jenisJabatan,
     jenjangJabatanId: v.jenjangJabatanId || null,
     golongan: v.golongan,

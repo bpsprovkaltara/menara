@@ -150,9 +150,6 @@ export function PenempatanStep({
       <FormField label="Jabatan" required error={errors.jabatan?.message}>
         <TextInput {...register("jabatan", { required: "Wajib diisi" })} />
       </FormField>
-      <FormField label="Jabatan Penugasan">
-        <TextInput {...register("jabatanPenugasan")} />
-      </FormField>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField label="Jenis Jabatan" required error={errors.jenisJabatan?.message}>
           <Controller

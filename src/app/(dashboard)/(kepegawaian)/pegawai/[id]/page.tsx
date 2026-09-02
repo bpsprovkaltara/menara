@@ -235,35 +235,45 @@ export default async function PegawaiDetailPage({
   const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const writable = canWrite(session.user.role);
 
-  const [p, riwayatJabatan, totalRiwayatJabatan] = await Promise.all([
-    prisma.pegawai.findFirst({
-      where: { id, deletedAt: null },
-      include: {
-        unitKerja: { select: { name: true } },
-        jenjangJabatan: { select: { nama: true } },
-        atasan: { select: { id: true, namaLengkap: true } },
-        userAkun: {
-          where: { deletedAt: null },
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            isActive: true,
-            activeRole: true,
-            roles: { select: { role: true } },
+  const [p, riwayatJabatan, totalRiwayatJabatan, keanggotaanAktif] =
+    await Promise.all([
+      prisma.pegawai.findFirst({
+        where: { id, deletedAt: null },
+        include: {
+          unitKerja: { select: { name: true } },
+          jenjangJabatan: { select: { nama: true } },
+          atasan: { select: { id: true, namaLengkap: true } },
+          userAkun: {
+            where: { deletedAt: null },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              isActive: true,
+              activeRole: true,
+              roles: { select: { role: true } },
+            },
           },
         },
-      },
-    }),
-    prisma.riwayatJabatan.findMany({
-      where: { pegawaiId: id },
-      orderBy: { tglMulai: "desc" },
-      include: { unitKerja: { select: { name: true } } },
-      skip: getPageSkip(riwayatPage, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.riwayatJabatan.count({ where: { pegawaiId: id } }),
-  ]);
+      }),
+      prisma.riwayatJabatan.findMany({
+        where: { pegawaiId: id },
+        orderBy: { tglMulai: "desc" },
+        include: { unitKerja: { select: { name: true } } },
+        skip: getPageSkip(riwayatPage, PAGE_SIZE),
+        take: PAGE_SIZE,
+      }),
+      prisma.riwayatJabatan.count({ where: { pegawaiId: id } }),
+      prisma.keanggotaanTim.findMany({
+        where: { pegawaiId: id, tglSelesai: null },
+        orderBy: { tglMulai: "desc" },
+        include: {
+          tim: { select: { nama: true } },
+          unitKerja: { select: { name: true } },
+          jabatanPenugasan: { select: { nama: true } },
+        },
+      }),
+    ]);
 
   if (!p) notFound();
 
@@ -409,7 +419,29 @@ export default async function PegawaiDetailPage({
           <Section title="Kepegawaian" icon={<Briefcase />}>
             <Field label="Satuan Kerja" value={p.unitKerja.name} />
             <Field label="Jabatan" value={p.jabatan} />
-            <Field label="Jabatan Penugasan" value={p.jabatanPenugasan} />
+            <Field
+              label="Jabatan Penugasan"
+              value={
+                <>
+                  {keanggotaanAktif.length === 0 ? (
+                    "—"
+                  ) : (
+                    <ul className="space-y-0.5">
+                      {keanggotaanAktif.map((k) => (
+                        <li key={k.id}>
+                          {k.jabatanPenugasan.nama} · {k.tim.nama} · {k.unitKerja.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {p.jabatanPenugasan ? (
+                    <p className="mt-1 text-xs font-normal text-content-tertiary">
+                      Data lama: {p.jabatanPenugasan}
+                    </p>
+                  ) : null}
+                </>
+              }
+            />
             <Field
               label="Jenis Jabatan"
               value={JENIS_JABATAN_LABELS[p.jenisJabatan]}

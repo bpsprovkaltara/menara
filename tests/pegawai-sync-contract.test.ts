@@ -52,6 +52,20 @@ describe("pegawai sync contract", () => {
     });
   });
 
+  it("keeps the fase-1 jabatanPenugasan string on the sync payload", () => {
+    expect(buildPegawaiSyncPayload(sourceRow)).toMatchObject({
+      jabatanPenugasan: null,
+    });
+    expect(
+      buildPegawaiSyncPayload({
+        ...sourceRow,
+        jabatanPenugasan: "Ketua Tim Sosial",
+      }),
+    ).toMatchObject({
+      jabatanPenugasan: "Ketua Tim Sosial",
+    });
+  });
+
   it("allows a null or HTTPS photo reference", () => {
     expect(buildPegawaiSyncPayload({ ...sourceRow, foto: null }).foto).toBeNull();
     expect(buildPegawaiSyncPayload(sourceRow).foto).toBe(
