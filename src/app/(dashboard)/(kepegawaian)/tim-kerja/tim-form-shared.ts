@@ -51,11 +51,11 @@ export type TimKerjaCreatePayload = {
 
 export type TimKerjaUpdatePayload = {
   nama: string;
-  deskripsi?: string;
+  deskripsi?: string | null;
   berlakuPadaJenisSatker: JenisSatker[];
   jabatanPenugasanIds: string[];
-  tglMulai?: string;
-  tglSelesai?: string;
+  tglMulai?: string | null;
+  tglSelesai?: string | null;
 };
 
 export interface TimFormRow {
@@ -84,15 +84,15 @@ export function buildPayload(
   const tglSelesai = optionalText(values.tglSelesai);
 
   if (isEdit) {
-    const payload: TimKerjaUpdatePayload = {
+    // Edit: tanggal/deskripsi selalu `string | null` — omit membiarkan nilai lama.
+    return {
       nama,
+      deskripsi: deskripsi ?? null,
       berlakuPadaJenisSatker: values.berlakuPadaJenisSatker,
       jabatanPenugasanIds: values.jabatanPenugasanIds,
+      tglMulai: tglMulai ?? null,
+      tglSelesai: tglSelesai ?? null,
     };
-    if (deskripsi) payload.deskripsi = deskripsi;
-    if (tglMulai) payload.tglMulai = tglMulai;
-    if (tglSelesai) payload.tglSelesai = tglSelesai;
-    return payload;
   }
 
   const payload: TimKerjaCreatePayload = {

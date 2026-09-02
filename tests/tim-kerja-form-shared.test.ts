@@ -62,6 +62,22 @@ describe("tim-form-shared buildPayload", () => {
     assert.equal(p.tglSelesai, "2026-12-31");
   });
 
+  it("edit — tanggal dan deskripsi dikosongkan jadi null, bukan di-drop", () => {
+    const p = buildPayload(
+      { ...filled, deskripsi: "  ", tglMulai: "", tglSelesai: "  " },
+      true,
+    );
+    assert.deepEqual(p, {
+      nama: "Tim Sosial",
+      deskripsi: null,
+      berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN"],
+      jabatanPenugasanIds: ["j1", "j2"],
+      tglMulai: null,
+      tglSelesai: null,
+    });
+    assert.ok(!("fungsiTimId" in p));
+  });
+
   it("create — trim whitespace", () => {
     const p = buildPayload(
       { ...filled, nama: "  Tim A  ", deskripsi: "  d  ", fungsiTimId: "  f1  " },
