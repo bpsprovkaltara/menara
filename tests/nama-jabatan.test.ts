@@ -4,6 +4,7 @@ import {
   deriveJenisJabatan,
   deriveRumpunJabatan,
   deriveJenjang,
+  deriveKepalaSatker,
   kandidatNamaJabatan,
   normalisasiAlias,
   normalisasiEjaanJabatan,
@@ -173,6 +174,29 @@ describe("jenis jabatan dari nama kanonis", () => {
     assert.equal(deriveJenisJabatan("Pengolah Data"), "PELAKSANA");
     assert.equal(deriveJenisJabatan("Pengemudi"), "PELAKSANA");
     assert.equal(deriveJenisJabatan("Sekretaris"), "PELAKSANA");
+  });
+});
+
+describe("kepala satker dari nama kanonis", () => {
+  it("menandai dua jabatan kepala BPS", () => {
+    assert.equal(deriveKepalaSatker("Kepala BPS Provinsi"), true);
+    assert.equal(deriveKepalaSatker("Kepala BPS Kabupaten Kota"), true);
+  });
+
+  it("menerima ejaan dengan garis miring lewat normalisasi", () => {
+    assert.equal(deriveKepalaSatker("Kepala BPS Kabupaten/Kota"), true);
+    assert.equal(deriveKepalaSatker("  Kepala  BPS  Provinsi  "), true);
+  });
+
+  it("tidak menandai kepala bagian di dalam satker", () => {
+    assert.equal(deriveKepalaSatker("Kepala Bagian Umum"), false);
+    assert.equal(deriveKepalaSatker("Kepala Subbagian Umum"), false);
+  });
+
+  it("tidak menandai jabatan non-kepala", () => {
+    assert.equal(deriveKepalaSatker("Statistisi Ahli Muda"), false);
+    assert.equal(deriveKepalaSatker("Pranata Komputer Terampil"), false);
+    assert.equal(deriveKepalaSatker("Pengolah Data"), false);
   });
 });
 

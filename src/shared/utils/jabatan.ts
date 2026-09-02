@@ -196,6 +196,21 @@ export function deriveJenisJabatan(nama: string): JenisJabatan {
 }
 
 /**
+ * Apakah nama jabatan ini adalah jabatan kepala satuan kerja BPS. Dipakai
+ * untuk MENGISI flag `Jabatan.kepalaSatker` saat jabatan dibuat/di-seed —
+ * bukan otoritas akhir, nilai di katalog bisa dikoreksi.
+ *
+ * Hanya dua jabatan yang benar: "Kepala BPS Provinsi" memimpin satker
+ * provinsi, "Kepala BPS Kabupaten Kota" memimpin tiap satker kabupaten/kota.
+ * "Kepala Bagian Umum" dan "Kepala Subbagian Umum" memimpin bagian DI DALAM
+ * satker — bukan kepala satker, jadi tidak ditandai.
+ */
+export function deriveKepalaSatker(nama: string): boolean {
+  const bersih = normalisasiEjaanJabatan(nama);
+  return bersih === "Kepala BPS Provinsi" || bersih === "Kepala BPS Kabupaten Kota";
+}
+
+/**
  * Rumpun jabatan — nama tanpa jenjang. "Statistisi Ahli Pertama",
  * "Statistisi Ahli Muda", dan "Statistisi Terampil" semuanya berumpun
  * "Statistisi".
