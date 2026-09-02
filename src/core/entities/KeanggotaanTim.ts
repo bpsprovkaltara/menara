@@ -1,16 +1,12 @@
-import type {
-  PeranTim,
-  JenisKeanggotaan,
-  SumberKeanggotaan,
-} from "@/generated/prisma/client";
+import type { SumberKeanggotaan } from "@/generated/prisma/client";
 import { effectiveOnDate } from "@/core/use-cases/abk/workforce-snapshot";
 
 export interface KeanggotaanTimProps {
   id: string;
   timKerjaId: string;
+  unitKerjaId: string;
   pegawaiId: string;
-  peran: PeranTim;
-  jenis: JenisKeanggotaan;
+  jabatanPenugasanId: string;
   sumber: SumberKeanggotaan;
   tglMulai: Date;
   tglSelesai: Date | null;
@@ -28,9 +24,9 @@ export class KeanggotaanTim {
 
   get id(): string { return this.props.id; }
   get timKerjaId(): string { return this.props.timKerjaId; }
+  get unitKerjaId(): string { return this.props.unitKerjaId; }
   get pegawaiId(): string { return this.props.pegawaiId; }
-  get peran(): PeranTim { return this.props.peran; }
-  get jenis(): JenisKeanggotaan { return this.props.jenis; }
+  get jabatanPenugasanId(): string { return this.props.jabatanPenugasanId; }
   get sumber(): SumberKeanggotaan { return this.props.sumber; }
   get tglMulai(): Date { return this.props.tglMulai; }
   get tglSelesai(): Date | null { return this.props.tglSelesai; }
@@ -39,7 +35,6 @@ export class KeanggotaanTim {
   get updatedAt(): Date { return this.props.updatedAt; }
 
   get aktif(): boolean { return this.props.tglSelesai === null; }
-  get utama(): boolean { return this.props.jenis === "PRIMARY"; }
 
   berlakuPada(tanggal: Date): boolean {
     return effectiveOnDate(
