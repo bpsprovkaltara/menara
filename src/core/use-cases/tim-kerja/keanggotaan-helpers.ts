@@ -9,9 +9,9 @@ import { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
 export type KeanggotaanRow = {
   id: string;
   timKerjaId: string;
+  unitKerjaId: string;
   pegawaiId: string;
-  peran: "KETUA" | "WAKIL" | "ANGGOTA";
-  jenis: "PRIMARY" | "SECONDARY";
+  jabatanPenugasanId: string;
   sumber: "MANUAL" | "PENGAJUAN" | "KIPAPP";
   tglMulai: Date;
   tglSelesai: Date | null;

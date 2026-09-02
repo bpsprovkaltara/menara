@@ -2,7 +2,7 @@
  * Modul: Adapter Prisma — KeanggotaanTim (baca-saja)
  * Tanggung jawab: Implementasi `IKeanggotaanTimRepository`; hanya query baca.
  * Mutasi keanggotaan berada di use case yang menerima `PrismaClient` langsung
- * (spec §5.2/§5.3). `findRiwayatByPegawai` join tim + fungsi untuk enrichment.
+ * (spec §5.2/§5.3). `findRiwayatByPegawai` join tim + fungsi + satker + slot.
  */
 
 import {
@@ -21,9 +21,9 @@ function mapToEntity(raw: KeanggotaanRow): KeanggotaanTim {
   return KeanggotaanTim.reconstitute({
     id: raw.id,
     timKerjaId: raw.timKerjaId,
+    unitKerjaId: raw.unitKerjaId,
     pegawaiId: raw.pegawaiId,
-    peran: raw.peran,
-    jenis: raw.jenis,
+    jabatanPenugasanId: raw.jabatanPenugasanId,
     sumber: raw.sumber,
     tglMulai: raw.tglMulai,
     tglSelesai: raw.tglSelesai,
@@ -44,16 +44,13 @@ export class PrismaKeanggotaanTimRepository implements IKeanggotaanTimRepository
     return rows.map(mapToEntity);
   }
 
-  async findPrimaryAktifByPegawai(pegawaiId: string) {
+  async findAktifByPegawaiTimSatker(
+    pegawaiId: string,
+    timKerjaId: string,
+    unitKerjaId: string,
+  ) {
     const raw = await this.prisma.keanggotaanTim.findFirst({
-      where: { pegawaiId, jenis: "PRIMARY", tglSelesai: null },
-    });
-    return raw ? mapToEntity(raw) : null;
-  }
-
-  async findAktifByPegawaiDanTim(pegawaiId: string, timKerjaId: string) {
-    const raw = await this.prisma.keanggotaanTim.findFirst({
-      where: { pegawaiId, timKerjaId, tglSelesai: null },
+      where: { pegawaiId, timKerjaId, unitKerjaId, tglSelesai: null },
     });
     return raw ? mapToEntity(raw) : null;
   }
@@ -80,20 +77,27 @@ export class PrismaKeanggotaanTimRepository implements IKeanggotaanTimRepository
       orderBy: [{ tglMulai: "desc" }],
       include: {
         tim: { include: { fungsi: true } },
+        unitKerja: { select: { name: true } },
+        jabatanPenugasan: { select: { nama: true } },
       },
     });
     return rows.map((raw) => ({
       keanggotaan: mapToEntity(raw),
       timNama: raw.tim.nama,
-      fungsiKode: raw.tim.fungsi.kode,
-      fungsiNama: raw.tim.fungsi.nama,
+      fungsiKode: raw.tim.fungsi?.kode ?? null,
+      fungsiNama: raw.tim.fungsi?.nama ?? null,
+      satkerNama: raw.unitKerja.name,
+      jabatanPenugasanNama: raw.jabatanPenugasan.nama,
     }));
   }
 
-  async findKetuaAktif(timKerjaId: string) {
-    const raw = await this.prisma.keanggotaanTim.findFirst({
-      where: { timKerjaId, peran: "KETUA", tglSelesai: null },
+  async findAktifByTimDanJabatanPenugasan(
+    timKerjaId: string,
+    jabatanPenugasanId: string,
+  ) {
+    const rows = await this.prisma.keanggotaanTim.findMany({
+      where: { timKerjaId, jabatanPenugasanId, tglSelesai: null },
     });
-    return raw ? mapToEntity(raw) : null;
+    return rows.map(mapToEntity);
   }
 }

@@ -12,24 +12,29 @@ export interface FindByTimOpts {
  * `TetapkanKepalaSatker`.
  */
 export interface IKeanggotaanTimRepository {
-  /** Semua keanggotaan aktif pegawai, jenis apa pun. */
+  /** Semua keanggotaan aktif pegawai. */
   findAktifByPegawai(pegawaiId: string): Promise<KeanggotaanTim[]>;
-  findPrimaryAktifByPegawai(pegawaiId: string): Promise<KeanggotaanTim | null>;
-  findAktifByPegawaiDanTim(
+  findAktifByPegawaiTimSatker(
     pegawaiId: string,
     timKerjaId: string,
+    unitKerjaId: string,
   ): Promise<KeanggotaanTim | null>;
   findByTim(timKerjaId: string, opts: FindByTimOpts): Promise<KeanggotaanTim[]>;
   findRiwayatByPegawai(pegawaiId: string): Promise<RiwayatTimPegawaiRow[]>;
-  findKetuaAktif(timKerjaId: string): Promise<KeanggotaanTim | null>;
+  findAktifByTimDanJabatanPenugasan(
+    timKerjaId: string,
+    jabatanPenugasanId: string,
+  ): Promise<KeanggotaanTim[]>;
 }
 
-/** Baris riwayat tim pegawai — keanggotaan + nama tim/fungsi (spec §5.3). */
+/** Baris riwayat tim pegawai — keanggotaan + nama tim/fungsi/satker/slot. */
 export interface RiwayatTimPegawaiRow {
   keanggotaan: KeanggotaanTim;
   timNama: string;
-  fungsiKode: string;
-  fungsiNama: string;
+  fungsiKode: string | null;
+  fungsiNama: string | null;
+  satkerNama: string;
+  jabatanPenugasanNama: string;
 }
 
 export type { KeanggotaanTimProps };

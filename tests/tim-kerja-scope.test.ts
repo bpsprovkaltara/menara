@@ -105,9 +105,18 @@ describe("Scope use case langsung (tanpa route mock)", () => {
     const { GetTimKerja } = await import("../src/core/use-cases/tim-kerja/GetTimKerja");
     const { TimKerja } = await import("../src/core/entities/TimKerja");
     const tim = TimKerja.reconstitute({
-      id: "tim-provinsi", unitKerjaId: "unit-provinsi", fungsiTimId: "f1",
-      nama: "Tim Provinsi", deskripsi: null, kodeEksternal: null,
-      createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
+      id: "tim-provinsi",
+      fungsiTimId: "f1",
+      nama: "Tim Provinsi",
+      deskripsi: null,
+      kodeEksternal: null,
+      berlakuPadaJenisSatker: ["PROVINSI"],
+      jabatanPenugasanIds: [],
+      tglMulai: null,
+      tglSelesai: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
     });
     const timRepo = {
       findById: async () => tim,
@@ -115,15 +124,15 @@ describe("Scope use case langsung (tanpa route mock)", () => {
       create: async () => { throw new Error("x"); },
       update: async () => { throw new Error("x"); },
       softDelete: async () => {},
-      countAnggotaAktif: async () => ({ total: 0, primary: 0, secondary: 0 }),
+      countAnggotaAktif: async () => 0,
+      countAnggotaAktifPerSlot: async () => 0,
     };
     const kosong = {
       findAktifByPegawai: async () => [],
-      findPrimaryAktifByPegawai: async () => null,
-      findAktifByPegawaiDanTim: async () => null,
+      findAktifByPegawaiTimSatker: async () => null,
       findByTim: async () => [],
       findRiwayatByPegawai: async () => [],
-      findKetuaAktif: async () => null,
+      findAktifByTimDanJabatanPenugasan: async () => [],
     };
     const unitRepo = { findAll: async () => ({ data: [], total: 0 }) };
 
@@ -146,6 +155,9 @@ describe("Adapter guard scope []", () => {
       timKerja: {
         findMany: async () => { throw new Error("findMany tidak boleh dipanggil untuk scope []"); },
         count: async () => { throw new Error("count tidak boleh dipanggil untuk scope []"); },
+      },
+      unitKerja: {
+        findMany: async () => { throw new Error("unitKerja.findMany tidak boleh dipanggil untuk scope []"); },
       },
       $transaction: async () => { throw new Error("transaction tidak boleh dipanggil untuk scope []"); },
     };
