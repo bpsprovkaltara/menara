@@ -1,9 +1,9 @@
 /**
  * Modul: Use case: KeluarkanPegawaiDariTim
  * Tanggung jawab: Menutup baris keanggotaan (tglSelesai = tanggalEfektif,
- * TANPA membuka baris baru). Berlaku sama untuk PRIMARY dan SECONDARY.
- * Spec §5.3: tanggalEfektif < tglMulai → ValidationError; baris sudah
- * tertutup → ConflictError. Audit UPDATE di transaksi yang sama.
+ * TANPA membuka baris baru, bukan −1 hari). Spec §5.3: tanggalEfektif <
+ * tglMulai → ValidationError; baris sudah tertutup → ConflictError. Audit
+ * UPDATE di transaksi yang sama.
  */
 
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -37,6 +37,8 @@ export class KeluarkanPegawaiDariTim {
       select: {
         id: true,
         timKerjaId: true,
+        unitKerjaId: true,
+        jabatanPenugasanId: true,
         tglMulai: true,
         tglSelesai: true,
         keterangan: true,

@@ -23,7 +23,7 @@ import { UpdateTimKerja } from "@/core/use-cases/tim-kerja/UpdateTimKerja";
 import { DeleteTimKerja } from "@/core/use-cases/tim-kerja/DeleteTimKerja";
 import { TambahkanAnggotaTim } from "@/core/use-cases/tim-kerja/TambahkanAnggotaTim";
 import { KeluarkanPegawaiDariTim } from "@/core/use-cases/tim-kerja/KeluarkanPegawaiDariTim";
-import { UbahPeranAnggota } from "@/core/use-cases/tim-kerja/UbahPeranAnggota";
+import { UbahJabatanPenugasanAnggota } from "@/core/use-cases/tim-kerja/UbahJabatanPenugasanAnggota";
 import { ListRiwayatTimPegawai } from "@/core/use-cases/tim-kerja/ListRiwayatTimPegawai";
 
 function buildFungsiTimRepository() {
@@ -89,8 +89,8 @@ export function resolveTambahkanAnggotaTimUseCase() {
 export function resolveKeluarkanPegawaiDariTimUseCase() {
   return new KeluarkanPegawaiDariTim(prisma);
 }
-export function resolveUbahPeranAnggotaUseCase() {
-  return new UbahPeranAnggota(prisma);
+export function resolveUbahJabatanPenugasanAnggotaUseCase() {
+  return new UbahJabatanPenugasanAnggota(prisma);
 }
 export function resolveListRiwayatTimPegawaiUseCase() {
   return new ListRiwayatTimPegawai(

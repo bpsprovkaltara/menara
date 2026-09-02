@@ -1,37 +1,70 @@
 /**
- * Unit test: TambahkanAnggotaTim — inti modul tim kerja.
+ * Unit test: keanggotaan tim per satker (Task 6).
  *
- * Yang diuji: 10-langkah algoritma spec §5.3, khususnya:
- * - pindah tim utama menutup baris PRIMARY lama tepat di tanggalEfektif-1 hari;
- * - effectiveOnDate tidak pernah cocok dua PRIMARY pada hari perpindahan;
- * - baris SECONDARY tidak ikut tertutup saat pindah tim utama;
- * - PRIMARY lintas satker ditolak, SECONDARY lintas satker sah;
- * - ketua harus dari PRIMARY;
- * - audit log satu transaksi dengan mutasi (ruling P-1).
+ * Invariant:
+ * - tambah anggota: satker ∈ cakupan, slot ∈ M2M, pegawai di subtree satker,
+ *   unique aktif (tim, satker, pegawai);
+ * - tidak ada pindah-tim (keanggotaan tim lain tidak ditutup);
+ * - banyak Ketua diizinkan lintas tim;
+ * - ganti jabatan penugasan mewarisi unitKerjaId + sumber;
+ * - keluarkan: tglSelesai = tanggalEfektif (bukan −1).
  *
- * Fake prisma menangkap create/update/auditLog.create lewat stub $transaction,
- * pola tests/kepala-satker.test.ts:82-129.
+ * Fake prisma menangkap create/update/auditLog.create lewat stub $transaction.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { TambahkanAnggotaTim } from "../src/core/use-cases/tim-kerja/TambahkanAnggotaTim";
 import { KeluarkanPegawaiDariTim } from "../src/core/use-cases/tim-kerja/KeluarkanPegawaiDariTim";
-import { UbahPeranAnggota } from "../src/core/use-cases/tim-kerja/UbahPeranAnggota";
+import { UbahJabatanPenugasanAnggota } from "../src/core/use-cases/tim-kerja/UbahJabatanPenugasanAnggota";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
 } from "../src/core/errors/domain-error";
-import { StatusPegawai, type PrismaClient } from "../src/generated/prisma/client";
-import { effectiveOnDate } from "../src/core/use-cases/abk/workforce-snapshot";
+import {
+  Prisma,
+  StatusPegawai,
+  type JenisSatker,
+  type PrismaClient,
+} from "../src/generated/prisma/client";
 
-const TIM_A = "tim-sosial-bulungan";
-const TIM_B = "tim-ipds-bulungan";
+const TIM_SOSIAL = "tim-sosial";
+const TIM_ISO = "tim-iso";
+const TIM_IPDS = "tim-ipds";
+const TIM_UKK = "tim-ukk";
+const UNIT_PROVINSI = "unit-provinsi";
 const UNIT_BULUNGAN = "unit-bulungan";
+const UNIT_BIDANG = "unit-bidang-bulungan";
 const UNIT_TARAKAN = "unit-tarakan";
 const PEGAWAI_ID = "pegawai-budi";
+const JP_KETUA = "jp-ketua";
+const JP_ANGGOTA = "jp-anggota";
+const JP_PPK = "jp-ppk";
 const TGL = new Date("2026-02-01T00:00:00.000Z");
+
+type Slot = { jabatanPenugasanId: string };
+type TimRow = {
+  id: string;
+  berlakuPadaJenisSatker: JenisSatker[];
+  slot: Slot[];
+};
+type UnitRow = {
+  id: string;
+  parentId: string | null;
+  jenisSatker: JenisSatker | null;
+};
+type BarisRow = {
+  id: string;
+  timKerjaId: string;
+  unitKerjaId: string;
+  pegawaiId: string;
+  jabatanPenugasanId: string;
+  sumber: "MANUAL" | "PENGAJUAN" | "KIPAPP";
+  tglMulai: Date;
+  tglSelesai: Date | null;
+  keterangan: string | null;
+};
 
 type Written = {
   updates: Array<{ id: string; data: Record<string, unknown> }>;
@@ -43,74 +76,103 @@ function emptyWritten(): Written {
   return { updates: [], creates: [], audits: [] };
 }
 
+function defaultTim(overrides: Partial<TimRow> = {}): TimRow {
+  return {
+    id: TIM_SOSIAL,
+    berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN", "KOTA"],
+    slot: [{ jabatanPenugasanId: JP_KETUA }, { jabatanPenugasanId: JP_ANGGOTA }],
+    ...overrides,
+  };
+}
+
+function defaultUnits(): UnitRow[] {
+  return [
+    { id: UNIT_PROVINSI, parentId: null, jenisSatker: "PROVINSI" },
+    { id: UNIT_BULUNGAN, parentId: null, jenisSatker: "KABUPATEN" },
+    { id: UNIT_BIDANG, parentId: UNIT_BULUNGAN, jenisSatker: null },
+    { id: UNIT_TARAKAN, parentId: null, jenisSatker: "KOTA" },
+  ];
+}
+
 interface FakeOpts {
-  tim?: { id: string; unitKerjaId: string; fungsiTimId: string; nama: string } | null;
+  tim?: TimRow | null;
+  timById?: Record<string, TimRow | null>;
   pegawai?: {
     id: string;
     unitKerjaId: string;
     status: StatusPegawai;
     namaLengkap: string;
   } | null;
-  units?: Array<{ id: string; parentId: string | null }>;
-  /** Keanggotaan aktif existing di TIM input untuk pegawai input (cek "sudah anggota"). */
-  existingInTim?: { id: string } | null;
-  /** Keanggotaan PRIMARY aktif existing milik pegawai (untuk pindah tim). */
-  primaryAktif?: { id: string; tglMulai: Date; timKerjaId: string } | null;
-  /** Keanggotaan SECONDARY aktif existing milik pegawai (tidak boleh tertutup). */
-  secondaryAktif?: { id: string; timKerjaId: string } | null;
-  /** Ketua aktif existing di tim input. */
-  ketuaAktif?: { id: string } | null;
-  /** Keanggotaan baris yang sedang dioperasikan (Keluarkan/UbahPeran) — diakses lewat findFirst where.id. */
-  barisById?: {
+  units?: UnitRow[];
+  existingAktif?: {
     id: string;
     timKerjaId: string;
+    unitKerjaId: string;
     pegawaiId: string;
-    peran: "KETUA" | "WAKIL" | "ANGGOTA";
-    jenis: "PRIMARY" | "SECONDARY";
-    sumber: "MANUAL" | "PENGAJUAN" | "KIPAPP";
-    tglMulai: Date;
-    tglSelesai: Date | null;
-    keterangan: string | null;
   } | null;
-  /** Error yang dilempar $transaction — simulasi P2002 race. */
+  barisById?: BarisRow | null;
   transactionError?: unknown;
   written: Written;
 }
 
+function p2002UniqueTimSatkerPegawai() {
+  return new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+    code: "P2002",
+    clientVersion: "7.0.0",
+    meta: { target: ["tim_kerja_id", "unit_kerja_id", "pegawai_id"] },
+  });
+}
+
 function fakePrisma(opts: FakeOpts): PrismaClient {
-  const tim = opts.tim === undefined
-    ? { id: TIM_A, unitKerjaId: UNIT_BULUNGAN, fungsiTimId: "fungsi-sosial", nama: "Tim Sosial Bulungan" }
-    : opts.tim;
   const pegawai = opts.pegawai === undefined
     ? { id: PEGAWAI_ID, unitKerjaId: UNIT_BULUNGAN, status: StatusPegawai.AKTIF, namaLengkap: "Budi" }
     : opts.pegawai;
-  const units = opts.units ?? [
-    { id: UNIT_BULUNGAN, parentId: null },
-    { id: UNIT_TARAKAN, parentId: null },
-  ];
+  const units = opts.units ?? defaultUnits();
+
+  const resolveTim = (id: unknown): TimRow | null => {
+    if (typeof id === "string" && opts.timById && Object.prototype.hasOwnProperty.call(opts.timById, id)) {
+      return opts.timById[id] ?? null;
+    }
+    if (opts.tim !== undefined) return opts.tim;
+    return defaultTim();
+  };
 
   const findFirstKeanggotaan = (where: Record<string, unknown>) => {
-    if (where.id !== undefined) {
-      return opts.barisById ?? null;
-    }
-    if (where.tglSelesai === null && where.jenis === "PRIMARY" && where.pegawaiId === PEGAWAI_ID) {
-      return opts.primaryAktif ?? null;
-    }
-    if (where.tglSelesai === null && where.peran === "KETUA" && where.timKerjaId === (tim?.id ?? TIM_A)) {
-      return opts.ketuaAktif ?? null;
-    }
-    // "sudah anggota tim ini" — existingInTim hanya relevan bila timKerjaId+pegawaiId cocok.
-    if (where.tglSelesai === null && where.timKerjaId === (tim?.id ?? TIM_A) && where.pegawaiId === PEGAWAI_ID) {
-      return opts.existingInTim ?? null;
+    if (where.id !== undefined) return opts.barisById ?? null;
+    if (
+      where.tglSelesai === null &&
+      typeof where.timKerjaId === "string" &&
+      typeof where.unitKerjaId === "string" &&
+      typeof where.pegawaiId === "string"
+    ) {
+      const ex = opts.existingAktif;
+      if (
+        ex &&
+        ex.timKerjaId === where.timKerjaId &&
+        ex.unitKerjaId === where.unitKerjaId &&
+        ex.pegawaiId === where.pegawaiId
+      ) {
+        return ex;
+      }
     }
     return null;
   };
 
   return {
-    timKerja: { findFirst: async () => tim },
+    timKerja: {
+      findFirst: async (args: { where: Record<string, unknown> }) => resolveTim(args.where.id),
+    },
     pegawai: { findFirst: async () => pegawai },
-    unitKerja: { findMany: async () => units },
-    keanggotaanTim: { findFirst: async (args: { where: Record<string, unknown> }) => findFirstKeanggotaan(args.where) },
+    unitKerja: {
+      findFirst: async (args: { where: Record<string, unknown> }) => {
+        const id = args.where.id;
+        return units.find((u) => u.id === id) ?? null;
+      },
+      findMany: async () => units,
+    },
+    keanggotaanTim: {
+      findFirst: async (args: { where: Record<string, unknown> }) => findFirstKeanggotaan(args.where),
+    },
     $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
       if (opts.transactionError) throw opts.transactionError;
       return cb({
@@ -120,7 +182,15 @@ function fakePrisma(opts: FakeOpts): PrismaClient {
             return { id: args.where.id, ...args.data };
           },
           create: async (args: { data: Record<string, unknown> }) => {
-            const row = { id: "keanggotaan-new", createdAt: new Date(), updatedAt: new Date(), ...args.data };
+            const row = {
+              id: `keanggotaan-new-${opts.written.creates.length + 1}`,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              tglSelesai: null,
+              keterangan: null,
+              sumber: "MANUAL",
+              ...args.data,
+            };
             opts.written.creates.push(args.data);
             return row;
           },
@@ -136,251 +206,448 @@ function fakePrisma(opts: FakeOpts): PrismaClient {
   } as unknown as PrismaClient;
 }
 
-describe("TambahkanAnggotaTim", () => {
-  it("pindah tim utama menutup keanggotaan lama di tanggalEfektif-1 hari", async () => {
-    const written = emptyWritten();
-    const primaryLama = { id: "primary-lama", tglMulai: new Date("2026-01-01"), timKerjaId: TIM_B };
-    const prisma = fakePrisma({ primaryAktif: primaryLama, written });
+function inputTambah(
+  overrides: Partial<Parameters<TambahkanAnggotaTim["execute"]>[0]> = {},
+) {
+  return {
+    timKerjaId: TIM_SOSIAL,
+    pegawaiId: PEGAWAI_ID,
+    unitKerjaId: UNIT_BULUNGAN,
+    jabatanPenugasanId: JP_KETUA,
+    tanggalEfektif: TGL,
+    ...overrides,
+  };
+}
 
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
-      tanggalEfektif: TGL, actorId: "user-admin",
+describe("TambahkanAnggotaTim", () => {
+  it("UKK menolak keanggotaan ke satker KABUPATEN → ValidationError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      tim: defaultTim({
+        id: TIM_UKK,
+        berlakuPadaJenisSatker: ["PROVINSI"],
+      }),
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(
+      inputTambah({ timKerjaId: TIM_UKK, unitKerjaId: UNIT_BULUNGAN }),
+    );
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
+    assert.equal(result.error.message, "Satker di luar cakupan tim");
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("slot bukan milik tim → ValidationError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      tim: defaultTim({ slot: [{ jabatanPenugasanId: JP_KETUA }] }),
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(
+      inputTambah({ jabatanPenugasanId: JP_PPK }),
+    );
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
+    assert.equal(result.error.message, "Jabatan penugasan bukan slot tim ini");
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("pegawai di luar subtree satker → ValidationError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_TARAKAN,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+      },
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(
+      inputTambah({ unitKerjaId: UNIT_BULUNGAN }),
+    );
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
+    assert.equal(result.error.message, "Pegawai tidak berada di subtree satker yang dipilih");
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("satu pegawai Ketua di ISO dan Ketua di IPDS sekaligus → sukses", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_PROVINSI,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+      },
+      timById: {
+        [TIM_ISO]: defaultTim({
+          id: TIM_ISO,
+          berlakuPadaJenisSatker: ["PROVINSI"],
+          slot: [{ jabatanPenugasanId: JP_KETUA }],
+        }),
+        [TIM_IPDS]: defaultTim({
+          id: TIM_IPDS,
+          berlakuPadaJenisSatker: ["PROVINSI"],
+          slot: [{ jabatanPenugasanId: JP_KETUA }],
+        }),
+      },
+      written,
+    });
+    const uc = new TambahkanAnggotaTim(prisma);
+
+    const iso = await uc.execute(
+      inputTambah({
+        timKerjaId: TIM_ISO,
+        unitKerjaId: UNIT_PROVINSI,
+        jabatanPenugasanId: JP_KETUA,
+      }),
+    );
+    const ipds = await uc.execute(
+      inputTambah({
+        timKerjaId: TIM_IPDS,
+        unitKerjaId: UNIT_PROVINSI,
+        jabatanPenugasanId: JP_KETUA,
+      }),
+    );
+
+    assert.equal(iso.ok, true);
+    assert.equal(ipds.ok, true);
+    assert.equal(written.creates.length, 2);
+    assert.equal(written.creates[0].timKerjaId, TIM_ISO);
+    assert.equal(written.creates[1].timKerjaId, TIM_IPDS);
+    assert.equal(written.creates[0].jabatanPenugasanId, JP_KETUA);
+    assert.equal(written.creates[1].jabatanPenugasanId, JP_KETUA);
+    assert.deepEqual(written.updates, []);
+  });
+
+  it("dua baris aktif Tim Sosial satker yang sama → ConflictError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      existingAktif: {
+        id: "k-existing",
+        timKerjaId: TIM_SOSIAL,
+        unitKerjaId: UNIT_BULUNGAN,
+        pegawaiId: PEGAWAI_ID,
+      },
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(inputTambah());
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ConflictError);
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("tidak menutup keanggotaan tim lain (tidak ada pindah-tim)", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_PROVINSI,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+      },
+      tim: defaultTim({
+        id: TIM_ISO,
+        berlakuPadaJenisSatker: ["PROVINSI"],
+        slot: [{ jabatanPenugasanId: JP_KETUA }],
+      }),
+      existingAktif: {
+        id: "k-ipds-aktif",
+        timKerjaId: TIM_IPDS,
+        unitKerjaId: UNIT_PROVINSI,
+        pegawaiId: PEGAWAI_ID,
+      },
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(
+      inputTambah({
+        timKerjaId: TIM_ISO,
+        unitKerjaId: UNIT_PROVINSI,
+        jabatanPenugasanId: JP_KETUA,
+      }),
+    );
+
+    assert.equal(result.ok, true);
+    assert.equal(written.creates.length, 1);
+    assert.equal(written.creates[0].timKerjaId, TIM_ISO);
+    assert.deepEqual(written.updates, []);
+    assert.equal(written.audits.filter((a) => a.action === "UPDATE").length, 0);
+  });
+
+  it("P2002 unique (tim,satker,pegawai) → ConflictError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      transactionError: p2002UniqueTimSatkerPegawai(),
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(inputTambah());
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ConflictError);
+  });
+
+  it("unitKerjaId bukan satker → ValidationError", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_BIDANG,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+      },
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(
+      inputTambah({ unitKerjaId: UNIT_BIDANG }),
+    );
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
+    assert.equal(result.error.message, "unitKerjaId harus satker");
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("pegawai di child unit satker → sukses", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_BIDANG,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+      },
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(prisma).execute(inputTambah());
+
+    assert.equal(result.ok, true);
+    assert.equal(written.creates.length, 1);
+    assert.equal(written.creates[0].unitKerjaId, UNIT_BULUNGAN);
+    assert.equal(written.creates[0].jabatanPenugasanId, JP_KETUA);
+    assert.deepEqual(written.updates, []);
+  });
+
+  it("pegawai NON_AKTIF → ValidationError; soft-deleted → NotFoundError", async () => {
+    const writtenNon = emptyWritten();
+    const r1 = await new TambahkanAnggotaTim(
+      fakePrisma({
+        pegawai: {
+          id: PEGAWAI_ID,
+          unitKerjaId: UNIT_BULUNGAN,
+          status: StatusPegawai.NON_AKTIF,
+          namaLengkap: "Budi",
+        },
+        written: writtenNon,
+      }),
+    ).execute(inputTambah());
+    assert.ok(!r1.ok && r1.error instanceof ValidationError);
+    assert.equal(r1.error.message, "Hanya pegawai aktif yang dapat ditambahkan ke tim");
+    assert.deepEqual(writtenNon.creates, []);
+
+    const writtenDel = emptyWritten();
+    const r2 = await new TambahkanAnggotaTim(
+      fakePrisma({ pegawai: null, written: writtenDel }),
+    ).execute(inputTambah());
+    assert.ok(!r2.ok && r2.error instanceof NotFoundError);
+  });
+
+  it("tim tidak ditemukan → NotFoundError", async () => {
+    const written = emptyWritten();
+    const result = await new TambahkanAnggotaTim(
+      fakePrisma({ tim: null, written }),
+    ).execute(inputTambah());
+    assert.ok(!result.ok && result.error instanceof NotFoundError);
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("audit log CREATE tercatat di transaksi yang sama; tanpa UPDATE tim lain", async () => {
+    const written = emptyWritten();
+    await new TambahkanAnggotaTim(fakePrisma({ written })).execute(
+      inputTambah({ actorId: "user-admin" }),
+    );
+
+    assert.equal(written.audits.length, 1);
+    assert.equal(written.audits[0].action, "CREATE");
+    assert.equal(written.audits[0].entity, "keanggotaan_tim");
+    assert.deepEqual(written.updates, []);
+  });
+});
+
+describe("UbahJabatanPenugasanAnggota", () => {
+  const TGL_MULAI = new Date("2026-01-01T00:00:00.000Z");
+  const barisAktif = (overrides: Partial<BarisRow> = {}): BarisRow => ({
+    id: "k-1",
+    timKerjaId: TIM_SOSIAL,
+    unitKerjaId: UNIT_BULUNGAN,
+    pegawaiId: PEGAWAI_ID,
+    jabatanPenugasanId: JP_KETUA,
+    sumber: "KIPAPP",
+    tglMulai: TGL_MULAI,
+    tglSelesai: null,
+    keterangan: null,
+    ...overrides,
+  });
+
+  it("UbahJabatanPenugasanAnggota mewarisi unitKerjaId dan sumber", async () => {
+    const written = emptyWritten();
+    const prisma = fakePrisma({ barisById: barisAktif(), written });
+
+    const result = await new UbahJabatanPenugasanAnggota(prisma).execute({
+      keanggotaanId: "k-1",
+      jabatanPenugasanId: JP_ANGGOTA,
+      tanggalEfektif: TGL,
+      actorId: "u",
     });
 
     assert.equal(result.ok, true);
     assert.equal(written.updates.length, 1);
-    assert.equal(written.updates[0].id, "primary-lama");
-    const tglTutup = written.updates[0].data.tglSelesai as Date;
-    assert.equal(tglTutup.toISOString(), new Date("2026-01-31T00:00:00.000Z").toISOString());
+    assert.equal(
+      (written.updates[0].data.tglSelesai as Date).toISOString(),
+      new Date("2026-01-31T00:00:00.000Z").toISOString(),
+    );
+    assert.equal(written.creates.length, 1);
+    assert.equal(written.creates[0].unitKerjaId, UNIT_BULUNGAN);
+    assert.equal(written.creates[0].sumber, "KIPAPP");
+    assert.equal(written.creates[0].jabatanPenugasanId, JP_ANGGOTA);
+    assert.equal(written.creates[0].timKerjaId, TIM_SOSIAL);
+    assert.equal(written.creates[0].pegawaiId, PEGAWAI_ID);
+    assert.equal((written.creates[0].tglMulai as Date).toISOString(), TGL.toISOString());
+    assert.equal(written.audits.filter((a) => a.action === "UPDATE").length, 1);
+    assert.equal(written.audits.filter((a) => a.action === "CREATE").length, 1);
   });
 
-  it("effectiveOnDate tidak pernah cocok dua tim PRIMARY pada hari perpindahan", async () => {
+  it("UbahJabatanPenugasanAnggota slot di luar M2M → ValidationError", async () => {
     const written = emptyWritten();
-    const primaryLama = { id: "primary-lama", tglMulai: new Date("2026-01-01"), timKerjaId: TIM_B };
-    const prisma = fakePrisma({ primaryAktif: primaryLama, written });
+    const prisma = fakePrisma({
+      barisById: barisAktif(),
+      tim: defaultTim({ slot: [{ jabatanPenugasanId: JP_KETUA }] }),
+      written,
+    });
 
-    await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
+    const result = await new UbahJabatanPenugasanAnggota(prisma).execute({
+      keanggotaanId: "k-1",
+      jabatanPenugasanId: JP_PPK,
       tanggalEfektif: TGL,
     });
 
-    const tglTutup = written.updates[0].data.tglSelesai as Date;
-    const baru = written.creates[0];
-    // Pada hari perpindahan (2026-02-01): lama tak berlaku (selesai 2026-01-31 < 2026-02-01),
-    // baru berlaku (mulai 2026-02-01 <= 2026-02-01, selesai null).
-    const lamaCocok = effectiveOnDate(
-      { tglMulai: new Date("2026-01-01"), tglSelesai: tglTutup },
-      TGL,
-    );
-    const baruCocok = effectiveOnDate(
-      { tglMulai: baru.tglMulai as Date, tglSelesai: (baru.tglSelesai as Date | null) ?? null },
-      TGL,
-    );
-    assert.equal(lamaCocok, false, "baris lama tak boleh berlaku pada hari perpindahan");
-    assert.equal(baruCocok, true, "baris baru wajib berlaku pada hari perpindahan");
-  });
-
-  it("tanggalEfektif <= tglMulai PRIMARY aktif → ValidationError", async () => {
-    const written = emptyWritten();
-    const primaryLama = { id: "primary-lama", tglMulai: new Date("2026-02-01"), timKerjaId: TIM_B };
-    const prisma = fakePrisma({ primaryAktif: primaryLama, written });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
-      tanggalEfektif: new Date("2026-02-01"), // sama dengan tglMulai → <= → tolak
-    });
-
-    assert.equal(result.ok, false);
     assert.ok(!result.ok && result.error instanceof ValidationError);
+    assert.equal(result.error.message, "Jabatan penugasan bukan slot tim ini");
+    assert.deepEqual(written.creates, []);
     assert.deepEqual(written.updates, []);
-    assert.deepEqual(written.creates, []);
   });
 
-  it("PRIMARY lintas satker → ValidationError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      pegawai: { id: PEGAWAI_ID, unitKerjaId: UNIT_TARAKAN, status: StatusPegawai.AKTIF, namaLengkap: "Budi" },
-      written,
-    });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
+  it("baris hilang / timKerjaId mismatch → NotFoundError", async () => {
+    const writtenMissing = emptyWritten();
+    const r1 = await new UbahJabatanPenugasanAnggota(
+      fakePrisma({ barisById: null, written: writtenMissing }),
+    ).execute({
+      keanggotaanId: "k-hilang",
+      jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
     });
+    assert.ok(!r1.ok && r1.error instanceof NotFoundError);
 
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.deepEqual(written.creates, []);
-  });
-
-  it("SECONDARY lintas satker → sukses", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      pegawai: { id: PEGAWAI_ID, unitKerjaId: UNIT_TARAKAN, status: StatusPegawai.AKTIF, namaLengkap: "Budi" },
-      written,
-    });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY",
-      tanggalEfektif: TGL,
-    });
-
-    assert.equal(result.ok, true);
-    assert.equal(written.creates.length, 1);
-    assert.equal(written.creates[0].jenis, "SECONDARY");
-  });
-
-  it("pindah tim utama tidak menutup baris SECONDARY pegawai", async () => {
-    const written = emptyWritten();
-    const primaryLama = { id: "primary-lama", tglMulai: new Date("2026-01-01"), timKerjaId: TIM_B };
-    const prisma = fakePrisma({ primaryAktif: primaryLama, written });
-
-    await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
-      tanggalEfektif: TGL,
-    });
-
-    // Hanya baris PRIMARY yang di-update. Stub fakePrisma tidak menyimulasikan
-    // SECONDARY update, tapi bukti negatif: tidak ada pemanggilan update dengan
-    // id SECONDARY (secondaryAktif.id) — hanya primaryAktif.id.
-    assert.deepEqual(
-      written.updates.map((u) => u.id),
-      ["primary-lama"],
-    );
-  });
-
-  it("dua SECONDARY aktif di dua tim berbeda → sukses", async () => {
-    const written = emptyWritten();
-    // pegawai sudah punya SECONDARY aktif di TIM_B, tambah SECONDARY di TIM_A → sukses
-    const prisma = fakePrisma({
-      secondaryAktif: { id: "secondary-lama", timKerjaId: TIM_B },
-      written,
-    });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY",
-      tanggalEfektif: TGL,
-    });
-
-    assert.equal(result.ok, true);
-    assert.equal(written.creates.length, 1);
-  });
-
-  it("pegawai ditambah ke tim yang sudah diikutinya → ConflictError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      existingInTim: { id: "existing" },
-      written,
-    });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
-      tanggalEfektif: TGL,
-    });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ConflictError);
-    assert.deepEqual(written.creates, []);
-  });
-
-  it("pegawai NON_AKTIF → ValidationError; soft-deleted → ValidationError", async () => {
-    const writtenNon = emptyWritten();
-    const prismaNon = fakePrisma({
-      pegawai: { id: PEGAWAI_ID, unitKerjaId: UNIT_BULUNGAN, status: StatusPegawai.NON_AKTIF, namaLengkap: "Budi" },
-      written: writtenNon,
-    });
-    const r1 = await new TambahkanAnggotaTim(prismaNon).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY",
-      tanggalEfektif: TGL,
-    });
-    assert.ok(!r1.ok && r1.error instanceof ValidationError);
-    assert.deepEqual(writtenNon.creates, []);
-
-    // soft-deleted = findFirst pegawai mengembalikan null → NotFoundError.
-    const writtenDel = emptyWritten();
-    const prismaDel = fakePrisma({ pegawai: null, written: writtenDel });
-    const r2 = await new TambahkanAnggotaTim(prismaDel).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY",
+    const writtenMismatch = emptyWritten();
+    const r2 = await new UbahJabatanPenugasanAnggota(
+      fakePrisma({
+        barisById: barisAktif({ timKerjaId: "tim-lain" }),
+        written: writtenMismatch,
+      }),
+    ).execute({
+      keanggotaanId: "k-1",
+      timKerjaId: TIM_SOSIAL,
+      jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
     });
     assert.ok(!r2.ok && r2.error instanceof NotFoundError);
+    assert.deepEqual(writtenMismatch.creates, []);
   });
 
-  it("peran KETUA dengan jenis SECONDARY → ValidationError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({ written });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "KETUA", jenis: "SECONDARY",
+  it("sudah tertutup → ConflictError; tanggalEfektif <= tglMulai → ValidationError", async () => {
+    const writtenClosed = emptyWritten();
+    const r1 = await new UbahJabatanPenugasanAnggota(
+      fakePrisma({
+        barisById: barisAktif({ tglSelesai: new Date("2026-03-01") }),
+        written: writtenClosed,
+      }),
+    ).execute({
+      keanggotaanId: "k-1",
+      jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
     });
+    assert.ok(!r1.ok && r1.error instanceof ConflictError);
 
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.deepEqual(written.creates, []);
-  });
-
-  it("ketua kedua saat ketua aktif masih ada → ConflictError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({ ketuaAktif: { id: "ketua-lama" }, written });
-
-    const result = await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "KETUA", jenis: "PRIMARY",
+    const writtenTgl = emptyWritten();
+    const r2 = await new UbahJabatanPenugasanAnggota(
+      fakePrisma({
+        barisById: barisAktif({ tglMulai: TGL }),
+        written: writtenTgl,
+      }),
+    ).execute({
+      keanggotaanId: "k-1",
+      jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
     });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ConflictError);
-    assert.deepEqual(written.creates, []);
-  });
-
-  it("audit log tercatat di transaksi yang sama dengan mutasi", async () => {
-    const written = emptyWritten();
-    const primaryLama = { id: "primary-lama", tglMulai: new Date("2026-01-01"), timKerjaId: TIM_B };
-    const prisma = fakePrisma({ primaryAktif: primaryLama, written });
-
-    await new TambahkanAnggotaTim(prisma).execute({
-      timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY",
-      tanggalEfektif: TGL, actorId: "user-admin",
-    });
-
-    // Satu CREATE (baris baru) + satu UPDATE (tutup lama), keduanya entity "keanggotaan_tim".
-    assert.equal(written.audits.length, 2);
-    assert.equal(written.audits.filter((a) => a.action === "CREATE").length, 1);
-    assert.equal(written.audits.filter((a) => a.action === "UPDATE").length, 1);
-    assert.equal(written.audits.every((a) => a.entity === "keanggotaan_tim"), true);
+    assert.ok(!r2.ok && r2.error instanceof ValidationError);
+    assert.deepEqual(writtenTgl.creates, []);
   });
 });
 
 describe("KeluarkanPegawaiDariTim", () => {
   const TGL_MULAI = new Date("2026-01-01T00:00:00.000Z");
+  const barisAktif = (overrides: Partial<BarisRow> = {}): BarisRow => ({
+    id: "k-1",
+    timKerjaId: TIM_SOSIAL,
+    unitKerjaId: UNIT_BULUNGAN,
+    pegawaiId: PEGAWAI_ID,
+    jabatanPenugasanId: JP_KETUA,
+    sumber: "MANUAL",
+    tglMulai: TGL_MULAI,
+    tglSelesai: null,
+    keterangan: null,
+    ...overrides,
+  });
 
-  it("menutup baris di tglSelesai = tanggalEfektif (bukan -1 hari)", async () => {
+  it("Keluarkan: tglSelesai = tanggalEfektif", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      written,
-    });
+    const prisma = fakePrisma({ barisById: barisAktif(), written });
 
     const result = await new KeluarkanPegawaiDariTim(prisma).execute({
-      keanggotaanId: "k-1", tanggalEfektif: TGL, keterangan: "pindah satker", actorId: "u",
+      keanggotaanId: "k-1",
+      tanggalEfektif: TGL,
+      keterangan: "pindah satker",
+      actorId: "u",
     });
 
     assert.equal(result.ok, true);
     assert.equal(written.updates.length, 1);
     assert.equal((written.updates[0].data.tglSelesai as Date).toISOString(), TGL.toISOString());
+    assert.equal(written.creates.length, 0);
   });
 
   it("baris sudah tertutup → ConflictError", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: new Date("2026-03-01"), keterangan: null },
-      written,
-    });
-
-    const result = await new KeluarkanPegawaiDariTim(prisma).execute({
-      keanggotaanId: "k-1", tanggalEfektif: TGL,
-    });
+    const result = await new KeluarkanPegawaiDariTim(
+      fakePrisma({
+        barisById: barisAktif({ tglSelesai: new Date("2026-03-01") }),
+        written,
+      }),
+    ).execute({ keanggotaanId: "k-1", tanggalEfektif: TGL });
 
     assert.ok(!result.ok && result.error instanceof ConflictError);
     assert.deepEqual(written.updates, []);
@@ -388,137 +655,41 @@ describe("KeluarkanPegawaiDariTim", () => {
 
   it("tanggalEfektif < tglMulai → ValidationError", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: new Date("2026-03-01T00:00:00.000Z"), tglSelesai: null, keterangan: null },
-      written,
-    });
-
-    const result = await new KeluarkanPegawaiDariTim(prisma).execute({
-      keanggotaanId: "k-1", tanggalEfektif: TGL,
-    });
-
-    assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.deepEqual(written.updates, []);
-  });
-});
-
-describe("UbahPeranAnggota", () => {
-  const TGL_MULAI = new Date("2026-01-01T00:00:00.000Z");
-
-  it("menutup baris lama + buka baris baru mewarisi jenis/sumber", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      written,
-    });
-
-    const result = await new UbahPeranAnggota(prisma).execute({
-      keanggotaanId: "k-1", peranBaru: "WAKIL", tanggalEfektif: TGL, actorId: "u",
-    });
-
-    assert.equal(result.ok, true);
-    assert.equal(written.updates.length, 1);
-    assert.equal((written.updates[0].data.tglSelesai as Date).toISOString(), new Date("2026-01-31T00:00:00.000Z").toISOString());
-    assert.equal(written.creates.length, 1);
-    assert.equal(written.creates[0].peran, "WAKIL");
-    assert.equal(written.creates[0].jenis, "PRIMARY");
-    assert.equal(written.creates[0].sumber, "MANUAL");
-    assert.equal((written.creates[0].tglMulai as Date).toISOString(), TGL.toISOString());
-  });
-
-  it("naik ke KETUA dari baris SECONDARY → ValidationError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      written,
-    });
-
-    const result = await new UbahPeranAnggota(prisma).execute({
-      keanggotaanId: "k-1", peranBaru: "KETUA", tanggalEfektif: TGL,
-    });
-
-    assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.deepEqual(written.creates, []);
-  });
-
-  it("naik ke KETUA saat ketua aktif lain ada → ConflictError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      ketuaAktif: { id: "ketua-lain" },
-      written,
-    });
-
-    const result = await new UbahPeranAnggota(prisma).execute({
-      keanggotaanId: "k-1", peranBaru: "KETUA", tanggalEfektif: TGL,
-    });
-
-    assert.ok(!result.ok && result.error instanceof ConflictError);
-    assert.deepEqual(written.creates, []);
-  });
-});
-
-describe("Fix wave: race & konsistensi path", () => {
-  const TGL_MULAI = new Date("2026-01-01T00:00:00.000Z");
-
-  it("P2002 dari $transaction (race pindah tim) → ConflictError, bukan throw", async () => {
-    // Simulasi PrismaClientKnownRequestError P2002 — instance kelas Prisma asli
-    // tak bisa dibuat tanpa runtime client; pakai subclass mock? withPrismaErrorMapping
-    // memakai instanceof; test ini memverifikasi jalur mapping lewat instance nyata
-    // tidak mungkin di unit — ganti verifikasi: error APAPUN dari transaksi tidak
-    // lolos mentah bila bukan Prisma known error (rethrow). Untuk P2002 nyata
-    // ditangani integration test. Di sini: pastikan transactionError generik
-    // tetap dilempar (bukan ditelan).
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      transactionError: new Error("boom"),
-      written,
-    });
-    await assert.rejects(
-      new TambahkanAnggotaTim(prisma).execute({
-        timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "SECONDARY",
-        tanggalEfektif: TGL,
+    const result = await new KeluarkanPegawaiDariTim(
+      fakePrisma({
+        barisById: barisAktif({ tglMulai: new Date("2026-03-01T00:00:00.000Z") }),
+        written,
       }),
-      /boom/,
-    );
-  });
+    ).execute({ keanggotaanId: "k-1", tanggalEfektif: TGL });
 
-  it("KeluarkanPegawaiDariTim: timKerjaId mismatch → NotFoundError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: "tim-lain", pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      written,
-    });
-    const result = await new KeluarkanPegawaiDariTim(prisma).execute({
-      keanggotaanId: "k-1", timKerjaId: TIM_A, tanggalEfektif: TGL,
-    });
-    assert.ok(!result.ok && result.error instanceof NotFoundError);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
     assert.deepEqual(written.updates, []);
   });
 
-  it("UbahPeranAnggota: timKerjaId mismatch → NotFoundError", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: "tim-lain", pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      written,
+  it("timKerjaId mismatch → NotFoundError; path cocok → sukses", async () => {
+    const writtenMismatch = emptyWritten();
+    const r1 = await new KeluarkanPegawaiDariTim(
+      fakePrisma({
+        barisById: barisAktif({ timKerjaId: "tim-lain" }),
+        written: writtenMismatch,
+      }),
+    ).execute({
+      keanggotaanId: "k-1",
+      timKerjaId: TIM_SOSIAL,
+      tanggalEfektif: TGL,
     });
-    const result = await new UbahPeranAnggota(prisma).execute({
-      keanggotaanId: "k-1", timKerjaId: TIM_A, peranBaru: "WAKIL", tanggalEfektif: TGL,
-    });
-    assert.ok(!result.ok && result.error instanceof NotFoundError);
-    assert.deepEqual(written.creates, []);
-  });
+    assert.ok(!r1.ok && r1.error instanceof NotFoundError);
+    assert.deepEqual(writtenMismatch.updates, []);
 
-  it("timKerjaId cocok → sukses (tidak ada false positive)", async () => {
-    const written = emptyWritten();
-    const prisma = fakePrisma({
-      barisById: { id: "k-1", timKerjaId: TIM_A, pegawaiId: PEGAWAI_ID, peran: "ANGGOTA", jenis: "PRIMARY", sumber: "MANUAL", tglMulai: TGL_MULAI, tglSelesai: null, keterangan: null },
-      written,
+    const writtenOk = emptyWritten();
+    const r2 = await new KeluarkanPegawaiDariTim(
+      fakePrisma({ barisById: barisAktif(), written: writtenOk }),
+    ).execute({
+      keanggotaanId: "k-1",
+      timKerjaId: TIM_SOSIAL,
+      tanggalEfektif: TGL,
     });
-    const result = await new KeluarkanPegawaiDariTim(prisma).execute({
-      keanggotaanId: "k-1", timKerjaId: TIM_A, tanggalEfektif: TGL,
-    });
-    assert.equal(result.ok, true);
-    assert.equal(written.updates.length, 1);
+    assert.equal(r2.ok, true);
+    assert.equal(writtenOk.updates.length, 1);
   });
 });
