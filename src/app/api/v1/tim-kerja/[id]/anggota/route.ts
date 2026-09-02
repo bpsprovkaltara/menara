@@ -1,8 +1,7 @@
 /**
  * Modul: API: /api/v1/tim-kerja/[id]/anggota
- * Tanggung jawab: Tambah anggota tim. requireWrite. `jenis: PRIMARY` = aksi
- * pindah tim utama (spec §9 catatan) — use case menutup baris PRIMARY lama di
- * transaksi yang sama.
+ * Tanggung jawab: Tambah anggota tim per satker + jabatan penugasan.
+ * requireWrite. Tanpa peran/jenis (spec §6.1).
  */
 
 import { NextRequest } from "next/server";
@@ -18,7 +17,7 @@ interface Params {
   params: Promise<{ id: string }>;
 }
 
-/** POST — Tambah anggota (PRIMARY = pindah tim utama; SECONDARY = penugasan tambahan). */
+/** POST — Tambah anggota (satker + jabatan penugasan; tidak menutup keanggotaan tim lain). */
 export async function POST(req: NextRequest, ctx: Params) {
   return withErrorMapping(async () => {
     const session = await requireWrite();
@@ -35,8 +34,8 @@ export async function POST(req: NextRequest, ctx: Params) {
       await useCase.execute({
         timKerjaId,
         pegawaiId: parsed.data.pegawaiId,
-        peran: parsed.data.peran,
-        jenis: parsed.data.jenis,
+        unitKerjaId: parsed.data.unitKerjaId,
+        jabatanPenugasanId: parsed.data.jabatanPenugasanId,
         tanggalEfektif: parsed.data.tanggalEfektif,
         keterangan: parsed.data.keterangan,
         actorId: session.user.id,

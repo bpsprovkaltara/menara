@@ -53,7 +53,7 @@ export async function GET(req: NextRequest, ctx: Params) {
   });
 }
 
-/** PATCH — Memperbarui tim (nama/deskripsi; unit/fungsi tidak dapat diubah). */
+/** PATCH — Memperbarui tim (nama/deskripsi/cakupan/slot/masa aktif; fungsiTimId immutable). */
 export async function PATCH(req: NextRequest, ctx: Params) {
   return withErrorMapping(async () => {
     await requireWrite();

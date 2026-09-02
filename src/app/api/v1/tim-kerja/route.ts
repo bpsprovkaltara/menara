@@ -58,6 +58,14 @@ export async function POST(req: NextRequest) {
     await requireWrite();
 
     const body = await req.json().catch(() => null);
+    if (
+      body &&
+      typeof body === "object" &&
+      "fungsiTimId" in body &&
+      (body as { fungsiTimId?: unknown }).fungsiTimId === ""
+    ) {
+      (body as { fungsiTimId: null }).fungsiTimId = null;
+    }
     const parsed = createTimKerjaSchema.safeParse(body);
     if (!parsed.success) {
       throw new ValidationError("Validation failed", parsed.error.issues);

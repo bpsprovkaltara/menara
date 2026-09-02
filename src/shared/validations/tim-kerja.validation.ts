@@ -13,6 +13,8 @@ const tanggalEfektif = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal YYYY-MM-DD")
   .transform((s) => new Date(`${s}T00:00:00.000Z`));
 
+const jenisSatkerEnum = z.enum(["PROVINSI", "KABUPATEN", "KOTA"]);
+
 export const createFungsiTimSchema = z
   .object({
     kode: z.string().regex(/^[A-Z_]{2,32}$/, "Kode uppercase A-Z dan _"),
@@ -30,35 +32,59 @@ export const updateFungsiTimSchema = z
   })
   .strict(); // kode tidak dapat diubah
 
+export const createJabatanPenugasanSchema = z
+  .object({
+    kode: z.string().regex(/^[A-Z_]{2,32}$/, "Kode uppercase A-Z dan _"),
+    nama: z.string().min(1).max(120),
+    deskripsi: z.string().max(500).optional(),
+    sortOrder: z.number().optional(),
+  })
+  .strict();
+
+export const updateJabatanPenugasanSchema = z
+  .object({
+    nama: z.string().min(1).max(120).optional(),
+    deskripsi: z.string().max(500).optional(),
+    sortOrder: z.number().optional(),
+  })
+  .strict(); // kode tidak dapat diubah
+
 export const createTimKerjaSchema = z
   .object({
-    unitKerjaId: z.string().uuid(),
-    fungsiTimId: z.string().uuid(),
-    nama: z.string().max(160).optional(),
+    nama: z.string().min(1).max(160),
+    fungsiTimId: z.string().uuid().nullable().optional(),
+    berlakuPadaJenisSatker: z.array(jenisSatkerEnum).min(1),
+    jabatanPenugasanIds: z.array(z.string().uuid()).min(1),
     deskripsi: z.string().optional(),
+    tglMulai: tanggalEfektif.optional(),
+    tglSelesai: tanggalEfektif.optional(),
   })
   .strict();
 
 export const updateTimKerjaSchema = z
   .object({
-    nama: z.string().max(160).optional(),
+    nama: z.string().min(1).max(160).optional(),
     deskripsi: z.string().optional(),
+    berlakuPadaJenisSatker: z.array(jenisSatkerEnum).min(1).optional(),
+    jabatanPenugasanIds: z.array(z.string().uuid()).min(1).optional(),
+    tglMulai: tanggalEfektif.nullable().optional(),
+    tglSelesai: tanggalEfektif.nullable().optional(),
   })
-  .strict(); // unitKerjaId/fungsiTimId/kodeEksternal tidak dapat diubah
+  .strict(); // fungsiTimId ditolak .strict()
 
 export const tambahAnggotaSchema = z
   .object({
     pegawaiId: z.string().uuid(),
-    peran: z.enum(["KETUA", "WAKIL", "ANGGOTA"]),
-    jenis: z.enum(["PRIMARY", "SECONDARY"]).default("PRIMARY"),
+    unitKerjaId: z.string().uuid(),
+    jabatanPenugasanId: z.string().uuid(),
     tanggalEfektif,
     keterangan: z.string().optional(),
   })
-  .strict();
+  .strict(); // tanpa peran/jenis
 
-export const ubahPeranSchema = z
+export const ubahJabatanPenugasanAnggotaSchema = z
   .object({
-    peran: z.enum(["KETUA", "WAKIL", "ANGGOTA"]),
+    jabatanPenugasanId: z.string().uuid(),
     tanggalEfektif,
   })
   .strict();
@@ -73,6 +99,7 @@ export const keluarkanAnggotaSchema = z
 export const listTimKerjaQuerySchema = z
   .object({
     unitKerjaId: z.string().uuid().optional(),
+    jenisSatker: jenisSatkerEnum.optional(),
     fungsiTimId: z.string().uuid().optional(),
     q: z.string().optional(),
     /** Alias `search` — dipakai global-search palette (pola listUnitKerjaSchema). */
@@ -83,6 +110,7 @@ export const listTimKerjaQuerySchema = z
   .strict()
   .transform((data) => ({
     unitKerjaId: data.unitKerjaId,
+    jenisSatker: data.jenisSatker,
     fungsiTimId: data.fungsiTimId,
     search: data.search ?? data.q,
     limit: data.limit,
@@ -91,9 +119,13 @@ export const listTimKerjaQuerySchema = z
 
 export type CreateFungsiTimInput = z.infer<typeof createFungsiTimSchema>;
 export type UpdateFungsiTimInput = z.infer<typeof updateFungsiTimSchema>;
+export type CreateJabatanPenugasanInput = z.infer<typeof createJabatanPenugasanSchema>;
+export type UpdateJabatanPenugasanInput = z.infer<typeof updateJabatanPenugasanSchema>;
 export type CreateTimKerjaInput = z.infer<typeof createTimKerjaSchema>;
 export type UpdateTimKerjaInput = z.infer<typeof updateTimKerjaSchema>;
 export type TambahAnggotaInput = z.infer<typeof tambahAnggotaSchema>;
-export type UbahPeranInput = z.infer<typeof ubahPeranSchema>;
+export type UbahJabatanPenugasanAnggotaInput = z.infer<
+  typeof ubahJabatanPenugasanAnggotaSchema
+>;
 export type KeluarkanAnggotaInput = z.infer<typeof keluarkanAnggotaSchema>;
 export type ListTimKerjaQueryInput = z.infer<typeof listTimKerjaQuerySchema>;

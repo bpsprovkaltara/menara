@@ -1,10 +1,10 @@
 /**
  * Test scope KEPALA: GET /api/v1/tim-kerja (list) + GET /tim-kerja/[id] +
  * GET /pegawai/[id]/riwayat-tim. Pola vi.hoisted. Spec §9.2 + §12 (scope):
- * - KEPALA hanya lihat tim di subtree unitnya;
- * - tim provinsi yang menarik pegawai KEPALA sebagai SECONDARY TIDAK muncul;
+ * - KEPALA hanya lihat definisi yang cakupannya beririsan jenis satker scope;
+ * - UKK/PROVINSI tidak muncul bagi KEPALA kabupaten (bukan query tak terbatas);
  * - scope [] tidak pernah jadi query tak terbatas;
- * - GET /tim-kerja/[id] di luar scope → 404, bukan 403.
+ * - GET /tim-kerja/[id] di luar cakupan jenis → 404, bukan 403.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,7 +71,7 @@ describe("KEPALA scope list — GET /api/v1/tim-kerja", () => {
 });
 
 describe("KEPALA scope detail — GET /api/v1/tim-kerja/[id]", () => {
-  it("tim di luar scope → 404, bukan 403", async () => {
+  it("GetTimKerja di luar cakupan jenis → 404, bukan 403", async () => {
     mocks.resolveUnitScopeForSession.mockResolvedValue(["unit-bulungan"]);
     mocks.getExecute.mockResolvedValue({ ok: false, error: new NotFoundError("tidak ada") });
     const res = await DETAIL_GET(new NextRequest("http://test/api"), { params: Promise.resolve({ id: "tim-provinsi" }) });
@@ -101,7 +101,7 @@ describe("KEPALA scope riwayat — GET /api/v1/pegawai/[id]/riwayat-tim", () => 
 });
 
 describe("Scope use case langsung (tanpa route mock)", () => {
-  it("GetTimKerja: tim di luar unitKerjaIds → NotFoundError (cabang use case)", async () => {
+  it("GetTimKerja: tim di luar cakupan jenis satker → NotFoundError", async () => {
     const { GetTimKerja } = await import("../src/core/use-cases/tim-kerja/GetTimKerja");
     const { TimKerja } = await import("../src/core/entities/TimKerja");
     const tim = TimKerja.reconstitute({
@@ -134,7 +134,17 @@ describe("Scope use case langsung (tanpa route mock)", () => {
       findRiwayatByPegawai: async () => [],
       findAktifByTimDanJabatanPenugasan: async () => [],
     };
-    const unitRepo = { findAll: async () => ({ data: [], total: 0 }) };
+    const unitRepo = {
+      findAll: async () => ({
+        data: [{
+          id: "unit-bulungan",
+          parentId: null,
+          jenisSatker: "KABUPATEN",
+          deletedAt: null,
+        }],
+        total: 1,
+      }),
+    };
 
     const result = await new GetTimKerja(
       timRepo as never,

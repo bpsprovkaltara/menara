@@ -1,6 +1,7 @@
 /**
  * Test route: /api/v1/tim-kerja/* — status, envelope, role guard, dan scope
  * KEPALA. Pola vi.hoisted + vi.mock persis tests/periode-perencanaan-routes.
+ * Kontrak org-wide: tanpa unitKerjaId/peran/jenis/PRIMARY; slot + satker wajib.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   updateExecute: vi.fn(),
   deleteExecute: vi.fn(),
   tambahExecute: vi.fn(),
-  ubahPeranExecute: vi.fn(),
+  ubahJabatanPenugasanExecute: vi.fn(),
   keluarkanExecute: vi.fn(),
 }));
 
@@ -40,7 +41,9 @@ vi.mock("@/application/composition/tim-kerja", () => ({
   resolveUpdateTimKerjaUseCase: () => ({ execute: mocks.updateExecute }),
   resolveDeleteTimKerjaUseCase: () => ({ execute: mocks.deleteExecute }),
   resolveTambahkanAnggotaTimUseCase: () => ({ execute: mocks.tambahExecute }),
-  resolveUbahPeranAnggotaUseCase: () => ({ execute: mocks.ubahPeranExecute }),
+  resolveUbahJabatanPenugasanAnggotaUseCase: () => ({
+    execute: mocks.ubahJabatanPenugasanExecute,
+  }),
   resolveKeluarkanPegawaiDariTimUseCase: () => ({ execute: mocks.keluarkanExecute }),
 }));
 
@@ -49,10 +52,37 @@ import { GET as DETAIL_GET, PATCH as TIM_PATCH, DELETE as TIM_DELETE } from "../
 import { POST as ANGGOTA_POST } from "../src/app/api/v1/tim-kerja/[id]/anggota/route";
 import { PATCH as ANGGOTA_PATCH, DELETE as ANGGOTA_DELETE } from "../src/app/api/v1/tim-kerja/[id]/anggota/[keanggotaanId]/route";
 
+const PEGAWAI_UUID = "00000000-0000-4000-8000-000000000000";
+const UNIT_UUID = "11111111-1111-4111-8111-111111111111";
+const JP_UUID = "22222222-2222-4222-8222-222222222222";
+const FUNGSI_UUID = "33333333-3333-4333-8333-333333333333";
+
 const timJson = {
-  id: "tim-1", unitKerjaId: "unit-bulungan", fungsiTimId: "fungsi-1",
-  nama: "Tim Sosial", deskripsi: null, kodeEksternal: null,
-  createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
+  id: "tim-1",
+  fungsiTimId: FUNGSI_UUID,
+  nama: "Tim Sosial",
+  deskripsi: null,
+  kodeEksternal: null,
+  berlakuPadaJenisSatker: ["KABUPATEN"],
+  jabatanPenugasanIds: [JP_UUID],
+  tglMulai: null,
+  tglSelesai: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  deletedAt: null,
+};
+
+const createBody = {
+  nama: "Tim Sosial",
+  berlakuPadaJenisSatker: ["KABUPATEN"],
+  jabatanPenugasanIds: [JP_UUID],
+};
+
+const anggotaBody = {
+  pegawaiId: PEGAWAI_UUID,
+  unitKerjaId: UNIT_UUID,
+  jabatanPenugasanId: JP_UUID,
+  tanggalEfektif: "2026-02-01",
 };
 
 beforeEach(() => {
@@ -60,17 +90,21 @@ beforeEach(() => {
   mocks.requireDashboardRead.mockResolvedValue({ user: { id: "user-1", role: "ADMIN" } });
   mocks.requireWrite.mockResolvedValue({ user: { id: "user-1", role: "ADMIN" } });
   mocks.resolveUnitScopeForSession.mockResolvedValue(null);
-  mocks.listExecute.mockResolvedValue({ ok: true, value: { rows: [{ tim: { toJSON: () => timJson }, ringkasan: { ketua: null, anggota: { total: 0, primary: 0, secondary: 0 } } }], total: 1 } });
+  mocks.listExecute.mockResolvedValue({
+    ok: true,
+    value: {
+      rows: [{ tim: { toJSON: () => timJson }, ringkasan: { anggotaTotal: 0, slot: [{ id: JP_UUID }] } }],
+      total: 1,
+    },
+  });
   mocks.getExecute.mockResolvedValue({ ok: true, value: { tim: { toJSON: () => timJson }, anggota: [] } });
   mocks.createExecute.mockResolvedValue({ ok: true, value: { toJSON: () => timJson } });
   mocks.updateExecute.mockResolvedValue({ ok: true, value: { toJSON: () => timJson } });
   mocks.deleteExecute.mockResolvedValue({ ok: true, value: undefined });
   mocks.tambahExecute.mockResolvedValue({ ok: true, value: { toJSON: () => ({ id: "k-1" }) } });
-  mocks.ubahPeranExecute.mockResolvedValue({ ok: true, value: { toJSON: () => ({ id: "k-1" }) } });
+  mocks.ubahJabatanPenugasanExecute.mockResolvedValue({ ok: true, value: { toJSON: () => ({ id: "k-1" }) } });
   mocks.keluarkanExecute.mockResolvedValue({ ok: true, value: undefined });
 });
-
-const PEGAWAI_UUID = "00000000-0000-0000-0000-000000000000";
 
 describe("GET /api/v1/tim-kerja", () => {
   it("200 — envelope sukses + ringkasan", async () => {
@@ -78,7 +112,7 @@ describe("GET /api/v1/tim-kerja", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(body.data[0]).toMatchObject({ id: "tim-1", ringkasan: { anggota: { total: 0 } } });
+    expect(body.data[0]).toMatchObject({ id: "tim-1", ringkasan: { anggotaTotal: 0 } });
     expect(body.total).toBe(1);
   });
 
@@ -90,55 +124,140 @@ describe("GET /api/v1/tim-kerja", () => {
     );
   });
 
-  it("403 — PEGAWA/KEPALA ditolak tulis pada POST", async () => {
+  it("meneruskan jenisSatker query ke use case", async () => {
+    await LIST_GET(new NextRequest("http://test/api?jenisSatker=KABUPATEN"));
+    expect(mocks.listExecute).toHaveBeenCalledWith(
+      expect.objectContaining({ jenisSatker: "KABUPATEN" }),
+    );
+  });
+
+  it("403 — PEGAWAI/KEPALA ditolak tulis pada POST", async () => {
     mocks.requireWrite.mockRejectedValue(new AuthorizationError());
     const res = await TIM_POST(
-      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify({ unitKerjaId: "u", fungsiTimId: "f" }) }),
+      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify(createBody) }),
     );
     expect(res.status).toBe(403);
   });
 
   it("400 — body tak dikenal ditolak (.strict)", async () => {
     const res = await TIM_POST(
-      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify({ unitKerjaId: "u", fungsiTimId: "f", hax: 1 }) }),
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify({ ...createBody, hax: 1 }),
+      }),
     );
     expect(res.status).toBe(400);
   });
 });
 
+describe("POST /api/v1/tim-kerja", () => {
+  it("201 — sukses create org-wide", async () => {
+    const res = await TIM_POST(
+      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify(createBody) }),
+    );
+    expect(res.status).toBe(201);
+    expect(mocks.createExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nama: "Tim Sosial",
+        berlakuPadaJenisSatker: ["KABUPATEN"],
+        jabatanPenugasanIds: [JP_UUID],
+      }),
+    );
+  });
+
+  it("400 — unitKerjaId ditolak (.strict)", async () => {
+    const res = await TIM_POST(
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify({ ...createBody, unitKerjaId: UNIT_UUID }),
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.createExecute).not.toHaveBeenCalled();
+  });
+
+  it("400 — tanpa jabatanPenugasanIds", async () => {
+    const res = await TIM_POST(
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify({
+          nama: "Tim Sosial",
+          berlakuPadaJenisSatker: ["KABUPATEN"],
+        }),
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.createExecute).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/v1/tim-kerja/[id]/anggota", () => {
-  it("400 — jenis tak dikenal ditolak", async () => {
+  it("400 — jenis ditolak (.strict)", async () => {
     const res = await ANGGOTA_POST(
-      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify({ pegawaiId: PEGAWAI_UUID, peran: "ANGGOTA", jenis: "TERSIER", tanggalEfektif: "2026-02-01" }) }),
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify({ ...anggotaBody, jenis: "PRIMARY" }),
+      }),
       { params: Promise.resolve({ id: "tim-1" }) },
     );
     expect(res.status).toBe(400);
+    expect(mocks.tambahExecute).not.toHaveBeenCalled();
   });
 
-  it("201 — sukses tambah anggota, actorId dari session", async () => {
+  it("400 — peran ditolak (.strict)", async () => {
     const res = await ANGGOTA_POST(
-      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify({ pegawaiId: PEGAWAI_UUID, peran: "ANGGOTA", jenis: "PRIMARY", tanggalEfektif: "2026-02-01" }) }),
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify({ ...anggotaBody, peran: "ANGGOTA" }),
+      }),
+      { params: Promise.resolve({ id: "tim-1" }) },
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.tambahExecute).not.toHaveBeenCalled();
+  });
+
+  it("201 — sukses tambah anggota dengan unitKerjaId + jabatanPenugasanId", async () => {
+    const res = await ANGGOTA_POST(
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify(anggotaBody),
+      }),
       { params: Promise.resolve({ id: "tim-1" }) },
     );
     expect(res.status).toBe(201);
     expect(mocks.tambahExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ timKerjaId: "tim-1", actorId: "user-1" }),
+      expect.objectContaining({
+        timKerjaId: "tim-1",
+        pegawaiId: PEGAWAI_UUID,
+        unitKerjaId: UNIT_UUID,
+        jabatanPenugasanId: JP_UUID,
+        actorId: "user-1",
+      }),
     );
   });
 
-  it("409 — pegawai sudah anggota / ketua ganda / pindah mundur", async () => {
+  it("409 — pegawai sudah anggota aktif di satker yang sama", async () => {
     mocks.tambahExecute.mockResolvedValue({ ok: false, error: new ConflictError("sudah anggota") });
     const res = await ANGGOTA_POST(
-      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify({ pegawaiId: PEGAWAI_UUID, peran: "ANGGOTA", tanggalEfektif: "2026-02-01" }) }),
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify(anggotaBody),
+      }),
       { params: Promise.resolve({ id: "tim-1" }) },
     );
     expect(res.status).toBe(409);
   });
 
-  it("400 — KETUA dengan SECONDARY → ValidationError", async () => {
-    mocks.tambahExecute.mockResolvedValue({ ok: false, error: new ValidationError("harus utama") });
+  it("400 — satker di luar cakupan → ValidationError", async () => {
+    mocks.tambahExecute.mockResolvedValue({
+      ok: false,
+      error: new ValidationError("satker di luar cakupan"),
+    });
     const res = await ANGGOTA_POST(
-      new NextRequest("http://test/api", { method: "POST", body: JSON.stringify({ pegawaiId: PEGAWAI_UUID, peran: "KETUA", jenis: "SECONDARY", tanggalEfektif: "2026-02-01" }) }),
+      new NextRequest("http://test/api", {
+        method: "POST",
+        body: JSON.stringify(anggotaBody),
+      }),
       { params: Promise.resolve({ id: "tim-1" }) },
     );
     expect(res.status).toBe(400);
@@ -157,12 +276,16 @@ describe("PATCH /api/v1/tim-kerja/[id]", () => {
     );
   });
 
-  it("400 — body tak dikenal ditolak (.strict), unitKerjaId tidak bisa diubah", async () => {
+  it("400 — fungsiTimId ditolak (.strict)", async () => {
     const res = await TIM_PATCH(
-      new NextRequest("http://test/api", { method: "PATCH", body: JSON.stringify({ unitKerjaId: "u-lain" }) }),
+      new NextRequest("http://test/api", {
+        method: "PATCH",
+        body: JSON.stringify({ fungsiTimId: FUNGSI_UUID }),
+      }),
       { params: Promise.resolve({ id: "tim-1" }) },
     );
     expect(res.status).toBe(400);
+    expect(mocks.updateExecute).not.toHaveBeenCalled();
   });
 
   it("403 — PEGAWAI/KEPALA ditolak tulis pada PATCH", async () => {
@@ -196,15 +319,34 @@ describe("DELETE /api/v1/tim-kerja/[id]", () => {
 });
 
 describe("PATCH/DELETE anggota", () => {
-  it("PATCH — ubah peran sukses", async () => {
+  it("PATCH — ubah jabatan penugasan sukses", async () => {
     const res = await ANGGOTA_PATCH(
-      new NextRequest("http://test/api", { method: "PATCH", body: JSON.stringify({ peran: "KETUA", tanggalEfektif: "2026-02-01" }) }),
+      new NextRequest("http://test/api", {
+        method: "PATCH",
+        body: JSON.stringify({ jabatanPenugasanId: JP_UUID, tanggalEfektif: "2026-02-01" }),
+      }),
       { params: Promise.resolve({ id: "tim-1", keanggotaanId: "k-1" }) },
     );
     expect(res.status).toBe(200);
-    expect(mocks.ubahPeranExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ keanggotaanId: "k-1", timKerjaId: "tim-1", peranBaru: "KETUA" }),
+    expect(mocks.ubahJabatanPenugasanExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keanggotaanId: "k-1",
+        timKerjaId: "tim-1",
+        jabatanPenugasanId: JP_UUID,
+      }),
     );
+  });
+
+  it("PATCH — peran ditolak (.strict)", async () => {
+    const res = await ANGGOTA_PATCH(
+      new NextRequest("http://test/api", {
+        method: "PATCH",
+        body: JSON.stringify({ peran: "KETUA", tanggalEfektif: "2026-02-01" }),
+      }),
+      { params: Promise.resolve({ id: "tim-1", keanggotaanId: "k-1" }) },
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.ubahJabatanPenugasanExecute).not.toHaveBeenCalled();
   });
 
   it("DELETE — keluarkan sukses (body tanggalEfektif)", async () => {
