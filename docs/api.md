@@ -356,24 +356,41 @@ Daftar fungsi tim (referensi global, tanpa scope).
 CRUD master fungsi. `kode` tidak dapat diubah. Hapus ditolak 409 bila masih
 dipakai tim aktif.
 
-### `GET /api/v1/tim-kerja?unitKerjaId=&fungsiTimId=&q=&page=`
+### `GET /api/v1/jabatan-penugasan?q=`
 
-Daftar tim + ringkasan `{ ketua, anggota { total, primary, secondary } }`.
+Daftar katalog jabatan penugasan (referensi global, tanpa scope).
+
+### `POST /api/v1/jabatan-penugasan` · `PATCH /api/v1/jabatan-penugasan/:id` · `DELETE /api/v1/jabatan-penugasan/:id`
+
+CRUD katalog. Body create: `{ kode, nama, deskripsi?, sortOrder? }`. `kode`
+tidak dapat diubah. Hapus ditolak 409 bila masih dipakai slot atau keanggotaan
+aktif.
+
+### `GET /api/v1/tim-kerja?unitKerjaId=&jenisSatker=&fungsiTimId=&q=&page=`
+
+Daftar definisi org-wide + ringkasan `{ anggotaTotal, slot: [{ id }] }`. Filter
+`unitKerjaId` / `jenisSatker` hanya menampilkan tim yang cakupannya memuat
+jenis satker itu.
 
 ### `POST /api/v1/tim-kerja` · `GET/PATCH/DELETE /api/v1/tim-kerja/:id`
 
-CRUD tim. `nama` kosong diturunkan use case dari `fungsi.nama + unit.name`.
-`pada=YYYY-MM-DD` di GET detail: acuan keberlakuan keanggotaan + anomali. Hapus
-ditolak 409 bila masih ada anggota aktif.
+CRUD definisi. Body create: `{ nama, fungsiTimId?, berlakuPadaJenisSatker,
+jabatanPenugasanIds, tglMulai?, tglSelesai?, deskripsi? }`. Cakupan dan slot
+wajib ≥1. `fungsiTimId` immutable (ditolak PATCH). `pada=YYYY-MM-DD` di GET
+detail: acuan keberlakuan keanggotaan + anomali. Hapus ditolak 409 bila masih
+ada anggota aktif.
 
 ### `POST /api/v1/tim-kerja/:id/anggota`
 
-Tambah anggota. `jenis: PRIMARY` = aksi pindah tim utama (use case menutup
-PRIMARY lama di transaksi yang sama). `KETUA` + `SECONDARY` → 400.
+Tambah anggota. Body: `{ pegawaiId, unitKerjaId, jabatanPenugasanId,
+tanggalEfektif, keterangan? }`. Satker harus ∈ cakupan; slot harus ∈ M2M tim;
+pegawai di subtree satker. Tidak menutup keanggotaan tim lain (tidak ada
+pindah-tim). Duplikat aktif `(tim, satker, pegawai)` → 409.
 
 ### `PATCH /api/v1/tim-kerja/:id/anggota/:keanggotaanId`
 
-Ubah peran (tutup lama di `tanggalEfektif − 1`, buka baru, warisi jenis/sumber).
+Ubah jabatan penugasan (tutup lama di `tanggalEfektif − 1`, buka baru). Body:
+`{ jabatanPenugasanId, tanggalEfektif }`. Slot baru harus ∈ M2M tim.
 
 ### `DELETE /api/v1/tim-kerja/:id/anggota/:keanggotaanId`
 

@@ -56,7 +56,8 @@ that represent the 6 BPS Kaltara work units:
 
 ### `pegawai` *(extended)*
 Employee master. `kinara_user_id` is now **nullable** ([ADR 0003](./decisions/0003-decouple-pegawai-from-kinara.md)).
-New columns: `username`, `jabatan_penugasan`, `jenjang_jabatan_id` (FK),
+New columns: `username`, `jabatan_penugasan` (teks legacy; freeze fase 1 —
+tetap di schema + Sync API, keluar dari form tulis), `jenjang_jabatan_id` (FK),
 `golongan_id` (FK; raw `golongan` string kept for import tolerance),
 `status_kepegawaian` (`PNS`/`CPNS`/`PPPK`/`PNS_TB`), `tempat_lahir`,
 `tanggal_lahir`, `jenis_kelamin` (`LK`/`PR`), `agama`, `alamat_asal`,
@@ -134,26 +135,37 @@ Study-leave assessment per period: `pegawai_id` (FK), `periode`, `total_poin`,
 
 ## Tim Kerja (sumbu kedua penempatan)
 
-Tiga tabel baru — lihat ADR `decisions/2026-08-24-tim-kerja-sumbu-kedua.md` dan
-spec `superpowers/specs/2026-08-24-tim-kerja-design.md`.
+Definisi org-wide + katalog jabatan penugasan — lihat ADR
+`decisions/2026-09-03-tim-seragam-jabatan-penugasan.md` (mengamandemen
+`decisions/2026-08-24-tim-kerja-sumbu-kedua.md`) dan spec
+`superpowers/specs/2026-08-30-tim-seragam-jabatan-penugasan-design.md`.
 
 - **`fungsi_tim`** — kategori teknis lintas satker (SOSIAL, PRODUKSI, NERWILIS,
   IPDS, HUMAS, dst). Referensi yang di-seed, dikelola admin. Unique pada `kode`
-  (partial index, hanya `deleted_at IS NULL`).
-- **`tim_kerja`** — instance sebuah fungsi di satu unit kerja. Unique pada
-  `(unit_kerja_id, fungsi_tim_id)` (partial index, hanya `deleted_at IS NULL`).
-  `kode_eksternal` unik bila diisi — kunci KIPAPP disiapkan sejak awal untuk
-  integrasi menyusul; kosong di rilis pertama.
-- **`keanggotaan_tim`** — baris berperiode per peggota. `jenis` PRIMARY (utama,
-  maks 1 aktif, wajib dalam subtree unit tim) atau SECONDARY (tambahan, boleh
-  banyak & lintas satker). `peran` KETUA/WAKIL/ANGGOTA (riwayat, bukan sumbu
-  authorization). `sumber` MANUAL/PENGAJUAN/KIPAPP (hook modul lanjutan).
-  **Tanpa `deleted_at`**: append-only, id tidak dipakai ulang — inilah yang
-  membuatnya siap jadi sumber outbox sync tanpa backfill.
+  (partial index, hanya `deleted_at IS NULL`). `fungsi_tim_id` di `tim_kerja`
+  nullable dan immutable setelah create.
+- **`jabatan_penugasan`** — katalog slot (Ketua, Anggota, Garda, PPK, …). Bukan
+  enum; admin menambah tanpa migrasi. Unique pada `kode` (partial index, hanya
+  `deleted_at IS NULL`). Kode immutable setelah create.
+- **`tim_kerja`** — definisi **org-wide**, bukan instance per unit. Tidak ada
+  `unit_kerja_id`. `berlaku_pada_jenis_satker` (`JenisSatker[]`, ≥1) membatasi
+  tampilan dan pengisian. Masa aktif `tgl_mulai`/`tgl_selesai` opsional.
+  `kode_eksternal` unik bila diisi — kunci KIPAPP disiapkan sejak awal.
+- **`tim_jabatan_penugasan`** — M2M slot: definisi tim memakai subset katalog.
+  Create tim wajib ≥1 slot. Cabut slot ditolak bila masih ada keanggotaan aktif.
+- **`keanggotaan_tim`** — baris berperiode per (pegawai, definisi, satker).
+  `unit_kerja_id` = satker tempat slot diisi (`jenis_satker` not null, ∈
+  cakupan). `jabatan_penugasan_id` wajib ∈ slot tim. Semua keanggotaan setara
+  — tidak ada PRIMARY/SECONDARY/`PeranTim`. `sumber` MANUAL/PENGAJUAN/KIPAPP
+  (hook modul lanjutan). **Tanpa `deleted_at`**: append-only, id tidak dipakai
+  ulang — siap jadi sumber outbox sync tanpa backfill.
 
 Partial unique index PostgreSQL (bukan `@unique` Prisma) menjaga hanya baris
-aktif: `keanggotaan_tim_primary_aktif_key` (1 PRIMARY aktif/pegawai, sekaligus
-serialisasi dua permintaan pindah tim bersamaan), `keanggotaan_tim_pegawai_tim_aktif_key`
-(1 anggota aktif/pegawai+tim), `keanggotaan_tim_ketua_aktif_key` (1 ketua/tim),
-plus CHECK `tgl_selesai IS NULL OR tgl_selesai >= tgl_mulai`. Overlap antar
-baris historis dicegah di use case, bukan index.
+aktif: `keanggotaan_tim_aktif_per_pegawai_tim_satker` pada
+`(tim_kerja_id, unit_kerja_id, pegawai_id) WHERE tgl_selesai IS NULL`. Tidak
+ada unique ketua/PRIMARY. Banyak Ketua/PPK di satu satker diizinkan. CHECK
+`tgl_selesai IS NULL OR tgl_selesai >= tgl_mulai`. Overlap antar baris historis
+dicegah di use case, bukan index.
+
+Kolom teks `pegawai.jabatan_penugasan` **tetap** di schema dan Sync API fase 1
+(string). Form pegawai tidak mengeditnya. Drop kolom = fase 2.

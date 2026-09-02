@@ -1,3 +1,8 @@
+> **Superseded in part (2026-09-03).** PRIMARY/SECONDARY, enum PeranTim, dan
+> `TimKerja.unitKerjaId` diganti spec
+> `2026-08-30-tim-seragam-jabatan-penugasan-design.md`. Sumbu kedua (tim
+> terpisah dari unit kerja) tetap berlaku.
+
 # Modul Tim Kerja — Pengelompokan Pegawai Lintas Sumbu Jabatan
 
 - **Tanggal:** 2026-08-24 (revisi v2, hari yang sama)
