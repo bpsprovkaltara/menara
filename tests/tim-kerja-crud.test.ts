@@ -26,7 +26,6 @@ import { DeleteFungsiTim } from "../src/core/use-cases/tim-kerja/DeleteFungsiTim
 import type { ITimKerjaRepository } from "../src/core/repositories/ITimKerjaRepository";
 import type { IFungsiTimRepository } from "../src/core/repositories/IFungsiTimRepository";
 import type { IJabatanPenugasanRepository } from "../src/core/repositories/IJabatanPenugasanRepository";
-import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";
 import type { IKeanggotaanTimRepository } from "../src/core/repositories/IKeanggotaanTimRepository";
 import type { IPegawaiRepository } from "../src/core/repositories/IPegawaiRepository";
 import { TimKerja } from "../src/core/entities/TimKerja";
@@ -387,29 +386,14 @@ function buatFakes() {
     },
   };
 
-  const unitRepo: IUnitKerjaRepository = {
-    async findById(id) {
-      return unitStore.get(id) ?? null;
-    },
-    async findByCode() {
-      return null;
-    },
-    async findAll() {
-      return { data: [...unitStore.values()], total: unitStore.size };
-    },
-    async create() {
-      throw new Error("tidak dipakai");
-    },
-    async update() {
-      throw new Error("tidak dipakai");
-    },
-    async delete() {
-      throw new Error("tidak dipakai");
-    },
-    async findActiveDependents() {
-      throw new Error("tidak dipakai");
-    },
-  };
+  const loadUnitGraph = async () =>
+    [...unitStore.values()]
+      .filter((u) => u.deletedAt === null)
+      .map((u) => ({
+        id: u.id,
+        parentId: u.parentId,
+        jenisSatker: u.jenisSatker,
+      }));
 
   const pegawaiRepo: IPegawaiRepository = {
     async findById(id) {
@@ -484,7 +468,7 @@ function buatFakes() {
     timRepo,
     fungsiRepo,
     jabatanRepo,
-    unitRepo,
+    loadUnitGraph,
     pegawaiRepo,
     keanggotaanRepo,
   };
@@ -733,7 +717,7 @@ describe("GetTimKerja", () => {
       f.timRepo,
       f.keanggotaanRepo,
       f.pegawaiRepo,
-      f.unitRepo,
+      f.loadUnitGraph,
       () => NOW,
     ).execute({ id: "tim-1", unitKerjaIds: ["unit-tarakan"] });
 
@@ -748,7 +732,7 @@ describe("GetTimKerja", () => {
       f.timRepo,
       f.keanggotaanRepo,
       f.pegawaiRepo,
-      f.unitRepo,
+      f.loadUnitGraph,
       () => NOW,
     ).execute({ id: "tim-1", unitKerjaIds: [] });
 
@@ -789,7 +773,7 @@ describe("GetTimKerja", () => {
       f.timRepo,
       f.keanggotaanRepo,
       f.pegawaiRepo,
-      f.unitRepo,
+      f.loadUnitGraph,
       () => NOW,
     ).execute({ id: "tim-1", unitKerjaIds: ["unit-tarakan"] });
 
@@ -799,6 +783,61 @@ describe("GetTimKerja", () => {
     assert.ok(hasil.value.anggota.every((a) => a.anomali.length === 0));
   });
 
+  it("GetTimKerja: jenis satker dari parent tidak terpotong pagination", async () => {
+    const f = isiDuniaDasar();
+    f.unitStore.clear();
+    for (let i = 0; i < 25; i++) {
+      const id = `unit-filler-${String(i).padStart(2, "0")}`;
+      f.unitStore.set(
+        id,
+        unitEntity({
+          id,
+          code: `F${i}`,
+          name: `Filler ${i}`,
+          jenisSatker: null,
+          parentId: null,
+        }),
+      );
+    }
+    f.unitStore.set(
+      "unit-provinsi",
+      unitEntity({
+        id: "unit-provinsi",
+        code: "6500P",
+        name: "BPS Provinsi Kalimantan Utara",
+        jenisSatker: "PROVINSI",
+      }),
+    );
+    f.unitStore.set(
+      "unit-bidang",
+      unitEntity({
+        id: "unit-bidang",
+        code: "6500B",
+        name: "Bidang Statistik Sosial",
+        level: 2,
+        parentId: "unit-provinsi",
+        jenisSatker: null,
+      }),
+    );
+
+    const graf = await f.loadUnitGraph();
+    const jenisJikaPaged = jenisSatkerDariUnitIds(graf.slice(0, 20), [
+      "unit-bidang",
+    ]);
+    assert.equal(jenisJikaPaged.size, 0);
+
+    const hasil = await new GetTimKerja(
+      f.timRepo,
+      f.keanggotaanRepo,
+      f.pegawaiRepo,
+      f.loadUnitGraph,
+      () => NOW,
+    ).execute({ id: "tim-1", unitKerjaIds: ["unit-bidang"] });
+
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.tim.id, "tim-1");
+  });
+
   it("tim tidak ada → NotFoundError", async () => {
     const f = isiDuniaDasar();
 
@@ -806,7 +845,7 @@ describe("GetTimKerja", () => {
       f.timRepo,
       f.keanggotaanRepo,
       f.pegawaiRepo,
-      f.unitRepo,
+      f.loadUnitGraph,
       () => NOW,
     ).execute({ id: "tim-xyz" });
 

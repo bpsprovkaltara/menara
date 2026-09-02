@@ -134,23 +134,19 @@ describe("Scope use case langsung (tanpa route mock)", () => {
       findRiwayatByPegawai: async () => [],
       findAktifByTimDanJabatanPenugasan: async () => [],
     };
-    const unitRepo = {
-      findAll: async () => ({
-        data: [{
-          id: "unit-bulungan",
-          parentId: null,
-          jenisSatker: "KABUPATEN",
-          deletedAt: null,
-        }],
-        total: 1,
-      }),
-    };
+    const loadUnitGraph = async () => [
+      {
+        id: "unit-bulungan",
+        parentId: null,
+        jenisSatker: "KABUPATEN" as const,
+      },
+    ];
 
     const result = await new GetTimKerja(
       timRepo as never,
       kosong as never,
       {} as never,
-      unitRepo as never,
+      loadUnitGraph,
     ).execute({ id: "tim-provinsi", unitKerjaIds: ["unit-bulungan"] });
 
     const { NotFoundError: NF } = await import("../src/core/errors/domain-error");

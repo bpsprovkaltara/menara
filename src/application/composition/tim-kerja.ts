@@ -2,7 +2,8 @@
  * Modul: Composition: tim-kerja.ts
  * Tanggung jawab: Wiring use case + repository (composition root). Use case
  * keanggotaan yang bertransaksi menerima instance `prisma` langsung +
- * repo baca-saja; use case CRUD fungsi/tim menerima repo saja.
+ * repo baca-saja; use case CRUD fungsi/tim menerima repo saja. GetTimKerja
+ * memuat graf unit lewat `findMany` (tanpa paginasi `findAll`).
  */
 
 import { prisma } from "@/infrastructure/database/prisma/client";
@@ -10,7 +11,6 @@ import { PrismaFungsiTimRepository } from "@/infrastructure/database/repositorie
 import { PrismaTimKerjaRepository } from "@/infrastructure/database/repositories/PrismaTimKerjaRepository";
 import { PrismaKeanggotaanTimRepository } from "@/infrastructure/database/repositories/PrismaKeanggotaanTimRepository";
 import { PrismaJabatanPenugasanRepository } from "@/infrastructure/database/repositories/PrismaJabatanPenugasanRepository";
-import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { ListFungsiTim } from "@/core/use-cases/tim-kerja/ListFungsiTim";
 import { CreateFungsiTim } from "@/core/use-cases/tim-kerja/CreateFungsiTim";
@@ -62,7 +62,11 @@ export function resolveGetTimKerjaUseCase() {
     buildTimKerjaRepository(),
     buildKeanggotaanTimRepository(),
     new PrismaPegawaiRepository(prisma),
-    new PrismaUnitKerjaRepository(prisma),
+    () =>
+      prisma.unitKerja.findMany({
+        where: { deletedAt: null },
+        select: { id: true, parentId: true, jenisSatker: true },
+      }),
   );
 }
 export function resolveCreateTimKerjaUseCase() {

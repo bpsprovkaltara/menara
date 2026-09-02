@@ -5,7 +5,7 @@ import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole, type JenisSatker } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/client";
 import { resolveGetTimKerjaUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { NotFoundError } from "@/core/errors/domain-error";
@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { Users } from "lucide-react";
+import { AlertTriangle, Users } from "lucide-react";
 import { AnggotaDrawer } from "../anggota-drawer";
 import { AnggotaRowActions } from "../anggota-row-actions";
 import { TimFormDrawer } from "../tim-form-drawer";
@@ -29,6 +29,10 @@ import { DataTableCard } from "@/components/ui/data-table-card";
 import { JENIS_SATKER_LABELS } from "@/shared/constants";
 import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "../tim-form-shared";
 import type { AnggotaTimDetail } from "@/core/use-cases/tim-kerja/GetTimKerja";
+import {
+  satkerDalamCakupan,
+  satkerLuarCakupanDenganAnggota,
+} from "../satker-sections";
 
 const ANOMALI_LABEL: Record<string, string> = {
   PEGAWAI_TIDAK_AKTIF: "Tidak aktif",
@@ -117,15 +121,6 @@ export default async function TimKerjaDetailPage({
       }),
     ]);
 
-  const cakupanSet = new Set(tim.berlakuPadaJenisSatker);
-  const satkerInCakupan = allUnits.filter(
-    (u): u is typeof u & { jenisSatker: JenisSatker } =>
-      u.jenisSatker !== null && cakupanSet.has(u.jenisSatker),
-  );
-  const satkerList = Array.isArray(unitKerjaIds)
-    ? satkerInCakupan.filter((s) => unitKerjaIds.includes(s.id))
-    : satkerInCakupan;
-
   const anggotaBySatker = new Map<string, AnggotaTimDetail[]>();
   for (const a of out.anggota) {
     const key = a.keanggotaan.unitKerjaId;
@@ -133,6 +128,18 @@ export default async function TimKerjaDetailPage({
     list.push(a);
     anggotaBySatker.set(key, list);
   }
+
+  const satkerList = satkerDalamCakupan(
+    allUnits,
+    tim.berlakuPadaJenisSatker,
+    unitKerjaIds,
+  );
+  const satkerLuarCakupan = satkerLuarCakupanDenganAnggota(
+    allUnits,
+    tim.berlakuPadaJenisSatker,
+    [...anggotaBySatker.keys()],
+    unitKerjaIds,
+  );
 
   const jabatanNamaById = new Map(jabatanList.map((j) => [j.id, j.nama]));
   const slotOptions = tim.jabatanPenugasanIds.map((slotId) => ({
@@ -302,6 +309,42 @@ export default async function TimKerjaDetailPage({
                 </TableBody>
               </Table>
             )}
+          </SectionCard>
+        );
+      })}
+
+      {satkerLuarCakupan.map((satker) => {
+        const anggota = anggotaBySatker.get(satker.id) ?? [];
+        const jenisLabel = JENIS_SATKER_LABELS[satker.jenisSatker];
+        return (
+          <SectionCard
+            key={satker.id}
+            title={satker.name}
+            description={jenisLabel}
+            icon={<AlertTriangle className="h-4 w-4" />}
+            headerExtra={
+              <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
+                Masih aktif di luar cakupan
+              </p>
+            }
+          >
+            <Table className="table-polished">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Anggota</TableHead>
+                  <TableHead>Jabatan penugasan</TableHead>
+                  <TableHead>TMT</TableHead>
+                  {canWrite && (
+                    <TableHead className="text-right">Aksi</TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {anggota.map((a) => (
+                  <AnggotaRow key={a.keanggotaan.id} a={a} />
+                ))}
+              </TableBody>
+            </Table>
           </SectionCard>
         );
       })}

@@ -1,16 +1,28 @@
 import { ITimKerjaRepository } from "@/core/repositories/ITimKerjaRepository";
 import { IKeanggotaanTimRepository } from "@/core/repositories/IKeanggotaanTimRepository";
 import { IPegawaiRepository } from "@/core/repositories/IPegawaiRepository";
-import { IUnitKerjaRepository } from "@/core/repositories/IUnitKerjaRepository";
 import { TimKerja } from "@/core/entities/TimKerja";
 import { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
-import type { StatusPegawai } from "@/generated/prisma/client";
+import type { JenisSatker, StatusPegawai } from "@/generated/prisma/client";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { ringkasAnomaliTim, type AnomaliTim } from "@/shared/lib/anomali-tim";
 import { jenisSatkerDariUnitIds } from "@/shared/lib/satker-tim";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
+
+/**
+ * Graf unit non-deleted untuk irisan jenis satker + subtree scope.
+ * Wajib tanpa paginasi — `IUnitKerjaRepository.findAll` default 20 baris
+ * bisa memotong induk satker sehingga `jenisSatkerDariUnitIds` kosong.
+ */
+export type LoadUnitSatkerGraph = () => Promise<
+  Array<{
+    id: string;
+    parentId: string | null;
+    jenisSatker: JenisSatker | null;
+  }>
+>;
 
 export interface GetTimKerjaInput {
   id: string;
@@ -57,7 +69,7 @@ export class GetTimKerja {
     private readonly timRepo: ITimKerjaRepository,
     private readonly keanggotaanRepo: IKeanggotaanTimRepository,
     private readonly pegawaiRepo: IPegawaiRepository,
-    private readonly unitRepo: IUnitKerjaRepository,
+    private readonly loadUnitGraph: LoadUnitSatkerGraph,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
@@ -80,13 +92,7 @@ export class GetTimKerja {
         );
       }
 
-      const units = await this.unitRepo.findAll({});
-      const activeUnits = units.data.filter((unit) => unit.deletedAt === null);
-      const nodes = activeUnits.map((unit) => ({
-        id: unit.id,
-        parentId: unit.parentId,
-        jenisSatker: unit.jenisSatker,
-      }));
+      const nodes = await this.loadUnitGraph();
 
       const jenisSet = jenisSatkerDariUnitIds(nodes, input.unitKerjaIds);
       const irisan = tim.berlakuPadaJenisSatker.some((jenis) => jenisSet.has(jenis));
