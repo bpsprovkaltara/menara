@@ -4,7 +4,7 @@ import { effectiveOnDate } from "@/core/use-cases/abk/workforce-snapshot";
 export interface KepemimpinanUnit {
   /** Nama kepala satker tercatat; `null` bila belum ditetapkan. */
   namaKepala: string | null;
-  /** Nama jabatan yang ditandai sebagai slot kepala; `null` bila belum ditandai. */
+  /** Nama jabatan kepala satker turunan dari katalog; `null` bila satker belum punya kursi "Kepala BPS ...". */
   namaSlot: string | null;
   /** Pengisi slot kepala saat ini — bisa lebih dari satu (mis. definitif + Plt). */
   pengisiSlot: Array<{ id: string; namaLengkap: string }>;
@@ -21,37 +21,59 @@ export interface KepemimpinanUnit {
 type UnitRingkas = {
   id: string;
   kepalaId: string | null;
-  formasiKepalaId: string | null;
 };
 
 /**
  * Ringkasan kepemimpinan untuk sekumpulan unit dalam sedikit query, dipakai
  * bersama oleh daftar dan halaman detail unit kerja agar keduanya tidak
  * menghitung "siapa kepala, dan apakah masih cocok" dengan cara berbeda.
+ *
+ * Kursi kepala tiap satker diturunkan: formasi di satker itu yang jabatannya
+ * berflag `kepalaSatker` di katalog. Tidak ada penanda tersimpan.
  */
 export async function ringkasKepemimpinanUnit(
   prisma: PrismaClient,
   units: UnitRingkas[],
   pada: Date = new Date()
 ): Promise<Map<string, KepemimpinanUnit>> {
+  const unitIds = units.map((unit) => unit.id);
   const kepalaIds = units
     .map((unit) => unit.kepalaId)
     .filter((id): id is string => id !== null);
-  const slotIds = units
-    .map((unit) => unit.formasiKepalaId)
-    .filter((id): id is string => id !== null);
 
-  const [kepalaRows, slotRows, penugasanRows] = await Promise.all([
+  const kepalaFormasiRows = unitIds.length
+    ? await prisma.formasiJabatan.findMany({
+        where: {
+          satkerId: { in: unitIds },
+          deletedAt: null,
+          jabatan: { kepalaSatker: true },
+        },
+        select: {
+          id: true,
+          satkerId: true,
+          jabatan: { select: { nama: true } },
+        },
+      })
+    : [];
+
+  // Satu kursi kepala per satker; kalau ada lebih (data tidak konsisten) ambil
+  // yang pertama secara deterministik.
+  const kepalaFormasiBySatker = new Map<string, { id: string; nama: string }>();
+  for (const row of kepalaFormasiRows) {
+    if (!kepalaFormasiBySatker.has(row.satkerId)) {
+      kepalaFormasiBySatker.set(row.satkerId, {
+        id: row.id,
+        nama: row.jabatan.nama,
+      });
+    }
+  }
+  const slotIds = [...kepalaFormasiBySatker.values()].map((v) => v.id);
+
+  const [kepalaRows, penugasanRows] = await Promise.all([
     kepalaIds.length
       ? prisma.pegawai.findMany({
           where: { id: { in: kepalaIds } },
           select: { id: true, namaLengkap: true },
-        })
-      : Promise.resolve([]),
-    slotIds.length
-      ? prisma.formasiJabatan.findMany({
-          where: { id: { in: slotIds } },
-          select: { id: true, jabatan: { select: { nama: true } } },
         })
       : Promise.resolve([]),
     slotIds.length
@@ -70,11 +92,11 @@ export async function ringkasKepemimpinanUnit(
   const namaKepalaById = new Map(
     kepalaRows.map((row) => [row.id, row.namaLengkap])
   );
-  const namaSlotById = new Map(
-    slotRows.map((row) => [row.id, row.jabatan.nama])
-  );
 
-  const pengisiBySlot = new Map<string, Array<{ id: string; namaLengkap: string }>>();
+  const pengisiBySlot = new Map<
+    string,
+    Array<{ id: string; namaLengkap: string }>
+  >();
   for (const row of penugasanRows) {
     if (!effectiveOnDate(row, pada)) continue;
     const list = pengisiBySlot.get(row.formasiJabatanId) ?? [];
@@ -86,22 +108,21 @@ export async function ringkasKepemimpinanUnit(
 
   const hasil = new Map<string, KepemimpinanUnit>();
   for (const unit of units) {
-    const pengisiSlot = unit.formasiKepalaId
-      ? (pengisiBySlot.get(unit.formasiKepalaId) ?? [])
+    const kepalaFormasi = kepalaFormasiBySatker.get(unit.id) ?? null;
+    const pengisiSlot = kepalaFormasi
+      ? (pengisiBySlot.get(kepalaFormasi.id) ?? [])
       : [];
     hasil.set(unit.id, {
       namaKepala: unit.kepalaId
         ? (namaKepalaById.get(unit.kepalaId) ?? null)
         : null,
-      namaSlot: unit.formasiKepalaId
-        ? (namaSlotById.get(unit.formasiKepalaId) ?? null)
-        : null,
+      namaSlot: kepalaFormasi?.nama ?? null,
       pengisiSlot,
-      // Tanpa slot yang ditandai tidak ada pembanding, jadi bukan drift —
-      // itu keadaan "belum disiapkan", bukan "tidak sinkron".
+      // Tanpa kursi kepala di satker tidak ada pembanding — bukan drift, itu
+      // keadaan "data formasi belum lengkap".
       drift:
         unit.kepalaId !== null &&
-        unit.formasiKepalaId !== null &&
+        kepalaFormasi !== null &&
         !pengisiSlot.some((p) => p.id === unit.kepalaId),
     });
   }

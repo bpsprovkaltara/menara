@@ -60,7 +60,6 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
       {
         id: unit.id,
         kepalaId: unit.kepalaId,
-        formasiKepalaId: unit.formasiKepalaId,
       },
     ]),
     resolveRekapSelisihUseCase().execute({ satkerId: unit.id, tahun: tahunIni }),
