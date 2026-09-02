@@ -15,9 +15,30 @@ function fakePrisma(opts: {
     tglSelesai: Date | null;
     pegawai: { id: string; namaLengkap: string };
   }>;
+  /** unitIds yang diharapkan muncul di `where.satkerId.in` — default cocok dengan `units` yang dipakai tiap test di file ini. */
+  expectedUnitIds?: string[];
 }) {
+  const expectedUnitIds = opts.expectedUnitIds ?? ["u1"];
   return asPrisma({
-    formasiJabatan: { findMany: async () => opts.kepalaFormasi ?? [] },
+    formasiJabatan: {
+      // Regresi: boundary "formasi kursi kepala harus milik satker yang
+      // diminta" dulu punya test eksplisit di TandaiSlotKepala (dihapus).
+      // Sekarang cuma hidup di klausa `where` ini — assert di sini supaya
+      // kalau where dilonggarkan/dihapus, test gagal alih-alih diam-diam
+      // lolos.
+      findMany: async (args: {
+        where: {
+          satkerId: { in: string[] };
+          deletedAt: null;
+          jabatan: { kepalaSatker: true };
+        };
+      }) => {
+        assert.deepEqual(args.where.satkerId.in, expectedUnitIds);
+        assert.equal(args.where.deletedAt, null);
+        assert.equal(args.where.jabatan.kepalaSatker, true);
+        return opts.kepalaFormasi ?? [];
+      },
+    },
     pegawai: { findMany: async () => opts.kepala ?? [] },
     penugasanJabatan: { findMany: async () => opts.penugasan ?? [] },
   });

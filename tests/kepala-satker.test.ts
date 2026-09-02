@@ -110,7 +110,23 @@ function fakePrisma(opts: {
       findFirst: async () => unit,
     },
     formasiJabatan: {
-      findFirst: async () => kursiKepala,
+      // Regresi: TandaiSlotKepala (dihapus) dulu punya test eksplisit
+      // "menolak formasi milik satker lain". Boundary itu sekarang cuma
+      // hidup di klausa `where` ini — assert di sini supaya kalau
+      // implementasi melonggarkan/menghapus salah satu klausa, test gagal
+      // alih-alih diam-diam lolos.
+      findFirst: async (args: {
+        where: {
+          satkerId: string;
+          deletedAt: null;
+          jabatan: { kepalaSatker: true };
+        };
+      }) => {
+        assert.equal(args.where.satkerId, UNIT_ID);
+        assert.equal(args.where.deletedAt, null);
+        assert.equal(args.where.jabatan.kepalaSatker, true);
+        return kursiKepala;
+      },
     },
     pegawai: {
       findFirst: async () => opts.pegawai ?? null,

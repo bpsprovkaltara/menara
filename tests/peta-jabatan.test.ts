@@ -515,4 +515,33 @@ describe("peta jabatan", () => {
     );
     assert.deepEqual(allEmployeeIds(jptDenganKonflik), ["pegawai-konflik"]);
   });
+
+  it("derives formasiKepalaId only for the satker that owns the flagged formasi, never leaking across satker", async () => {
+    // Regresi: kalau klausa `row.satkerId === satker.id` di buildFullMap
+    // dihapus, kursi kepala satker A bisa bocor ke satker B tanpa terdeteksi
+    // test manapun (semua fixture lain memakai kepalaSatker: false).
+    const snapshotDenganKepala: PetaJabatanSnapshot = {
+      ...snapshot,
+      formasi: snapshot.formasi.map((row) =>
+        row.id === "formasi-statistisi" ? { ...row, kepalaSatker: true } : row
+      ),
+    };
+    const repository: IPetaJabatanRepository = {
+      ...makeRepository(),
+      async loadSnapshot() {
+        return snapshotDenganKepala;
+      },
+    };
+
+    const result = unwrap(
+      await new PetaJabatan(repository, () => 2026, () => new Date("2026-06-15")).execute({
+        allSatker: true,
+      })
+    );
+
+    const provinsi = result.satker.find((satker) => satker.id === satkerProvinsi.id);
+    const tarakan = result.satker.find((satker) => satker.id === satkerTarakan.id);
+    assert.equal(provinsi?.formasiKepalaId, "formasi-statistisi");
+    assert.equal(tarakan?.formasiKepalaId, null);
+  });
 });

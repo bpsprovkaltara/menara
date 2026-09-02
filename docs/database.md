@@ -134,7 +134,6 @@ Organizational unit hierarchy. Self-referential tree via `parent_id`.
 | `level` | int | default 1 | Hierarchy depth (1 = root) |
 | `parent_id` | uuid | FK → `unit_kerja.id`, nullable | |
 | `kepala_id` | uuid | FK → `pegawai.id`, nullable | Unit head — penentu scope data role KEPALA. Ditulis hanya lewat `PUT /api/v1/unit-kerja/:id/kepala`; PATCH generik menolaknya |
-| `formasi_kepala_id` | uuid | FK → `formasi_jabatan.id`, nullable, ON DELETE SET NULL | Formasi yang ditandai sebagai jabatan kepala satker. Menentukan siapa yang boleh diangkat jadi `kepala_id` |
 | `sort_order` | float | default 65535 | Display ordering |
 | `created_by_id` | uuid | FK → `users.id`, nullable | |
 | `created_at` | timestamp | | |

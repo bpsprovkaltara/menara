@@ -102,6 +102,7 @@ export class TetapkanKepalaSatker {
         deletedAt: null,
         jabatan: { kepalaSatker: true },
       },
+      orderBy: { id: "asc" },
       select: { id: true },
     });
     if (!kursiKepala) {

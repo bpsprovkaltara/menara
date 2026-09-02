@@ -48,6 +48,7 @@ export async function ringkasKepemimpinanUnit(
           deletedAt: null,
           jabatan: { kepalaSatker: true },
         },
+        orderBy: { id: "asc" },
         select: {
           id: true,
           satkerId: true,
