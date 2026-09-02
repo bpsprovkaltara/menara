@@ -1,59 +1,136 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { Plus } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { FormField } from "@/components/forms/FormField";
-import { SelectInput, TextInput, Textarea } from "@/components/forms/inputs";
+import {
+  Checkbox,
+  DateInput,
+  SelectInput,
+  TextInput,
+  Textarea,
+} from "@/components/forms/inputs";
 import { useApiSubmit } from "@/components/forms/useApiSubmit";
 import { StatusBanner } from "@/components/forms/StatusBanner";
 import { SubmitButton } from "@/components/forms/SubmitButton";
+import type { JenisSatker } from "@/generated/prisma/client";
 import {
   buildPayload,
   EMPTY,
+  JENIS_SATKER_OPTIONS,
+  type TimFormRow,
   type TimKerjaFormOptions,
   type TimKerjaFormValues,
 } from "./tim-form-shared";
 
 interface TimFormDrawerProps {
   options: TimKerjaFormOptions;
+  row?: TimFormRow;
   trigger?: React.ReactNode;
 }
 
-export function TimFormDrawer({ options, trigger }: TimFormDrawerProps) {
+export function TimFormDrawer({ options, row, trigger }: TimFormDrawerProps) {
+  const isEdit = row !== undefined;
+  const defaults: TimKerjaFormValues = isEdit
+    ? {
+        nama: row.nama,
+        fungsiTimId: row.fungsiTimId ?? "",
+        deskripsi: row.deskripsi ?? "",
+        berlakuPadaJenisSatker: row.berlakuPadaJenisSatker,
+        jabatanPenugasanIds: row.jabatanPenugasanIds,
+        tglMulai: row.tglMulai,
+        tglSelesai: row.tglSelesai,
+      }
+    : EMPTY;
+
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
+    setError,
+    clearErrors,
     reset,
     formState: { errors },
-  } = useForm<TimKerjaFormValues>({ defaultValues: EMPTY });
+  } = useForm<TimKerjaFormValues>({ defaultValues: defaults });
 
-  const { submit, status, error } = useApiSubmit<TimKerjaFormValues, unknown>({
-    url: "/api/v1/tim-kerja",
+  const { submit, status, error } = useApiSubmit<
+    Record<string, unknown>,
+    unknown
+  >({
+    url: isEdit ? `/api/v1/tim-kerja/${row.id}` : "/api/v1/tim-kerja",
+    method: isEdit ? "PATCH" : "POST",
     refresh: true,
   });
 
+  const cakupan = watch("berlakuPadaJenisSatker");
+  const slotIds = watch("jabatanPenugasanIds");
+
+  const toggleJenis = (jenis: JenisSatker, checked: boolean) => {
+    const next = checked
+      ? [...new Set([...cakupan, jenis])]
+      : cakupan.filter((item) => item !== jenis);
+    setValue("berlakuPadaJenisSatker", next);
+    if (next.length > 0) clearErrors("berlakuPadaJenisSatker");
+  };
+
+  const toggleSlot = (id: string, checked: boolean) => {
+    const next = checked
+      ? [...new Set([...slotIds, id])]
+      : slotIds.filter((item) => item !== id);
+    setValue("jabatanPenugasanIds", next);
+    if (next.length > 0) clearErrors("jabatanPenugasanIds");
+  };
+
   const onSubmit = async (values: TimKerjaFormValues): Promise<boolean> => {
-    const ok = await submit(buildPayload(values, false) as unknown as TimKerjaFormValues);
-    if (ok) reset(EMPTY);
+    let valid = true;
+    if (values.berlakuPadaJenisSatker.length < 1) {
+      setError("berlakuPadaJenisSatker", {
+        message: "Pilih paling tidak satu jenis satker",
+      });
+      valid = false;
+    }
+    if (values.jabatanPenugasanIds.length < 1) {
+      setError("jabatanPenugasanIds", {
+        message: "Pilih paling tidak satu jabatan penugasan",
+      });
+      valid = false;
+    }
+    if (!valid) return false;
+
+    const ok = await submit(
+      buildPayload(values, isEdit) as Record<string, unknown>,
+    );
+    if (ok && !isEdit) reset(EMPTY);
     return ok;
   };
 
   return (
     <FormDrawer
       trigger={
-        trigger ?? (
+        trigger ??
+        (isEdit ? (
+          <Button size="sm" variant="ghost" iconLeft={<Pencil className="h-3 w-3" />}>
+            Edit
+          </Button>
+        ) : (
           <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
             Tambah Tim
           </Button>
-        )
+        ))
       }
-      title="Tambah Tim Kerja"
-      description="Buat tim baru di satu unit kerja dengan fungsi tertentu."
+      title={isEdit ? `Edit ${row.nama}` : "Tambah Tim Kerja"}
+      description={
+        isEdit
+          ? "Ubah nama, cakupan, slot, dan masa aktif. Fungsi tidak dapat diubah."
+          : "Definisikan tim sekali untuk seluruh organisasi. Pilih cakupan jenis satker dan slot jabatan penugasan."
+      }
     >
       {(close) => (
         <form
+          noValidate
           onSubmit={handleSubmit(async (v) => {
             const ok = await onSubmit(v);
             if (ok) close();
@@ -62,56 +139,96 @@ export function TimFormDrawer({ options, trigger }: TimFormDrawerProps) {
         >
           <StatusBanner status={status} error={error} />
 
-          <FormField
-            label="Unit Kerja"
-            required
-            error={errors.unitKerjaId?.message}
-          >
-            <SelectInput
-              {...register("unitKerjaId", { required: "Wajib dipilih" })}
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Pilih satker…
-              </option>
-              {options.unitKerja.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.nama}
-                </option>
-              ))}
-            </SelectInput>
-          </FormField>
-
-          <FormField
-            label="Fungsi Tim"
-            required
-            error={errors.fungsiTimId?.message}
-          >
-            <SelectInput
-              {...register("fungsiTimId", { required: "Wajib dipilih" })}
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Pilih fungsi…
-              </option>
-              {options.fungsi.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.kode} — {f.nama}
-                </option>
-              ))}
-            </SelectInput>
-          </FormField>
-
-          <FormField
-            label="Nama Tim"
-            hint="Opsional — diturunkan dari fungsi + unit bila kosong."
-            error={errors.nama?.message}
-          >
+          <FormField label="Nama Tim" required error={errors.nama?.message}>
             <TextInput
-              {...register("nama")}
-              placeholder="mis. Tim Sosial Bulungan"
+              {...register("nama", { required: "Wajib diisi" })}
+              placeholder="mis. Tim Sosial"
             />
           </FormField>
+
+          {!isEdit ? (
+            <FormField
+              label="Fungsi Tim"
+              hint="Opsional."
+              error={errors.fungsiTimId?.message}
+            >
+              <SelectInput {...register("fungsiTimId")} defaultValue="">
+                <option value="">— Tidak ada —</option>
+                {options.fungsi.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.kode} — {f.nama}
+                  </option>
+                ))}
+              </SelectInput>
+            </FormField>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <fieldset className="flex flex-col items-start gap-2">
+              <legend className="text-sm font-medium text-foreground">
+                Cakupan jenis satker
+                <span className="ml-0.5 text-destructive">*</span>
+              </legend>
+              {JENIS_SATKER_OPTIONS.map((opt) => (
+                <Checkbox
+                  key={opt.value}
+                  checked={cakupan.includes(opt.value)}
+                  onChange={(e) => toggleJenis(opt.value, e.target.checked)}
+                  label={opt.label}
+                />
+              ))}
+            </fieldset>
+            {errors.berlakuPadaJenisSatker?.message ? (
+              <p className="text-xs text-destructive">
+                {errors.berlakuPadaJenisSatker.message}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Tim berlaku di satker jenis ini.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <fieldset className="flex flex-col items-start gap-2">
+              <legend className="text-sm font-medium text-foreground">
+                Jabatan penugasan
+                <span className="ml-0.5 text-destructive">*</span>
+              </legend>
+              {options.jabatanPenugasan.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Belum ada jabatan penugasan. Tambah di katalog terlebih dahulu.
+                </p>
+              ) : (
+                options.jabatanPenugasan.map((j) => (
+                  <Checkbox
+                    key={j.id}
+                    checked={slotIds.includes(j.id)}
+                    onChange={(e) => toggleSlot(j.id, e.target.checked)}
+                    label={`${j.kode} — ${j.nama}`}
+                  />
+                ))
+              )}
+            </fieldset>
+            {errors.jabatanPenugasanIds?.message ? (
+              <p className="text-xs text-destructive">
+                {errors.jabatanPenugasanIds.message}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Slot yang diisi per satker. Boleh lebih dari satu ketua.
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Tanggal mulai" error={errors.tglMulai?.message}>
+              <DateInput {...register("tglMulai")} />
+            </FormField>
+            <FormField label="Tanggal selesai" error={errors.tglSelesai?.message}>
+              <DateInput {...register("tglSelesai")} />
+            </FormField>
+          </div>
 
           <FormField label="Deskripsi" error={errors.deskripsi?.message}>
             <Textarea {...register("deskripsi")} rows={3} />
@@ -119,7 +236,7 @@ export function TimFormDrawer({ options, trigger }: TimFormDrawerProps) {
 
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <SubmitButton isSubmitting={status === "loading"}>
-              Simpan Tim
+              {isEdit ? "Simpan Perubahan" : "Simpan Tim"}
             </SubmitButton>
           </div>
         </form>

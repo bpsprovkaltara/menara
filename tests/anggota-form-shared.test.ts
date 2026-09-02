@@ -3,67 +3,51 @@ import { describe, it } from "vitest";
 import {
   buildAnggotaBody,
   formatBulkSummary,
-  pegawaiOptionLabel,
   resolvePegawaiIds,
 } from "../src/app/(dashboard)/(kepegawaian)/tim-kerja/anggota-form-shared";
 
-describe("pegawaiOptionLabel", () => {
-  it("nama saja bila satu satker dengan tim", () => {
-    assert.equal(pegawaiOptionLabel("Ana", "u1", "u1"), "Ana");
-  });
-
-  it("menandai satker lain", () => {
-    assert.equal(pegawaiOptionLabel("Ana", "u2", "u1"), "Ana (satker lain)");
-  });
-});
-
 describe("resolvePegawaiIds", () => {
-  it("ketua — hanya pegawaiId tunggal", () => {
-    assert.deepEqual(resolvePegawaiIds("KETUA", "p1", ["p2", "p3"]), ["p1"]);
+  it("unique dari multi-select — semua slot, tanpa special-case ketua", () => {
+    assert.deepEqual(resolvePegawaiIds(["p2", "p2", "p3", ""]), ["p2", "p3"]);
   });
 
-  it("ketua — kosong bila belum dipilih", () => {
-    assert.deepEqual(resolvePegawaiIds("KETUA", "", ["p2"]), []);
-  });
-
-  it("anggota — unique dari checkbox", () => {
-    assert.deepEqual(resolvePegawaiIds("ANGGOTA", "p1", ["p2", "p2", "p3", ""]), [
-      "p2",
-      "p3",
-    ]);
-  });
-
-  it("peran kosong — tidak ada id", () => {
-    assert.deepEqual(resolvePegawaiIds("", "p1", ["p2"]), []);
+  it("kosong bila belum dipilih", () => {
+    assert.deepEqual(resolvePegawaiIds([]), []);
   });
 });
 
 describe("buildAnggotaBody", () => {
-  it("selalu kirim jenis PRIMARY; keterangan kosong di-drop", () => {
+  it("unitKerjaId + jabatanPenugasanId; tanpa jenis/peran; keterangan kosong di-drop", () => {
     const body = buildAnggotaBody({
       pegawaiId: "p1",
-      peran: "ANGGOTA",
+      unitKerjaId: "u1",
+      jabatanPenugasanId: "j1",
       tanggalEfektif: "2026-09-01",
       keterangan: "  ",
     });
     assert.deepEqual(body, {
       pegawaiId: "p1",
-      peran: "ANGGOTA",
-      jenis: "PRIMARY",
+      unitKerjaId: "u1",
+      jabatanPenugasanId: "j1",
       tanggalEfektif: "2026-09-01",
     });
+    assert.ok(!("jenis" in body));
+    assert.ok(!("peran" in body));
   });
 
   it("keterangan terisi ikut terkirim", () => {
     const body = buildAnggotaBody({
       pegawaiId: "p1",
-      peran: "KETUA",
+      unitKerjaId: "u1",
+      jabatanPenugasanId: "j1",
       tanggalEfektif: "2026-09-01",
       keterangan: "  SK 1  ",
     });
     assert.equal(body.keterangan, "SK 1");
-    assert.equal(body.jenis, "PRIMARY");
-    assert.equal(body.peran, "KETUA");
+    assert.equal(body.unitKerjaId, "u1");
+    assert.equal(body.jabatanPenugasanId, "j1");
+    assert.ok(!("jenis" in body));
+    assert.ok(!("peran" in body));
   });
 });
 

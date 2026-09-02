@@ -8,7 +8,7 @@ import {
   SatkerFilterChips,
   type SatkerChipItem,
 } from "@/components/ui/satker-filter-chips";
-import type { TimKerjaFormOptions } from "./tim-form-shared";
+import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "./tim-form-shared";
 
 interface TimFilterBarProps {
   options: TimKerjaFormOptions;
@@ -33,7 +33,11 @@ export function TimFilterBar({ options, selectedSatkerId }: TimFilterBarProps) {
         onSelect={(id) => navigate({ unitKerjaId: id ?? "" })}
       />
       <PageFilterBar
-        onReset={hasFilter("q", "fungsiTimId", "unitKerjaId") ? reset : undefined}
+        onReset={
+          hasFilter("q", "fungsiTimId", "unitKerjaId", "jenisSatker")
+            ? reset
+            : undefined
+        }
         onSubmit={() => navigate({ q })}
         filters={[
           {
@@ -57,6 +61,24 @@ export function TimFilterBar({ options, selectedSatkerId }: TimFilterBarProps) {
                 {options.fungsi.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.kode} — {f.nama}
+                  </option>
+                ))}
+              </SelectInput>
+            ),
+          },
+          {
+            type: "custom",
+            id: "tim-jenis-satker",
+            label: "Jenis satker",
+            content: (
+              <SelectInput
+                value={sp.get("jenisSatker") ?? ""}
+                onChange={(e) => navigate({ jenisSatker: e.target.value })}
+              >
+                <option value="">Semua jenis</option>
+                {JENIS_SATKER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </SelectInput>

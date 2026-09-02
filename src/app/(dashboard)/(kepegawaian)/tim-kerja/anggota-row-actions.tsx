@@ -8,22 +8,25 @@ import { StatusBanner } from "@/components/forms/StatusBanner";
 interface AnggotaRowActionsProps {
   timKerjaId: string;
   keanggotaanId: string;
-  peran: "KETUA" | "WAKIL" | "ANGGOTA";
-  jenis: "PRIMARY" | "SECONDARY";
+  jabatanPenugasanId: string;
+  slotOptions: { id: string; nama: string }[];
 }
 
 export function AnggotaRowActions({
   timKerjaId,
   keanggotaanId,
-  peran,
-  jenis,
+  jabatanPenugasanId,
+  slotOptions,
 }: AnggotaRowActionsProps) {
   const [mode, setMode] = useState<"idle" | "ubah" | "keluar">("idle");
-  const [nextPeran, setNextPeran] = useState(peran);
+  const [nextJabatan, setNextJabatan] = useState(jabatanPenugasanId);
   const [tgl, setTgl] = useState("");
   const [keterangan, setKeterangan] = useState("");
 
-  const ubah = useApiSubmit<{ peran: string; tanggalEfektif: string }, unknown>({
+  const ubah = useApiSubmit<
+    { jabatanPenugasanId: string; tanggalEfektif: string },
+    unknown
+  >({
     url: `/api/v1/tim-kerja/${timKerjaId}/anggota/${keanggotaanId}`,
     method: "PATCH",
     refresh: true,
@@ -38,13 +41,11 @@ export function AnggotaRowActions({
     sendBodyOnDelete: true,
   });
 
-  const ketuaDisabled = jenis === "SECONDARY";
-
   if (mode === "idle") {
     return (
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={() => setMode("ubah")}>
-          Ubah peran
+          Ubah jabatan
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setMode("keluar")}>
           Keluarkan
@@ -57,22 +58,23 @@ export function AnggotaRowActions({
     return (
       <div className="flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
-          <label htmlFor={`peran-${keanggotaanId}`} className="sr-only">
-            Peran baru
+          <label htmlFor={`jabatan-${keanggotaanId}`} className="sr-only">
+            Jabatan penugasan baru
           </label>
           <select
-            id={`peran-${keanggotaanId}`}
-            value={nextPeran}
-            onChange={(e) => setNextPeran(e.target.value as typeof peran)}
-            disabled={ketuaDisabled}
+            id={`jabatan-${keanggotaanId}`}
+            value={nextJabatan}
+            onChange={(e) => setNextJabatan(e.target.value)}
             className="rounded-md border bg-background px-2 py-1 text-xs"
           >
-            <option value="ANGGOTA">Anggota</option>
-            <option value="WAKIL">Wakil</option>
-            <option value="KETUA">Ketua</option>
+            {slotOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nama}
+              </option>
+            ))}
           </select>
           <label htmlFor={`tgl-ubah-${keanggotaanId}`} className="sr-only">
-            Tanggal efektif ubah peran
+            Tanggal efektif ubah jabatan
           </label>
           <input
             id={`tgl-ubah-${keanggotaanId}`}
@@ -85,11 +87,11 @@ export function AnggotaRowActions({
         <div className="flex gap-2">
           <Button
             size="sm"
-            disabled={!tgl}
+            disabled={!tgl || !nextJabatan}
             onClick={async () => {
-              if (!tgl) return;
+              if (!tgl || !nextJabatan) return;
               const ok = await ubah.submit({
-                peran: nextPeran,
+                jabatanPenugasanId: nextJabatan,
                 tanggalEfektif: tgl,
               });
               if (ok) setMode("idle");

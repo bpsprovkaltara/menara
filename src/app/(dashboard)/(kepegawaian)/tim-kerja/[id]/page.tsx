@@ -5,13 +5,14 @@ import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole, type JenisSatker } from "@/generated/prisma/client";
 import { resolveGetTimKerjaUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { NotFoundError } from "@/core/errors/domain-error";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
 import {
   PageHeader,
+  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -19,23 +20,28 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { History, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { AnggotaDrawer } from "../anggota-drawer";
 import { AnggotaRowActions } from "../anggota-row-actions";
+import { TimFormDrawer } from "../tim-form-drawer";
 import { SectionCard } from "@/components/ui/section-card";
+import { DataTableCard } from "@/components/ui/data-table-card";
+import { JENIS_SATKER_LABELS } from "@/shared/constants";
+import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "../tim-form-shared";
 import type { AnggotaTimDetail } from "@/core/use-cases/tim-kerja/GetTimKerja";
 
-const ANGGOTA_LABEL: Record<string, string> = { PRIMARY: "Utama", SECONDARY: "Tambahan" };
-const PERAN_LABEL: Record<string, string> = { KETUA: "Ketua", WAKIL: "Wakil", ANGGOTA: "Anggota" };
 const ANOMALI_LABEL: Record<string, string> = {
-  LUAR_SATKER: "Luar satker",
   PEGAWAI_TIDAK_AKTIF: "Tidak aktif",
   PEGAWAI_DIHAPUS: "Dihapus",
 };
 
-function fmt(d: Date) {
-  return d.toISOString().slice(0, 10);
+function fmt(d: Date | null) {
+  return d ? d.toISOString().slice(0, 10) : "";
+}
+
+function masaAktifLabel(tglMulai: Date | null, tglSelesai: Date | null): string {
+  if (!tglMulai && !tglSelesai) return "Tidak terbatas";
+  return `${fmt(tglMulai) || "…"} – ${tglSelesai ? fmt(tglSelesai) : "sekarang"}`;
 }
 
 export default async function TimKerjaDetailPage({
@@ -66,19 +72,23 @@ export default async function TimKerjaDetailPage({
   }
   const tim = out.tim;
 
-  const [fungsi, unit, ketuaKeanggotaan, pegawaiAktif, allUnits, riwayatRows, primaryRows] =
+  const [fungsi, jabatanList, fungsiList, pegawaiAktif, allUnits, riwayatRows] =
     await Promise.all([
-      prisma.fungsiTim.findFirst({
-        where: { id: tim.fungsiTimId },
-        select: { kode: true, nama: true },
+      tim.fungsiTimId
+        ? prisma.fungsiTim.findFirst({
+            where: { id: tim.fungsiTimId },
+            select: { kode: true, nama: true },
+          })
+        : Promise.resolve(null),
+      prisma.jabatanPenugasan.findMany({
+        where: { deletedAt: null },
+        select: { id: true, kode: true, nama: true },
+        orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
       }),
-      prisma.unitKerja.findFirst({
-        where: { id: tim.unitKerjaId },
-        select: { name: true },
-      }),
-      prisma.keanggotaanTim.findFirst({
-        where: { timKerjaId: tim.id, peran: "KETUA", tglSelesai: null },
-        select: { pegawaiId: true },
+      prisma.fungsiTim.findMany({
+        where: { deletedAt: null },
+        select: { id: true, kode: true, nama: true },
+        orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
       }),
       prisma.pegawai.findMany({
         where: { deletedAt: null, status: "AKTIF" },
@@ -87,52 +97,73 @@ export default async function TimKerjaDetailPage({
       }),
       prisma.unitKerja.findMany({
         where: { deletedAt: null },
-        select: { id: true, parentId: true, name: true },
+        select: {
+          id: true,
+          parentId: true,
+          name: true,
+          jenisSatker: true,
+          kodeBps: true,
+        },
+        orderBy: [{ kodeBps: "asc" }, { name: "asc" }],
       }),
-      // Seluruh keanggotaan (termasuk tertutup) urut tglMulai desc — spec §10.2.
       prisma.keanggotaanTim.findMany({
         where: { timKerjaId: tim.id },
         orderBy: { tglMulai: "desc" },
-        include: { pegawai: { select: { namaLengkap: true } } },
-      }),
-      // Tim utama aktif seluruh pegawai — untuk peringatan per-pegawai di drawer.
-      prisma.keanggotaanTim.findMany({
-        where: { jenis: "PRIMARY", tglSelesai: null },
-        select: {
-          pegawaiId: true,
-          tim: { select: { nama: true } },
+        include: {
+          pegawai: { select: { namaLengkap: true } },
+          jabatanPenugasan: { select: { nama: true } },
+          unitKerja: { select: { name: true } },
         },
       }),
     ]);
 
-  const ketuaNama = ketuaKeanggotaan
-    ? (
-        await prisma.pegawai.findFirst({
-          where: { id: ketuaKeanggotaan.pegawaiId },
-          select: { namaLengkap: true },
-        })
-      )?.namaLengkap ?? null
-    : null;
+  const cakupanSet = new Set(tim.berlakuPadaJenisSatker);
+  const satkerInCakupan = allUnits.filter(
+    (u): u is typeof u & { jenisSatker: JenisSatker } =>
+      u.jenisSatker !== null && cakupanSet.has(u.jenisSatker),
+  );
+  const satkerList = Array.isArray(unitKerjaIds)
+    ? satkerInCakupan.filter((s) => unitKerjaIds.includes(s.id))
+    : satkerInCakupan;
 
-  const subtreeSet = new Set(
-    kumpulkanSubtreeUnit(allUnits, tim.unitKerjaId).concat(tim.unitKerjaId),
-  );
-  const satkerNamaById = new Map(allUnits.map((u) => [u.id, u.name] as const));
-  const primaryTimByPegawai: Record<string, string> = Object.fromEntries(
-    primaryRows.map((r) => [r.pegawaiId, r.tim.nama]),
-  );
+  const anggotaBySatker = new Map<string, AnggotaTimDetail[]>();
+  for (const a of out.anggota) {
+    const key = a.keanggotaan.unitKerjaId;
+    const list = anggotaBySatker.get(key) ?? [];
+    list.push(a);
+    anggotaBySatker.set(key, list);
+  }
+
+  const jabatanNamaById = new Map(jabatanList.map((j) => [j.id, j.nama]));
+  const slotOptions = tim.jabatanPenugasanIds.map((slotId) => ({
+    id: slotId,
+    nama: jabatanNamaById.get(slotId) ?? slotId,
+  }));
+  const slotLabel = slotOptions.map((s) => s.nama).join(", ") || "—";
+
+  const subtreeBySatker: Record<string, string[]> = {};
+  for (const s of satkerList) {
+    subtreeBySatker[s.id] = kumpulkanSubtreeUnit(allUnits, s.id);
+  }
+
+  const formOptions: TimKerjaFormOptions = {
+    unitKerja: satkerList.map((s) => ({ id: s.id, nama: s.name })),
+    fungsi: fungsiList.map((f) => ({ id: f.id, kode: f.kode, nama: f.nama })),
+    jabatanPenugasan: jabatanList.map((j) => ({
+      id: j.id,
+      kode: j.kode,
+      nama: j.nama,
+    })),
+  };
+
+  const riwayatScoped = Array.isArray(unitKerjaIds)
+    ? riwayatRows.filter((r) => unitKerjaIds.includes(r.unitKerjaId))
+    : riwayatRows;
 
   function AnggotaRow({ a }: { a: AnggotaTimDetail }) {
     const pegawai = a.pegawai;
-    const isSecondary = a.keanggotaan.jenis === "SECONDARY";
-    const satkerAsal = pegawai
-      ? (satkerNamaById.get(pegawai.unitKerjaId) ?? null)
-      : null;
-    // Spec §10.2: anggota SECONDARY lintas satker menampilkan nama satker
-    // asalnya di kolom Jabatan supaya keadaannya terbaca sah.
-    const jabatanCell = isSecondary && satkerAsal && pegawai && pegawai.unitKerjaId !== tim.unitKerjaId
-      ? `${pegawai.jabatan} · satker asal: ${satkerAsal}`
-      : (pegawai?.jabatan ?? "—");
+    const jabatanNama =
+      jabatanNamaById.get(a.keanggotaan.jabatanPenugasanId) ?? "—";
     return (
       <TableRow>
         <TableCell>
@@ -147,20 +178,14 @@ export default async function TimKerjaDetailPage({
           {a.anomali.map((an) => (
             <span
               key={an.kode}
-              title={ANOMALI_LABEL[an.kode]}
+              title={ANOMALI_LABEL[an.kode] ?? an.kode}
               className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
             >
-              {ANOMALI_LABEL[an.kode]}
+              {ANOMALI_LABEL[an.kode] ?? an.kode}
             </span>
           ))}
         </TableCell>
-        <TableCell className="text-muted-foreground">{jabatanCell}</TableCell>
-        <TableCell>{PERAN_LABEL[a.keanggotaan.peran]}</TableCell>
-        <TableCell>
-          <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-            {ANGGOTA_LABEL[a.keanggotaan.jenis]}
-          </span>
-        </TableCell>
+        <TableCell className="text-muted-foreground">{jabatanNama}</TableCell>
         <TableCell className="text-muted-foreground">
           {fmt(a.keanggotaan.tglMulai)}
         </TableCell>
@@ -169,8 +194,8 @@ export default async function TimKerjaDetailPage({
             <AnggotaRowActions
               timKerjaId={tim.id}
               keanggotaanId={a.keanggotaan.id}
-              peran={a.keanggotaan.peran}
-              jenis={a.keanggotaan.jenis}
+              jabatanPenugasanId={a.keanggotaan.jabatanPenugasanId}
+              slotOptions={slotOptions}
             />
           </TableCell>
         )}
@@ -180,92 +205,147 @@ export default async function TimKerjaDetailPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={tim.nama}
-        description={fungsi ? `${fungsi.kode} — ${fungsi.nama}` : undefined}
-        action={
-          canWrite ? (
-            <AnggotaDrawer
-              timKerjaId={tim.id}
-              pegawaiOptions={pegawaiAktif.map((p) => ({
-                id: p.id,
-                nama: p.namaLengkap,
-                unitKerjaId: p.unitKerjaId,
-              }))}
-              subtreeUnitIds={[...subtreeSet]}
-              timUnitKerjaId={tim.unitKerjaId}
-              primaryTimByPegawai={primaryTimByPegawai}
-            />
-          ) : null
-        }
-      />
-
-      <div className="text-sm text-muted-foreground">
-        Satker: {unit?.name ?? "—"} · Ketua: {ketuaNama ?? "—"}
+      <div className="space-y-3">
+        <PageHeader
+          title={tim.nama}
+          description={
+            fungsi ? `${fungsi.kode} — ${fungsi.nama}` : "Tanpa fungsi"
+          }
+          action={
+            canWrite ? (
+              <div className="flex flex-wrap justify-end gap-2">
+                <TimFormDrawer
+                  options={formOptions}
+                  row={{
+                    id: tim.id,
+                    nama: tim.nama,
+                    fungsiTimId: tim.fungsiTimId,
+                    deskripsi: tim.deskripsi,
+                    berlakuPadaJenisSatker: tim.berlakuPadaJenisSatker,
+                    jabatanPenugasanIds: tim.jabatanPenugasanIds,
+                    tglMulai: fmt(tim.tglMulai),
+                    tglSelesai: fmt(tim.tglSelesai),
+                  }}
+                />
+                <AnggotaDrawer
+                  timKerjaId={tim.id}
+                  satkerOptions={satkerList.map((s) => ({
+                    id: s.id,
+                    nama: s.name,
+                  }))}
+                  slotOptions={slotOptions}
+                  pegawaiOptions={pegawaiAktif.map((p) => ({
+                    id: p.id,
+                    nama: p.namaLengkap,
+                    unitKerjaId: p.unitKerjaId,
+                  }))}
+                  subtreeBySatker={subtreeBySatker}
+                />
+              </div>
+            ) : null
+          }
+        />
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div>
+            <dt className="text-xs text-content-tertiary">Cakupan</dt>
+            <dd className="mt-1 flex flex-wrap gap-1">
+              {JENIS_SATKER_OPTIONS.filter((o) =>
+                tim.berlakuPadaJenisSatker.includes(o.value),
+              ).map((o) => (
+                <StatusBadge key={o.value} variant="outline">
+                  {JENIS_SATKER_LABELS[o.value]}
+                </StatusBadge>
+              ))}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-content-tertiary">Masa aktif</dt>
+            <dd className="mt-1 text-content-secondary">
+              {masaAktifLabel(tim.tglMulai, tim.tglSelesai)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-content-tertiary">Slot</dt>
+            <dd className="mt-1 text-content-secondary">{slotLabel}</dd>
+          </div>
+        </dl>
       </div>
 
-      <Table className="table-polished">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Anggota</TableHead>
-            <TableHead>Jabatan</TableHead>
-            <TableHead>Peran</TableHead>
-            <TableHead>Jenis</TableHead>
-            <TableHead>TMT</TableHead>
-            {canWrite && <TableHead className="text-right">Aksi</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {out.anggota.length === 0 && (
-            <TableEmpty
-              colSpan={canWrite ? 6 : 5}
-              icon={Users}
-              title="Belum ada anggota aktif"
-              description="Tambah anggota pertama ke tim ini."
-            />
-          )}
-          {out.anggota.map((a) => (
-            <AnggotaRow key={a.keanggotaan.id} a={a} />
-          ))}
-        </TableBody>
-      </Table>
+      {satkerList.map((satker) => {
+        const anggota = anggotaBySatker.get(satker.id) ?? [];
+        const jenisLabel = JENIS_SATKER_LABELS[satker.jenisSatker];
+        return (
+          <SectionCard
+            key={satker.id}
+            title={satker.name}
+            description={jenisLabel}
+            icon={<Users className="h-4 w-4" />}
+          >
+            {anggota.length === 0 ? (
+              <p className="text-sm text-content-tertiary">Belum diisi</p>
+            ) : (
+              <Table className="table-polished">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Anggota</TableHead>
+                    <TableHead>Jabatan penugasan</TableHead>
+                    <TableHead>TMT</TableHead>
+                    {canWrite && (
+                      <TableHead className="text-right">Aksi</TableHead>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {anggota.map((a) => (
+                    <AnggotaRow key={a.keanggotaan.id} a={a} />
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </SectionCard>
+        );
+      })}
 
-      <SectionCard title="Riwayat Keanggotaan" icon={<History className="h-4 w-4" />}>
+      <DataTableCard
+        title="Riwayat Keanggotaan"
+        description="Seluruh keanggotaan tim ini, termasuk yang tertutup."
+      >
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Pegawai</TableHead>
+              <TableHead>Satker</TableHead>
+              <TableHead>Jabatan penugasan</TableHead>
               <TableHead>Rentang</TableHead>
-              <TableHead>Peran</TableHead>
-              <TableHead>Jenis</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {riwayatRows.length === 0 && (
-              <TableEmpty
-                colSpan={4}
-                icon={History}
-                title="Belum ada riwayat"
-                description="Seluruh keanggotaan tim ini, termasuk yang tertutup, akan tampil di sini."
-              />
-            )}
-            {riwayatRows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell>{r.pegawai.namaLengkap}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {fmt(r.tglMulai)} – {r.tglSelesai ? fmt(r.tglSelesai) : "sekarang"}
-                </TableCell>
-                <TableCell>{PERAN_LABEL[r.peran]}</TableCell>
-                <TableCell>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                    {ANGGOTA_LABEL[r.jenis]}
-                  </span>
+            {riwayatScoped.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="py-8 text-center text-sm text-content-tertiary"
+                >
+                  Belum ada riwayat.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              riwayatScoped.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>{r.pegawai.namaLengkap}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {r.unitKerja.name}
+                  </TableCell>
+                  <TableCell>{r.jabatanPenugasan.nama}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {fmt(r.tglMulai)} – {r.tglSelesai ? fmt(r.tglSelesai) : "sekarang"}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
-      </SectionCard>
+      </DataTableCard>
 
       <div className="text-xs text-muted-foreground">
         <Link href="/tim-kerja" className="hover:underline">

@@ -4,14 +4,16 @@ import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole, type JenisSatker } from "@/generated/prisma/client";
 import {
   resolveListTimKerjaUseCase,
   resolveListFungsiTimUseCase,
 } from "@/application/composition/tim-kerja";
+import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
   PageHeader,
+  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -26,12 +28,26 @@ import { DataTableCard } from "@/components/ui/data-table-card";
 import { TimFilterBar } from "./tim-filter-bar";
 import { TimFormDrawer } from "./tim-form-drawer";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
-import type { TimKerjaFormOptions } from "./tim-form-shared";
+import {
+  JENIS_SATKER_OPTIONS,
+  type TimKerjaFormOptions,
+} from "./tim-form-shared";
+import { JENIS_SATKER_LABELS } from "@/shared/constants";
 
 const PAGE_SIZE = 20;
+const JENIS_SATKER_VALUES = JENIS_SATKER_OPTIONS.map((o) => o.value);
 
 function pickStr(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function pickJenisSatker(
+  value: string | string[] | undefined,
+): JenisSatker | undefined {
+  const raw = pickStr(value);
+  return raw && (JENIS_SATKER_VALUES as string[]).includes(raw)
+    ? (raw as JenisSatker)
+    : undefined;
 }
 
 export default async function TimKerjaPage({
@@ -43,6 +59,7 @@ export default async function TimKerjaPage({
   const q = pickStr(sp.q);
   const unitKerjaId = pickStr(sp.unitKerjaId);
   const fungsiTimId = pickStr(sp.fungsiTimId);
+  const jenisSatker = pickJenisSatker(sp.jenisSatker);
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
 
   const session = await requirePageRole([
@@ -66,32 +83,43 @@ export default async function TimKerjaPage({
       search: q,
       unitKerjaId,
       fungsiTimId,
+      jenisSatker,
       unitKerjaIds: unitKerjaIds ?? undefined,
       page,
       take: PAGE_SIZE,
     }),
   );
 
-  const [satker, fungsi] = await Promise.all([
+  const [satker, fungsi, jabatan] = await Promise.all([
     prisma.unitKerja.findMany({
       where: { deletedAt: null, kodeBps: { not: null } },
       select: { id: true, name: true },
       orderBy: { kodeBps: "asc" },
     }),
     resolveListFungsiTimUseCase().execute({}),
+    resolveListJabatanPenugasanUseCase().execute({}),
   ]);
   const fungsiList = unwrap(fungsi);
+  const jabatanList = unwrap(jabatan);
 
   const formOptions: TimKerjaFormOptions = {
     unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
     fungsi: fungsiList.map((f) => ({ id: f.id, kode: f.kode, nama: f.nama })),
+    jabatanPenugasan: jabatanList.map((j) => ({
+      id: j.id,
+      kode: j.kode,
+      nama: j.nama,
+    })),
   };
+
+  const jabatanNamaById = new Map(jabatanList.map((j) => [j.id, j.nama]));
 
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (unitKerjaId) params.set("unitKerjaId", unitKerjaId);
     if (fungsiTimId) params.set("fungsiTimId", fungsiTimId);
+    if (jenisSatker) params.set("jenisSatker", jenisSatker);
     params.set("page", String(target));
     return `/tim-kerja?${params.toString()}`;
   };
@@ -102,11 +130,7 @@ export default async function TimKerjaPage({
         <PageHeader
           title="Tim Kerja"
           description={`${total} tim terdaftar`}
-          action={
-            canWrite ? (
-              <TimFormDrawer options={formOptions} />
-            ) : null
-          }
+          action={canWrite ? <TimFormDrawer options={formOptions} /> : null}
         />
         <TimFilterBar options={formOptions} selectedSatkerId={unitKerjaId ?? null} />
       </div>
@@ -127,9 +151,9 @@ export default async function TimKerjaPage({
             <TableRow>
               <TableHead>Nama Tim</TableHead>
               <TableHead>Fungsi</TableHead>
-              <TableHead>Satker</TableHead>
-              <TableHead>Ketua</TableHead>
+              <TableHead>Cakupan</TableHead>
               <TableHead>Anggota</TableHead>
+              <TableHead>Slot</TableHead>
               <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
@@ -144,7 +168,11 @@ export default async function TimKerjaPage({
             )}
             {rows.map((item) => {
               const tim = item.tim;
-              const a = item.ringkasan.anggota;
+              const fungsiNama =
+                fungsiList.find((f) => f.id === tim.fungsiTimId)?.nama ?? "—";
+              const slotLabel = tim.jabatanPenugasanIds
+                .map((id) => jabatanNamaById.get(id) ?? id)
+                .join(", ");
               return (
                 <TableRow key={tim.id}>
                   <TableCell>
@@ -156,21 +184,26 @@ export default async function TimKerjaPage({
                     </Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {fungsiList.find((f) => f.id === tim.fungsiTimId)?.kode ?? "—"}
+                    {fungsiNama}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {JENIS_SATKER_OPTIONS.filter((o) =>
+                        tim.berlakuPadaJenisSatker.includes(o.value),
+                      ).map((o) => (
+                        <StatusBadge key={o.value} variant="outline">
+                          {JENIS_SATKER_LABELS[o.value]}
+                        </StatusBadge>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-medium tabular-nums">
+                      {item.ringkasan.anggotaTotal}
+                    </span>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {satker.find((s) => s.id === tim.unitKerjaId)?.name ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    {item.ringkasan.ketua ? item.ringkasan.ketua.nama ?? "—" : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-medium">{a.total}</span>
-                    {a.secondary > 0 && (
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        ({a.secondary} tambahan)
-                      </span>
-                    )}
+                    {slotLabel || "—"}
                   </TableCell>
                   <TableCell className="text-right">
                     <RowDetailLink

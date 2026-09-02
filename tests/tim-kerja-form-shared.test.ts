@@ -1,36 +1,82 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { buildPayload, EMPTY } from "../src/app/(dashboard)/(kepegawaian)/tim-kerja/tim-form-shared";
+import {
+  buildPayload,
+  EMPTY,
+  type TimKerjaFormValues,
+} from "../src/app/(dashboard)/(kepegawaian)/tim-kerja/tim-form-shared";
+
+const filled: TimKerjaFormValues = {
+  nama: "Tim Sosial",
+  fungsiTimId: "f1",
+  deskripsi: "Desc",
+  berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN"],
+  jabatanPenugasanIds: ["j1", "j2"],
+  tglMulai: "2026-01-01",
+  tglSelesai: "2026-12-31",
+};
 
 describe("tim-form-shared buildPayload", () => {
-  it("create — payload lengkap bila semua diisi", () => {
-    const p = buildPayload({ unitKerjaId: "u1", fungsiTimId: "f1", nama: "Tim A", deskripsi: "Desc" }, false);
-    assert.deepEqual(p, { unitKerjaId: "u1", fungsiTimId: "f1", nama: "Tim A", deskripsi: "Desc" });
+  it("create — nama wajib; cakupan + ids ikut; fungsi terisi", () => {
+    const p = buildPayload(filled, false);
+    assert.deepEqual(p, {
+      nama: "Tim Sosial",
+      fungsiTimId: "f1",
+      berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN"],
+      jabatanPenugasanIds: ["j1", "j2"],
+      deskripsi: "Desc",
+      tglMulai: "2026-01-01",
+      tglSelesai: "2026-12-31",
+    });
   });
 
-  it("create — nama kosong di-drop (akan diturunkan use case)", () => {
-    const p = buildPayload({ unitKerjaId: "u1", fungsiTimId: "f1", nama: "  ", deskripsi: "" }, false) as Record<string, unknown>;
-    assert.equal(p.unitKerjaId, "u1");
-    assert.equal(p.fungsiTimId, "f1");
-    assert.ok(!("nama" in p));
-    assert.ok(!("deskripsi" in p));
-  });
-
-  it("edit — hanya nama/deskripsi, unit/fungsi tidak ikut", () => {
-    const p = buildPayload({ unitKerjaId: "u1", fungsiTimId: "f1", nama: "Tim B", deskripsi: "" }, true);
-    assert.deepEqual(p, { nama: "Tim B" });
-    assert.ok(!("unitKerjaId" in p));
+  it("create — fungsiTimId kosong di-drop", () => {
+    const p = buildPayload({ ...filled, fungsiTimId: "  " }, false) as Record<
+      string,
+      unknown
+    >;
     assert.ok(!("fungsiTimId" in p));
+    assert.equal(p.nama, "Tim Sosial");
+    assert.deepEqual(p.berlakuPadaJenisSatker, ["PROVINSI", "KABUPATEN"]);
+    assert.deepEqual(p.jabatanPenugasanIds, ["j1", "j2"]);
   });
 
-  it("edit — semua kosong → payload kosong (no-op)", () => {
-    const p = buildPayload(EMPTY, true);
-    assert.deepEqual(p, {});
+  it("create — deskripsi dan tanggal kosong di-drop", () => {
+    const p = buildPayload(
+      { ...filled, deskripsi: "  ", tglMulai: "", tglSelesai: "  " },
+      false,
+    ) as Record<string, unknown>;
+    assert.ok(!("deskripsi" in p));
+    assert.ok(!("tglMulai" in p));
+    assert.ok(!("tglSelesai" in p));
+  });
+
+  it("edit — tidak memuat fungsiTimId; cakupan + ids ikut", () => {
+    const p = buildPayload(filled, true) as Record<string, unknown>;
+    assert.ok(!("fungsiTimId" in p));
+    assert.equal(p.nama, "Tim Sosial");
+    assert.deepEqual(p.berlakuPadaJenisSatker, ["PROVINSI", "KABUPATEN"]);
+    assert.deepEqual(p.jabatanPenugasanIds, ["j1", "j2"]);
+    assert.equal(p.deskripsi, "Desc");
+    assert.equal(p.tglMulai, "2026-01-01");
+    assert.equal(p.tglSelesai, "2026-12-31");
   });
 
   it("create — trim whitespace", () => {
-    const p = buildPayload({ unitKerjaId: "u1", fungsiTimId: "f1", nama: "  Tim A  ", deskripsi: "  d  " }, false);
+    const p = buildPayload(
+      { ...filled, nama: "  Tim A  ", deskripsi: "  d  ", fungsiTimId: "  f1  " },
+      false,
+    );
     assert.equal((p as { nama: string }).nama, "Tim A");
     assert.equal((p as { deskripsi: string }).deskripsi, "d");
+    assert.equal((p as { fungsiTimId: string }).fungsiTimId, "f1");
+  });
+
+  it("EMPTY create — nama string kosong tetap ada; fungsi di-drop", () => {
+    const p = buildPayload(EMPTY, false) as Record<string, unknown>;
+    assert.equal(p.nama, "");
+    assert.ok(!("fungsiTimId" in p));
+    assert.deepEqual(p.berlakuPadaJenisSatker, []);
+    assert.deepEqual(p.jabatanPenugasanIds, []);
   });
 });

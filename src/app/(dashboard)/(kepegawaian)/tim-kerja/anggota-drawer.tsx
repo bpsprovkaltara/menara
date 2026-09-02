@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
-import { Alert, AlertDescription, Badge, Button } from "@bpsprovkaltara/design-system";
+import { Badge, Button } from "@bpsprovkaltara/design-system";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { FormField } from "@/components/forms/FormField";
 import { SelectInput, Textarea, DateInput } from "@/components/forms/inputs";
@@ -13,10 +13,8 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import {
   buildAnggotaBody,
   formatBulkSummary,
-  pegawaiOptionLabel,
   resolvePegawaiIds,
   type BulkItemResult,
-  type PeranDrawer,
 } from "./anggota-form-shared";
 import { PegawaiSearch } from "./pegawai-search";
 
@@ -28,24 +26,23 @@ interface PegawaiOption {
 
 interface AnggotaDrawerProps {
   timKerjaId: string;
+  satkerOptions: { id: string; nama: string }[];
+  slotOptions: { id: string; nama: string }[];
   pegawaiOptions: PegawaiOption[];
-  subtreeUnitIds: string[];
-  timUnitKerjaId: string;
-  /** Map pegawaiId → nama tim utama aktif saat ini — untuk peringatan pindah tim. */
-  primaryTimByPegawai: Record<string, string>;
+  subtreeBySatker: Record<string, string[]>;
 }
 
 interface FormValues {
-  peran: PeranDrawer | "";
-  pegawaiId: string;
+  unitKerjaId: string;
+  jabatanPenugasanId: string;
   pegawaiIds: string[];
   tanggalEfektif: string;
   keterangan: string;
 }
 
 const EMPTY: FormValues = {
-  peran: "",
-  pegawaiId: "",
+  unitKerjaId: "",
+  jabatanPenugasanId: "",
   pegawaiIds: [],
   tanggalEfektif: "",
   keterangan: "",
@@ -79,10 +76,10 @@ async function postAnggota(
 
 export function AnggotaDrawer({
   timKerjaId,
+  satkerOptions,
+  slotOptions,
   pegawaiOptions,
-  subtreeUnitIds,
-  timUnitKerjaId,
-  primaryTimByPegawai,
+  subtreeBySatker,
 }: AnggotaDrawerProps) {
   const router = useRouter();
   const [submitStatus, setSubmitStatus] = useState<
@@ -101,33 +98,21 @@ export function AnggotaDrawer({
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: EMPTY });
 
-  const peran = watch("peran");
-  const pegawaiId = watch("pegawaiId");
+  const unitKerjaId = watch("unitKerjaId");
   const pegawaiIds = watch("pegawaiIds");
 
-  const pegawaiList = useMemo(
-    () => pegawaiOptions.filter((p) => subtreeUnitIds.includes(p.unitKerjaId)),
-    [pegawaiOptions, subtreeUnitIds],
-  );
+  const pegawaiList = useMemo(() => {
+    if (!unitKerjaId) return [];
+    const subtree = subtreeBySatker[unitKerjaId] ?? [unitKerjaId];
+    return pegawaiOptions.filter((p) => subtree.includes(p.unitKerjaId));
+  }, [pegawaiOptions, subtreeBySatker, unitKerjaId]);
 
   const comboboxOptions = useMemo(
-    () =>
-      pegawaiList.map((p) => ({
-        value: p.id,
-        label: pegawaiOptionLabel(p.nama, p.unitKerjaId, timUnitKerjaId),
-      })),
-    [pegawaiList, timUnitKerjaId],
+    () => pegawaiList.map((p) => ({ value: p.id, label: p.nama })),
+    [pegawaiList],
   );
 
-  const idsTerpilih = resolvePegawaiIds(peran, pegawaiId, pegawaiIds);
-
-  const yangPunyaTimUtama = idsTerpilih
-    .map((id) => {
-      const namaTim = primaryTimByPegawai[id];
-      const pegawai = pegawaiList.find((p) => p.id === id);
-      return namaTim && pegawai ? { nama: pegawai.nama, tim: namaTim } : null;
-    })
-    .filter((x): x is { nama: string; tim: string } => x !== null);
+  const idsTerpilih = resolvePegawaiIds(pegawaiIds);
 
   const togglePegawai = (id: string, checked: boolean) => {
     const next = checked
@@ -138,12 +123,9 @@ export function AnggotaDrawer({
   };
 
   const onSubmit = async (values: FormValues): Promise<boolean> => {
-    if (!values.peran) return false;
-    const ids = resolvePegawaiIds(values.peran, values.pegawaiId, values.pegawaiIds);
+    const ids = resolvePegawaiIds(values.pegawaiIds);
     if (ids.length === 0) {
-      setError(values.peran === "KETUA" ? "pegawaiId" : "pegawaiIds", {
-        message: values.peran === "KETUA" ? "Wajib dipilih" : "Pilih paling tidak satu pegawai",
-      });
+      setError("pegawaiIds", { message: "Pilih paling tidak satu pegawai" });
       return false;
     }
 
@@ -157,7 +139,8 @@ export function AnggotaDrawer({
         timKerjaId,
         buildAnggotaBody({
           pegawaiId: id,
-          peran: values.peran,
+          unitKerjaId: values.unitKerjaId,
+          jabatanPenugasanId: values.jabatanPenugasanId,
           tanggalEfektif: values.tanggalEfektif,
           keterangan: values.keterangan,
         }),
@@ -192,10 +175,11 @@ export function AnggotaDrawer({
         </Button>
       }
       title="Tambah Anggota Tim"
-      description="Pilih peran, lalu pegawai. Ketua satu orang; Anggota bisa banyak sekaligus."
+      description="Pilih satker dan jabatan penugasan, lalu pegawai di satker itu. Bisa banyak sekaligus, termasuk lebih dari satu ketua."
     >
       {(close) => (
         <form
+          noValidate
           onSubmit={handleSubmit(async (v) => {
             const ok = await onSubmit(v);
             if (ok) close();
@@ -209,117 +193,93 @@ export function AnggotaDrawer({
           />
 
           <FormField
-            label="Peran"
+            label="Satker"
             required
-            error={errors.peran?.message}
+            error={errors.unitKerjaId?.message}
           >
             <SelectInput
-              {...register("peran", {
+              {...register("unitKerjaId", {
                 required: "Wajib dipilih",
                 onChange: () => {
-                  setValue("pegawaiId", "");
                   setValue("pegawaiIds", []);
-                  clearErrors(["pegawaiId", "pegawaiIds"]);
+                  clearErrors("pegawaiIds");
                 },
               })}
               defaultValue=""
             >
               <option value="" disabled>
-                Pilih peran…
+                Pilih satker…
               </option>
-              <option value="KETUA">Ketua</option>
-              <option value="ANGGOTA">Anggota</option>
+              {satkerOptions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nama}
+                </option>
+              ))}
             </SelectInput>
           </FormField>
 
-          {peran === "KETUA" ? (
-            <FormField
-              label="Pegawai"
-              required
-              hint="Ketik nama untuk mencari, lalu pilih."
-              error={errors.pegawaiId?.message}
+          <FormField
+            label="Jabatan penugasan"
+            required
+            error={errors.jabatanPenugasanId?.message}
+          >
+            <SelectInput
+              {...register("jabatanPenugasanId", { required: "Wajib dipilih" })}
+              defaultValue=""
             >
-              {pegawaiId ? (
-                <p className="mb-2 text-sm text-foreground">
-                  {comboboxOptions.find((o) => o.value === pegawaiId)?.label ?? pegawaiId}
-                </p>
-              ) : null}
-              <PegawaiSearch
-                options={comboboxOptions}
-                excludeIds={pegawaiId ? [pegawaiId] : []}
-                onSelect={(id) => {
-                  setValue("pegawaiId", id);
-                  clearErrors("pegawaiId");
-                }}
-                placeholder="Cari nama pegawai…"
-              />
-            </FormField>
-          ) : null}
+              <option value="" disabled>
+                Pilih jabatan…
+              </option>
+              {slotOptions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nama}
+                </option>
+              ))}
+            </SelectInput>
+          </FormField>
 
-          {peran === "ANGGOTA" ? (
-            <FormField
-              label="Pegawai"
-              required
-              hint={
-                idsTerpilih.length === 0
+          <FormField
+            label="Pegawai"
+            required
+            hint={
+              !unitKerjaId
+                ? "Pilih satker terlebih dahulu."
+                : idsTerpilih.length === 0
                   ? "Ketik nama untuk mencari, lalu pilih. Bisa lebih dari satu."
                   : `${idsTerpilih.length} dipilih`
-              }
-              error={errors.pegawaiIds?.message}
-            >
-              <PegawaiSearch
-                options={comboboxOptions}
-                excludeIds={pegawaiIds}
-                onSelect={(id) => togglePegawai(id, true)}
-                placeholder="Cari nama pegawai…"
-              />
-              {pegawaiIds.length > 0 ? (
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {pegawaiIds.map((id) => {
-                    const opt = comboboxOptions.find((o) => o.value === id);
-                    const nama = opt?.label ?? id;
-                    return (
-                      <li key={id}>
-                        <Badge variant="secondary" className="gap-1 pr-1">
-                          {nama}
-                          <button
-                            type="button"
-                            className="rounded-sm p-0.5 hover:bg-muted"
-                            aria-label={`Hapus ${nama}`}
-                            onClick={() => togglePegawai(id, false)}
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </Badge>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
-            </FormField>
-          ) : null}
-
-          {yangPunyaTimUtama.length === 1 ? (
-            <Alert variant="warning">
-              <AlertDescription>
-                {yangPunyaTimUtama[0].nama} sudah punya tim utama:{" "}
-                <strong>{yangPunyaTimUtama[0].tim}</strong>. Keanggotaan itu
-                akan ditutup pada tanggal efektif − 1 hari.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {yangPunyaTimUtama.length > 1 ? (
-            <Alert variant="warning">
-              <AlertDescription>
-                {yangPunyaTimUtama.length} dari {idsTerpilih.length} terpilih
-                sudah punya tim utama
-                {yangPunyaTimUtama.length <= 3
-                  ? `: ${yangPunyaTimUtama.map((x) => x.nama).join(", ")}`
-                  : ""}
-                . Keanggotaan itu akan ditutup pada tanggal efektif − 1 hari.
-              </AlertDescription>
-            </Alert>
-          ) : null}
+            }
+            error={errors.pegawaiIds?.message}
+          >
+            <PegawaiSearch
+              options={comboboxOptions}
+              excludeIds={pegawaiIds}
+              onSelect={(id) => togglePegawai(id, true)}
+              placeholder="Cari nama pegawai…"
+            />
+            {pegawaiIds.length > 0 ? (
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {pegawaiIds.map((id) => {
+                  const opt = comboboxOptions.find((o) => o.value === id);
+                  const nama = opt?.label ?? id;
+                  return (
+                    <li key={id}>
+                      <Badge variant="secondary" className="gap-1 pr-1">
+                        {nama}
+                        <button
+                          type="button"
+                          className="rounded-sm p-0.5 hover:bg-muted"
+                          aria-label={`Hapus ${nama}`}
+                          onClick={() => togglePegawai(id, false)}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </FormField>
 
           <FormField
             label="Tanggal Efektif"
@@ -337,7 +297,7 @@ export function AnggotaDrawer({
 
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <SubmitButton isSubmitting={submitStatus === "loading"}>
-              {peran === "ANGGOTA" && idsTerpilih.length > 1
+              {idsTerpilih.length > 1
                 ? `Tambah ${idsTerpilih.length} Anggota`
                 : "Tambah Anggota"}
             </SubmitButton>

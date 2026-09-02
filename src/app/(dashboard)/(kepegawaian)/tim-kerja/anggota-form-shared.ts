@@ -1,41 +1,30 @@
-export type PeranDrawer = "KETUA" | "ANGGOTA";
-
-export function pegawaiOptionLabel(
-  nama: string,
-  unitKerjaId: string,
-  timUnitKerjaId: string,
-): string {
-  return unitKerjaId !== timUnitKerjaId ? `${nama} (satker lain)` : nama;
-}
-
-export function resolvePegawaiIds(
-  peran: PeranDrawer | "",
-  pegawaiId: string,
-  pegawaiIds: string[],
-): string[] {
-  if (peran === "KETUA") return pegawaiId ? [pegawaiId] : [];
-  if (peran === "ANGGOTA") {
-    return [...new Set(pegawaiIds.filter(Boolean))];
-  }
-  return [];
+export function resolvePegawaiIds(pegawaiIds: string[]): string[] {
+  return [...new Set(pegawaiIds.filter(Boolean))];
 }
 
 export function buildAnggotaBody(input: {
   pegawaiId: string;
-  peran: PeranDrawer;
+  unitKerjaId: string;
+  jabatanPenugasanId: string;
   tanggalEfektif: string;
   keterangan: string;
-}) {
+}): {
+  pegawaiId: string;
+  unitKerjaId: string;
+  jabatanPenugasanId: string;
+  tanggalEfektif: string;
+  keterangan?: string;
+} {
   const body: {
     pegawaiId: string;
-    peran: PeranDrawer;
-    jenis: "PRIMARY";
+    unitKerjaId: string;
+    jabatanPenugasanId: string;
     tanggalEfektif: string;
     keterangan?: string;
   } = {
     pegawaiId: input.pegawaiId,
-    peran: input.peran,
-    jenis: "PRIMARY",
+    unitKerjaId: input.unitKerjaId,
+    jabatanPenugasanId: input.jabatanPenugasanId,
     tanggalEfektif: input.tanggalEfektif,
   };
   const ket = input.keterangan.trim();
