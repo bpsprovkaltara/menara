@@ -9,6 +9,7 @@ import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { ringkasAnomaliTim, type AnomaliTim } from "@/shared/lib/anomali-tim";
+import { jenisSatkerDariUnitIds } from "@/shared/lib/satker-tim";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
 
 export interface GetTimKerjaInput {
@@ -16,11 +17,11 @@ export interface GetTimKerjaInput {
   /** Tanggal acuan keberlakuan keanggotaan; default clock yang di-inject. */
   pada?: Date;
   /**
-   * Scope unit kerja aktor (ruling P-2, direvisi): `null`/`undefined` = tanpa
-   * batas (SUPER_ADMIN/ADMIN); `[]` = scope KEPALA kosong (semua tim di luar);
-   * `[...]` = batasi ke subtree itu. Tim di luar scope → NotFoundError (bukan
-   * 403, supaya keberadaan tim tidak bocor, spec §9.2). Route mengisi dari
-   * `resolveUnitScopeForSession`.
+   * Scope unit kerja aktor: `null`/`undefined` = tanpa batas
+   * (SUPER_ADMIN/ADMIN); `[]` = scope KEPALA kosong → NotFoundError;
+   * `[...]` = irisan `jenisSatkerDariUnitIds` dengan cakupan tim, lalu saring
+   * anggota ke subtree itu. Tim di luar cakupan → NotFoundError (bukan 403,
+   * spec §9.2). Route mengisi dari `resolveUnitScopeForSession`.
    */
   unitKerjaIds?: string[] | null;
 }
@@ -48,10 +49,8 @@ export interface GetTimKerjaOutput {
 }
 
 /**
- * Object-level scope: route mengisi `unitKerjaIds` dari
- * `resolveUnitScopeForSession`. Tim di luar subtree → NotFoundError (bukan
- * 403). Use case merangkai data tim, anggota berlaku pada tanggal acuan, dan
- * anomalinya (spec §5.3/§5.4/§9.2).
+ * Object-level scope org-wide: irisan jenis satker, bukan `TimKerja.unitKerjaId`.
+ * Anomali hanya status/soft-delete pegawai — tanpa LUAR_SATKER.
  */
 export class GetTimKerja {
   constructor(
@@ -72,36 +71,52 @@ export class GetTimKerja {
       );
     }
 
-    // Object-level scope: bila aktor KEPALA-scoped dan tim di luar subtree →
-    // NotFoundError (bukan 403, supaya keberadaan tim tidak bocor, spec §9.2).
-    if (input.unitKerjaIds && !input.unitKerjaIds.includes(tim.unitKerjaId)) {
-      return err(
-        new NotFoundError(`Tim kerja dengan id "${input.id}" tidak ditemukan`),
-      );
+    let allowedUnitIds: Set<string> | null = null;
+
+    if (Array.isArray(input.unitKerjaIds)) {
+      if (input.unitKerjaIds.length === 0) {
+        return err(
+          new NotFoundError(`Tim kerja dengan id "${input.id}" tidak ditemukan`),
+        );
+      }
+
+      const units = await this.unitRepo.findAll({});
+      const activeUnits = units.data.filter((unit) => unit.deletedAt === null);
+      const nodes = activeUnits.map((unit) => ({
+        id: unit.id,
+        parentId: unit.parentId,
+        jenisSatker: unit.jenisSatker,
+      }));
+
+      const jenisSet = jenisSatkerDariUnitIds(nodes, input.unitKerjaIds);
+      const irisan = tim.berlakuPadaJenisSatker.some((jenis) => jenisSet.has(jenis));
+      if (!irisan) {
+        return err(
+          new NotFoundError(`Tim kerja dengan id "${input.id}" tidak ditemukan`),
+        );
+      }
+
+      allowedUnitIds = new Set<string>();
+      for (const rootId of input.unitKerjaIds) {
+        for (const id of kumpulkanSubtreeUnit(nodes, rootId)) {
+          allowedUnitIds.add(id);
+        }
+      }
     }
 
-    const [anggotaRows, units] = await Promise.all([
-      this.keanggotaanRepo.findByTim(input.id, {
-        pada: input.pada ?? this.clock(),
-        termasukRiwayat: false,
-      }),
-      this.unitRepo.findAll({}),
-    ]);
+    const anggotaRows = await this.keanggotaanRepo.findByTim(input.id, {
+      pada: input.pada ?? this.clock(),
+      termasukRiwayat: false,
+    });
 
-    // Subtree menyertakan unit root tim sendiri (kumpulkanSubtreeUnit);
-    // unit soft-deleted dikeluarkan agar bentuk subtree konsisten dengan
-    // resolveKepalaUnitScope.
-    const subtree = new Set(
-      kumpulkanSubtreeUnit(
-        units.data
-          .filter((unit) => unit.deletedAt === null)
-          .map((unit) => ({ id: unit.id, parentId: unit.parentId })),
-        tim.unitKerjaId,
-      ),
-    );
+    const scopeFilter = allowedUnitIds;
+    const scopedRows =
+      scopeFilter === null
+        ? anggotaRows
+        : anggotaRows.filter((row) => scopeFilter.has(row.unitKerjaId));
 
     const anggota: AnggotaTimDetail[] = [];
-    for (const keanggotaan of anggotaRows) {
+    for (const keanggotaan of scopedRows) {
       const pegawai = await this.pegawaiRepo.findById(keanggotaan.pegawaiId);
       if (!pegawai) {
         anggota.push({
@@ -123,16 +138,10 @@ export class GetTimKerja {
           status: pegawai.status,
           deletedAt: pegawai.deletedAt,
         },
-        anomali: ringkasAnomaliTim(
-          keanggotaan,
-          tim,
-          {
-            unitKerjaId: pegawai.unitKerjaId,
-            status: pegawai.status,
-            deletedAt: pegawai.deletedAt,
-          },
-          subtree,
-        ),
+        anomali: ringkasAnomaliTim({
+          status: pegawai.status,
+          deletedAt: pegawai.deletedAt,
+        }),
       });
     }
 

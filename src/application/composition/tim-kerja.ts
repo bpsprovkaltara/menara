@@ -9,6 +9,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaFungsiTimRepository } from "@/infrastructure/database/repositories/PrismaFungsiTimRepository";
 import { PrismaTimKerjaRepository } from "@/infrastructure/database/repositories/PrismaTimKerjaRepository";
 import { PrismaKeanggotaanTimRepository } from "@/infrastructure/database/repositories/PrismaKeanggotaanTimRepository";
+import { PrismaJabatanPenugasanRepository } from "@/infrastructure/database/repositories/PrismaJabatanPenugasanRepository";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { ListFungsiTim } from "@/core/use-cases/tim-kerja/ListFungsiTim";
@@ -34,6 +35,9 @@ function buildTimKerjaRepository() {
 function buildKeanggotaanTimRepository() {
   return new PrismaKeanggotaanTimRepository(prisma);
 }
+function buildJabatanPenugasanRepository() {
+  return new PrismaJabatanPenugasanRepository(prisma);
+}
 
 // Fungsi tim
 export function resolveListFungsiTimUseCase() {
@@ -51,11 +55,7 @@ export function resolveDeleteFungsiTimUseCase() {
 
 // Tim kerja
 export function resolveListTimKerjaUseCase() {
-  return new ListTimKerja(
-    buildTimKerjaRepository(),
-    buildKeanggotaanTimRepository(),
-    new PrismaPegawaiRepository(prisma),
-  );
+  return new ListTimKerja(buildTimKerjaRepository());
 }
 export function resolveGetTimKerjaUseCase() {
   return new GetTimKerja(
@@ -69,11 +69,14 @@ export function resolveCreateTimKerjaUseCase() {
   return new CreateTimKerja(
     buildTimKerjaRepository(),
     buildFungsiTimRepository(),
-    new PrismaUnitKerjaRepository(prisma),
+    buildJabatanPenugasanRepository(),
   );
 }
 export function resolveUpdateTimKerjaUseCase() {
-  return new UpdateTimKerja(buildTimKerjaRepository());
+  return new UpdateTimKerja(
+    buildTimKerjaRepository(),
+    buildJabatanPenugasanRepository(),
+  );
 }
 export function resolveDeleteTimKerjaUseCase() {
   return new DeleteTimKerja(buildTimKerjaRepository());

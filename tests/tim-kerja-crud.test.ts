@@ -1,21 +1,15 @@
 /**
- * Unit test: use case CRUD tim kerja (spec §5.3 tabel "Tim kerja") plus
- * carry-over review Task 5 untuk use case fungsi tim.
+ * Unit test: use case CRUD definisi TimKerja org-wide (Task 5) plus
+ * carry-over fungsi tim.
  *
- * Invariant yang dijaga di sini:
- *
- * - tim tidak bisa dihapus selama masih ada anggota aktif jenis apa pun
- *   (`SECONDARY` pun menghalangi);
- * - fungsi tim tidak bisa dihapus selama masih dipakai tim non-deleted;
- * - kombinasi unit+fungsi unik di antara tim non-deleted;
- * - `nama` kosong diturunkan dari `fungsi.nama` + nama unit;
- * - ringkasan list memisahkan anggota primary/secondary dan membawa nama
- *   ketua;
- * - anomali `LUAR_SATKER` hanya untuk baris `PRIMARY` lintas subtree —
- *   `SECONDARY` lintas satker sah (wiring `ringkasAnomaliTim` +
- *   `kumpulkanSubtreeUnit`).
- *
- * Fake repo in-memory mengikuti pola `tests/kepala-satker.test.ts`.
+ * Invariant:
+ * - create wajib nama, cakupan ≥1, slot ≥1; fungsiTimId opsional;
+ * - update tidak menulis fungsiTimId; cabut slot terpakai → ConflictError;
+ * - delete ditolak selama ada anggota aktif;
+ * - list meneruskan jenisSatker / unitKerjaId / unitKerjaIds ke findAll
+ *   (scope [] dan jenisSet kosong = daftar kosong, bukan tak terbatas);
+ * - GetTimKerja object-scope: [] atau cakupan tidak irisan → NotFoundError;
+ *   anggota disaring ke subtree scope; anomali tanpa LUAR_SATKER.
  */
 
 import assert from "node:assert/strict";
@@ -23,33 +17,48 @@ import { describe, it } from "vitest";
 import { ListTimKerja } from "../src/core/use-cases/tim-kerja/ListTimKerja";
 import { GetTimKerja } from "../src/core/use-cases/tim-kerja/GetTimKerja";
 import { CreateTimKerja } from "../src/core/use-cases/tim-kerja/CreateTimKerja";
+import { UpdateTimKerja } from "../src/core/use-cases/tim-kerja/UpdateTimKerja";
 import { DeleteTimKerja } from "../src/core/use-cases/tim-kerja/DeleteTimKerja";
+import type { UpdateTimKerjaInput } from "../src/core/use-cases/tim-kerja/UpdateTimKerja";
 import { CreateFungsiTim } from "../src/core/use-cases/tim-kerja/CreateFungsiTim";
 import { UpdateFungsiTim } from "../src/core/use-cases/tim-kerja/UpdateFungsiTim";
 import { DeleteFungsiTim } from "../src/core/use-cases/tim-kerja/DeleteFungsiTim";
 import type { ITimKerjaRepository } from "../src/core/repositories/ITimKerjaRepository";
 import type { IFungsiTimRepository } from "../src/core/repositories/IFungsiTimRepository";
+import type { IJabatanPenugasanRepository } from "../src/core/repositories/IJabatanPenugasanRepository";
 import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";
 import type { IKeanggotaanTimRepository } from "../src/core/repositories/IKeanggotaanTimRepository";
 import type { IPegawaiRepository } from "../src/core/repositories/IPegawaiRepository";
 import { TimKerja } from "../src/core/entities/TimKerja";
 import { FungsiTim } from "../src/core/entities/FungsiTim";
+import { JabatanPenugasan } from "../src/core/entities/JabatanPenugasan";
 import { UnitKerja } from "../src/core/entities/UnitKerja";
 import { Pegawai } from "../src/core/entities/Pegawai";
 import { KeanggotaanTim } from "../src/core/entities/KeanggotaanTim";
-import { ConflictError, NotFoundError } from "../src/core/errors/domain-error";
-import { StatusPegawai } from "../src/generated/prisma/client";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../src/core/errors/domain-error";
+import { StatusPegawai, type JenisSatker } from "../src/generated/prisma/client";
+import {
+  jenisSatkerDariUnitIds,
+  naikkanKeSatker,
+} from "../src/shared/lib/satker-tim";
 
 const NOW = new Date("2026-08-24T00:00:00.000Z");
 
 function timEntity(overrides: Partial<Parameters<typeof TimKerja.reconstitute>[0]> = {}) {
   return TimKerja.reconstitute({
     id: "tim-1",
-    unitKerjaId: "unit-tarakan",
     fungsiTimId: "fungsi-statistik",
-    nama: "Tim Statistik BPS Kabupaten Tarakan",
+    nama: "Tim Statistik",
     deskripsi: null,
     kodeEksternal: null,
+    berlakuPadaJenisSatker: ["PROVINSI"],
+    jabatanPenugasanIds: ["jp-ketua", "jp-anggota"],
+    tglMulai: null,
+    tglSelesai: null,
     createdAt: NOW,
     updatedAt: NOW,
     deletedAt: null,
@@ -62,6 +71,22 @@ function fungsiEntity(overrides: Partial<Parameters<typeof FungsiTim.reconstitut
     id: "fungsi-statistik",
     kode: "STAT",
     nama: "Tim Statistik",
+    deskripsi: null,
+    sortOrder: 100,
+    createdAt: NOW,
+    updatedAt: NOW,
+    deletedAt: null,
+    ...overrides,
+  });
+}
+
+function jabatanEntity(
+  overrides: Partial<Parameters<typeof JabatanPenugasan.reconstitute>[0]> = {},
+) {
+  return JabatanPenugasan.reconstitute({
+    id: "jp-ketua",
+    kode: "KETUA",
+    nama: "Ketua Tim",
     deskripsi: null,
     sortOrder: 100,
     createdAt: NOW,
@@ -138,9 +163,9 @@ function keanggotaanEntity(
   return KeanggotaanTim.reconstitute({
     id: "keanggotaan-1",
     timKerjaId: "tim-1",
+    unitKerjaId: "unit-tarakan",
     pegawaiId: "pegawai-1",
-    peran: "ANGGOTA",
-    jenis: "PRIMARY",
+    jabatanPenugasanId: "jp-anggota",
     sumber: "MANUAL",
     tglMulai: new Date("2026-01-01"),
     tglSelesai: null,
@@ -151,9 +176,30 @@ function keanggotaanEntity(
   });
 }
 
+function createInput(
+  overrides: Partial<{
+    nama: string;
+    fungsiTimId: string | null;
+    berlakuPadaJenisSatker: JenisSatker[];
+    jabatanPenugasanIds: string[];
+    deskripsi: string | null;
+    tglMulai: Date | null;
+    tglSelesai: Date | null;
+  }> = {},
+) {
+  return {
+    nama: "Tim Statistik",
+    fungsiTimId: "fungsi-statistik" as string | null,
+    berlakuPadaJenisSatker: ["PROVINSI"] as JenisSatker[],
+    jabatanPenugasanIds: ["jp-ketua", "jp-anggota"],
+    ...overrides,
+  };
+}
+
 function buatFakes() {
   const timStore = new Map<string, TimKerja>();
   const fungsiStore = new Map<string, FungsiTim>();
+  const jabatanStore = new Map<string, JabatanPenugasan>();
   const unitStore = new Map<string, UnitKerja>();
   const pegawaiStore = new Map<string, Pegawai>();
   const keanggotaanRows: KeanggotaanTim[] = [];
@@ -165,13 +211,46 @@ function buatFakes() {
       return tim && tim.deletedAt === null ? tim : null;
     },
     async findAll(filter = {}) {
+      if (filter.unitKerjaIds !== undefined && filter.unitKerjaIds.length === 0) {
+        return { rows: [], total: 0 };
+      }
+
       let rows = [...timStore.values()].filter((t) => t.deletedAt === null);
+      const units = [...unitStore.values()]
+        .filter((u) => u.deletedAt === null)
+        .map((u) => ({
+          id: u.id,
+          parentId: u.parentId,
+          jenisSatker: u.jenisSatker,
+        }));
+
+      const cakupan: Array<(t: TimKerja) => boolean> = [];
+
+      if (filter.unitKerjaIds && filter.unitKerjaIds.length > 0) {
+        const jenisSet = jenisSatkerDariUnitIds(units, filter.unitKerjaIds);
+        if (jenisSet.size === 0) {
+          return { rows: [], total: 0 };
+        }
+        cakupan.push((t) => t.berlakuPadaJenisSatker.some((j) => jenisSet.has(j)));
+      }
+
       if (filter.unitKerjaId) {
-        rows = rows.filter((t) => t.unitKerjaId === filter.unitKerjaId);
+        const satker = naikkanKeSatker(units, filter.unitKerjaId);
+        if (!satker) {
+          return { rows: [], total: 0 };
+        }
+        cakupan.push((t) => t.berlakuPadaJenisSatker.includes(satker.jenisSatker));
       }
-      if (filter.unitKerjaIds) {
-        rows = rows.filter((t) => filter.unitKerjaIds?.includes(t.unitKerjaId));
+
+      if (filter.jenisSatker) {
+        const jenis = filter.jenisSatker;
+        cakupan.push((t) => t.berlakuPadaJenisSatker.includes(jenis));
       }
+
+      if (cakupan.length > 0) {
+        rows = rows.filter((t) => cakupan.every((fn) => fn(t)));
+      }
+
       if (filter.fungsiTimId) {
         rows = rows.filter((t) => t.fungsiTimId === filter.fungsiTimId);
       }
@@ -189,11 +268,14 @@ function buatFakes() {
     async create(dto) {
       const tim = TimKerja.reconstitute({
         id: `tim-baru-${++seq}`,
-        unitKerjaId: dto.unitKerjaId,
-        fungsiTimId: dto.fungsiTimId,
-        nama: dto.nama ?? "",
+        fungsiTimId: dto.fungsiTimId ?? null,
+        nama: dto.nama,
         deskripsi: dto.deskripsi ?? null,
         kodeEksternal: null,
+        berlakuPadaJenisSatker: dto.berlakuPadaJenisSatker,
+        jabatanPenugasanIds: dto.jabatanPenugasanIds,
+        tglMulai: dto.tglMulai ?? null,
+        tglSelesai: dto.tglSelesai ?? null,
         createdAt: NOW,
         updatedAt: NOW,
         deletedAt: null,
@@ -206,7 +288,13 @@ function buatFakes() {
       if (!existing || existing.deletedAt !== null) {
         throw new Error(`tim ${id} tidak ada`);
       }
-      const next = TimKerja.reconstitute({ ...existing.toJSON(), ...dto, updatedAt: NOW });
+      const json = existing.toJSON();
+      const next = TimKerja.reconstitute({
+        ...json,
+        ...dto,
+        fungsiTimId: json.fungsiTimId,
+        updatedAt: NOW,
+      });
       timStore.set(id, next);
       return next;
     },
@@ -216,14 +304,15 @@ function buatFakes() {
       timStore.set(id, TimKerja.reconstitute({ ...existing.toJSON(), deletedAt: NOW }));
     },
     async countAnggotaAktif(timKerjaId) {
-      const aktif = keanggotaanRows.filter(
-        (k) => k.timKerjaId === timKerjaId && k.aktif,
-      );
-      return {
-        total: aktif.length,
-        primary: aktif.filter((k) => k.utama).length,
-        secondary: aktif.filter((k) => !k.utama).length,
-      };
+      return keanggotaanRows.filter((k) => k.timKerjaId === timKerjaId && k.aktif).length;
+    },
+    async countAnggotaAktifPerSlot(timKerjaId, jabatanPenugasanId) {
+      return keanggotaanRows.filter(
+        (k) =>
+          k.timKerjaId === timKerjaId &&
+          k.jabatanPenugasanId === jabatanPenugasanId &&
+          k.aktif,
+      ).length;
     },
   };
 
@@ -267,6 +356,34 @@ function buatFakes() {
       return [...timStore.values()].filter(
         (t) => t.deletedAt === null && t.fungsiTimId === fungsiTimId,
       ).length;
+    },
+  };
+
+  const jabatanRepo: IJabatanPenugasanRepository = {
+    async findById(id) {
+      const row = jabatanStore.get(id);
+      return row && row.deletedAt === null ? row : null;
+    },
+    async findByKode(kode) {
+      return (
+        [...jabatanStore.values()].find((j) => j.kode === kode && j.deletedAt === null) ??
+        null
+      );
+    },
+    async list() {
+      return [...jabatanStore.values()].filter((j) => j.deletedAt === null);
+    },
+    async create() {
+      throw new Error("tidak dipakai");
+    },
+    async update() {
+      throw new Error("tidak dipakai");
+    },
+    async softDelete() {
+      throw new Error("tidak dipakai");
+    },
+    async countSlotAktif() {
+      return 0;
     },
   };
 
@@ -327,19 +444,13 @@ function buatFakes() {
     async findAktifByPegawai(pegawaiId) {
       return keanggotaanRows.filter((k) => k.pegawaiId === pegawaiId && k.aktif);
     },
-    async findPrimaryAktifByPegawai(pegawaiId) {
-      return (
-        keanggotaanRows.find(
-          (k) => k.pegawaiId === pegawaiId && k.aktif && k.utama,
-        ) ?? null
-      );
-    },
-    async findAktifByPegawaiDanTim(pegawaiId, timKerjaId) {
+    async findAktifByPegawaiTimSatker(pegawaiId, timKerjaId, unitKerjaId) {
       return (
         keanggotaanRows.find(
           (k) =>
             k.pegawaiId === pegawaiId &&
             k.timKerjaId === timKerjaId &&
+            k.unitKerjaId === unitKerjaId &&
             k.aktif,
         ) ?? null
       );
@@ -350,21 +461,15 @@ function buatFakes() {
       if (opts.pada) return rows.filter((k) => k.berlakuPada(opts.pada as Date));
       return rows.filter((k) => k.aktif);
     },
-    async findRiwayatByPegawai(pegawaiId) {
-      return keanggotaanRows
-        .filter((k) => k.pegawaiId === pegawaiId)
-        .map((keanggotaan) => ({
-          keanggotaan,
-          timNama: "Tim Contoh",
-          fungsiKode: "SOSIAL",
-          fungsiNama: "Tim Sosial",
-        }));
+    async findRiwayatByPegawai() {
+      return [];
     },
-    async findKetuaAktif(timKerjaId) {
-      return (
-        keanggotaanRows.find(
-          (k) => k.timKerjaId === timKerjaId && k.peran === "KETUA" && k.aktif,
-        ) ?? null
+    async findAktifByTimDanJabatanPenugasan(timKerjaId, jabatanPenugasanId) {
+      return keanggotaanRows.filter(
+        (k) =>
+          k.timKerjaId === timKerjaId &&
+          k.jabatanPenugasanId === jabatanPenugasanId &&
+          k.aktif,
       );
     },
   };
@@ -372,11 +477,13 @@ function buatFakes() {
   return {
     timStore,
     fungsiStore,
+    jabatanStore,
     unitStore,
     pegawaiStore,
     keanggotaanRows,
     timRepo,
     fungsiRepo,
+    jabatanRepo,
     unitRepo,
     pegawaiRepo,
     keanggotaanRepo,
@@ -397,33 +504,147 @@ function isiDuniaDasar() {
       name: "BPS Kecamatan Tarakan Timur",
       level: 2,
       parentId: "unit-tarakan",
+      jenisSatker: null,
     }),
   );
   f.unitStore.set(
     "unit-nunukan",
     unitEntity({ id: "unit-nunukan", code: "6504", name: "BPS Kabupaten Nunukan" }),
   );
+  f.unitStore.set(
+    "unit-provinsi",
+    unitEntity({
+      id: "unit-provinsi",
+      code: "6500P",
+      name: "BPS Provinsi Kalimantan Utara",
+      jenisSatker: "PROVINSI",
+    }),
+  );
+  f.unitStore.set(
+    "unit-yatim",
+    unitEntity({
+      id: "unit-yatim",
+      code: "9999",
+      name: "Unit tanpa jenis satker",
+      jenisSatker: null,
+      parentId: null,
+    }),
+  );
   f.fungsiStore.set("fungsi-statistik", fungsiEntity());
+  f.jabatanStore.set("jp-ketua", jabatanEntity());
+  f.jabatanStore.set(
+    "jp-anggota",
+    jabatanEntity({ id: "jp-anggota", kode: "ANGGOTA", nama: "Anggota Tim", sortOrder: 200 }),
+  );
   f.timStore.set("tim-1", timEntity());
   return f;
 }
 
-describe("DeleteTimKerja", () => {
-  it("menolak hapus tim yang masih memiliki anggota aktif (SECONDARY pun) → ConflictError", async () => {
+describe("CreateTimKerja", () => {
+  it("create tanpa slot → ValidationError", async () => {
     const f = isiDuniaDasar();
-    f.pegawaiStore.set("pegawai-sec", pegawaiEntity({ id: "pegawai-sec" }));
-    f.keanggotaanRows.push(
-      keanggotaanEntity({
-        id: "k-sec",
-        pegawaiId: "pegawai-sec",
-        jenis: "SECONDARY",
-      }),
+
+    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.jabatanRepo).execute(
+      createInput({ jabatanPenugasanIds: [] }),
     );
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+  });
+
+  it("create tanpa cakupan → ValidationError", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.jabatanRepo).execute(
+      createInput({ berlakuPadaJenisSatker: [] }),
+    );
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+  });
+
+  it("create nama kosong → ValidationError", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.jabatanRepo).execute(
+      createInput({ nama: "   " }),
+    );
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.ok(!hasil.ok && hasil.error.message === "Nama tim wajib diisi");
+  });
+
+  it("create fungsiTimId null sah", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.jabatanRepo).execute(
+      createInput({ nama: "Tim Ad Hoc", fungsiTimId: null }),
+    );
+
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.fungsiTimId, null);
+    assert.equal(hasil.value.nama, "Tim Ad Hoc");
+  });
+
+  it("create fungsi tidak ada → NotFoundError", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.jabatanRepo).execute(
+      createInput({ fungsiTimId: "fungsi-xyz" }),
+    );
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
+  });
+});
+
+describe("UpdateTimKerja", () => {
+  it("Update cabut slot yang masih punya anggota aktif → ConflictError", async () => {
+    const f = isiDuniaDasar();
+    f.keanggotaanRows.push(
+      keanggotaanEntity({ jabatanPenugasanId: "jp-ketua" }),
+    );
+
+    const hasil = await new UpdateTimKerja(f.timRepo, f.jabatanRepo).execute({
+      id: "tim-1",
+      jabatanPenugasanIds: ["jp-anggota"],
+    });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.equal(
+      !hasil.ok && hasil.error.message,
+      "Slot jabatan penugasan masih memiliki keanggotaan aktif",
+    );
+  });
+
+  it("Update menolak field fungsiTimId (kontrak input tidak memuatnya)", async () => {
+    const f = isiDuniaDasar();
+    const input: UpdateTimKerjaInput = { id: "tim-1", nama: "Nama Baru" };
+    assert.equal("fungsiTimId" in input, false);
+
+    const hasil = await new UpdateTimKerja(f.timRepo, f.jabatanRepo).execute({
+      ...input,
+      fungsiTimId: "fungsi-lain",
+    } as UpdateTimKerjaInput);
+
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.nama, "Nama Baru");
+    assert.equal(hasil.value.fungsiTimId, "fungsi-statistik");
+  });
+});
+
+describe("DeleteTimKerja", () => {
+  it("Delete menolak bila ada anggota aktif", async () => {
+    const f = isiDuniaDasar();
+    f.keanggotaanRows.push(keanggotaanEntity());
 
     const hasil = await new DeleteTimKerja(f.timRepo).execute({ id: "tim-1" });
 
     assert.equal(hasil.ok, false);
     assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.equal(!hasil.ok && hasil.error.message, "Tim masih memiliki anggota aktif");
     assert.equal(f.timStore.get("tim-1")?.deletedAt, null);
   });
 
@@ -447,7 +668,154 @@ describe("DeleteTimKerja", () => {
   });
 });
 
-describe("DeleteFungsiTim (carry-over review Task 5)", () => {
+describe("ListTimKerja", () => {
+  it("UKK [PROVINSI] tidak masuk list bila filter jenisSatker KABUPATEN", async () => {
+    const f = isiDuniaDasar();
+    f.timStore.set(
+      "tim-sosial",
+      timEntity({
+        id: "tim-sosial",
+        nama: "Tim Sosial",
+        berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN"],
+      }),
+    );
+
+    const hasil = await new ListTimKerja(f.timRepo).execute({
+      jenisSatker: "KABUPATEN",
+    });
+
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.total, 1);
+    assert.equal(hasil.value.rows[0]?.tim.id, "tim-sosial");
+    assert.equal(hasil.value.rows[0]?.ringkasan.anggotaTotal, 0);
+    assert.deepEqual(hasil.value.rows[0]?.ringkasan.slot, [
+      { id: "jp-ketua" },
+      { id: "jp-anggota" },
+    ]);
+  });
+
+  it("unitKerjaIds tanpa jenis satker → daftar kosong (bukan tak terbatas)", async () => {
+    const f = isiDuniaDasar();
+    f.timStore.set(
+      "tim-sosial",
+      timEntity({
+        id: "tim-sosial",
+        nama: "Tim Sosial",
+        berlakuPadaJenisSatker: ["KABUPATEN"],
+      }),
+    );
+
+    const hasil = await new ListTimKerja(f.timRepo).execute({
+      unitKerjaIds: ["unit-yatim"],
+    });
+
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.total, 0);
+    assert.deepEqual(hasil.value.rows, []);
+  });
+
+  it("unitKerjaIds [] → daftar kosong", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new ListTimKerja(f.timRepo).execute({ unitKerjaIds: [] });
+
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.total, 0);
+    assert.deepEqual(hasil.value.rows, []);
+  });
+});
+
+describe("GetTimKerja", () => {
+  it("GetTimKerja: cakupan tidak irisan scope → NotFoundError", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new GetTimKerja(
+      f.timRepo,
+      f.keanggotaanRepo,
+      f.pegawaiRepo,
+      f.unitRepo,
+      () => NOW,
+    ).execute({ id: "tim-1", unitKerjaIds: ["unit-tarakan"] });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
+  });
+
+  it("GetTimKerja: scope [] → NotFoundError", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new GetTimKerja(
+      f.timRepo,
+      f.keanggotaanRepo,
+      f.pegawaiRepo,
+      f.unitRepo,
+      () => NOW,
+    ).execute({ id: "tim-1", unitKerjaIds: [] });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
+  });
+
+  it("GetTimKerja: anggota di luar subtree scope disaring; aktif tanpa LUAR_SATKER", async () => {
+    const f = isiDuniaDasar();
+    f.timStore.set(
+      "tim-1",
+      timEntity({ berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN"] }),
+    );
+    f.pegawaiStore.set("pegawai-1", pegawaiEntity());
+    f.pegawaiStore.set(
+      "pegawai-nunukan",
+      pegawaiEntity({ id: "pegawai-nunukan", unitKerjaId: "unit-nunukan" }),
+    );
+    f.pegawaiStore.set(
+      "pegawai-anak",
+      pegawaiEntity({ id: "pegawai-anak", unitKerjaId: "unit-tarakan-timur" }),
+    );
+    f.keanggotaanRows.push(
+      keanggotaanEntity({ id: "k-tarakan", unitKerjaId: "unit-tarakan" }),
+      keanggotaanEntity({
+        id: "k-nunukan",
+        pegawaiId: "pegawai-nunukan",
+        unitKerjaId: "unit-nunukan",
+      }),
+      keanggotaanEntity({
+        id: "k-anak",
+        pegawaiId: "pegawai-anak",
+        unitKerjaId: "unit-tarakan-timur",
+      }),
+    );
+
+    const hasil = await new GetTimKerja(
+      f.timRepo,
+      f.keanggotaanRepo,
+      f.pegawaiRepo,
+      f.unitRepo,
+      () => NOW,
+    ).execute({ id: "tim-1", unitKerjaIds: ["unit-tarakan"] });
+
+    assert.ok(hasil.ok);
+    const ids = hasil.value.anggota.map((a) => a.keanggotaan.id).sort();
+    assert.deepEqual(ids, ["k-anak", "k-tarakan"]);
+    assert.ok(hasil.value.anggota.every((a) => a.anomali.length === 0));
+  });
+
+  it("tim tidak ada → NotFoundError", async () => {
+    const f = isiDuniaDasar();
+
+    const hasil = await new GetTimKerja(
+      f.timRepo,
+      f.keanggotaanRepo,
+      f.pegawaiRepo,
+      f.unitRepo,
+      () => NOW,
+    ).execute({ id: "tim-xyz" });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
+  });
+});
+
+describe("DeleteFungsiTim (carry-over)", () => {
   it("masih dipakai tim non-deleted → ConflictError", async () => {
     const f = isiDuniaDasar();
 
@@ -472,7 +840,7 @@ describe("DeleteFungsiTim (carry-over review Task 5)", () => {
   });
 });
 
-describe("CreateFungsiTim (carry-over review Task 5)", () => {
+describe("CreateFungsiTim (carry-over)", () => {
   it("kode duplikat → ConflictError", async () => {
     const f = isiDuniaDasar();
 
@@ -487,7 +855,7 @@ describe("CreateFungsiTim (carry-over review Task 5)", () => {
   });
 });
 
-describe("UpdateFungsiTim (carry-over review Task 5)", () => {
+describe("UpdateFungsiTim (carry-over)", () => {
   it("id tidak ada → NotFoundError", async () => {
     const f = isiDuniaDasar();
 
@@ -495,225 +863,6 @@ describe("UpdateFungsiTim (carry-over review Task 5)", () => {
       id: "fungsi-xyz",
       nama: "Nama Baru",
     });
-
-    assert.equal(hasil.ok, false);
-    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
-  });
-});
-
-describe("CreateTimKerja", () => {
-  it("kombinasi unit+fungsi sudah ada (non-deleted) → ConflictError", async () => {
-    const f = isiDuniaDasar();
-
-    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.unitRepo).execute({
-      unitKerjaId: "unit-tarakan",
-      fungsiTimId: "fungsi-statistik",
-      nama: "Nama lain, kombinasi sama",
-    });
-
-    assert.equal(hasil.ok, false);
-    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
-    assert.equal(f.timStore.size, 1);
-  });
-
-  it("nama kosong/whitespace diturunkan dari fungsi.nama + unit.name", async () => {
-    const f = isiDuniaDasar();
-    f.fungsiStore.set(
-      "fungsi-ips",
-      fungsiEntity({ id: "fungsi-ips", kode: "IPS", nama: "Tim Integrasi" }),
-    );
-
-    const tanpaNama = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.unitRepo).execute({
-      unitKerjaId: "unit-nunukan",
-      fungsiTimId: "fungsi-statistik",
-    });
-    const spasi = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.unitRepo).execute({
-      unitKerjaId: "unit-tarakan",
-      fungsiTimId: "fungsi-ips",
-      nama: "   ",
-    });
-
-    assert.ok(tanpaNama.ok);
-    assert.equal(tanpaNama.value.nama, "Tim Statistik BPS Kabupaten Nunukan");
-    assert.ok(spasi.ok);
-    assert.equal(spasi.value.nama, "Tim Integrasi BPS Kabupaten Tarakan");
-  });
-
-  it("unit tidak ada → NotFoundError", async () => {
-    const f = isiDuniaDasar();
-
-    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.unitRepo).execute({
-      unitKerjaId: "unit-xyz",
-      fungsiTimId: "fungsi-statistik",
-    });
-
-    assert.equal(hasil.ok, false);
-    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
-  });
-
-  it("fungsi tidak ada → NotFoundError", async () => {
-    const f = isiDuniaDasar();
-
-    const hasil = await new CreateTimKerja(f.timRepo, f.fungsiRepo, f.unitRepo).execute({
-      unitKerjaId: "unit-tarakan",
-      fungsiTimId: "fungsi-xyz",
-    });
-
-    assert.equal(hasil.ok, false);
-    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
-  });
-});
-
-describe("ListTimKerja", () => {
-  it("ringkasan membawa ketua (id + nama dari pegawai) dan anggota terpisah primary/secondary", async () => {
-    const f = isiDuniaDasar();
-    f.timStore.set(
-      "tim-2",
-      timEntity({
-        id: "tim-2",
-        unitKerjaId: "unit-nunukan",
-        nama: "Tim Statistik BPS Kabupaten Nunukan",
-      }),
-    );
-    f.pegawaiStore.set(
-      "pegawai-ketua",
-      pegawaiEntity({ id: "pegawai-ketua", namaLengkap: "Budi Santoso" }),
-    );
-    f.pegawaiStore.set("pegawai-sec", pegawaiEntity({ id: "pegawai-sec" }));
-    f.keanggotaanRows.push(
-      keanggotaanEntity({
-        id: "k-ketua",
-        timKerjaId: "tim-2",
-        pegawaiId: "pegawai-ketua",
-        peran: "KETUA",
-        jenis: "PRIMARY",
-      }),
-      keanggotaanEntity({
-        id: "k-sec",
-        timKerjaId: "tim-2",
-        pegawaiId: "pegawai-sec",
-        jenis: "SECONDARY",
-      }),
-    );
-
-    const hasil = await new ListTimKerja(
-      f.timRepo,
-      f.keanggotaanRepo,
-      f.pegawaiRepo,
-    ).execute({});
-
-    assert.ok(hasil.ok);
-    assert.equal(hasil.value.total, 2);
-    const tim2 = hasil.value.rows.find((r) => r.tim.id === "tim-2");
-    assert.ok(tim2);
-    assert.deepEqual(tim2.ringkasan, {
-      ketua: { pegawaiId: "pegawai-ketua", nama: "Budi Santoso" },
-      anggota: { total: 2, primary: 1, secondary: 1 },
-    });
-  });
-
-  it("tim tanpa ketua → ringkasan.ketua null dan anggota nol", async () => {
-    const f = isiDuniaDasar();
-
-    const hasil = await new ListTimKerja(
-      f.timRepo,
-      f.keanggotaanRepo,
-      f.pegawaiRepo,
-    ).execute({});
-
-    assert.ok(hasil.ok);
-    const tim1 = hasil.value.rows.find((r) => r.tim.id === "tim-1");
-    assert.ok(tim1);
-    assert.equal(tim1.ringkasan.ketua, null);
-    assert.deepEqual(tim1.ringkasan.anggota, { total: 0, primary: 0, secondary: 0 });
-  });
-});
-
-describe("GetTimKerja", () => {
-  it("anggota PRIMARY lintas satker → anomali LUAR_SATKER; PRIMARY di unit anak subtree → bersih", async () => {
-    const f = isiDuniaDasar();
-    f.pegawaiStore.set(
-      "pegawai-luar",
-      pegawaiEntity({ id: "pegawai-luar", unitKerjaId: "unit-nunukan" }),
-    );
-    f.pegawaiStore.set(
-      "pegawai-anak",
-      pegawaiEntity({ id: "pegawai-anak", unitKerjaId: "unit-tarakan-timur" }),
-    );
-    f.keanggotaanRows.push(
-      keanggotaanEntity({
-        id: "k-luar",
-        pegawaiId: "pegawai-luar",
-        jenis: "PRIMARY",
-      }),
-      keanggotaanEntity({
-        id: "k-anak",
-        pegawaiId: "pegawai-anak",
-        jenis: "PRIMARY",
-      }),
-    );
-
-    const hasil = await new GetTimKerja(
-      f.timRepo,
-      f.keanggotaanRepo,
-      f.pegawaiRepo,
-      f.unitRepo,
-      () => NOW,
-    ).execute({ id: "tim-1" });
-
-    assert.ok(hasil.ok);
-    assert.equal(hasil.value.tim.id, "tim-1");
-    const luar = hasil.value.anggota.find(
-      (a) => a.keanggotaan.pegawaiId === "pegawai-luar",
-    );
-    assert.ok(luar);
-    assert.deepEqual(luar.anomali, [{ kode: "LUAR_SATKER" }]);
-    assert.equal(luar.pegawai?.nama, "Andi Pegawai");
-    assert.equal(luar.pegawai?.unitKerjaId, "unit-nunukan");
-    const anak = hasil.value.anggota.find(
-      (a) => a.keanggotaan.pegawaiId === "pegawai-anak",
-    );
-    assert.ok(anak);
-    assert.deepEqual(anak.anomali, []);
-  });
-
-  it("anggota SECONDARY lintas satker → tanpa anomali (keadaan sah)", async () => {
-    const f = isiDuniaDasar();
-    f.pegawaiStore.set(
-      "pegawai-luar",
-      pegawaiEntity({ id: "pegawai-luar", unitKerjaId: "unit-nunukan" }),
-    );
-    f.keanggotaanRows.push(
-      keanggotaanEntity({
-        id: "k-luar",
-        pegawaiId: "pegawai-luar",
-        jenis: "SECONDARY",
-      }),
-    );
-
-    const hasil = await new GetTimKerja(
-      f.timRepo,
-      f.keanggotaanRepo,
-      f.pegawaiRepo,
-      f.unitRepo,
-      () => NOW,
-    ).execute({ id: "tim-1" });
-
-    assert.ok(hasil.ok);
-    assert.equal(hasil.value.anggota.length, 1);
-    assert.deepEqual(hasil.value.anggota[0]?.anomali, []);
-  });
-
-  it("tim tidak ada → NotFoundError", async () => {
-    const f = isiDuniaDasar();
-
-    const hasil = await new GetTimKerja(
-      f.timRepo,
-      f.keanggotaanRepo,
-      f.pegawaiRepo,
-      f.unitRepo,
-      () => NOW,
-    ).execute({ id: "tim-xyz" });
 
     assert.equal(hasil.ok, false);
     assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);

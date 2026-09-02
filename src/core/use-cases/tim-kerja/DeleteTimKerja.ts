@@ -19,7 +19,7 @@ export class DeleteTimKerja {
     }
 
     const anggota = await this.repo.countAnggotaAktif(input.id);
-    if (anggota.total > 0) {
+    if (anggota > 0) {
       return err(new ConflictError("Tim masih memiliki anggota aktif"));
     }
 

@@ -1,69 +1,84 @@
 import { ITimKerjaRepository } from "@/core/repositories/ITimKerjaRepository";
 import { IFungsiTimRepository } from "@/core/repositories/IFungsiTimRepository";
-import { IUnitKerjaRepository } from "@/core/repositories/IUnitKerjaRepository";
+import { IJabatanPenugasanRepository } from "@/core/repositories/IJabatanPenugasanRepository";
 import { TimKerja } from "@/core/entities/TimKerja";
-import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
+import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
+import type { JenisSatker } from "@/generated/prisma/client";
 
 export interface CreateTimKerjaInput {
-  unitKerjaId: string;
-  fungsiTimId: string;
-  nama?: string;
+  nama: string;
+  fungsiTimId?: string | null;
+  berlakuPadaJenisSatker: JenisSatker[];
+  jabatanPenugasanIds: string[];
   deskripsi?: string | null;
+  tglMulai?: Date | null;
+  tglSelesai?: Date | null;
 }
 
 export class CreateTimKerja {
   constructor(
     private readonly timRepo: ITimKerjaRepository,
     private readonly fungsiRepo: IFungsiTimRepository,
-    private readonly unitRepo: IUnitKerjaRepository,
+    private readonly jabatanRepo: IJabatanPenugasanRepository,
   ) {}
 
   async execute(input: CreateTimKerjaInput): Promise<Result<TimKerja, DomainError>> {
-    const unit = await this.unitRepo.findById(input.unitKerjaId);
-    if (!unit || unit.deletedAt !== null) {
-      return err(
-        new NotFoundError(
-          `Unit kerja dengan id "${input.unitKerjaId}" tidak ditemukan`,
-        ),
-      );
+    const nama = input.nama?.trim() ?? "";
+    if (!nama) {
+      return err(new ValidationError("Nama tim wajib diisi"));
     }
 
-    const fungsi = await this.fungsiRepo.findById(input.fungsiTimId);
-    if (!fungsi || fungsi.deletedAt !== null) {
-      return err(
-        new NotFoundError(
-          `Fungsi tim dengan id "${input.fungsiTimId}" tidak ditemukan`,
-        ),
-      );
+    const cakupan = [...new Set(input.berlakuPadaJenisSatker ?? [])];
+    if (cakupan.length < 1) {
+      return err(new ValidationError("Cakupan jenis satker wajib diisi"));
     }
 
-    // Pre-check check-then-create; race ditutup partial unique index
-    // unit_kerja_id+fungsi_tim_id pada adapter Prisma (Task 9).
-    const duplikat = await this.timRepo.findAll({
-      unitKerjaId: input.unitKerjaId,
-      fungsiTimId: input.fungsiTimId,
-      take: 1,
-    });
-    if (duplikat.rows.length > 0) {
-      return err(
-        new ConflictError(
-          "Kombinasi unit kerja dan fungsi tim sudah dipakai tim lain",
-        ),
-      );
+    const slotIds = [...new Set(input.jabatanPenugasanIds ?? [])];
+    if (slotIds.length < 1) {
+      return err(new ValidationError("Jabatan penugasan wajib diisi"));
     }
 
-    // nama kosong/whitespace diturunkan dari fungsi + unit (spec §5.3).
-    const trimmed = input.nama?.trim();
-    const nama = trimmed ? trimmed : `${fungsi.nama} ${unit.name}`.trim();
+    for (const id of slotIds) {
+      const jabatan = await this.jabatanRepo.findById(id);
+      if (!jabatan || jabatan.deletedAt !== null) {
+        return err(
+          new NotFoundError(`Jabatan penugasan dengan id "${id}" tidak ditemukan`),
+        );
+      }
+    }
+
+    if (input.fungsiTimId) {
+      const fungsi = await this.fungsiRepo.findById(input.fungsiTimId);
+      if (!fungsi || fungsi.deletedAt !== null) {
+        return err(
+          new NotFoundError(
+            `Fungsi tim dengan id "${input.fungsiTimId}" tidak ditemukan`,
+          ),
+        );
+      }
+    }
+
+    if (
+      input.tglMulai != null &&
+      input.tglSelesai != null &&
+      input.tglSelesai < input.tglMulai
+    ) {
+      return err(
+        new ValidationError("Tanggal selesai tidak boleh sebelum tanggal mulai"),
+      );
+    }
 
     return ok(
       await this.timRepo.create({
-        unitKerjaId: input.unitKerjaId,
-        fungsiTimId: input.fungsiTimId,
+        fungsiTimId: input.fungsiTimId ?? null,
         nama,
         deskripsi: input.deskripsi ?? null,
+        berlakuPadaJenisSatker: cakupan,
+        jabatanPenugasanIds: slotIds,
+        tglMulai: input.tglMulai ?? null,
+        tglSelesai: input.tglSelesai ?? null,
       }),
     );
   }
