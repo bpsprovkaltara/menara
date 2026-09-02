@@ -18,7 +18,6 @@ function mapToEntity(raw: {
   level: number;
   parentId: string | null;
   kepalaId: string | null;
-  formasiKepalaId: string | null;
   sortOrder: number;
   kodeBps: string | null;
   kodeOrg: string | null;
@@ -35,7 +34,6 @@ function mapToEntity(raw: {
     level: raw.level,
     parentId: raw.parentId,
     kepalaId: raw.kepalaId,
-    formasiKepalaId: raw.formasiKepalaId,
     sortOrder: raw.sortOrder,
     kodeBps: raw.kodeBps,
     kodeOrg: raw.kodeOrg,

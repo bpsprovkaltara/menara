@@ -20,11 +20,10 @@ export interface CreateUnitKerjaDTO {
 }
 
 /**
- * `kepalaId` dan `formasiKepalaId` sengaja TIDAK ada di sini. Keduanya
- * berkonsekuensi terhadap scope data role KEPALA, jadi ditulis hanya lewat
- * `TetapkanKepalaSatker` / `TandaiSlotKepala` yang memvalidasi dan mencatat
- * audit log. Membiarkannya lewat update generik berarti semua pemeriksaan itu
- * bisa dilewati oleh satu PATCH biasa.
+ * `kepalaId` sengaja TIDAK ada di sini. Kolom itu menentukan scope data role
+ * KEPALA, jadi ditulis hanya lewat `TetapkanKepalaSatker` yang memvalidasi dan
+ * mencatat audit log. Membiarkannya lewat update generik berarti semua
+ * pemeriksaan itu bisa dilewati oleh satu PATCH biasa.
  */
 export interface UpdateUnitKerjaDTO {
   code?: string;

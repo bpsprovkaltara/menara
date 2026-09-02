@@ -11,7 +11,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { ConflictError, ValidationError } from "../src/core/errors/domain-error";
+import { ConflictError } from "../src/core/errors/domain-error";
 
 const mocks = vi.hoisted(() => ({
   requireWrite: vi.fn(),
@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   updateExecute: vi.fn(),
   getExecute: vi.fn(),
   deleteExecute: vi.fn(),
-  tandaiSlotExecute: vi.fn(),
   tetapkanKepalaExecute: vi.fn(),
 }));
 
@@ -34,18 +33,15 @@ vi.mock("@/application/composition/unit-kerja", () => ({
   resolveGetUnitKerjaUseCase: () => ({ execute: mocks.getExecute }),
   resolveUpdateUnitKerjaUseCase: () => ({ execute: mocks.updateExecute }),
   resolveDeleteUnitKerjaUseCase: () => ({ execute: mocks.deleteExecute }),
-  resolveTandaiSlotKepalaUseCase: () => ({ execute: mocks.tandaiSlotExecute }),
   resolveTetapkanKepalaSatkerUseCase: () => ({
     execute: mocks.tetapkanKepalaExecute,
   }),
 }));
 
 import { PATCH } from "../src/app/api/v1/unit-kerja/[id]/route";
-import { PUT as PUT_SLOT } from "../src/app/api/v1/unit-kerja/[id]/slot-kepala/route";
 import { PUT as PUT_KEPALA } from "../src/app/api/v1/unit-kerja/[id]/kepala/route";
 
 const UNIT_ID = "11111111-1111-4111-8111-111111111111";
-const FORMASI_ID = "22222222-2222-4222-8222-222222222222";
 const PEGAWAI_ID = "33333333-3333-4333-8333-333333333333";
 
 const unitJson = {
@@ -55,7 +51,6 @@ const unitJson = {
   level: 1,
   parentId: null,
   kepalaId: null,
-  formasiKepalaId: null,
   sortOrder: 1,
   kodeBps: "6504",
   kodeOrg: "92800",
@@ -83,10 +78,6 @@ beforeEach(() => {
   mocks.requireHrRead.mockResolvedValue(session);
   mocks.requireRole.mockResolvedValue(session);
   mocks.updateExecute.mockResolvedValue({
-    ok: true,
-    value: { toJSON: () => unitJson },
-  });
-  mocks.tandaiSlotExecute.mockResolvedValue({
     ok: true,
     value: { toJSON: () => unitJson },
   });
@@ -126,45 +117,6 @@ describe("PATCH /api/v1/unit-kerja/[id]", () => {
       UNIT_ID,
       expect.objectContaining({ name: "BPS Kabupaten Nunukan" })
     );
-  });
-});
-
-describe("PUT /api/v1/unit-kerja/[id]/slot-kepala", () => {
-  it("200 — meneruskan formasi dan aktor ke use case", async () => {
-    const res = await PUT_SLOT(req({ formasiJabatanId: FORMASI_ID }), params);
-
-    expect(res.status).toBe(200);
-    expect(mocks.tandaiSlotExecute).toHaveBeenCalledWith({
-      unitKerjaId: UNIT_ID,
-      formasiJabatanId: FORMASI_ID,
-      actorId: "user-1",
-    });
-  });
-
-  it("200 — null mencabut penanda", async () => {
-    const res = await PUT_SLOT(req({ formasiJabatanId: null }), params);
-
-    expect(res.status).toBe(200);
-    expect(mocks.tandaiSlotExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ formasiJabatanId: null })
-    );
-  });
-
-  it("400 — body tanpa formasiJabatanId ditolak", async () => {
-    const res = await PUT_SLOT(req({}), params);
-
-    expect(res.status).toBe(400);
-    expect(mocks.tandaiSlotExecute).not.toHaveBeenCalled();
-  });
-
-  it("400 — ValidationError dari domain dipetakan ke 400", async () => {
-    mocks.tandaiSlotExecute.mockResolvedValue({
-      ok: false,
-      error: new ValidationError("Formasi jabatan tersebut bukan milik unit kerja ini."),
-    });
-
-    const res = await PUT_SLOT(req({ formasiJabatanId: FORMASI_ID }), params);
-    expect(res.status).toBe(400);
   });
 });
 

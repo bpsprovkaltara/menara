@@ -79,7 +79,6 @@ function unitEntity(overrides: Partial<Parameters<typeof UnitKerja.reconstitute>
     level: 1,
     parentId: null,
     kepalaId: null,
-    formasiKepalaId: null,
     sortOrder: 1,
     kodeBps: "6500",
     kodeOrg: "92000",

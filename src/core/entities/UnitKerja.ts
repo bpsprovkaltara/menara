@@ -7,12 +7,6 @@ export interface UnitKerjaProps {
   level: number;
   parentId: string | null;
   kepalaId: string | null;
-  /**
-   * Formasi yang ditandai sebagai jabatan kepala satker ini. Hanya baris itu
-   * yang boleh memicu penetapan `kepalaId` dari peta jabatan — lihat
-   * `TandaiSlotKepala` dan `TetapkanKepalaSatker`.
-   */
-  formasiKepalaId: string | null;
   sortOrder: number;
   // Atribut satker, terisi pada baris level-1 yang mewakili satu satuan kerja.
   kodeBps: string | null;
@@ -53,10 +47,6 @@ export class UnitKerja {
 
   get kepalaId(): string | null {
     return this.props.kepalaId;
-  }
-
-  get formasiKepalaId(): string | null {
-    return this.props.formasiKepalaId;
   }
 
   get sortOrder(): number {

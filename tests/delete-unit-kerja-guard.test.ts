@@ -23,7 +23,6 @@ function unitEntity(): UnitKerja {
     level: 1,
     parentId: null,
     kepalaId: null,
-    formasiKepalaId: null,
     sortOrder: 1,
     kodeBps: "6504",
     kodeOrg: "92800",

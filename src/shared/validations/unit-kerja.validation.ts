@@ -27,11 +27,6 @@ export const updateUnitKerjaSchema = z
   })
   .strict();
 
-/** Penanda slot kepala satker — `null` mencabut penanda. */
-export const tandaiSlotKepalaSchema = z.object({
-  formasiJabatanId: z.string().uuid().nullable(),
-});
-
 /** Penetapan kepala satker — `null` mencabut kepala. */
 export const tetapkanKepalaSatkerSchema = z.object({
   pegawaiId: z.string().uuid().nullable(),
@@ -48,5 +43,4 @@ export const listUnitKerjaSchema = z.object({
 export type CreateUnitKerjaInput = z.infer<typeof createUnitKerjaSchema>;
 export type UpdateUnitKerjaInput = z.infer<typeof updateUnitKerjaSchema>;
 export type ListUnitKerjaInput = z.infer<typeof listUnitKerjaSchema>;
-export type TandaiSlotKepalaInput = z.infer<typeof tandaiSlotKepalaSchema>;
 export type TetapkanKepalaSatkerInput = z.infer<typeof tetapkanKepalaSatkerSchema>;

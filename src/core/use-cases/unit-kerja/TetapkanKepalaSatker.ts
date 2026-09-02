@@ -31,9 +31,8 @@ export interface TetapkanKepalaSatkerInput {
  * sekadar konvensi UI yang bisa dilewati dengan memanggil API langsung.
  *
  * Yang sengaja TIDAK dilakukan di sini: menurunkan `kepalaId` otomatis dari
- * penugasan. Import ABK menulis `penugasan_jabatan`, jadi derivasi otomatis
- * berarti sebuah upload Excel bisa menggeser hak akses dashboard tanpa ada
- * aksi admin dan tanpa jejak audit.
+ * penugasan. Penetapan tetap satu-satunya lewat aksi admin yang tercatat di
+ * audit log, bukan diturunkan otomatis dari isi tabel penugasan.
  */
 export class TetapkanKepalaSatker {
   constructor(
@@ -46,7 +45,7 @@ export class TetapkanKepalaSatker {
   ): Promise<Result<UnitKerja, DomainError>> {
     const unit = await this.prisma.unitKerja.findFirst({
       where: { id: input.unitKerjaId, deletedAt: null },
-      select: { id: true, kepalaId: true, formasiKepalaId: true },
+      select: { id: true, kepalaId: true },
     });
     if (!unit) {
       return err(
@@ -59,7 +58,7 @@ export class TetapkanKepalaSatker {
     const calonKepalaId = input.pegawaiId;
     if (calonKepalaId !== null) {
       const guard = await this.assertPegawaiMengisiSlot(
-        unit,
+        input.unitKerjaId,
         calonKepalaId,
         input.pada ?? new Date()
       );
@@ -81,7 +80,7 @@ export class TetapkanKepalaSatker {
         catatan:
           input.pegawaiId === null
             ? "Kepala satker dicabut."
-            : "Kepala satker ditetapkan dari slot kepala di peta jabatan.",
+            : "Kepala satker ditetapkan.",
       });
     });
 
@@ -91,13 +90,23 @@ export class TetapkanKepalaSatker {
 
   /** `null` bila lolos; `DomainError` bila ada aturan yang dilanggar. */
   private async assertPegawaiMengisiSlot(
-    unit: { formasiKepalaId: string | null },
+    unitKerjaId: string,
     pegawaiId: string,
     pada: Date
   ): Promise<DomainError | null> {
-    if (!unit.formasiKepalaId) {
+    // Kursi kepala satker diturunkan: formasi di satker ini yang jabatannya
+    // berflag `kepalaSatker` di katalog.
+    const kursiKepala = await this.prisma.formasiJabatan.findFirst({
+      where: {
+        satkerId: unitKerjaId,
+        deletedAt: null,
+        jabatan: { kepalaSatker: true },
+      },
+      select: { id: true },
+    });
+    if (!kursiKepala) {
       return new ValidationError(
-        "Slot kepala satker belum ditandai. Tandai dulu formasi jabatan kepala di Peta Jabatan."
+        "Belum ada formasi jabatan kepala di satker ini. Tambahkan formasinya dulu di Peta Jabatan."
       );
     }
 
@@ -115,7 +124,7 @@ export class TetapkanKepalaSatker {
     }
 
     const penugasan = await this.prisma.penugasanJabatan.findMany({
-      where: { formasiJabatanId: unit.formasiKepalaId },
+      where: { formasiJabatanId: kursiKepala.id },
       select: { pegawaiId: true, tglMulai: true, tglSelesai: true },
     });
     const mengisi = penugasan.some(
