@@ -19,14 +19,12 @@ const satkerProvinsi = {
   id: "satker-6500",
   kode: "6500",
   nama: "BPS Provinsi Kalimantan Utara",
-  formasiKepalaId: null,
   kepalaId: null,
 };
 const satkerTarakan = {
   id: "satker-6571",
   kode: "6571",
   nama: "BPS Kota Tarakan",
-  formasiKepalaId: null,
   kepalaId: null,
 };
 
@@ -46,6 +44,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.FUNGSIONAL,
       jenjangJabatanId: "jenjang-muda",
       jenjangJabatan: "Ahli Muda",
+      kepalaSatker: false,
       kebutuhan: 2,
       adaKebutuhanTahunIni: true,
       penugasan: [
@@ -66,6 +65,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.FUNGSIONAL,
       jenjangJabatanId: "jenjang-pertama",
       jenjangJabatan: "Ahli Pertama",
+      kepalaSatker: false,
       kebutuhan: 1,
       adaKebutuhanTahunIni: true,
       penugasan: [
@@ -86,6 +86,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.PELAKSANA,
       jenjangJabatanId: null,
       jenjangJabatan: null,
+      kepalaSatker: false,
       kebutuhan: 1,
       adaKebutuhanTahunIni: true,
       penugasan: [],
@@ -98,6 +99,7 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.JPT,
       jenjangJabatanId: null,
       jenjangJabatan: null,
+      kepalaSatker: false,
       kebutuhan: 0,
       adaKebutuhanTahunIni: false,
       penugasan: [],

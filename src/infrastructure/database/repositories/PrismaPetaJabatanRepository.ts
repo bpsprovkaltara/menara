@@ -25,7 +25,6 @@ type SatkerRow = {
   id: string;
   kodeBps: string | null;
   name: string;
-  formasiKepalaId: string | null;
   kepalaId: string | null;
 };
 type FormasiRow = {
@@ -35,6 +34,7 @@ type FormasiRow = {
   namaJabatan: string;
   jenisJabatan: import("@/generated/prisma/client").JenisJabatan;
   jenjangJabatanId: string | null;
+  kepalaSatker: boolean;
 };
 type PegawaiRow = {
   id: string;
@@ -97,7 +97,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           id: true,
           kodeBps: true,
           name: true,
-          formasiKepalaId: true,
           kepalaId: true,
         },
         orderBy: [{ kodeBps: "asc" }, { name: "asc" }],
@@ -113,7 +112,12 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           // sudah dipakai use case, supaya `PetaJabatan` tidak perlu tahu
           // perubahan penyimpanannya.
           jabatan: {
-            select: { nama: true, jenisJabatan: true, jenjangJabatanId: true },
+            select: {
+              nama: true,
+              jenisJabatan: true,
+              jenjangJabatanId: true,
+              kepalaSatker: true,
+            },
           },
         },
         orderBy: { jabatan: { nama: "asc" } },
@@ -180,6 +184,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         namaJabatan: row.jabatan.nama,
         jenisJabatan: row.jabatan.jenisJabatan,
         jenjangJabatanId: row.jabatan.jenjangJabatanId,
+        kepalaSatker: row.jabatan.kepalaSatker,
       })),
       pegawai,
       jenjang,
@@ -215,7 +220,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         id: row.id,
         kode: row.kodeBps,
         nama: row.name,
-        formasiKepalaId: row.formasiKepalaId,
         kepalaId: row.kepalaId,
       })),
       jenjang: core.jenjang.map((row) => ({ id: row.id, nama: row.nama })),
@@ -230,6 +234,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         jenjangJabatan: row.jenjangJabatanId
           ? jenjangById.get(row.jenjangJabatanId) ?? null
           : null,
+        kepalaSatker: row.kepalaSatker,
         penugasan: (penugasanByFormasi.get(row.id) ?? []).map((item) => ({
           id: item.id,
           pegawaiId: item.pegawaiId,

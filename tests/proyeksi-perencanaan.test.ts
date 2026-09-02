@@ -24,14 +24,12 @@ const satkerA = {
   id: "satker-a",
   kode: "6500",
   nama: "BPS Provinsi",
-  formasiKepalaId: null,
   kepalaId: null,
 };
 const satkerB = {
   id: "satker-b",
   kode: "6571",
   nama: "BPS Kota Tarakan",
-  formasiKepalaId: null,
   kepalaId: null,
 };
 
@@ -93,6 +91,7 @@ function buildRepository(
           jenisJabatan: JenisJabatan.FUNGSIONAL,
           jenjangJabatanId: f.jenjangJabatanId ?? null,
           jenjangJabatan: f.jenjangJabatan,
+          kepalaSatker: false,
           penugasan: pegawaiSpecs
             .filter((p) => p.penugasanFormasiId === f.id)
             .map((p) => ({

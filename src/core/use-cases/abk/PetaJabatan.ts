@@ -104,7 +104,11 @@ export interface PetaSatker {
   id: string;
   nama: string;
   kode: string | null;
-  /** Formasi yang ditandai sebagai jabatan kepala satker ini. */
+  /**
+   * Formasi kepala satker — diturunkan dari jabatan berflag `kepalaSatker` di
+   * katalog, bukan penanda tersimpan. `null` bila satker belum punya kursi
+   * "Kepala BPS ...".
+   */
   formasiKepalaId: string | null;
   /** Kepala satker tercatat — penentu scope data role KEPALA. */
   kepalaId: string | null;
@@ -430,11 +434,16 @@ function buildFullMap(
           left.namaLengkap.localeCompare(right.namaLengkap, "id-ID")
         );
 
+    const formasiKepalaId =
+      snapshot.formasi.find(
+        (row) => row.satkerId === satker.id && row.kepalaSatker
+      )?.id ?? null;
+
     return {
       id: satker.id,
       nama: satker.nama,
       kode: satker.kode,
-      formasiKepalaId: satker.formasiKepalaId,
+      formasiKepalaId,
       kepalaId: satker.kepalaId,
       namaKepala:
         employees.find((pegawai) => pegawai.id === satker.kepalaId)
