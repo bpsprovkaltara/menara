@@ -285,6 +285,11 @@ model Jabatan {
   jenjangJabatanId String?      @map("jenjang_jabatan_id")
   /// Nonaktif berarti tidak boleh dipakai formasi baru; baris lama tetap sah.
   aktif            Boolean      @default(true)
+  /// Jabatan kepala satuan kerja. Kursi kepala sebuah satker diturunkan dari
+  /// flag ini (formasi di satker itu yang jabatannya `kepalaSatker`), bukan
+  /// dari penanda per-satker. Diisi turunan `deriveKepalaSatker` saat dibuat,
+  /// dapat dikoreksi. Lihat ADR 2026-08-30-kepala-satker-dari-katalog-jabatan.
+  kepalaSatker     Boolean      @default(false) @map("kepala_satker")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
