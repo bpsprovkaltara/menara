@@ -8,12 +8,14 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import {
+  ChangeAction,
   PrismaClient,
   type JenisSatker,
   type Prisma,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { naikkanKeSatker, type UnitSatkerNode } from "../src/shared/lib/satker-tim";
+import { recordPegawaiChanges } from "../src/core/services/pegawai-change-log";
 
 const JENIS_SEMUA: JenisSatker[] = ["PROVINSI", "KABUPATEN", "KOTA"];
 
@@ -142,6 +144,55 @@ export function pilihDefinisiTim(
     if (!best || skor > best.skor) best = { id: tim.id, skor };
   }
   return best?.id ?? null;
+}
+
+const PEGAWAI_OUTBOX_SELECT = {
+  id: true,
+  nip: true,
+  nipBps: true,
+  namaLengkap: true,
+  email: true,
+  nomorHp: true,
+  foto: true,
+  username: true,
+  unitKerjaId: true,
+  atasanId: true,
+  jabatan: true,
+  jabatanPenugasan: true,
+  jenisJabatan: true,
+  jenjangJabatanId: true,
+  golongan: true,
+  golonganId: true,
+  eselon: true,
+  status: true,
+  statusKepegawaian: true,
+  tmtCpns: true,
+  tmtGolongan: true,
+  tmtJabatan: true,
+  tanggalMasuk: true,
+  updatedAt: true,
+  deletedAt: true,
+} as const;
+
+/**
+ * Null-kan kolom teks yang sudah terpetakan, lalu tulis outbox UPSERT
+ * dalam transaksi yang sama (payload snapshot setelah null).
+ */
+export async function kosongkanTeksTerpetakan(
+  tx: Prisma.TransactionClient,
+  pegawaiIds: string[],
+  catat: typeof recordPegawaiChanges = recordPegawaiChanges,
+): Promise<void> {
+  if (pegawaiIds.length === 0) return;
+  await tx.pegawai.updateMany({
+    where: { id: { in: pegawaiIds } },
+    data: { jabatanPenugasan: null },
+  });
+  const berubah = await tx.pegawai.findMany({
+    where: { id: { in: pegawaiIds } },
+    select: PEGAWAI_OUTBOX_SELECT,
+  });
+  await catat(tx, berubah, ChangeAction.UPSERT, "backfill");
 }
 
 export function parseArgumen(argv: string[]): OpsiMigrasi {
@@ -539,11 +590,12 @@ async function backfillTeks(input: {
     });
   }
 
-  if (input.apply && input.clearMapped && mappedPegawaiIds.length > 0) {
-    await input.db.pegawai.updateMany({
-      where: { id: { in: mappedPegawaiIds } },
-      data: { jabatanPenugasan: null },
-    });
+  if (input.apply && input.clearMapped) {
+    // apply hanya dari prisma.$transaction — tx yang sama dengan mutasi lain.
+    await kosongkanTeksTerpetakan(
+      input.db as Prisma.TransactionClient,
+      mappedPegawaiIds,
+    );
   }
 
   return { ketuaMapped, mandatMapped, unmatched, mappedPegawaiIds };

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { ChangeAction, type Prisma } from "../src/generated/prisma/client";
 import {
   kelompokkanTimUntukCollapse,
+  kosongkanTeksTerpetakan,
   mapMandatTeks,
   normalisasiNamaTim,
   pecahKetuaTimTeks,
@@ -126,5 +128,75 @@ describe("pilihDefinisiTim", () => {
 
   it("null bila tidak ada yang cocok", () => {
     assert.equal(pilihDefinisiTim(tims, "Neraca"), null);
+  });
+});
+
+describe("kosongkanTeksTerpetakan", () => {
+  it("id kosong tidak menulis pegawai maupun outbox", async () => {
+    const calls: string[] = [];
+    const tx = {
+      pegawai: {
+        updateMany: async () => {
+          calls.push("update");
+          return { count: 0 };
+        },
+        findMany: async () => {
+          calls.push("find");
+          return [];
+        },
+      },
+    } as unknown as Prisma.TransactionClient;
+    const catat = async () => {
+      calls.push("catat");
+    };
+
+    await kosongkanTeksTerpetakan(tx, [], catat);
+    assert.deepEqual(calls, []);
+  });
+
+  it("null-kan teks lalu catat UPSERT backfill pada tx yang sama", async () => {
+    const urutan: string[] = [];
+    let updateData: unknown;
+    const row = {
+      id: "p1",
+      nip: "199001012020011001",
+      unitKerjaId: "u1",
+      jabatanPenugasan: null,
+    };
+    const tx = {
+      pegawai: {
+        updateMany: async (args: { data: { jabatanPenugasan: string | null } }) => {
+          urutan.push("update");
+          updateData = args.data;
+          return { count: 1 };
+        },
+        findMany: async () => {
+          urutan.push("find");
+          return [row];
+        },
+      },
+    } as unknown as Prisma.TransactionClient;
+
+    let catatTx: unknown;
+    let catatAction: unknown;
+    let catatSource: unknown;
+    let catatIds: string[] = [];
+    let catatTeks: unknown;
+    await kosongkanTeksTerpetakan(tx, ["p1"], async (usedTx, rows, action, source) => {
+      urutan.push("catat");
+      catatTx = usedTx;
+      catatAction = action;
+      catatSource = source;
+      catatIds = rows.map((r) => r.id);
+      catatTeks = rows[0]?.jabatanPenugasan;
+    });
+
+    assert.deepEqual(urutan, ["update", "find", "catat"]);
+    assert.deepEqual(updateData, { jabatanPenugasan: null });
+    assert.equal(catatTx, tx);
+    assert.equal(catatAction, ChangeAction.UPSERT);
+    assert.equal(catatSource, "backfill");
+    assert.deepEqual(catatIds, ["p1"]);
+    assert.equal(catatTeks, null);
   });
 });
