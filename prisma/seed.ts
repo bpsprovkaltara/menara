@@ -88,6 +88,7 @@ type PoinRow = {
   poin: number;
 };
 type FungsiTimRow = { kode: string; nama: string; sortOrder?: number };
+type JabatanPenugasanRow = { kode: string; nama: string; sortOrder?: number };
 type KepkaAbkTahunRow = {
   tahun: number;
   kebutuhan: number;
@@ -930,12 +931,155 @@ async function seedDemoData(adminId: string) {
     });
   }
 
+  await seedDemoTimKerja({
+    unitProvinsiId: unitProvinsi.id,
+    unitMalinauId: unitMalinau.id,
+  });
+
   console.log("  ✓ demo pegawai/profil: 3 pegawai, 2 profil");
   console.log("  ✓ demo dokumen/riwayat: 2 dokumen, 3 riwayat");
   console.log("  ✓ demo ABK: 2 penugasan pada formasi Kepka 182");
   console.log("  ✓ demo PAK: 2 penetapan, 3 SKP tahunan");
   console.log("  ✓ demo mutasi/TB: 2 penilaian mutasi, 2 penilaian tugas belajar");
   console.log("  ✓ demo usulan KP: 2 usulan (1 SIAP_VERIFIKASI, 1 DRAFT)");
+  console.log("  ✓ demo tim kerja: Nadya Ketua Tim Statistik Sosial, Rizki Pengelola di Tim IPDS");
+}
+
+async function seedDemoTimKerja(input: {
+  unitProvinsiId: string;
+  unitMalinauId: string;
+}): Promise<void> {
+  const [katalog, fungsi] = await Promise.all([
+    prisma.jabatanPenugasan.findMany({
+      where: {
+        deletedAt: null,
+        kode: { in: ["KETUA", "ANGGOTA", "PENGELOLA_APLIKASI"] },
+      },
+    }),
+    prisma.fungsiTim.findMany({
+      where: { deletedAt: null, kode: { in: ["SOSIAL", "IPDS"] } },
+    }),
+  ]);
+  const slotByKode = new Map(katalog.map((row) => [row.kode, row]));
+  const fungsiByKode = new Map(fungsi.map((row) => [row.kode, row]));
+  const ketua = requireRef(slotByKode.get("KETUA"), "jabatan penugasan KETUA");
+  const anggota = requireRef(slotByKode.get("ANGGOTA"), "jabatan penugasan ANGGOTA");
+  const pengelola = requireRef(
+    slotByKode.get("PENGELOLA_APLIKASI"),
+    "jabatan penugasan PENGELOLA_APLIKASI",
+  );
+
+  const cakupan: JenisSatker[] = [
+    JenisSatker.PROVINSI,
+    JenisSatker.KABUPATEN,
+    JenisSatker.KOTA,
+  ];
+
+  const timSosialId = stableUuid("tim-kerja", "statistik-sosial");
+  await prisma.timKerja.upsert({
+    where: { id: timSosialId },
+    update: {
+      nama: "Tim Statistik Sosial",
+      fungsiTimId: fungsiByKode.get("SOSIAL")?.id ?? null,
+      berlakuPadaJenisSatker: cakupan,
+      deletedAt: null,
+    },
+    create: {
+      id: timSosialId,
+      nama: "Tim Statistik Sosial",
+      fungsiTimId: fungsiByKode.get("SOSIAL")?.id ?? null,
+      berlakuPadaJenisSatker: cakupan,
+    },
+  });
+  for (const slot of [ketua, anggota]) {
+    await prisma.timJabatanPenugasan.upsert({
+      where: {
+        timKerjaId_jabatanPenugasanId: {
+          timKerjaId: timSosialId,
+          jabatanPenugasanId: slot.id,
+        },
+      },
+      update: {},
+      create: { timKerjaId: timSosialId, jabatanPenugasanId: slot.id },
+    });
+  }
+
+  const timIpdsId = stableUuid("tim-kerja", "ipds");
+  await prisma.timKerja.upsert({
+    where: { id: timIpdsId },
+    update: {
+      nama: "Tim IPDS",
+      fungsiTimId: fungsiByKode.get("IPDS")?.id ?? null,
+      berlakuPadaJenisSatker: cakupan,
+      deletedAt: null,
+    },
+    create: {
+      id: timIpdsId,
+      nama: "Tim IPDS",
+      fungsiTimId: fungsiByKode.get("IPDS")?.id ?? null,
+      berlakuPadaJenisSatker: cakupan,
+    },
+  });
+  for (const slot of [ketua, anggota, pengelola]) {
+    await prisma.timJabatanPenugasan.upsert({
+      where: {
+        timKerjaId_jabatanPenugasanId: {
+          timKerjaId: timIpdsId,
+          jabatanPenugasanId: slot.id,
+        },
+      },
+      update: {},
+      create: { timKerjaId: timIpdsId, jabatanPenugasanId: slot.id },
+    });
+  }
+
+  const keanggotaanNadyaId = stableUuid(
+    "keanggotaan-tim",
+    `${DEMO_IDS.statistisiMuda}:statistik-sosial:KETUA`,
+  );
+  await prisma.keanggotaanTim.upsert({
+    where: { id: keanggotaanNadyaId },
+    update: {
+      timKerjaId: timSosialId,
+      unitKerjaId: input.unitProvinsiId,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      jabatanPenugasanId: ketua.id,
+      tglSelesai: null,
+    },
+    create: {
+      id: keanggotaanNadyaId,
+      timKerjaId: timSosialId,
+      unitKerjaId: input.unitProvinsiId,
+      pegawaiId: DEMO_IDS.statistisiMuda,
+      jabatanPenugasanId: ketua.id,
+      sumber: "MANUAL",
+      tglMulai: tanggal("2023-01-01"),
+    },
+  });
+
+  const keanggotaanRizkiId = stableUuid(
+    "keanggotaan-tim",
+    `${DEMO_IDS.pranataKomputer}:ipds:PENGELOLA_APLIKASI`,
+  );
+  await prisma.keanggotaanTim.upsert({
+    where: { id: keanggotaanRizkiId },
+    update: {
+      timKerjaId: timIpdsId,
+      unitKerjaId: input.unitMalinauId,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      jabatanPenugasanId: pengelola.id,
+      tglSelesai: null,
+    },
+    create: {
+      id: keanggotaanRizkiId,
+      timKerjaId: timIpdsId,
+      unitKerjaId: input.unitMalinauId,
+      pegawaiId: DEMO_IDS.pranataKomputer,
+      jabatanPenugasanId: pengelola.id,
+      sumber: "MANUAL",
+      tglMulai: tanggal("2023-07-01"),
+    },
+  });
 }
 
 async function main() {
@@ -1098,6 +1242,30 @@ async function main() {
     }
   }
   console.log(`  ✓ fungsi_tim: ${fungsiTimRows.length}`);
+
+  // 8d. Katalog jabatan penugasan — idempotent by kode (partial unique).
+  const jabatanPenugasanRows = load<JabatanPenugasanRow[]>("jabatan-penugasan.json");
+  for (const row of jabatanPenugasanRows) {
+    const existing = await prisma.jabatanPenugasan.findFirst({
+      where: { kode: row.kode, deletedAt: null },
+    });
+    if (existing) {
+      await prisma.jabatanPenugasan.update({
+        where: { id: existing.id },
+        data: { nama: row.nama, sortOrder: row.sortOrder ?? 65535 },
+      });
+    } else {
+      await prisma.jabatanPenugasan.create({
+        data: {
+          id: stableUuid("jabatan-penugasan", row.kode),
+          kode: row.kode,
+          nama: row.nama,
+          sortOrder: row.sortOrder ?? 65535,
+        },
+      });
+    }
+  }
+  console.log(`  ✓ jabatan_penugasan: ${jabatanPenugasanRows.length}`);
 
   if (shouldSeedDemoData()) {
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
