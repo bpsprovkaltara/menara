@@ -212,17 +212,6 @@ model UnitKerja {
   level           Int          @default(1)
   parentId        String?      @map("parent_id")
   kepalaId        String?      @map("kepala_id")
-  // Slot kepala: menandai formasi mana pada satker ini yang merupakan jabatan
-  // kepala satker. Penanda sengaja hidup di sini, bukan sebagai boolean di
-  // `FormasiJabatan`, karena tabel formasi ditulis ulang oleh import ABK
-  // sedangkan `unit_kerja` tidak. Satu FK nullable sekaligus menegakkan
-  // "maksimal satu slot kepala per unit" tanpa partial index.
-  //
-  // Penanda ini TIDAK membuat `kepalaId` turunan otomatis: import ABK menulis
-  // `penugasan_jabatan`, jadi derivasi otomatis akan membuat upload Excel bisa
-  // menggeser scope data role KEPALA. `kepalaId` tetap ditulis lewat aksi
-  // admin eksplisit (TetapkanKepalaSatker) yang tercatat di audit log.
-  formasiKepalaId String?      @map("formasi_kepala_id")
   sortOrder       Float        @default(65535) @map("sort_order")
   // Atribut satker (diisi pada baris level-1 yang mewakili satu satuan kerja BPS)
   kodeBps         String?      @unique(where: { deletedAt: null }) @map("kode_bps")
@@ -236,7 +225,6 @@ model UnitKerja {
   parent         UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
   children       UnitKerja[]      @relation("UnitKerjaHierarchy")
   kepala         Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
-  formasiKepala  FormasiJabatan?  @relation("UnitKerjaFormasiKepala", fields: [formasiKepalaId], references: [id], onDelete: SetNull)
   createdBy      User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
   pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
   riwayat        RiwayatJabatan[]
@@ -537,10 +525,6 @@ model FormasiJabatan {
   kebutuhan        KebutuhanPegawai[]
   penugasan        PenugasanJabatan[]
   rencanaPenugasan RencanaPenugasan[]
-  // Unit yang menandai formasi ini sebagai slot kepalanya. `onDelete: SetNull`
-  // hanya menjaga hard delete; hapus formasi di aplikasi bersifat soft
-  // (`deletedAt`), jadi DeleteFormasiJabatan wajib ikut mengosongkan penanda.
-  unitDipimpin     UnitKerja[]        @relation("UnitKerjaFormasiKepala")
 
   @@index([satkerId])
   @@index([jabatanId])
