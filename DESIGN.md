@@ -145,14 +145,25 @@ Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableC
 PageHeader
 [FilterChips]
 InsightBand
-[SectionCard rantai/sebab-akibat]
-grid SectionCard (chart)
-DataTableCard
+DataTableCard  [header opsional — buang kalau isinya sudah dijelaskan barisnya]
+[DataTableCard kondisional — tampil hanya saat ada yang perlu ditindak]
 ```
 
 `InsightBand` adalah babak pembuka modul dan **eksklusif untuk arketipe ini**. Tingginya ~200px dengan angka `text-5xl`; memakainya di halaman list akan memperparah masalah yang justru ingin dipecahkan. `StatCard` juga hanya boleh di sini.
 
-Angka besar `InsightBand` harus **berkonteks dalam satu kata** — persen pemenuhan, hitungan diproyeksikan — bukan angka bruto yang butuh headline untuk tahu arahnya. `/perencanaan` (`page.tsx`) adalah eksemplarnya: value = persen pemenuhan, headline = kalimat takeaway `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), lalu satu deret chip yang menyatukan chip komposisi statis (terpetakan/kurang) dengan `KebocoranChips` (`rantai-rekonsiliasi.tsx`) lewat slot `chipsExtra` — tiap chip kebocoran non-nol adalah tautan ke halaman kerja yang sudah terfilter (`peta-jabatan?status=…&tahun=…`). Di bawahnya satu `TabelKonsolidasiSatker` flat tanpa judul kartu: breakdown per jabatan sudah pindah ke Peta Jabatan, jadi tabel ini tidak lagi kondisional maupun punya baris expand.
+Angka besar hero harus **berkonteks dalam satu kata** — persen pemenuhan, hitungan diproyeksikan — bukan angka bruto yang butuh headline untuk tahu arahnya.
+
+**Hero jangan mengulang tabel di bawahnya.** Angka besarnya boleh agregat dari baris tabel — itu memang perannya — tapi isian lainnya harus membawa sesuatu yang barisnya tidak punya: arah, lokasi terberat, atau antrean kerja. Kalau kolom kanan hero terasa kosong, jawabannya bukan mengisinya dengan parafrase tabel.
+
+`/perencanaan` (`page.tsx`) adalah eksemplarnya, dan hero-nya **satu kolom**: kicker `PEMENUHAN FORMASI — TAHUN N`, persen pemenuhan `text-5xl` yang count-up, kalimat takeaway dari `ringkasHeadlineAbk` (arah + satker dengan gap terbesar — informasi yang tak terbaca dari satu baris tabel mana pun), lalu **satu deret chip**: chip angka komposisi (Terpetakan, Kurang) diikuti pemisah vertikal tipis, lalu chip kebocoran non-nol yang tiap chip tautan ke halaman kerja terfilter (`peta-jabatan?status=…&tahun=…`). Chip tautan dibedakan bentuknya — bergaris, ada chevron — bukan hanya warnanya. Halaman ini tetap **nol chart**.
+
+Kebocoran itu sempat dipasang di slot `aside`, dan dua chip di tepi kanan menyisakan lubang selebar setengah kartu di antara kalimat takeaway dan chip. **`aside` hanya untuk isi yang memang seberat satu kolom** (mis. `Podium` di `/mutasi`); beberapa chip masuk ke deret chip lewat `chipsExtra`. Segmen `belum terpetakan` dan `konflik` juga tidak diulang sebagai chip angka: angkanya persis chip kebocoran di deret yang sama.
+
+Halaman ini sempat dicoba tanpa hero — ringkasannya diturunkan jadi pita di kepala kartu tabel. Percobaan itu dibatalkan: `InsightBand` adalah babak pembuka yang sama di seluruh modul, dan konsistensi antarmodul mengalahkan penghematan satu kartu. Angka ringkasan tambahan tetap masuk `summary`/`action` `DataTableCard`, bukan grid `StatCard`.
+
+Tabel di arketipe ini bisa flat maupun hierarkis: `/perencanaan` melebur pasangan lama "Selisih per Satuan Kerja" + "Validasi Existing" jadi satu `DataTableCard` flat (`tabel-konsolidasi-satker.tsx`) — baris satker dengan agregat gap, quick-action per baris ke Peta Jabatan terfilter; breakdown per jabatan sudah pindah seluruhnya ke Peta Jabatan, jadi tabel ini tidak lagi punya baris expand. Kartu itu sengaja **tanpa `title`/`description`/`action`**: breakdown per satuan kerja ada di baris-barisnya sendiri, jadi header kartu hanya jadi label kosong. Header `DataTableCard` dipakai kalau ia menerangkan sesuatu yang barisnya tidak jelaskan — bukan sebagai formalitas. Sebuah `DataTableCard` masih boleh kondisional bila modul lain butuh.
+
+Chart **tidak wajib** di arketipe ini. Prop `chips` `InsightBand` juga opsional — buang kalau angkanya sudah diulang di strata bawah. Masukkan chart hanya kalau ia menyampaikan sesuatu yang hero dan tabel tidak: di ringkasan ABK tidak ada (7 satker cukup dibaca di tabel; lintas-tahun ada di `/perencanaan/proyeksi`), jadi halaman itu nol chart. Aturan yang sama berlaku untuk hero: chart maupun kartu yang hanya mengulang tabel di bawahnya adalah keramaian, bukan ringkasan.
 
 ### Kanvas
 
