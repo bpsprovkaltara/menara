@@ -19,15 +19,16 @@ export type KepalaSatkerFormasiOption = {
 const KOSONG = "";
 
 /**
- * Pengelolaan kepala satker, ditempatkan di header blok satker pada Peta
- * Jabatan — bukan sebagai aksi per baris formasi. Menandai slot dan menetapkan
- * kepala adalah tugas sekali per satker; menempelkannya di tiap baris berarti
- * puluhan tombol untuk pekerjaan yang jarang dilakukan.
+ * Pengelolaan kepala satker di header blok satker pada Peta Jabatan.
  *
- * Panel ini juga tempat peringatan ketimpangan muncul: kepala satker yang
- * tercatat menentukan data apa yang bisa dilihat role KEPALA, jadi kalau ia
- * bukan lagi orang yang mengisi jabatan kepala, itu harus terlihat di tempat
- * admin bekerja — bukan hanya di halaman profil unit.
+ * Kursi kepala satker tidak lagi ditandai per satker — ia diturunkan dari
+ * jabatan berflag `kepalaSatker` di katalog. Panel ini hanya menetapkan
+ * ORANG yang menduduki kursi itu sebagai kepala tercatat (`kepala_id`), aksi
+ * yang menentukan data apa yang bisa dilihat role KEPALA dan dicatat di audit
+ * log.
+ *
+ * Panel ini juga tempat peringatan ketimpangan muncul: kalau kepala tercatat
+ * bukan lagi pengisi kursi kepala, itu harus terlihat di tempat admin bekerja.
  */
 export function KepalaSatkerPanel({
   satkerId,
@@ -39,16 +40,19 @@ export function KepalaSatkerPanel({
 }: {
   satkerId: string;
   satkerNama: string;
+  /** Id kursi kepala satker — turunan dari katalog; `null` bila belum ada. */
   formasiKepalaId: string | null;
   kepalaId: string | null;
   /** Nama kepala tercatat; `null` bila belum ditetapkan. */
   namaKepala: string | null;
   formasiOptions: KepalaSatkerFormasiOption[];
 }) {
-  const slot = formasiOptions.find((f) => f.id === formasiKepalaId) ?? null;
-  const kepalaMengisiSlot =
-    kepalaId !== null && (slot?.pengisi ?? []).some((p) => p.id === kepalaId);
-  const drift = kepalaId !== null && slot !== null && !kepalaMengisiSlot;
+  const kursiKepala =
+    formasiOptions.find((f) => f.id === formasiKepalaId) ?? null;
+  const kepalaMengisiKursi =
+    kepalaId !== null &&
+    (kursiKepala?.pengisi ?? []).some((p) => p.id === kepalaId);
+  const drift = kepalaId !== null && kursiKepala !== null && !kepalaMengisiKursi;
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -62,11 +66,13 @@ export function KepalaSatkerPanel({
         )}
       </span>
 
-      {slot === null ? (
-        <StatusBadge variant="outline">Slot kepala belum ditandai</StatusBadge>
+      {kursiKepala === null ? (
+        <StatusBadge variant="outline">
+          Belum ada formasi jabatan kepala di satker ini
+        </StatusBadge>
       ) : (
         <span className="text-xs text-muted-foreground">
-          Slot: {slot.namaJabatan}
+          Jabatan kepala: {kursiKepala.namaJabatan}
         </span>
       )}
 
@@ -93,9 +99,8 @@ export function KepalaSatkerPanel({
           <KepalaSatkerForm
             satkerId={satkerId}
             satkerNama={satkerNama}
-            formasiKepalaId={formasiKepalaId}
+            kursiKepala={kursiKepala}
             kepalaId={kepalaId}
-            formasiOptions={formasiOptions}
             onDone={close}
           />
         )}
@@ -107,29 +112,20 @@ export function KepalaSatkerPanel({
 function KepalaSatkerForm({
   satkerId,
   satkerNama,
-  formasiKepalaId,
+  kursiKepala,
   kepalaId,
-  formasiOptions,
   onDone,
 }: {
   satkerId: string;
   satkerNama: string;
-  formasiKepalaId: string | null;
+  kursiKepala: KepalaSatkerFormasiOption | null;
   kepalaId: string | null;
-  formasiOptions: KepalaSatkerFormasiOption[];
   onDone: () => void;
 }) {
-  const [slotDipilih, setSlotDipilih] = useState(formasiKepalaId ?? KOSONG);
   const [pegawaiDipilih, setPegawaiDipilih] = useState(kepalaId ?? KOSONG);
 
-  const slot = formasiOptions.find((f) => f.id === slotDipilih) ?? null;
-  const pengisi = slot?.pengisi ?? [];
-  const slotBerubah = slotDipilih !== (formasiKepalaId ?? KOSONG);
+  const pengisi = kursiKepala?.pengisi ?? [];
 
-  const slotSubmit = useApiSubmit<{ formasiJabatanId: string | null }>({
-    url: `/api/v1/unit-kerja/${satkerId}/slot-kepala`,
-    method: "PUT",
-  });
   const kepalaSubmit = useApiSubmit<{ pegawaiId: string | null }>({
     url: `/api/v1/unit-kerja/${satkerId}/kepala`,
     method: "PUT",
@@ -137,70 +133,33 @@ function KepalaSatkerForm({
     onSuccess: onDone,
   });
 
-  const busy = slotSubmit.status === "loading" || kepalaSubmit.status === "loading";
   const calonKepala = pengisi.find((p) => p.id === pegawaiDipilih) ?? null;
-
-  async function simpan() {
-    // Slot lebih dulu: penetapan kepala divalidasi terhadap slot yang
-    // tersimpan, jadi urutan terbalik akan ditolak server. Kalau penulisan
-    // slot gagal, berhenti — jangan lanjut menulis kepala di atas slot lama.
-    if (slotBerubah) {
-      const berhasil = await slotSubmit.submit({
-        formasiJabatanId: slotDipilih === KOSONG ? null : slotDipilih,
-      });
-      if (!berhasil) return;
-    }
-    await kepalaSubmit.submit({
-      pegawaiId: pegawaiDipilih === KOSONG ? null : pegawaiDipilih,
-    });
-  }
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        void simpan();
+        void kepalaSubmit.submit({
+          pegawaiId: pegawaiDipilih === KOSONG ? null : pegawaiDipilih,
+        });
       }}
       className="space-y-6"
     >
-      <StatusBanner
-        status={slotSubmit.status === "error" ? "error" : kepalaSubmit.status}
-        error={slotSubmit.error ?? kepalaSubmit.error}
-      />
-
-      <FormField
-        label="Formasi jabatan kepala satker"
-        hint="Menentukan jabatan mana yang dianggap kepala satker ini. Jabatan yang hanya memimpin bagian di dalam satker — misalnya Kepala Subbagian Umum — jangan dipilih."
-      >
-        <SelectInput
-          value={slotDipilih}
-          onChange={(e) => {
-            setSlotDipilih(e.target.value);
-            setPegawaiDipilih(KOSONG);
-          }}
-        >
-          <option value={KOSONG}>— Belum ditandai —</option>
-          {formasiOptions.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.namaJabatan}
-            </option>
-          ))}
-        </SelectInput>
-      </FormField>
+      <StatusBanner status={kepalaSubmit.status} error={kepalaSubmit.error} />
 
       <FormField
         label="Kepala satker"
         hint={
-          slot === null
-            ? "Tandai formasi jabatan kepala lebih dulu."
+          kursiKepala === null
+            ? "Satker ini belum punya formasi jabatan kepala. Tambahkan formasinya lebih dulu dari Peta Jabatan."
             : pengisi.length === 0
               ? "Jabatan kepala ini belum ada pengisinya. Buat penugasannya lebih dulu dari halaman detail formasi."
-              : "Hanya pegawai yang sedang mengisi jabatan kepala di atas yang dapat dipilih."
+              : "Hanya pegawai yang sedang mengisi jabatan kepala satker yang dapat dipilih."
         }
       >
         <SelectInput
           value={pegawaiDipilih}
-          disabled={slot === null || pengisi.length === 0}
+          disabled={kursiKepala === null || pengisi.length === 0}
           onChange={(e) => setPegawaiDipilih(e.target.value)}
         >
           <option value={KOSONG}>— Belum ditetapkan —</option>
@@ -219,7 +178,9 @@ function KepalaSatkerForm({
       </p>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <SubmitButton isSubmitting={busy}>Simpan</SubmitButton>
+        <SubmitButton isSubmitting={kepalaSubmit.status === "loading"}>
+          Simpan
+        </SubmitButton>
       </div>
     </form>
   );

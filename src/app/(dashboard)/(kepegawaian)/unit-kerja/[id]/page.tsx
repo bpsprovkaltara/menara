@@ -208,10 +208,10 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
 }
 
 /**
- * Tiga keadaan yang masing-masing perlu penjelasan sendiri: slot belum
- * ditandai, slot ditandai tapi kosong, dan kepala tercatat yang sudah tidak
- * cocok dengan pengisi slot. Menyamakan ketiganya jadi "—" menyembunyikan
- * justru kondisi yang berkonsekuensi akses.
+ * Tiga keadaan yang masing-masing perlu penjelasan sendiri: satker belum punya
+ * formasi jabatan kepala, formasi ada tapi kosong, dan kepala tercatat yang
+ * sudah tidak cocok dengan pengisi. Menyamakan ketiganya jadi "—"
+ * menyembunyikan justru kondisi yang berkonsekuensi akses.
  */
 function KepemimpinanBody({
   pimpinan,
@@ -243,12 +243,10 @@ function KepemimpinanBody({
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">
-            Formasi jabatan kepala
-          </dt>
+          <dt className="text-xs text-muted-foreground">Jabatan kepala</dt>
           <dd className="mt-1 text-sm text-content-primary">
             {pimpinan.namaSlot ?? (
-              <StatusBadge variant="outline">Belum ditandai</StatusBadge>
+              <StatusBadge variant="outline">Belum ada</StatusBadge>
             )}
           </dd>
         </div>
@@ -256,8 +254,9 @@ function KepemimpinanBody({
 
       {pimpinan.namaSlot === null && (
         <p className="text-sm text-muted-foreground">
-          Tandai dulu formasi jabatan kepala unit ini di Peta Jabatan; sebelum
-          itu kepala satker tidak dapat ditetapkan.
+          Satker ini belum punya formasi jabatan kepala. Tambahkan formasi
+          &ldquo;Kepala BPS ...&rdquo; di Peta Jabatan; sebelum itu kepala satker
+          tidak dapat ditetapkan.
         </p>
       )}
 
