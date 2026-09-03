@@ -82,6 +82,7 @@ type Written = {
     entityId: string;
     action: string;
     actorId: string | null;
+    catatan?: string | null;
   }>;
 };
 
@@ -149,6 +150,7 @@ function fakePrisma(opts: {
               entityId: string;
               action: string;
               actorId: string | null;
+              catatan?: string | null;
             };
           }) => {
             opts.written.audits.push(args.data);
@@ -187,6 +189,7 @@ describe("TetapkanKepalaSatker", () => {
     assert.equal(written.audits[0].entity, "unit_kerja");
     assert.equal(written.audits[0].entityId, UNIT_ID);
     assert.equal(written.audits[0].actorId, "user-admin");
+    assert.equal(written.audits[0].catatan, "Kepala satker ditetapkan.");
   });
 
   it("menolak pegawai yang tidak sedang mengisi jabatan kepala", async () => {
@@ -309,6 +312,7 @@ describe("TetapkanKepalaSatker", () => {
     assert.equal(result.ok, true);
     assert.deepEqual(written.updates, [{ kepalaId: null }]);
     assert.equal(written.audits.length, 1);
+    assert.equal(written.audits[0].catatan, "Kepala satker dicabut.");
   });
 
   it("menolak unit yang tidak ada", async () => {
