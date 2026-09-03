@@ -60,3 +60,6 @@ jobs:
 
       - name: Sync coverage gate
         run: pnpm test:sync:coverage
+
+      - name: Build
+        run: pnpm build
