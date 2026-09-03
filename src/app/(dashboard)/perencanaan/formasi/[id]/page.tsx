@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, Briefcase } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaAbkQuery } from "@/infrastructure/database/repositories/PrismaAbkQuery";
 import {
   classifyWorkforceSnapshot,
   referenceDateForYear,
@@ -166,7 +167,7 @@ export default async function FormasiDetailPage({
       },
       orderBy: { nama: "asc" },
     }),
-    new RekomendasiPenugasan(prisma).execute(id, 8).then(unwrap),
+    new RekomendasiPenugasan(new PrismaAbkQuery(prisma)).execute(id, 8).then(unwrap),
   ]);
 
   if (!formasi) notFound();

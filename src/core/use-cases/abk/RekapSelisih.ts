@@ -1,4 +1,4 @@
-import { PrismaClient } from "@/generated/prisma/client";
+import type { IAbkQuery } from "@/core/repositories/IAbkQuery";
 import {
   classifyWorkforceSnapshot,
   formatAbkSnapshotDate,
@@ -80,74 +80,17 @@ export interface RekapSelisihResult {
  */
 export class RekapSelisih {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: IAbkQuery,
     private readonly clock: () => Date = () => new Date(),
     private readonly knownConflictNips: ReadonlySet<string> = new Set()
   ) {}
 
   async execute(filter: RekapSelisihFilter = {}): Promise<Result<RekapSelisihResult, DomainError>> {
-    const [rows, pegawai, formasi, penugasan] = await Promise.all([
-      this.prisma.kebutuhanPegawai.findMany({
-      where: {
-        formasiJabatan: {
-          deletedAt: null,
-          ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
-          ...(filter.satkerIds ? { satkerId: { in: filter.satkerIds } } : {}),
-        },
-      },
-      select: {
-        tahun: true,
-        kebutuhan: true,
-        formasiJabatan: {
-          select: {
-            id: true,
-            satker: { select: { id: true, name: true, kodeBps: true } },
-            penugasan: {
-              select: {
-                formasiJabatanId: true,
-                tglMulai: true,
-                tglSelesai: true,
-                pegawai: { select: { status: true, deletedAt: true } },
-              },
-            },
-          },
-        },
-      },
-      }),
-      this.prisma.pegawai.findMany({
-        where: {
-          status: "AKTIF",
-          deletedAt: null,
-          ...(filter.satkerId ? { unitKerjaId: filter.satkerId } : {}),
-          ...(filter.satkerIds ? { unitKerjaId: { in: filter.satkerIds } } : {}),
-        },
-        select: {
-          id: true,
-          nip: true,
-          unitKerjaId: true,
-          status: true,
-          statusKepegawaian: true,
-          deletedAt: true,
-        },
-      }),
-      this.prisma.formasiJabatan.findMany({
-        where: {
-          deletedAt: null,
-          ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
-          ...(filter.satkerIds ? { satkerId: { in: filter.satkerIds } } : {}),
-        },
-        select: { id: true, satkerId: true },
-      }),
-      this.prisma.penugasanJabatan.findMany({
-        select: {
-          id: true,
-          pegawaiId: true,
-          formasiJabatanId: true,
-          tglMulai: true,
-          tglSelesai: true,
-        },
-      }),
-    ]);
+    const { kebutuhan: rows, pegawai, formasi, penugasan } =
+      await this.query.loadRekapData({
+        satkerId: filter.satkerId,
+        satkerIds: filter.satkerIds,
+      });
 
     const tahunTersediaList = [...new Set(rows.map((row) => row.tahun))].sort(
       (a, b) => a - b

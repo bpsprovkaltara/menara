@@ -1,9 +1,6 @@
 import { FormasiJabatan } from "@/core/entities/FormasiJabatan";
-import {
-  JenisJabatan,
-  StatusPegawai,
-  type PrismaClient,
-} from "@/generated/prisma/client";
+import { JenisJabatan, StatusPegawai } from "@/generated/prisma/enums";
+import type { IAbkQuery } from "@/core/repositories/IAbkQuery";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
@@ -114,64 +111,26 @@ export function buildRekomendasiPenugasan(
 }
 
 export class RekomendasiPenugasan {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IAbkQuery) {}
 
   async execute(
     formasiJabatanId: string,
     limit = 10
   ): Promise<Result<RekomendasiPenugasanItem[], DomainError>> {
-    const formasiRow = await this.prisma.formasiJabatan.findFirst({
-      where: { id: formasiJabatanId, deletedAt: null },
-      include: {
-        jabatan: {
-          select: { nama: true, jenisJabatan: true, jenjangJabatanId: true },
-        },
-      },
-    });
+    const formasiRow = await this.query.findFormasiUntukRekomendasi(
+      formasiJabatanId
+    );
 
     if (!formasiRow) {
       return ok([]);
     }
 
-    const formasi = FormasiJabatan.reconstitute({
-      ...formasiRow,
-      namaJabatan: formasiRow.jabatan.nama,
-      jenisJabatan: formasiRow.jabatan.jenisJabatan,
-      jenjangJabatanId: formasiRow.jabatan.jenjangJabatanId,
-    });
-    const pegawai = await this.prisma.pegawai.findMany({
-      where: {
-        unitKerjaId: formasi.satkerId,
-        status: StatusPegawai.AKTIF,
-        deletedAt: null,
-        penugasanJabatan: { none: { tglSelesai: null } },
-      },
-      select: {
-        id: true,
-        unitKerjaId: true,
-        namaLengkap: true,
-        nip: true,
-        jabatan: true,
-        jabatanPenugasan: true,
-        jenisJabatan: true,
-        jenjangJabatanId: true,
-        status: true,
-        deletedAt: true,
-        _count: {
-          select: { penugasanJabatan: { where: { tglSelesai: null } } },
-        },
-      },
-      orderBy: { namaLengkap: "asc" },
-      take: Math.max(limit * 4, limit),
-    });
+    const formasi = FormasiJabatan.reconstitute(formasiRow);
+    const pegawai = await this.query.findKandidatPenugasan(
+      formasi.satkerId,
+      Math.max(limit * 4, limit)
+    );
 
-    return ok(buildRekomendasiPenugasan(
-      formasi,
-      pegawai.map((p) => ({
-        ...p,
-        activeAssignmentCount: p._count.penugasanJabatan,
-      })),
-      limit
-    ));
+    return ok(buildRekomendasiPenugasan(formasi, pegawai, limit));
   }
 }

@@ -18,11 +18,10 @@
 import {
   JenisSkenario,
   KategoriJenjang,
-  StatusPegawai,
-  type PrismaClient,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
+import type { IAbkQuery } from "@/core/repositories/IAbkQuery";
 import type {
   HitungSkenarioBatchInput,
   SkenarioHasilProyeksi,
@@ -102,7 +101,7 @@ export function resolveJenjangBerikutnya(
 
 export class SaranPromosi {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: IAbkQuery,
     private readonly hitungSkenario: HitungSkenarioPort,
     private readonly currentYear: () => number = () =>
       new Date().getFullYear(),
@@ -123,36 +122,16 @@ export class SaranPromosi {
       return ok([]);
     }
 
-    const pegawaiRows = await this.prisma.pegawai.findMany({
-      where: {
-        status: StatusPegawai.AKTIF,
-        deletedAt: null,
-        jenjangJabatanId: { not: null },
-        ...(filter.unitKerjaIds
-          ? { unitKerjaId: { in: filter.unitKerjaIds } }
-          : {}),
-        ...(filter.pegawaiIds ? { id: { in: filter.pegawaiIds } } : {}),
-      },
-      select: {
-        id: true,
-        namaLengkap: true,
-        nip: true,
-        unitKerjaId: true,
-        jenjangJabatanId: true,
-      },
-      orderBy: { namaLengkap: "asc" },
+    const pegawaiRows = await this.query.findPegawaiBerjenjang({
+      unitKerjaIds: filter.unitKerjaIds,
+      pegawaiIds: filter.pegawaiIds,
     });
     if (pegawaiRows.length === 0) return ok([]);
 
-    const jenjangRows: JenjangRow[] = await this.prisma.jenjangJabatan.findMany({
-      select: { id: true, nama: true, kategori: true, koefisienTahunan: true },
-    });
+    const jenjangRows: JenjangRow[] = await this.query.listJenjang();
     const jenjangById = new Map(jenjangRows.map((j) => [j.id, j]));
 
-    const predikatBaik = await this.prisma.predikatSkp.findUnique({
-      where: { nama: "Baik" },
-      select: { id: true },
-    });
+    const predikatBaik = await this.query.findPredikatBaikId();
 
     const tahunMulai = this.currentYear();
     const bulanMulai = this.clock().getMonth() + 1;
@@ -217,12 +196,7 @@ export class SaranPromosi {
       const [tahun, semester] = key.split(":").map(Number);
       return { tahun, semester };
     });
-    const periodeRows = tupleTarget.length
-      ? await this.prisma.periodePerencanaan.findMany({
-          where: { OR: tupleTarget },
-          select: { id: true, tahun: true, semester: true },
-        })
-      : [];
+    const periodeRows = await this.query.findPeriodeByTuples(tupleTarget);
     const periodeIdByTupleKey = new Map(
       periodeRows.map((p) => [`${p.tahun}:${p.semester}`, p.id])
     );
@@ -231,13 +205,9 @@ export class SaranPromosi {
       return periodeIdByTupleKey.get(tupleKey) ?? `legacy:${k.naik.tahun}`;
     };
 
-    const rencanaRows = await this.prisma.rencanaPenugasan.findMany({
-      where: {
-        deletedAt: null,
-        pegawaiId: { in: kandidat.map((k) => k.pegawai.id) },
-      },
-      select: { pegawaiId: true, tahun: true, periodeId: true },
-    });
+    const rencanaRows = await this.query.findRencanaByPegawaiIds(
+      kandidat.map((k) => k.pegawai.id)
+    );
     const kunciRencanaByPegawai = new Map<string, Set<string>>();
     for (const r of rencanaRows) {
       if (!r.pegawaiId) continue;
@@ -252,36 +222,20 @@ export class SaranPromosi {
     if (sisa.length === 0) return ok([]);
 
     // Formasi tujuan per (satker, jenjang tujuan) — satu query batch, bukan N+1.
-    const formasiRows = await this.prisma.formasiJabatan.findMany({
-      where: {
-        deletedAt: null,
-        jabatan: {
-          jenjangJabatanId: {
-            in: [...new Set(sisa.map((k) => k.jenjangTujuan.id))],
-          },
-        },
-        satkerId: { in: [...new Set(sisa.map((k) => k.pegawai.unitKerjaId))] },
-      },
-      select: {
-        id: true,
-        satkerId: true,
-        jabatan: { select: { nama: true, jenjangJabatanId: true } },
-      },
-      orderBy: { jabatan: { nama: "asc" } },
-    });
+    const formasiRows = await this.query.findFormasiByJenjangDanSatker(
+      [...new Set(sisa.map((k) => k.jenjangTujuan.id))],
+      [...new Set(sisa.map((k) => k.pegawai.unitKerjaId))]
+    );
     const formasiByKey = new Map<string, string>();
     for (const f of formasiRows) {
-      const key = `${f.satkerId}:${f.jabatan.jenjangJabatanId}`;
+      const key = `${f.satkerId}:${f.jenjangJabatanId}`;
       if (!formasiByKey.has(key)) formasiByKey.set(key, f.id);
     }
 
     // Periode usulan KP terdekat (Bagian 2, ADR 2026-08-23) — reuse
     // `cariPeriodeUsulanTerdekat`, jangan tulis pencocokan baru. Query
     // read-only, konsisten dengan invariant advisory di header file ini.
-    const periodeKpRows = await this.prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
-    });
+    const periodeKpRows = await this.query.findPeriodeKpAktif();
     const periodesKp = toPeriodeUsulanInfo(periodeKpRows);
 
     const items: SaranPromosiItem[] = sisa.map((k) => {

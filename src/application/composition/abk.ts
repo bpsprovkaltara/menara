@@ -4,6 +4,7 @@
  */
 
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaAbkQuery } from "@/infrastructure/database/repositories/PrismaAbkQuery";
 import { RekapSelisih } from "@/core/use-cases/abk/RekapSelisih";
 import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
 import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
@@ -23,12 +24,14 @@ const KNOWN_CONFLICT_NIPS = new Set(
   ).conflicts?.map((row) => row.nip) ?? []
 );
 
+const abkQuery = new PrismaAbkQuery(prisma);
+
 export function resolveRekapSelisihUseCase() {
-  return new RekapSelisih(prisma, () => new Date(), KNOWN_CONFLICT_NIPS);
+  return new RekapSelisih(abkQuery, () => new Date(), KNOWN_CONFLICT_NIPS);
 }
 
 export function resolveRekomendasiPenugasanUseCase() {
-  return new RekomendasiPenugasan(prisma);
+  return new RekomendasiPenugasan(abkQuery);
 }
 
 export function resolvePetaJabatanUseCase() {
@@ -44,5 +47,5 @@ export function resolveProyeksiPerencanaanUseCase() {
 }
 
 export function resolveSaranPromosiUseCase() {
-  return new SaranPromosi(prisma, new HitungSkenarioProyeksi(prisma));
+  return new SaranPromosi(abkQuery, new HitungSkenarioProyeksi(prisma));
 }

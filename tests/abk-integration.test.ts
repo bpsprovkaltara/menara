@@ -19,8 +19,16 @@ import {
   StatusPengisian,
 } from "../src/generated/prisma/enums";
 import { unwrap } from "../src/interface-adapters/http/unwrap";
+import type { IAbkQuery, AbkRekapData } from "../src/core/repositories/IAbkQuery";
 
 const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
+
+const asQuery = (data: AbkRekapData) =>
+  ({
+    async loadRekapData() {
+      return data;
+    },
+  }) as unknown as IAbkQuery;
 
 function makeRepo(overrides: {
   pegawai?: Awaited<ReturnType<IPenugasanJabatanRepository["findPegawaiSummary"]>>;
@@ -100,87 +108,59 @@ describe("ABK existing aktual", () => {
   });
 
   it("computes actual headcount fields in ABK recap", async () => {
-    const prisma = {
-      kebutuhanPegawai: {
-        async findMany() {
-          return [
-            {
-              tahun: 2026,
-              kebutuhan: 4,
-              formasiJabatan: {
-                id: "formasi-1",
-                satker: {
-                  id: "satker-1",
-                  name: "BPS Provinsi Kalimantan Utara",
-                  kodeBps: "6500",
-                },
-                penugasan: [
-                  {
-                    formasiJabatanId: "formasi-1",
-                    tglMulai: date("2026-01-01"),
-                    tglSelesai: null,
-                    pegawai: { status: StatusPegawai.AKTIF, deletedAt: null },
-                  },
-                  {
-                    formasiJabatanId: "formasi-1",
-                    tglMulai: null,
-                    tglSelesai: null,
-                    pegawai: { status: StatusPegawai.AKTIF, deletedAt: null },
-                  },
-                ],
-              },
+    const query = asQuery({
+      kebutuhan: [
+        {
+          tahun: 2026,
+          kebutuhan: 4,
+          formasiJabatan: {
+            id: "formasi-1",
+            satker: {
+              id: "satker-1",
+              name: "BPS Provinsi Kalimantan Utara",
+              kodeBps: "6500",
             },
-          ];
+          },
         },
-      },
-      pegawai: {
-        async findMany() {
-          return [
-            {
-              id: "pegawai-1",
-              unitKerjaId: "satker-1",
-              status: StatusPegawai.AKTIF,
-              statusKepegawaian: "PNS",
-              deletedAt: null,
-            },
-            {
-              id: "pegawai-2",
-              unitKerjaId: "satker-1",
-              status: StatusPegawai.AKTIF,
-              statusKepegawaian: "PNS",
-              deletedAt: null,
-            },
-          ];
+      ],
+      pegawai: [
+        {
+          id: "pegawai-1",
+          nip: "1",
+          unitKerjaId: "satker-1",
+          status: StatusPegawai.AKTIF,
+          statusKepegawaian: "PNS",
+          deletedAt: null,
         },
-      },
-      formasiJabatan: {
-        async findMany() {
-          return [{ id: "formasi-1", satkerId: "satker-1" }];
+        {
+          id: "pegawai-2",
+          nip: "2",
+          unitKerjaId: "satker-1",
+          status: StatusPegawai.AKTIF,
+          statusKepegawaian: "PNS",
+          deletedAt: null,
         },
-      },
-      penugasanJabatan: {
-        async findMany() {
-          return [
-            {
-              id: "assignment-1",
-              pegawaiId: "pegawai-1",
-              formasiJabatanId: "formasi-1",
-              tglMulai: date("2026-01-01"),
-              tglSelesai: null,
-            },
-            {
-              id: "assignment-2",
-              pegawaiId: "pegawai-2",
-              formasiJabatanId: "formasi-1",
-              tglMulai: null,
-              tglSelesai: null,
-            },
-          ];
+      ],
+      formasi: [{ id: "formasi-1", satkerId: "satker-1" }],
+      penugasan: [
+        {
+          id: "assignment-1",
+          pegawaiId: "pegawai-1",
+          formasiJabatanId: "formasi-1",
+          tglMulai: date("2026-01-01"),
+          tglSelesai: null,
         },
-      },
-    };
+        {
+          id: "assignment-2",
+          pegawaiId: "pegawai-2",
+          formasiJabatanId: "formasi-1",
+          tglMulai: null,
+          tglSelesai: null,
+        },
+      ],
+    });
 
-    const result = unwrap(await new RekapSelisih(prisma as never).execute());
+    const result = unwrap(await new RekapSelisih(query).execute());
 
     assert.equal(result.baris[0].existingAktual, 2);
     assert.equal(result.baris[0].selisihAktual, 2);
@@ -189,65 +169,48 @@ describe("ABK existing aktual", () => {
   });
 
   it("uses tahunDipilih (not today) as the reference date for the point-in-time snapshot", async () => {
-    const prisma = {
-      kebutuhanPegawai: {
-        async findMany() {
-          return [
-            {
-              tahun: 2024,
-              kebutuhan: 3,
-              formasiJabatan: {
-                id: "formasi-1",
-                satker: {
-                  id: "satker-1",
-                  name: "BPS Provinsi Kalimantan Utara",
-                  kodeBps: "6500",
-                },
-                penugasan: [],
-              },
+    const query = asQuery({
+      kebutuhan: [
+        {
+          tahun: 2024,
+          kebutuhan: 3,
+          formasiJabatan: {
+            id: "formasi-1",
+            satker: {
+              id: "satker-1",
+              name: "BPS Provinsi Kalimantan Utara",
+              kodeBps: "6500",
             },
-          ];
+          },
         },
-      },
-      pegawai: {
-        async findMany() {
-          return [
-            {
-              id: "pegawai-1",
-              nip: "1",
-              unitKerjaId: "satker-1",
-              status: StatusPegawai.AKTIF,
-              statusKepegawaian: "PNS",
-              deletedAt: null,
-            },
-          ];
+      ],
+      pegawai: [
+        {
+          id: "pegawai-1",
+          nip: "1",
+          unitKerjaId: "satker-1",
+          status: StatusPegawai.AKTIF,
+          statusKepegawaian: "PNS",
+          deletedAt: null,
         },
-      },
-      formasiJabatan: {
-        async findMany() {
-          return [{ id: "formasi-1", satkerId: "satker-1" }];
+      ],
+      formasi: [{ id: "formasi-1", satkerId: "satker-1" }],
+      penugasan: [
+        {
+          id: "assignment-1",
+          pegawaiId: "pegawai-1",
+          formasiJabatanId: "formasi-1",
+          // Mulai setelah 31 Des 2024 — belum efektif pada snapshot tahun 2024,
+          // walau "hari ini" (clock di-pin ke 2026) sudah lewat tanggal ini.
+          tglMulai: date("2025-06-01"),
+          tglSelesai: null,
         },
-      },
-      penugasanJabatan: {
-        async findMany() {
-          return [
-            {
-              id: "assignment-1",
-              pegawaiId: "pegawai-1",
-              formasiJabatanId: "formasi-1",
-              // Mulai setelah 31 Des 2024 — belum efektif pada snapshot tahun 2024,
-              // walau "hari ini" (clock di-pin ke 2026) sudah lewat tanggal ini.
-              tglMulai: date("2025-06-01"),
-              tglSelesai: null,
-            },
-          ];
-        },
-      },
-    };
+      ],
+    });
 
     const result = unwrap(
       await new RekapSelisih(
-        prisma as never,
+        query,
         () => date("2026-06-15")
       ).execute({ tahun: 2024 })
     );
@@ -263,81 +226,63 @@ describe("ABK existing aktual", () => {
     // Satu formasi, satu pegawai, dua baris kebutuhan (2024 dan 2027).
     // Penugasan mulai di tengah rentang (2025-06-01): belum efektif pada
     // snapshot 31 Des 2024, sudah efektif pada snapshot 31 Des 2027.
-    const prisma = {
-      kebutuhanPegawai: {
-        async findMany() {
-          return [
-            {
-              tahun: 2024,
-              kebutuhan: 3,
-              formasiJabatan: {
-                id: "formasi-1",
-                satker: {
-                  id: "satker-1",
-                  name: "BPS Provinsi Kalimantan Utara",
-                  kodeBps: "6500",
-                },
-                penugasan: [],
-              },
+    const query = asQuery({
+      kebutuhan: [
+        {
+          tahun: 2024,
+          kebutuhan: 3,
+          formasiJabatan: {
+            id: "formasi-1",
+            satker: {
+              id: "satker-1",
+              name: "BPS Provinsi Kalimantan Utara",
+              kodeBps: "6500",
             },
-            {
-              tahun: 2027,
-              kebutuhan: 5,
-              formasiJabatan: {
-                id: "formasi-1",
-                satker: {
-                  id: "satker-1",
-                  name: "BPS Provinsi Kalimantan Utara",
-                  kodeBps: "6500",
-                },
-                penugasan: [],
-              },
+          },
+        },
+        {
+          tahun: 2027,
+          kebutuhan: 5,
+          formasiJabatan: {
+            id: "formasi-1",
+            satker: {
+              id: "satker-1",
+              name: "BPS Provinsi Kalimantan Utara",
+              kodeBps: "6500",
             },
-          ];
+          },
         },
-      },
-      pegawai: {
-        async findMany() {
-          return [
-            {
-              id: "pegawai-1",
-              nip: "1",
-              unitKerjaId: "satker-1",
-              status: StatusPegawai.AKTIF,
-              statusKepegawaian: "PNS",
-              deletedAt: null,
-            },
-          ];
+      ],
+      pegawai: [
+        {
+          id: "pegawai-1",
+          nip: "1",
+          unitKerjaId: "satker-1",
+          status: StatusPegawai.AKTIF,
+          statusKepegawaian: "PNS",
+          deletedAt: null,
         },
-      },
-      formasiJabatan: {
-        async findMany() {
-          return [{ id: "formasi-1", satkerId: "satker-1" }];
+      ],
+      formasi: [{ id: "formasi-1", satkerId: "satker-1" }],
+      penugasan: [
+        {
+          id: "assignment-1",
+          pegawaiId: "pegawai-1",
+          formasiJabatanId: "formasi-1",
+          tglMulai: date("2025-06-01"),
+          tglSelesai: null,
         },
-      },
-      penugasanJabatan: {
-        async findMany() {
-          return [
-            {
-              id: "assignment-1",
-              pegawaiId: "pegawai-1",
-              formasiJabatanId: "formasi-1",
-              tglMulai: date("2025-06-01"),
-              tglSelesai: null,
-            },
-          ];
-        },
-      },
-    };
+      ],
+    });
     // Clock jauh dari 2024 dan 2027 supaya keduanya "bukan tahun berjalan"
     // dan dirender sebagai snapshot 31 Des lewat referenceDateForYear.
     const clock = () => date("2030-01-01");
 
     const hasil2024 = unwrap(
-      await new RekapSelisih(prisma as never, clock).execute({ tahun: 2024 })
+      await new RekapSelisih(query, clock).execute({ tahun: 2024 })
     );
     const hasil2027 = unwrap(
-      await new RekapSelisih(prisma as never, clock).execute({ tahun: 2027 })
+      await new RekapSelisih(query, clock).execute({ tahun: 2027 })
     );
 
     assert.equal(hasil2024.tanggalAcuan, "2024-12-31");
