@@ -101,6 +101,7 @@ export function KepalaSatkerPanel({
             satkerNama={satkerNama}
             kursiKepala={kursiKepala}
             kepalaId={kepalaId}
+            namaKepala={namaKepala}
             onDone={close}
           />
         )}
@@ -114,17 +115,32 @@ function KepalaSatkerForm({
   satkerNama,
   kursiKepala,
   kepalaId,
+  namaKepala,
   onDone,
 }: {
   satkerId: string;
   satkerNama: string;
   kursiKepala: KepalaSatkerFormasiOption | null;
   kepalaId: string | null;
+  namaKepala: string | null;
   onDone: () => void;
 }) {
-  const [pegawaiDipilih, setPegawaiDipilih] = useState(kepalaId ?? KOSONG);
-
   const pengisi = kursiKepala?.pengisi ?? [];
+  const kepalaMengisiKursi =
+    kepalaId !== null && pengisi.some((p) => p.id === kepalaId);
+
+  // Seed dari opsi yang benar-benar ada, bukan dari id mentah: saat terjadi
+  // ketimpangan (kepala tercatat bukan pengisi kursi) tidak ada <option> yang
+  // cocok, jadi state jatuh ke "— Belum ditetapkan —" — pilihan yang, bila
+  // disimpan, mencabut kepala tercatat. Itu memang aksi yang diinginkan.
+  const [pegawaiDipilih, setPegawaiDipilih] = useState(
+    kepalaMengisiKursi ? kepalaId! : KOSONG
+  );
+
+  // Select tetap aktif selama masih ada yang bisa dilakukan: menetapkan
+  // seseorang (ada pengisi) atau mencabut kepala tercatat (kepalaId != null).
+  const selectNonaktif = kepalaId === null && pengisi.length === 0;
+  const kepalaMelenceng = kepalaId !== null && !kepalaMengisiKursi;
 
   const kepalaSubmit = useApiSubmit<{ pegawaiId: string | null }>({
     url: `/api/v1/unit-kerja/${satkerId}/kepala`,
@@ -150,19 +166,28 @@ function KepalaSatkerForm({
       <FormField
         label="Kepala satker"
         hint={
-          kursiKepala === null
-            ? "Satker ini belum punya formasi jabatan kepala. Tambahkan formasinya lebih dulu dari Peta Jabatan."
-            : pengisi.length === 0
-              ? "Jabatan kepala ini belum ada pengisinya. Buat penugasannya lebih dulu dari halaman detail formasi."
-              : "Hanya pegawai yang sedang mengisi jabatan kepala satker yang dapat dipilih."
+          kepalaMelenceng
+            ? pengisi.length > 0
+              ? "Kepala tercatat bukan lagi pengisi jabatan kepala. Pilih pengisi baru, atau biarkan “— Belum ditetapkan —” untuk mencabut kepala tercatat."
+              : "Kepala tercatat bukan lagi pengisi jabatan kepala, dan tidak ada pengisi yang bisa dipilih. Biarkan “— Belum ditetapkan —” lalu simpan untuk mencabut kepala tercatat."
+            : kursiKepala === null
+              ? "Satker ini belum punya formasi jabatan kepala. Tambahkan formasinya lebih dulu dari Peta Jabatan."
+              : pengisi.length === 0
+                ? "Jabatan kepala ini belum ada pengisinya. Buat penugasannya lebih dulu dari halaman detail formasi."
+                : "Hanya pegawai yang sedang mengisi jabatan kepala satker yang dapat dipilih."
         }
       >
         <SelectInput
           value={pegawaiDipilih}
-          disabled={kursiKepala === null || pengisi.length === 0}
+          disabled={selectNonaktif}
           onChange={(e) => setPegawaiDipilih(e.target.value)}
         >
           <option value={KOSONG}>— Belum ditetapkan —</option>
+          {kepalaMelenceng && kepalaId !== null && (
+            <option value={kepalaId} disabled>
+              {namaKepala ?? "Kepala tercatat"} (bukan pengisi kursi)
+            </option>
+          )}
           {pengisi.map((p) => (
             <option key={p.id} value={p.id}>
               {p.namaLengkap}
