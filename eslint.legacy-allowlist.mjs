@@ -40,7 +40,6 @@ export const CORE_LAYER_ALLOWLIST = [
   "src/core/use-cases/pak/HitungProyeksiPAK.ts",
   "src/core/use-cases/pak/ProfilKenaikanPangkat.ts",
   "src/core/use-cases/pak/RingkasanKenaikanPangkat.ts",
-  "src/core/use-cases/pegawai/KesehatanDataPegawai.ts",
   "src/core/use-cases/pegawai/SyncPegawaiFromExcel.ts",
   "src/core/use-cases/penugasan-jabatan/AntreanBelumDitempatkan.ts",
   "src/core/use-cases/penugasan-jabatan/PapanPenempatan.ts",
@@ -59,7 +58,7 @@ export const CORE_LAYER_ALLOWLIST = [
   "src/core/use-cases/usulan-kp/UpdateUsulan.ts",
   "src/core/use-cases/usulan-kp/hitung-ak-usulan.ts",
 ];
-export const CORE_LAYER_MAX = 35;
+export const CORE_LAYER_MAX = 34;
 
 /** Halaman/Server Action app/ (non-API) yang melanggar pagar lapisan: sentuh database langsung atau instansiasi use case tanpa composition. Wajib turun ke 0. */
 export const APP_LAYER_ALLOWLIST = [

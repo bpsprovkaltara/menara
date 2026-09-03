@@ -1,13 +1,10 @@
 import type { DomainError } from "@/core/errors/domain-error";
 import type { PetaJabatanResult } from "@/core/use-cases/abk/PetaJabatan";
-import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
-import { PrismaPetaJabatanRepository } from "@/infrastructure/database/repositories/PrismaPetaJabatanRepository";
-import {
-  JenisJabatan,
-  StatusPegawai,
-  type Prisma,
-  type PrismaClient,
-} from "@/generated/prisma/client";
+import type {
+  IKesehatanDataPegawaiQuery,
+  PegawaiHealthRow,
+} from "@/core/repositories/IKesehatanDataPegawaiQuery";
+import { JenisJabatan } from "@/generated/prisma/enums";
 import { ok, type Result } from "@/shared-kernel/result";
 
 export type ModulKesehatanData = "MASTER" | "ABK" | "PAK" | "MUTASI_TB" | "AKUN";
@@ -55,22 +52,6 @@ export interface KesehatanDataPegawaiResult {
     total: number;
   };
 }
-
-type PegawaiHealthRow = Prisma.PegawaiGetPayload<{
-  include: {
-    unitKerja: { select: { name: true } };
-    jenjangJabatan: { select: { nama: true } };
-    golonganRef: { select: { kode: true } };
-    profilPengembangan: { select: { id: true } };
-    userAkun: { select: { id: true; isActive: true; deletedAt: true } };
-    _count: {
-      select: {
-        penetapanPak: true;
-        akBulanan: true;
-      };
-    };
-  };
-}>;
 
 type PetaJabatanLoader = (tahun: number) => Promise<PetaJabatanResult>;
 
@@ -201,14 +182,8 @@ function buildRow(
 
 export class KesehatanDataPegawai {
   constructor(
-    private readonly prisma: PrismaClient,
-    private readonly loadPetaJabatan: PetaJabatanLoader = async (tahun) => {
-      const result = await new PetaJabatan(
-        new PrismaPetaJabatanRepository(prisma)
-      ).execute({ tahun, allSatker: true });
-      if (!result.ok) throw result.error;
-      return result.value;
-    }
+    private readonly query: IKesehatanDataPegawaiQuery,
+    private readonly loadPetaJabatan: PetaJabatanLoader
   ) {}
 
   async execute(
@@ -218,38 +193,12 @@ export class KesehatanDataPegawai {
     const page = normalizePage(filter.page);
     const limit = normalizeLimit(filter.limit);
     const search = filter.search?.trim();
-    const where: Prisma.PegawaiWhereInput = {
-      deletedAt: null,
-      status: StatusPegawai.AKTIF,
-      ...(filter.satkerId ? { unitKerjaId: filter.satkerId } : {}),
-      ...(search
-        ? {
-            OR: [
-              { namaLengkap: { contains: search, mode: "insensitive" } },
-              { nip: { contains: search, mode: "insensitive" } },
-              { jabatan: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    };
 
     const [pegawaiRows, petaJabatan] = await Promise.all([
-      this.prisma.pegawai.findMany({
-        where,
-        include: {
-          unitKerja: { select: { name: true } },
-          jenjangJabatan: { select: { nama: true } },
-          golonganRef: { select: { kode: true } },
-          profilPengembangan: { select: { id: true } },
-          userAkun: { select: { id: true, isActive: true, deletedAt: true } },
-          _count: {
-            select: {
-              penetapanPak: true,
-              akBulanan: { where: { tahun } },
-            },
-          },
-        },
-        orderBy: { namaLengkap: "asc" },
+      this.query.findHealthRows({
+        tahun,
+        ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
+        ...(search ? { search } : {}),
       }),
       this.loadPetaJabatan(tahun),
     ]);

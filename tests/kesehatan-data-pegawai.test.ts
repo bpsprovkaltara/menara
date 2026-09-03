@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { KesehatanDataPegawai } from "../src/core/use-cases/pegawai/KesehatanDataPegawai";
 import type { PetaJabatanResult } from "../src/core/use-cases/abk/PetaJabatan";
-import type { PrismaClient } from "../src/generated/prisma/client";
 import { JenisJabatan, StatusPegawai } from "../src/generated/prisma/enums";
 import { unwrap } from "../src/interface-adapters/http/unwrap";
 
@@ -116,18 +115,16 @@ function pegawai(overrides: Record<string, unknown>) {
   };
 }
 
-function makePrisma(rows: ReturnType<typeof pegawai>[]) {
+function makeQuery(rows: ReturnType<typeof pegawai>[]) {
   return {
-    pegawai: {
-      findMany: async () => rows,
-    },
-  } as unknown as PrismaClient;
+    findHealthRows: async () => rows,
+  };
 }
 
 describe("KesehatanDataPegawai", () => {
   it("marks a complete employee as ready across modules", async () => {
     const useCase = new KesehatanDataPegawai(
-      makePrisma([pegawai({})]),
+      makeQuery([pegawai({})]),
       async () => petaJabatan
     );
 
@@ -144,7 +141,7 @@ describe("KesehatanDataPegawai", () => {
 
   it("surfaces missing master, PAK, profile, account, and ABK mapping data", async () => {
     const useCase = new KesehatanDataPegawai(
-      makePrisma([
+      makeQuery([
         pegawai({
           id: "pegawai-kurang",
           namaLengkap: "Budi Kurang",
@@ -177,7 +174,7 @@ describe("KesehatanDataPegawai", () => {
 
   it("filters by module status after calculating summaries", async () => {
     const useCase = new KesehatanDataPegawai(
-      makePrisma([
+      makeQuery([
         pegawai({}),
         pegawai({
           id: "pegawai-konflik",
@@ -206,7 +203,7 @@ describe("KesehatanDataPegawai", () => {
 
   it("marks an inactive employee account as requiring action", async () => {
     const useCase = new KesehatanDataPegawai(
-      makePrisma([
+      makeQuery([
         pegawai({ userAkun: { id: "user-1", isActive: false, deletedAt: null } }),
       ]),
       async () => petaJabatan
