@@ -3,7 +3,7 @@
  * Tanggung jawab: Route handler REST; auth + use case.
  */
 
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { requireRole } from "@/shared/lib/authz";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { resolveRingkasanStatistikSDMUseCase } from "@/application/composition/dashboard";

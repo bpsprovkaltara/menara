@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveEnsurePeriodePerencanaanUseCase } from "@/application/composition/periode-perencanaan";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 

@@ -10,7 +10,8 @@
 
 import { NextRequest } from "next/server";
 import { requireHrRead, requireRole } from "@/shared/lib/authz";
-import { AppRole, type Prisma } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
+import type { Prisma } from "@/generated/prisma/client";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";

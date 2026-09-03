@@ -10,7 +10,7 @@ import {
   requireRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   resolveUsulanKenaikanPangkatRepository,
   resolveUpdateUsulanUseCase,

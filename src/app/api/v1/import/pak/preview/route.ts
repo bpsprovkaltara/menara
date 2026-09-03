@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { requireRole } from "@/shared/lib/authz";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";

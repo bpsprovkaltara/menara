@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   resolveRingkasanStatistikSDMUseCase,
   resolveAgendaKepegawaianUseCase,

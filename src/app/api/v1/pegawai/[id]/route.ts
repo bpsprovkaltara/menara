@@ -14,7 +14,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok, noContent } from "@/interface-adapters/http/api-response";
 import { updatePegawaiSchema } from "@/shared/validations/pegawai.validation";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 type Params = { params: Promise<{ id: string }> };

@@ -2,9 +2,62 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+import {
+  escapeGlob,
+  CORE_LAYER_ALLOWLIST,
+  CORE_LAYER_MAX,
+  APP_LAYER_ALLOWLIST,
+  APP_LAYER_MAX,
+  API_ORCHESTRATION_ALLOWLIST,
+  API_ORCHESTRATION_MAX,
+  SIZE_ALLOWLIST,
+  SIZE_MAX,
+} from "./eslint.legacy-allowlist.mjs";
+
+// Pagar hanya berguna kalau daftar pengecualiannya tak diam-diam membesar.
+// Gagal saat memuat konfigurasi = gagal di CI, sebelum satu file pun dilint.
+function assertAllowlist(name, list, max) {
+  if (list.length > max) {
+    throw new Error(
+      `${name}: ${list.length} entri melebihi batas ${max}. ` +
+        `Daftar pengecualian hanya boleh menyusut — lihat eslint.legacy-allowlist.mjs.`,
+    );
+  }
+}
+
+assertAllowlist("CORE_LAYER_ALLOWLIST", CORE_LAYER_ALLOWLIST, CORE_LAYER_MAX);
+assertAllowlist("APP_LAYER_ALLOWLIST", APP_LAYER_ALLOWLIST, APP_LAYER_MAX);
+assertAllowlist(
+  "API_ORCHESTRATION_ALLOWLIST",
+  API_ORCHESTRATION_ALLOWLIST,
+  API_ORCHESTRATION_MAX,
+);
+assertAllowlist("SIZE_ALLOWLIST", SIZE_ALLOWLIST, SIZE_MAX);
+
+const FRAMEWORK_MODULES = [
+  "next",
+  "next/*",
+  "next-auth",
+  "next-auth/*",
+  "@prisma/client",
+  "react",
+  "react-dom",
+];
+
+// Enum Prisma (`@/generated/prisma/enums`) sengaja TIDAK dilarang di lapisan
+// mana pun: enum DB dan enum domain memang nilai yang sama, menduplikasinya
+// hanya menciptakan dua sumber kebenaran (docs/MIGRASI-ARSITEKTUR-NEXTJS.md
+// Bagian 3.4). Yang dilarang adalah tipe baris/model dan klien Prisma.
+const PRISMA_ROW_MODULES = [
+  "@/generated/prisma/client",
+  "@/generated/prisma/models/**",
+  "@/generated/prisma/internal/**",
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -13,7 +66,216 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Prisma client (mirrors .gitignore /src/generated/prisma).
+    "src/generated/**",
+    // Git worktree lain bukan sumber aplikasi — jangan di-lint.
+    ".claude/worktrees/**",
   ]),
+
+  // ---- Pagar arsitektur -------------------------------------------------
+  // Arah dependensi: app/ & presentation/ -> application/composition -> core/
+  //                  infrastructure/ -> core/   (tak pernah sebaliknya)
+
+  {
+    name: "arsitektur/core-bebas-lapisan-luar",
+    files: ["src/core/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                ...PRISMA_ROW_MODULES,
+                "**/infrastructure/**",
+                "**/application/**",
+                "**/presentation/**",
+                "**/interface-adapters/**",
+              ],
+              message:
+                "core/ adalah lapisan terdalam: ia tak boleh tahu soal database, framework, atau UI. Definisikan tipe domain di core/entities/ dan pemetaannya di infrastructure/database/mappers/.",
+            },
+            {
+              group: FRAMEWORK_MODULES,
+              message:
+                "core/ harus bisa diuji tanpa Next, Prisma, maupun React. Pindahkan yang butuh framework ke application/ atau infrastructure/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    name: "arsitektur/app-lewat-composition",
+    files: ["src/app/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/infrastructure/database/**"],
+              message:
+                "app/ tidak merakit infrastruktur sendiri. Panggil use case lewat application/composition/.",
+            },
+            {
+              group: PRISMA_ROW_MODULES,
+              // Tipe hasil query boleh mengintip sementara; klien Prisma runtime
+              // tidak. Migrasi ke tipe domain berjalan di Track A.
+              allowTypeImports: true,
+              message:
+                "Tipe baris Prisma bukan kontrak app/. Konversi bertahap ke tipe domain lewat composition (Track A).",
+            },
+            {
+              group: ["@/core/use-cases/**"],
+              // Tipe hasil (DTO, view) boleh menyeberang; yang dilarang adalah
+              // meng-instansiasi use case di luar composition root.
+              allowTypeImports: true,
+              message:
+                "Use case dirakit di application/composition/, bukan di-instansiasi langsung dari app/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    name: "arsitektur/presentation-tanpa-infrastruktur",
+    files: ["src/presentation/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/infrastructure/**"],
+              message:
+                "presentation/ hanya merender. Data masuk sebagai prop dari Server Component, atau lewat hook yang memanggil endpoint.",
+            },
+            {
+              group: PRISMA_ROW_MODULES,
+              allowTypeImports: true,
+              message:
+                "presentation/ tidak mengenal tipe baris database. Terima data sebagai prop bertipe domain.",
+            },
+            {
+              group: ["@/core/use-cases/**"],
+              // Hook boleh mengimpor tipe hasil endpoint; yang dilarang adalah
+              // menjalankan use case di sisi klien.
+              allowTypeImports: true,
+              message:
+                "Use case dijalankan di server lewat application/composition/, bukan dari komponen atau hook.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    name: "arsitektur/server-action-tak-menyentuh-db",
+    files: [
+      "src/app/actions/**/*.{ts,tsx}",
+      "src/**/*-actions.{ts,tsx}",
+      "src/**/*.actions.{ts,tsx}",
+    ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/infrastructure/database/**", ...PRISMA_ROW_MODULES],
+              message:
+                "Server Action adalah pembungkus tipis: panggil use case lewat application/composition/, jangan sentuh Prisma langsung.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    name: "arsitektur/data-awal-halaman-dari-server",
+    files: ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@tanstack/react-query",
+              message:
+                "Data awal halaman diambil Server Component langsung lewat composition. React Query hanya untuk kebutuhan klien sejati (polling, optimistic update, infinite scroll).",
+            },
+            {
+              name: "swr",
+              message:
+                "Data awal halaman diambil Server Component langsung lewat composition.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    name: "arsitektur/batas-ukuran-file",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/presentation/components/ui/**", "src/generated/**"],
+    rules: {
+      "max-lines": [
+        "error",
+        { max: 600, skipBlankLines: true, skipComments: true },
+      ],
+    },
+  },
+
+  // ---- Pengecualian ------------------------------------------------------
+  // Blok ini mematikan pagar untuk file lama. CORE_LAYER / APP_LAYER / SIZE
+  // harus mengecil tiap PR; API_ORCHESTRATION permanen (lihat allowlist).
+
+  ...(CORE_LAYER_ALLOWLIST.length
+    ? [
+        {
+          name: "arsitektur/pengecualian-core",
+          files: CORE_LAYER_ALLOWLIST.map(escapeGlob),
+          rules: { "@typescript-eslint/no-restricted-imports": "off" },
+        },
+      ]
+    : []),
+
+  ...(APP_LAYER_ALLOWLIST.length
+    ? [
+        {
+          name: "arsitektur/pengecualian-app",
+          files: APP_LAYER_ALLOWLIST.map(escapeGlob),
+          rules: { "@typescript-eslint/no-restricted-imports": "off" },
+        },
+      ]
+    : []),
+
+  ...(API_ORCHESTRATION_ALLOWLIST.length
+    ? [
+        {
+          name: "arsitektur/pengecualian-orkestrasi-api",
+          files: API_ORCHESTRATION_ALLOWLIST.map(escapeGlob),
+          rules: { "@typescript-eslint/no-restricted-imports": "off" },
+        },
+      ]
+    : []),
+
+  ...(SIZE_ALLOWLIST.length
+    ? [
+        {
+          name: "arsitektur/pengecualian-ukuran",
+          files: SIZE_ALLOWLIST.map(escapeGlob),
+          rules: { "max-lines": "off" },
+        },
+      ]
+    : []),
 ]);
 
 export default eslintConfig;

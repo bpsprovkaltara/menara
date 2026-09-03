@@ -1,5 +1,5 @@
 import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { requirePageRole } from "@/shared/lib/authz";

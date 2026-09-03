@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { EmptyState, PageHeader, StatusBadge } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveAntreanBelumDitempatkanUseCase } from "@/application/composition/penugasan-jabatan";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";

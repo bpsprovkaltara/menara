@@ -5,7 +5,7 @@
 
 import { NextRequest } from "next/server";
 import { requireRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveFindPeriodePerencanaanUseCase } from "@/application/composition/periode-perencanaan";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";

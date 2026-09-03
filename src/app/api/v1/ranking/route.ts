@@ -10,7 +10,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { rankingKelayakanSchema } from "@/shared/validations/kelayakan.validation";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Ranking kelayakan per modul + periode. */

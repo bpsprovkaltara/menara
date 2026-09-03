@@ -11,7 +11,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { rekapAbkSchema } from "@/shared/validations/kebutuhan-pegawai.validation";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 
 /** GET — Rekap selisih ABK untuk satu tahun. */
 export async function GET(req: NextRequest) {

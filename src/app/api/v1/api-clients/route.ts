@@ -10,7 +10,7 @@ import {
   resolveListApiClientsUseCase,
 } from "@/application/composition/api-client";
 import { ValidationError } from "@/application/errors/ValidationError";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { created, ok } from "@/interface-adapters/http/api-response";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { AdminRole, AppRole, StatusPegawai } from "@/generated/prisma/client";
+import { AdminRole, AppRole, StatusPegawai } from "@/generated/prisma/enums";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requireRole } from "@/shared/lib/authz";
 import { hashPassword } from "@/shared/utils/password";

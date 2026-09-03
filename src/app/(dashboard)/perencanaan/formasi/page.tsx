@@ -1,5 +1,5 @@
 import { permanentRedirect } from "next/navigation";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 
 /**

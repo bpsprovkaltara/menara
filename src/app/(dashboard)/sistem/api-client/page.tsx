@@ -1,5 +1,5 @@
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { resolveListApiClientsUseCase } from "@/application/composition/api-client";
 import { API_SCOPES } from "@/core/use-cases/api-client/CreateApiClient";

@@ -5,7 +5,7 @@
 
 import { NextRequest } from "next/server";
 import { requireRole, requireWrite, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   resolveListRencanaPenugasanUseCase,
   resolveCreateRencanaPenugasanUseCase,

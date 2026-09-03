@@ -16,7 +16,7 @@ import {
   listPegawaiSchema,
   createPegawaiSchema,
 } from "@/shared/validations/pegawai.validation";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Daftar/filter resource. */

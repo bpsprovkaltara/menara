@@ -11,7 +11,7 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { tahunQuerySchema } from "@/shared/validations/pak.validation";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 
 /** GET — Proyeksi PAK satu pegawai untuk satu tahun. */

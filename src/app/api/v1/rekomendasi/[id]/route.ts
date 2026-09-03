@@ -5,7 +5,7 @@
 
 import { NextRequest } from "next/server";
 import { requireRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveDeleteRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { noContent } from "@/interface-adapters/http/api-response";

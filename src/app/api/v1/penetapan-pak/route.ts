@@ -12,7 +12,7 @@ import {
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok, created } from "@/interface-adapters/http/api-response";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   listPenetapanPakSchema,
   createPenetapanPakSchema,
