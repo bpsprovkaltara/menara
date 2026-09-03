@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaPegawaiSyncStore } from "@/infrastructure/database/repositories/PrismaPegawaiSyncStore";
 import { requireWrite } from "@/shared/lib/authz";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     try {
       // Pengecualian sadar: bulk import Excel lewat use-case fungsional
       // `syncPegawaiFromWorkbook` (transaksi multi-tabel), bukan repo CRUD.
-      const result = await syncPegawaiFromWorkbook(prisma, buffer, session.user.id);
+      const result = await syncPegawaiFromWorkbook(new PrismaPegawaiSyncStore(prisma), buffer, session.user.id);
       revalidatePath("/pegawai");
       revalidatePath("/pegawai/status-data");
       return ok(result);

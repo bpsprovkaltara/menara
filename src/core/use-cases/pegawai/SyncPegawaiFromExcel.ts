@@ -8,9 +8,11 @@ import {
   OrganizationRole,
   StatusKepegawaian,
   StatusPegawai,
-  type Prisma,
-  type PrismaClient,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
+import type {
+  PegawaiSyncInputRow,
+  PegawaiOutboxTx,
+} from "@/core/services/pegawai-change-log";
 import { ConflictError, ValidationError } from "@/core/errors/domain-error";
 import { recordPegawaiChanges } from "@/core/services/pegawai-change-log";
 import { deriveJenjang } from "@/shared/utils/jabatan";
@@ -734,47 +736,185 @@ export function parsePegawaiWorkbook(buffer: Buffer): NormalizedRosterRow[] {
   return normalizedRows;
 }
 
-type SyncDbClient = PrismaClient | Prisma.TransactionClient;
+type PegawaiSyncSnapshotSelect = {
+  id: true;
+  kinaraUserId: true;
+  nip: true;
+  nipBps: true;
+  namaLengkap: true;
+  email: true;
+  nomorHp: true;
+  foto: true;
+  username: true;
+  unitKerjaId: true;
+  atasanId: true;
+  jabatan: true;
+  jabatanPenugasan: true;
+  jenisJabatan: true;
+  jenjangJabatanId: true;
+  golongan: true;
+  golonganId: true;
+  eselon: true;
+  tanggalMasuk: true;
+  role: true;
+  status: true;
+  statusKepegawaian: true;
+  tempatLahir: true;
+  tanggalLahir: true;
+  jenisKelamin: true;
+  agama: true;
+  pendidikanTerakhir: true;
+  tglIjazah: true;
+  tmtCpns: true;
+  tmtGolongan: true;
+  tmtJabatan: true;
+  deletedAt: true;
+  updatedAt: true;
+  userAkun?: {
+    select: { id: true; isActive: true; deletedAt: true; updatedAt: true };
+  };
+};
+
+type PegawaiSyncSnapshotDbRow = {
+  id: string;
+  kinaraUserId: string | null;
+  nip: string;
+  email: string;
+  nomorHp: string | null;
+  foto: string | null;
+  atasanId: string | null;
+  eselon: string | null;
+  tanggalMasuk: Date;
+  status: StatusPegawai;
+  deletedAt: Date | null;
+  updatedAt: Date;
+  userAkun?: {
+    id: string;
+    isActive: boolean;
+    deletedAt: Date | null;
+    updatedAt: Date;
+  } | null;
+} & Required<PegawaiUpdateData>;
+
+/** Mirror struktural Prisma InputJsonValue — saling assignable tanpa impor Prisma. */
+type AuditJsonInput =
+  | string
+  | number
+  | boolean
+  | AuditJsonInput[]
+  | { [key: string]: AuditJsonInput }
+  | { toJSON(): unknown };
+
+/**
+ * Port struktural penyimpanan untuk sinkronisasi pegawai: subset minimal
+ * kemampuan baca/tulis yang dibutuhkan. `PrismaClient` dan hasil
+ * `$transaction`-nya memenuhinya secara struktural, sehingga core tidak
+ * perlu mengimpor tipe Prisma.
+ *
+ * ponytail: core masih mengetahui bentuk query (select/where literal);
+ * ekstraksi penuh ke repository deferred sampai agregat pegawai bertambah.
+ */
+export interface PegawaiSyncDb extends PegawaiOutboxTx {
+  golongan: {
+    findMany(args: {
+      select: { id: true; kode: true };
+    }): Promise<Array<{ id: string; kode: string }>>;
+  };
+  jenjangJabatan: {
+    findMany(args: {
+      select: { id: true; nama: true };
+    }): Promise<Array<{ id: string; nama: string }>>;
+  };
+  pegawai: {
+    findMany(args: {
+      where?: {
+        nip?: { in: string[] };
+        deletedAt?: null;
+      };
+      select?: PegawaiSyncSnapshotSelect;
+    }): Promise<PegawaiSyncSnapshotDbRow[]>;
+    create(args: {
+      data: { id: string; nip: string; kinaraUserId: null } & PegawaiUpsertData;
+    }): Promise<PegawaiSyncInputRow>;
+    update(args: {
+      where: { nip: string; deletedAt: null };
+      data: PegawaiUpdateData;
+    }): Promise<PegawaiSyncInputRow>;
+    updateMany(args: {
+      where: { nip: { in: string[] }; deletedAt: null };
+      data: { status: StatusPegawai };
+    }): Promise<unknown>;
+  };
+  user: {
+    update(args: {
+      where: { id: string };
+      data: { isActive: boolean };
+    }): Promise<unknown>;
+  };
+  auditLog: {
+    create(args: {
+      data: {
+        entity: string;
+        entityId: string;
+        action: AuditAction;
+        actorId: string;
+        before?: AuditJsonInput;
+        after?: AuditJsonInput;
+        catatan?: string | null;
+      };
+    }): Promise<unknown>;
+  };
+}
+
+export interface PegawaiSyncStore {
+  /** Koneksi baca (non-transaksional) untuk preview. */
+  reader(): PegawaiSyncDb;
+  /** Satu transaksi serializable: baca rencana ulang + tulis + outbox + audit. */
+  runInSerializableTransaction<T>(
+    fn: (db: PegawaiSyncDb) => Promise<T>
+  ): Promise<T>;
+}
 
 async function loadPegawaiSyncPlan(
-  prisma: SyncDbClient,
+  db: PegawaiSyncDb,
   buffer: Buffer,
   mode: PegawaiSyncMode
 ): Promise<PegawaiSyncPlan> {
   const rows = parsePegawaiWorkbook(buffer);
 
-  const unitKerja = await prisma.unitKerja.findMany({
+  const unitKerja = await db.unitKerja.findMany({
     where: { deletedAt: null, kodeBps: { not: null } },
-    select: { id: true, kodeBps: true },
+    select: { id: true, code: true, kodeBps: true, name: true },
   });
-  const golongan = await prisma.golongan.findMany({
+  const golongan = await db.golongan.findMany({
     select: { id: true, kode: true },
   });
-  const jenjangJabatan = await prisma.jenjangJabatan.findMany({
+  const jenjangJabatan = await db.jenjangJabatan.findMany({
     select: { id: true, nama: true },
   });
-  const existingPegawai = await prisma.pegawai.findMany({
+  const existingPegawai = await db.pegawai.findMany({
     select: {
       id: true,
+      kinaraUserId: true,
       nip: true,
-      email: true,
-      status: true,
-      deletedAt: true,
-      updatedAt: true,
-      userAkun: {
-        select: { id: true, isActive: true, deletedAt: true, updatedAt: true },
-      },
-      unitKerjaId: true,
       nipBps: true,
       namaLengkap: true,
+      email: true,
+      nomorHp: true,
+      foto: true,
       username: true,
+      unitKerjaId: true,
+      atasanId: true,
       jabatan: true,
       jabatanPenugasan: true,
       jenisJabatan: true,
       jenjangJabatanId: true,
       golongan: true,
       golonganId: true,
+      eselon: true,
+      tanggalMasuk: true,
       role: true,
+      status: true,
       statusKepegawaian: true,
       tempatLahir: true,
       tanggalLahir: true,
@@ -785,6 +925,11 @@ async function loadPegawaiSyncPlan(
       tmtCpns: true,
       tmtGolongan: true,
       tmtJabatan: true,
+      deletedAt: true,
+      updatedAt: true,
+      userAkun: {
+        select: { id: true, isActive: true, deletedAt: true, updatedAt: true },
+      },
     },
   });
 
@@ -853,7 +998,7 @@ function summarizePlan(plan: PegawaiSyncPlan): PegawaiSyncSummary {
 }
 
 export async function previewPegawaiSync(
-  prisma: PrismaClient,
+  store: PegawaiSyncStore,
   input: {
     buffer: Buffer;
     fileName: string;
@@ -861,7 +1006,7 @@ export async function previewPegawaiSync(
     mode: PegawaiSyncMode;
   }
 ): Promise<{ preview: PegawaiSyncPreview; plan: PegawaiSyncPlan }> {
-  const plan = await loadPegawaiSyncPlan(prisma, input.buffer, input.mode);
+  const plan = await loadPegawaiSyncPlan(store.reader(), input.buffer, input.mode);
   const planDigest = computePegawaiSyncPlanDigest({
     ...plan,
     fileSha256: input.fileSha256,
@@ -885,7 +1030,7 @@ export async function previewPegawaiSync(
 }
 
 export async function applyPegawaiSync(
-  prisma: PrismaClient,
+  store: PegawaiSyncStore,
   input: {
     buffer: Buffer;
     fileSha256: string;
@@ -895,7 +1040,7 @@ export async function applyPegawaiSync(
     actorId: string;
   }
 ): Promise<PegawaiSyncResult> {
-  return prisma.$transaction(
+  return store.runInSerializableTransaction(
     async (tx) => {
       const plan = await loadPegawaiSyncPlan(tx, input.buffer, input.mode);
       const planDigest = computePegawaiSyncPlanDigest({
@@ -999,25 +1144,24 @@ export async function applyPegawaiSync(
         accountDeactivations: summary.accountDeactivations,
         warnings: plan.warnings,
       };
-    },
-    { isolationLevel: "Serializable" }
+    }
   );
 }
 
 export async function syncPegawaiFromWorkbook(
-  prisma: PrismaClient,
+  store: PegawaiSyncStore,
   buffer: Buffer,
   actorId = "system"
 ): Promise<PegawaiSyncResult> {
   const fileSha256 = createHash("sha256").update(buffer).digest("hex");
-  const { preview } = await previewPegawaiSync(prisma, {
+  const { preview } = await previewPegawaiSync(store, {
     buffer,
     fileName: "legacy-upload.xlsx",
     fileSha256,
     mode: "SAFE_MERGE",
   });
 
-  return applyPegawaiSync(prisma, {
+  return applyPegawaiSync(store, {
     buffer,
     fileSha256,
     mode: "SAFE_MERGE",

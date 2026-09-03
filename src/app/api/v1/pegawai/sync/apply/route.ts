@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaPegawaiSyncStore } from "@/infrastructure/database/repositories/PrismaPegawaiSyncStore";
 import { requireWrite } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { AuthorizationError } from "@/core/errors/domain-error";
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     if (mode === "FULL_SNAPSHOT" && session.user.role !== AppRole.SUPER_ADMIN) {
       throw new AuthorizationError("Mode snapshot penuh hanya untuk Super Admin.");
     }
-    const result = await applyPegawaiSync(prisma, {
+    const result = await applyPegawaiSync(new PrismaPegawaiSyncStore(prisma), {
       buffer: payload.buffer,
       fileSha256: payload.sha256,
       mode,

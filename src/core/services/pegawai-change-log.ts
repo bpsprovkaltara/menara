@@ -148,7 +148,7 @@ export function parseSyncCursor(value: string, parameter: string): bigint {
   return BigInt(value);
 }
 
-type PegawaiSyncInputRow = Omit<PegawaiSyncSourceRow, "unitKerja">;
+export type PegawaiSyncInputRow = Omit<PegawaiSyncSourceRow, "unitKerja">;
 
 type UnitKerjaRef = PegawaiSyncSourceRow["unitKerja"];
 
@@ -176,7 +176,9 @@ export interface PegawaiOutboxTx {
       select: { id: true; code: true; kodeBps: true; name: true };
     }): Promise<UnitKerjaRef>;
     findMany(args: {
-      where: { id: { in: string[] } };
+      where:
+        | { id: { in: string[] } }
+        | { deletedAt: null; kodeBps: { not: null } };
       select: { id: true; code: true; kodeBps: true; name: true };
     }): Promise<UnitKerjaRef[]>;
   };
