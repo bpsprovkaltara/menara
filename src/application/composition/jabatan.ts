@@ -4,6 +4,7 @@
  */
 
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaKatalogJabatanStore } from "@/infrastructure/database/repositories/PrismaKatalogJabatanStore";
 import {
   BuatJabatan,
   HapusAliasJabatan,
@@ -12,22 +13,24 @@ import {
   UbahAktifJabatan,
 } from "@/core/use-cases/jabatan/KatalogJabatan";
 
+const store = new PrismaKatalogJabatanStore(prisma);
+
 export function resolveListKatalogJabatanUseCase() {
-  return new ListKatalogJabatan(prisma);
+  return new ListKatalogJabatan(store);
 }
 
 export function resolveBuatJabatanUseCase() {
-  return new BuatJabatan(prisma);
+  return new BuatJabatan(store);
 }
 
 export function resolveUbahAktifJabatanUseCase() {
-  return new UbahAktifJabatan(prisma);
+  return new UbahAktifJabatan(store);
 }
 
 export function resolveTambahAliasJabatanUseCase() {
-  return new TambahAliasJabatan(prisma);
+  return new TambahAliasJabatan(store);
 }
 
 export function resolveHapusAliasJabatanUseCase() {
-  return new HapusAliasJabatan(prisma);
+  return new HapusAliasJabatan(store);
 }

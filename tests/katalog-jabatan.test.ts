@@ -6,14 +6,14 @@ import {
   TambahAliasJabatan,
   UbahAktifJabatan,
 } from "../src/core/use-cases/jabatan/KatalogJabatan";
-import type { PrismaClient } from "../src/generated/prisma/client";
+import type { IKatalogJabatanStore } from "../src/core/repositories/IKatalogJabatanStore";
 
 type Fake = Record<string, unknown>;
-const asPrisma = (fake: Fake) => fake as unknown as PrismaClient;
+const asStore = (fake: Fake) => fake as unknown as IKatalogJabatanStore;
 
 describe("buat jabatan", () => {
   it("menolak teks yang bukan nama jabatan", async () => {
-    const useCase = new BuatJabatan(asPrisma({}));
+    const useCase = new BuatJabatan(asStore({}));
     const hasil = await useCase.execute({ nama: "Staf Subbagian Umum" });
     assert.equal(hasil.ok, false);
     if (hasil.ok) return;
@@ -22,9 +22,7 @@ describe("buat jabatan", () => {
 
   it("menolak nama yang sudah ada di katalog", async () => {
     const useCase = new BuatJabatan(
-      asPrisma({
-        jabatan: { findUnique: async () => ({ id: "j1" }) },
-      })
+      asStore({ findJabatanByNama: async () => ({ id: "j1" }) })
     );
     const hasil = await useCase.execute({ nama: "Statistisi Ahli Pertama" });
     assert.equal(hasil.ok, false);
@@ -35,24 +33,13 @@ describe("buat jabatan", () => {
   it("menormalkan nama bersufiks unit dan membuat alias kanonisnya", async () => {
     const dibuat: Array<Record<string, unknown>> = [];
     const useCase = new BuatJabatan(
-      asPrisma({
-        jabatan: { findUnique: async () => null },
-        jenjangJabatan: { findUnique: async () => ({ id: "jenjang-pertama" }) },
-        $transaction: async (fn: (tx: unknown) => unknown) =>
-          fn({
-            jabatan: {
-              create: async ({ data }: { data: Record<string, unknown> }) => {
-                dibuat.push(data);
-                return { id: "j-baru" };
-              },
-            },
-            jabatanAlias: {
-              create: async ({ data }: { data: Record<string, unknown> }) => {
-                dibuat.push(data);
-                return data;
-              },
-            },
-          }),
+      asStore({
+        findJabatanByNama: async () => null,
+        findJenjangIdByNama: async () => ({ id: "jenjang-pertama" }),
+        insertJabatanDenganAlias: async (input: Record<string, unknown>) => {
+          dibuat.push(input);
+          return { id: "j-baru" };
+        },
       })
     );
 
@@ -66,30 +53,20 @@ describe("buat jabatan", () => {
       jenisJabatan: "FUNGSIONAL",
       jenjangJabatanId: "jenjang-pertama",
       kepalaSatker: false,
-    });
-    assert.deepEqual(dibuat[1], {
-      jabatanId: "j-baru",
-      alias: "statistisi ahli pertama",
-      sumber: "manual",
+      aliasKanonis: "statistisi ahli pertama",
     });
   });
 
   it("menandai kepalaSatker turunan untuk jabatan kepala BPS", async () => {
     const dibuat: Array<Record<string, unknown>> = [];
     const useCase = new BuatJabatan(
-      asPrisma({
-        jabatan: { findUnique: async () => null },
-        jenjangJabatan: { findUnique: async () => null },
-        $transaction: async (fn: (tx: unknown) => unknown) =>
-          fn({
-            jabatan: {
-              create: async ({ data }: { data: Record<string, unknown> }) => {
-                dibuat.push(data);
-                return { id: "j-kepala" };
-              },
-            },
-            jabatanAlias: { create: async () => ({}) },
-          }),
+      asStore({
+        findJabatanByNama: async () => null,
+        findJenjangIdByNama: async () => null,
+        insertJabatanDenganAlias: async (input: Record<string, unknown>) => {
+          dibuat.push(input);
+          return { id: "j-kepala" };
+        },
       })
     );
 
@@ -102,19 +79,13 @@ describe("buat jabatan", () => {
   it("menghormati override kepalaSatker eksplisit", async () => {
     const dibuat: Array<Record<string, unknown>> = [];
     const useCase = new BuatJabatan(
-      asPrisma({
-        jabatan: { findUnique: async () => null },
-        jenjangJabatan: { findUnique: async () => null },
-        $transaction: async (fn: (tx: unknown) => unknown) =>
-          fn({
-            jabatan: {
-              create: async ({ data }: { data: Record<string, unknown> }) => {
-                dibuat.push(data);
-                return { id: "j-x" };
-              },
-            },
-            jabatanAlias: { create: async () => ({}) },
-          }),
+      asStore({
+        findJabatanByNama: async () => null,
+        findJenjangIdByNama: async () => null,
+        insertJabatanDenganAlias: async (input: Record<string, unknown>) => {
+          dibuat.push(input);
+          return { id: "j-x" };
+        },
       })
     );
 
@@ -130,18 +101,16 @@ describe("buat jabatan", () => {
 describe("nonaktifkan jabatan", () => {
   it("ditolak bila masih dipakai formasi, dengan menyebut satkernya", async () => {
     const useCase = new UbahAktifJabatan(
-      asPrisma({
-        jabatan: {
-          findUnique: async () => ({
-            id: "j1",
-            nama: "Statistisi Ahli Pertama",
-            formasiJabatan: [
-              { satker: { name: "BPS Kabupaten Malinau" } },
-              { satker: { name: "BPS Kota Tarakan" } },
-            ],
-            _count: { formasiJabatan: 2 },
-          }),
-        },
+      asStore({
+        findPemakaianJabatan: async () => ({
+          id: "j1",
+          nama: "Statistisi Ahli Pertama",
+          satkerPemakai: [
+            "BPS Kabupaten Malinau",
+            "BPS Kota Tarakan",
+          ],
+          jumlahFormasi: 2,
+        }),
       })
     );
     const hasil = await useCase.execute("j1", false);
@@ -152,35 +121,29 @@ describe("nonaktifkan jabatan", () => {
   });
 
   it("berhasil bila tidak ada formasi yang memakainya", async () => {
-    let tersimpan: unknown = null;
+    let tersimpan: { id: string; aktif: boolean } | null = null;
     const useCase = new UbahAktifJabatan(
-      asPrisma({
-        jabatan: {
-          findUnique: async () => ({
-            id: "j1",
-            nama: "Statistisi Ahli Utama",
-            formasiJabatan: [],
-            _count: { formasiJabatan: 0 },
-          }),
-          update: async (args: unknown) => {
-            tersimpan = args;
-            return { id: "j1", aktif: false };
-          },
+      asStore({
+        findPemakaianJabatan: async () => ({
+          id: "j1",
+          nama: "Statistisi Ahli Utama",
+          satkerPemakai: [],
+          jumlahFormasi: 0,
+        }),
+        setAktifJabatan: async (id: string, aktif: boolean) => {
+          tersimpan = { id, aktif };
+          return { id, aktif };
         },
       })
     );
     const hasil = await useCase.execute("j1", false);
     assert.equal(hasil.ok, true);
-    assert.deepEqual(tersimpan, {
-      where: { id: "j1" },
-      data: { aktif: false },
-      select: { id: true, aktif: true },
-    });
+    assert.deepEqual(tersimpan, { id: "j1", aktif: false });
   });
 
   it("melaporkan NotFound untuk id yang tidak ada", async () => {
     const useCase = new UbahAktifJabatan(
-      asPrisma({ jabatan: { findUnique: async () => null } })
+      asStore({ findPemakaianJabatan: async () => null })
     );
     const hasil = await useCase.execute("hilang", true);
     assert.equal(hasil.ok, false);
@@ -190,11 +153,11 @@ describe("nonaktifkan jabatan", () => {
 describe("alias jabatan", () => {
   it("menolak alias yang sudah menunjuk jabatan lain", async () => {
     const useCase = new TambahAliasJabatan(
-      asPrisma({
-        jabatan: { findUnique: async () => ({ id: "j1" }) },
-        jabatanAlias: {
-          findUnique: async () => ({ jabatan: { nama: "Pranata Komputer Terampil" } }),
-        },
+      asStore({
+        findJabatanById: async () => ({ id: "j1" }),
+        findAliasRefByAlias: async () => ({
+          jabatan: { nama: "Pranata Komputer Terampil" },
+        }),
       })
     );
     const hasil = await useCase.execute("j1", "Pranata Komputer Trampil");
@@ -206,14 +169,12 @@ describe("alias jabatan", () => {
   it("menyimpan alias dalam bentuk yang sudah dinormalkan", async () => {
     let tersimpan: Record<string, unknown> | null = null;
     const useCase = new TambahAliasJabatan(
-      asPrisma({
-        jabatan: { findUnique: async () => ({ id: "j1" }) },
-        jabatanAlias: {
-          findUnique: async () => null,
-          create: async ({ data }: { data: Record<string, unknown> }) => {
-            tersimpan = data;
-            return { id: "a1", alias: data.alias };
-          },
+      asStore({
+        findJabatanById: async () => ({ id: "j1" }),
+        findAliasRefByAlias: async () => null,
+        insertAlias: async (input: Record<string, unknown>) => {
+          tersimpan = input;
+          return { id: "a1", alias: input.alias };
         },
       })
     );
@@ -222,21 +183,20 @@ describe("alias jabatan", () => {
       "  Analis  Pengelolaan Keuangan APBN Ahli Muda  "
     );
     assert.equal(hasil.ok, true);
-    assert.equal(
-      tersimpan!.alias,
-      "analis pengelolaan keuangan apbn ahli muda"
-    );
+    assert.deepEqual(tersimpan, {
+      jabatanId: "j1",
+      alias: "analis pengelolaan keuangan apbn ahli muda",
+      sumber: "manual",
+    });
   });
 
   it("menolak menghapus alias yang merupakan bentuk kanonis jabatannya", async () => {
     const useCase = new HapusAliasJabatan(
-      asPrisma({
-        jabatanAlias: {
-          findUnique: async () => ({
-            alias: "statistisi ahli pertama",
-            jabatan: { nama: "Statistisi Ahli Pertama" },
-          }),
-        },
+      asStore({
+        findAliasById: async () => ({
+          alias: "statistisi ahli pertama",
+          jabatan: { nama: "Statistisi Ahli Pertama" },
+        }),
       })
     );
     const hasil = await useCase.execute("a1");
@@ -246,23 +206,20 @@ describe("alias jabatan", () => {
   });
 
   it("menghapus alias tambahan", async () => {
-    let terhapus: unknown = null;
+    let terhapus: string | null = null;
     const useCase = new HapusAliasJabatan(
-      asPrisma({
-        jabatanAlias: {
-          findUnique: async () => ({
-            alias: "statistisi ahli pertama bps provinsi",
-            jabatan: { nama: "Statistisi Ahli Pertama" },
-          }),
-          delete: async (args: unknown) => {
-            terhapus = args;
-            return {};
-          },
+      asStore({
+        findAliasById: async () => ({
+          alias: "statistisi ahli pertama bps provinsi",
+          jabatan: { nama: "Statistisi Ahli Pertama" },
+        }),
+        deleteAliasById: async (aliasId: string) => {
+          terhapus = aliasId;
         },
       })
     );
     const hasil = await useCase.execute("a1");
     assert.equal(hasil.ok, true);
-    assert.deepEqual(terhapus, { where: { id: "a1" } });
+    assert.equal(terhapus, "a1");
   });
 });
