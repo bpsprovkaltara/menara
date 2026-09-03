@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-import { DetailHero } from "@/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
   Card,
   CardContent,

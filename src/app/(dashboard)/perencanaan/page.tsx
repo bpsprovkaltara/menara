@@ -39,16 +39,16 @@
 import { Plus } from "lucide-react";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   EmptyState,
   LinkButton,
   PageHeader,
 } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
-import { FilterChips } from "@/components/ui/filter-chips";
-import { InsightBand } from "@/components/ui/insight-band";
-import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { InsightBand } from "@/presentation/components/ui/insight-band";
+import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KebocoranChips } from "./rantai-rekonsiliasi";
 import {
   hitungRantaiRekonsiliasi,

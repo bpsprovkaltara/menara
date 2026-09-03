@@ -1,5 +1,5 @@
 import { EmptyState } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 
 /**
  * Empty state eksplisit untuk KEPALA yang belum ditetapkan sebagai kepala

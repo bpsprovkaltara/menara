@@ -4,7 +4,7 @@ import {
   PETA_JABATAN_STATUSES,
   type PetaJabatanStatus,
 } from "@/core/use-cases/abk/PetaJabatan";
-import { AppRole, JenisJabatan } from "@/generated/prisma/client";
+import { AppRole, JenisJabatan } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
@@ -14,7 +14,7 @@ import {
 } from "../formasi/formasi-form-drawer";
 import { PetaJabatanFilterBar } from "./peta-jabatan-filter";
 import { PetaJabatanSatker } from "./peta-jabatan-view";
-import { SatkerFilterChipsNav } from "@/components/ui/satker-filter-chips";
+import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
 
 function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;

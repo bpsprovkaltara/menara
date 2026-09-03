@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { StatusBanner } from "@/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { STATUS_PENGISIAN_LABELS } from "@/shared/constants";
 import { StatusPengisian } from "@/generated/prisma/enums";
 

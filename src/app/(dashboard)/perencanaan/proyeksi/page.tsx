@@ -1,12 +1,12 @@
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { resolveProyeksiPerencanaanUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
-import { SatkerFilterChipsNav } from "@/components/ui/satker-filter-chips";
+import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
 
 function pickString(value: string | string[] | undefined): string | undefined {

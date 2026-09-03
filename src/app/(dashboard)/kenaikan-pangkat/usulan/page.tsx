@@ -1,6 +1,6 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole, StatusUsulan } from "@/generated/prisma/client";
+import { AppRole, StatusUsulan } from "@/generated/prisma/enums";
 import {
   StatusBadge,
   Table,
@@ -11,8 +11,8 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
-import { FilterChips } from "@/components/ui/filter-chips";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { FilterChips } from "@/presentation/components/ui/filter-chips";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
@@ -22,7 +22,7 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { STATUS_FILTER_OPTIONS } from "./status-options";
-import { BadgeTooltip } from "@/components/ui/badge-tooltip";
+import { BadgeTooltip } from "@/presentation/components/ui/badge-tooltip";
 import {
   statusUsulanVariant,
   statusUsulanLabel,

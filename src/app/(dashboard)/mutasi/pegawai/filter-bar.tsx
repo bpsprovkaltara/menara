@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
-import { PageFilterBar } from "@/components/ui/page-filter-bar";
+import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
+import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
-} from "@/components/ui/satker-filter-chips";
+} from "@/presentation/components/ui/satker-filter-chips";
 
 export function MutasiPegawaiFilterBar({
   satkerOptions,

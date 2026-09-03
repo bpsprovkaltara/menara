@@ -7,12 +7,12 @@ import type { z } from "zod";
 import { updateFormasiJabatanSchema } from "@/shared/validations/formasi-jabatan.validation";
 import { Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { FormField } from "@/components/forms/FormField";
-import { SelectInput } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { SelectInput } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type FormValues = z.infer<typeof updateFormasiJabatanSchema>;
 

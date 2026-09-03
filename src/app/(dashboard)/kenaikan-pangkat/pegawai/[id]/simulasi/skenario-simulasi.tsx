@@ -16,13 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { FormField } from "@/components/forms/FormField";
-import { NumberInput, SelectInput, TextInput } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import type { SubmitStatus } from "@/components/forms/StatusBanner";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { NumberInput, SelectInput, TextInput } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { EventReveal } from "@/components/ui/event-reveal";
+import { EventReveal } from "@/presentation/components/ui/event-reveal";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,

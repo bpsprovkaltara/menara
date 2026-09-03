@@ -2,12 +2,12 @@ import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveListRiwayatTimPegawaiUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import type { RiwayatTimPegawaiRow } from "@/core/repositories/IKeanggotaanTimRepository";
 import { NotFoundError } from "@/core/errors/domain-error";
-import { SectionCard } from "@/components/ui/section-card";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 import { History } from "lucide-react";
 
 function fmt(d: Date) {

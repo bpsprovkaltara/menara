@@ -7,12 +7,12 @@ import { hitungSkorMutasiSchema } from "@/shared/validations/penilaian-mutasi.va
 import { hitungSkorTugasBelajarSchema } from "@/shared/validations/penilaian-tugas-belajar.validation";
 import { Plus } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { FormField } from "@/components/forms/FormField";
-import { TextInput } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { TextInput } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type MutasiInput = z.infer<typeof hitungSkorMutasiSchema>;
 

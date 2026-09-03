@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { Input } from "@bpsprovkaltara/design-system";
-import { PageFilterBar } from "@/components/ui/page-filter-bar";
-import { SelectInput } from "@/components/forms/inputs";
-import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
+import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
+import { SelectInput } from "@/presentation/components/forms/inputs";
+import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
-} from "@/components/ui/satker-filter-chips";
+} from "@/presentation/components/ui/satker-filter-chips";
 import { STATUS_OPTIONS } from "./kesehatan-data-options";
 
 interface SatkerOption {

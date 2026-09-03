@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { Button, cn } from "@bpsprovkaltara/design-system";
 import { labelSingkatSatker } from "@/shared/utils/satker";
-import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
+import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 
 /**
  * Satu item filter satker. `id: null` = cakupan "seluruh" (tanpa pembatas

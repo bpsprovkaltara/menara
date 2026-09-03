@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Button } from "@bpsprovkaltara/design-system";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { FormStepper } from "@/components/ui/form-stepper";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { FormStepper } from "@/presentation/components/ui/form-stepper";
 import {
   IdentitasStep,
   PendidikanStep,

@@ -5,7 +5,7 @@ import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveGetTimKerjaUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { NotFoundError } from "@/core/errors/domain-error";
@@ -24,8 +24,8 @@ import { AlertTriangle, Users } from "lucide-react";
 import { AnggotaDrawer } from "../anggota-drawer";
 import { AnggotaRowActions } from "../anggota-row-actions";
 import { TimFormDrawer } from "../tim-form-drawer";
-import { SectionCard } from "@/components/ui/section-card";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { JENIS_SATKER_LABELS } from "@/shared/constants";
 import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "../tim-form-shared";
 import type { AnggotaTimDetail } from "@/core/use-cases/tim-kerja/GetTimKerja";

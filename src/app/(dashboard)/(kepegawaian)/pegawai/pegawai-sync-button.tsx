@@ -17,9 +17,9 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@bpsprovkaltara/design-system";
-import { Checkbox } from "@/components/forms/inputs";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { EventReveal } from "@/components/ui/event-reveal";
+import { Checkbox } from "@/presentation/components/forms/inputs";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { EventReveal } from "@/presentation/components/ui/event-reveal";
 import { staggerContainer, staggerItem } from "@/shared/lib/motion";
 import { motion } from "motion/react";
 

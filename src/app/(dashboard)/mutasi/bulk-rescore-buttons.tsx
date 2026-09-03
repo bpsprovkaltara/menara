@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { EventReveal } from "@/components/ui/event-reveal";
+import { EventReveal } from "@/presentation/components/ui/event-reveal";
 import { requestBulkRescore } from "./bulk-rescore";
 
 function useBulkRescore(endpoint: string, periode: string) {

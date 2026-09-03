@@ -1,6 +1,6 @@
 "use client";
 
-import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-context";
+import { useBreadcrumbLabel } from "@/presentation/components/layout/breadcrumb-context";
 
 /**
  * Komponen client tipis untuk mengeset label breadcrumb leaf secara dinamis

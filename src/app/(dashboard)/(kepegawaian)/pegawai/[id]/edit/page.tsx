@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole, StatusPegawai } from "@/generated/prisma/client";
+import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
 import {
   mapApiToFormValues,

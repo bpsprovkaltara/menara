@@ -4,11 +4,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { setProfilPengembanganSchema } from "@/shared/validations/profil-pengembangan.validation";
-import { FormField } from "@/components/forms/FormField";
-import { TextInput, SelectInput, Checkbox } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { TextInput, SelectInput, Checkbox } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 
 type FormValues = z.infer<typeof setProfilPengembanganSchema>;
 

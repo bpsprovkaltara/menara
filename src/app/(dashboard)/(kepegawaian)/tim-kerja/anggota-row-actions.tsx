@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { StatusBanner } from "@/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 
 interface AnggotaRowActionsProps {
   timKerjaId: string;

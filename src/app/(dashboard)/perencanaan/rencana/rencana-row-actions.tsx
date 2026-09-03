@@ -3,13 +3,13 @@
 import { useForm } from "react-hook-form";
 import { CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { JenisRencana } from "@/generated/prisma/enums";
-import { FormField } from "@/components/forms/FormField";
-import { NumberInput, DateInput, Textarea } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { NumberInput, DateInput, Textarea } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type EditValues = {
   jumlah: number;

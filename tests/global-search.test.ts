@@ -6,8 +6,8 @@ import {
   filterNavTargets,
   shouldSearchEntities,
   toSearchTargets,
-} from "../src/components/layout/global-search-config";
-import type { NavItem } from "../src/components/layout/nav-config";
+} from "../src/presentation/components/layout/global-search-config";
+import type { NavItem } from "../src/presentation/components/layout/nav-config";
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "ringkasan" },

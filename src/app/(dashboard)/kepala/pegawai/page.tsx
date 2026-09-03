@@ -1,5 +1,5 @@
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveListPegawaiUseCase } from "@/application/composition/pegawai";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { STATUS_LABELS } from "@/shared/constants";
@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { parsePageParam } from "@/shared/utils/pagination";

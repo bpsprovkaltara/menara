@@ -17,10 +17,10 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { resolveGetUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
-import { AppRole, StatusPegawai } from "@/generated/prisma/client";
-import { DetailHero } from "@/components/ui/detail-hero";
-import { SectionCard } from "@/components/ui/section-card";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
+import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
   JENIS_JABATAN_LABELS,
   JENIS_SATKER_LABELS,

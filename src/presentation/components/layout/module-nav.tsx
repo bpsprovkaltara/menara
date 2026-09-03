@@ -11,11 +11,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@bpsprovkaltara/design-system";
-import { SectionTabs, type SectionTab } from "@/components/ui/section-tabs";
-import { buildCrumbs } from "@/components/layout/breadcrumb-config";
-import { useBreadcrumbOverrides } from "@/components/layout/breadcrumb-context";
-import { isSectionTabPath } from "@/components/layout/section-tab-config";
-import { NAV_ICONS, type NavIconKey, type NavItem } from "@/components/layout/nav-config";
+import { SectionTabs, type SectionTab } from "@/presentation/components/ui/section-tabs";
+import { buildCrumbs } from "@/presentation/components/layout/breadcrumb-config";
+import { useBreadcrumbOverrides } from "@/presentation/components/layout/breadcrumb-context";
+import { isSectionTabPath } from "@/presentation/components/layout/section-tab-config";
+import { NAV_ICONS, type NavIconKey, type NavItem } from "@/presentation/components/layout/nav-config";
 
 /**
  * Nav standar tiap segmen top-level: breadcrumb DI ATAS tab bar + icon modul

@@ -3,7 +3,7 @@
 // browser dan Turbopack gagal ("does not support external modules: node:module").
 // `AppRole` adalah union literal string, jadi literal di bawah tetap terketik.
 import type { AppRole } from "@/generated/prisma/client";
-import type { SectionTab } from "@/components/ui/section-tabs";
+import type { SectionTab } from "@/presentation/components/ui/section-tabs";
 
 const HR_ROLES: AppRole[] = ["SUPER_ADMIN", "ADMIN"];
 

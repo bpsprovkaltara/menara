@@ -1,5 +1,5 @@
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
@@ -12,11 +12,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
-import { DataTableCard } from "@/components/ui/data-table-card";
-import { FilterChips } from "@/components/ui/filter-chips";
-import { InsightBand } from "@/components/ui/insight-band";
-import { SelisihBadge } from "@/components/ui/selisih-badge";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { InsightBand } from "@/presentation/components/ui/insight-band";
+import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 
 export default async function KepalaAbkPage({

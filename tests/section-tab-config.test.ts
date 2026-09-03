@@ -5,7 +5,7 @@ import {
   isPathActiveInGroup,
   isSectionTabPath,
   type SectionTabGroup,
-} from "../src/components/layout/section-tab-config";
+} from "../src/presentation/components/layout/section-tab-config";
 
 describe("isSectionTabPath", () => {
   it("tab tanpa hideBreadcrumbOnMatch tidak lagi menyembunyikan breadcrumb → false", () => {

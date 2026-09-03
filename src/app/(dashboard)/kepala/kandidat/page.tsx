@@ -1,6 +1,6 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole, ModulPoin } from "@/generated/prisma/client";
+import { AppRole, ModulPoin } from "@/generated/prisma/enums";
 import { RankingKelayakan } from "@/core/use-cases/kelayakan/RankingKelayakan";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
 import { unwrap } from "@/interface-adapters/http/unwrap";
@@ -15,9 +15,9 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
-import { DataTableCard } from "@/components/ui/data-table-card";
-import { FilterChips } from "@/components/ui/filter-chips";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { FilterChips } from "@/presentation/components/ui/filter-chips";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { RekomendasiButton } from "./rekomendasi-button";

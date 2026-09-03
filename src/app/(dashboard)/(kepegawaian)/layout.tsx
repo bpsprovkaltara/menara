@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { auth } from "@/infrastructure/auth";
-import { resolveSectionTabsForGroup } from "@/components/layout/section-tab-config";
-import { buildNavItemsForRole } from "@/components/layout/nav-config";
-import { ModuleNav } from "@/components/layout/module-nav";
+import { resolveSectionTabsForGroup } from "@/presentation/components/layout/section-tab-config";
+import { buildNavItemsForRole } from "@/presentation/components/layout/nav-config";
+import { ModuleNav } from "@/presentation/components/layout/module-nav";
 
 /**
  * Route group `(kepegawaian)` — tidak muncul di URL, jadi /pegawai dan

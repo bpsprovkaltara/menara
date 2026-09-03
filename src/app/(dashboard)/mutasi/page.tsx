@@ -6,10 +6,10 @@ import {
   type RankingBaris,
   type RankingKelayakanResult,
 } from "@/core/use-cases/kelayakan/RankingKelayakan";
-import { ModulPoin } from "@/generated/prisma/client";
+import { ModulPoin } from "@/generated/prisma/enums";
 import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
 import {
   cn,
@@ -24,10 +24,10 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
-import { DataTableCard } from "@/components/ui/data-table-card";
-import { FilterChips } from "@/components/ui/filter-chips";
-import { InsightBand } from "@/components/ui/insight-band";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { InsightBand } from "@/presentation/components/ui/insight-band";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { MODUL_OPTIONS, type Modul } from "./modul-options";
 import { TopSkorChart } from "./top-skor-chart";

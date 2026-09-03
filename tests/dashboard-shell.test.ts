@@ -6,8 +6,8 @@ import {
   findActiveNavId,
   parseStoredCollapsed,
   serializeCollapsed,
-} from "../src/components/layout/dashboard-shell-helpers";
-import type { NavItem } from "../src/components/layout/nav-config";
+} from "../src/presentation/components/layout/dashboard-shell-helpers";
+import type { NavItem } from "../src/presentation/components/layout/nav-config";
 
 const items: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "ringkasan" },
@@ -18,7 +18,7 @@ const items: NavItem[] = [
 describe("dashboard shell adapters", () => {
   it("keeps the persistent sidebar visible from the tablet breakpoint", () => {
     const shellSource = readFileSync(
-      new URL("../src/components/layout/dashboard-shell.tsx", import.meta.url),
+      new URL("../src/presentation/components/layout/dashboard-shell.tsx", import.meta.url),
       "utf8",
     );
 

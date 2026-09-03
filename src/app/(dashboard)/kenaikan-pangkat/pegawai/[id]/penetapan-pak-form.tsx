@@ -6,17 +6,17 @@ import type { z } from "zod";
 import { Plus } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { createPenetapanPakSchema } from "@/shared/validations/penetapan-pak.validation";
-import { FormField } from "@/components/forms/FormField";
+import { FormField } from "@/presentation/components/forms/FormField";
 import {
   NumberInput,
   DateInput,
   SelectInput,
   Textarea,
-} from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { FormDialog } from "@/components/ui/form-dialog";
+} from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type FormInput = z.input<typeof createPenetapanPakSchema>;
 type FormOutput = z.output<typeof createPenetapanPakSchema>;

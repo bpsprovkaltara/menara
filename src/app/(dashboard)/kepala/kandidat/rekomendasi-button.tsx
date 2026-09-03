@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@bpsprovkaltara/design-system";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import type { ModulPoin } from "@/generated/prisma/client";
 
 export function RekomendasiButton({

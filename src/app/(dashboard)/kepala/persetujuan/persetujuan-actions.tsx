@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { FormField } from "@/components/forms/FormField";
-import { TextInput } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { TextInput } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 
 function PersetujuanForm({
   id,

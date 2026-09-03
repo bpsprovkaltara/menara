@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { auth } from "@/infrastructure/auth";
-import { buildNavItemsForRole } from "@/components/layout/nav-config";
-import { ModuleNav } from "@/components/layout/module-nav";
+import { buildNavItemsForRole } from "@/presentation/components/layout/nav-config";
+import { ModuleNav } from "@/presentation/components/layout/module-nav";
 
 /**
  * Segmen ini tidak punya tab bar — `ModuleNav` tetap dipakai (tabs `[]`)

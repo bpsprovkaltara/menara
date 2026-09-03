@@ -3,8 +3,8 @@ import { describe, it } from "vitest";
 import {
   resolveActiveTab,
   type SectionTab,
-} from "../src/components/ui/section-tabs";
-import { resolveSectionTabsForGroup } from "../src/components/layout/section-tab-config";
+} from "../src/presentation/components/ui/section-tabs";
+import { resolveSectionTabsForGroup } from "../src/presentation/components/layout/section-tab-config";
 
 const tab = (href: string, matchPrefixes?: string[]): SectionTab => ({
   href,

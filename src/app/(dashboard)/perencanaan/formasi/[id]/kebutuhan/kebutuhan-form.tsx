@@ -6,11 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { Plus, Trash2 } from "lucide-react";
 import { setKebutuhanPegawaiSchema } from "@/shared/validations/kebutuhan-pegawai.validation";
-import { FormField } from "@/components/forms/FormField";
-import { NumberInput, SelectInput } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { NumberInput, SelectInput } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { Button } from "@bpsprovkaltara/design-system";
 
 // `z.coerce` fields punya tipe input (unknown) ≠ output (number) di Zod 4.

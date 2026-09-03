@@ -8,7 +8,7 @@ import {
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { BarChart3, TrendingUp, Award, CalendarCheck } from "lucide-react";
 import {
@@ -28,7 +28,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
-import { StatCard } from "@/components/ui/stat-card";
+import { StatCard } from "@/presentation/components/ui/stat-card";
 import {
   statusUsulanLabel,
   statusUsulanVariant,

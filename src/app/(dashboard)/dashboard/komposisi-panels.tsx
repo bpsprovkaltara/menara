@@ -2,14 +2,14 @@
 
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { SectionCard } from "@/components/ui/section-card";
-import { GolonganStackedChart } from "@/components/charts/golongan-stacked-chart";
-import { PyramidChart } from "@/components/charts/pyramid-chart";
-import { FungsionalRincian } from "@/components/charts/fungsional-rincian";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { GolonganStackedChart } from "@/presentation/components/charts/golongan-stacked-chart";
+import { PyramidChart } from "@/presentation/components/charts/pyramid-chart";
+import { FungsionalRincian } from "@/presentation/components/charts/fungsional-rincian";
 import {
   NonFungsionalChart,
   hasNonFungsionalData,
-} from "@/components/charts/non-fungsional-chart";
+} from "@/presentation/components/charts/non-fungsional-chart";
 import { normalisasiRumpun } from "@/shared/utils/jabatan";
 import {
   swapContent,

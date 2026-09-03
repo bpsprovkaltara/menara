@@ -3,11 +3,11 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import {
   AppRole,
-  Prisma,
   JenisJabatan,
   StatusPegawai,
   StatusKepegawaian,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
+import type { Prisma } from "@/generated/prisma/client";
 import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
 import {
@@ -23,8 +23,8 @@ import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@/components/ui/row-detail-link";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";

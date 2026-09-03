@@ -6,7 +6,7 @@ import {
   hslUntukECharts,
   readChartColorVar,
   type EChartOption,
-} from "@/components/charts/echart";
+} from "@/presentation/components/charts/echart";
 import type { RankingBaris } from "@/core/use-cases/kelayakan/RankingKelayakan";
 
 /**

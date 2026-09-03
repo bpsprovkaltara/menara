@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole, StatusPegawai } from "@/generated/prisma/client";
+import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
 import { JenisRencana } from "@/generated/prisma/enums";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import {
@@ -20,7 +20,7 @@ import {
   PageHeader,
   TablePagination,
 } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { RencanaFilterBar } from "../rencana-filter-bar";
 import { RencanaFormDrawer, type RencanaFormOptions } from "../rencana-form-drawer";
 import { PeriodeTabs } from "../periode-tabs";

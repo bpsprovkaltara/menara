@@ -17,8 +17,8 @@ import {
   hslUntukECharts,
   readChartColorVar,
   type EChartOption,
-} from "@/components/charts/echart";
-import { SectionCard } from "@/components/ui/section-card";
+} from "@/presentation/components/charts/echart";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 import type {
   PohonNode,
   PohonUnitKerjaResult,

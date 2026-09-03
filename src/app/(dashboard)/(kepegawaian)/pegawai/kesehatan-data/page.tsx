@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, SearchX } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { resolveStatusDataKepegawaianUseCase } from "@/application/composition/pegawai";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { type StatusKesehatanData } from "@/core/use-cases/pegawai/KesehatanDataPegawai";
@@ -18,7 +18,7 @@ import {
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { KesehatanDataFilterBar } from "./kesehatan-data-filter-bar";
 import { STATUS_OPTIONS } from "./kesehatan-data-options";
 

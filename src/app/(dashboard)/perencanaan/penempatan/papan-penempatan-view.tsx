@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Check, Users } from "lucide-react";
 import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
-import { SelectInput } from "@/components/forms/inputs";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { SelectInput } from "@/presentation/components/forms/inputs";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import type { PapanPenempatanResult } from "@/core/use-cases/penugasan-jabatan/PapanPenempatan";
 
 type Pilihan = Record<string, string>;

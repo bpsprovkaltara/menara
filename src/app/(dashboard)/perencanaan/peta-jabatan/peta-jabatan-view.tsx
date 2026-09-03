@@ -16,8 +16,8 @@ import type {
   PetaSatker,
 } from "@/core/use-cases/abk/PetaJabatan";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
-import { BadgeTooltip } from "@/components/ui/badge-tooltip";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { BadgeTooltip } from "@/presentation/components/ui/badge-tooltip";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import type { FormasiFormOptions } from "../formasi/formasi-form-drawer";
 import { FormasiRowActions } from "../formasi/formasi-row-actions";
 import { KepalaSatkerPanel } from "./kepala-satker-panel";

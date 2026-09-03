@@ -5,7 +5,7 @@ import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { canWrite } from "@/shared/lib/roles";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
 import {
@@ -20,11 +20,11 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import { LinkButton } from "@bpsprovkaltara/design-system";
-import { DetailHero } from "@/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
-import { SectionCard } from "@/components/ui/section-card";
+import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { BarChart2 } from "lucide-react";
@@ -42,8 +42,8 @@ import {
   statusUjiKompetensiVariant,
 } from "../../usulan/status-variants";
 import { DetailTabs } from "./detail-tabs";
-import { BadgeTooltip } from "@/components/ui/badge-tooltip";
-import { TermAbbr } from "@/components/ui/term-abbr";
+import { BadgeTooltip } from "@/presentation/components/ui/badge-tooltip";
+import { TermAbbr } from "@/presentation/components/ui/term-abbr";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";

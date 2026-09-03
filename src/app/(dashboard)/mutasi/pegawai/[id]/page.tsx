@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { ModulPoin } from "@/generated/prisma/client";
+import { ModulPoin } from "@/generated/prisma/enums";
 import {
   buildPageHref,
   getPageSkip,
@@ -8,18 +8,18 @@ import {
 } from "@/shared/utils/pagination";
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { canWrite } from "@/shared/lib/roles";
 import { HitungMutasiDialog, HitungTugasBelajarDialog } from "./score-forms";
 import {
   DeletePenilaianMutasiButton,
   DeletePenilaianTbButton,
 } from "./score-actions";
-import { DetailHero } from "@/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
-import { SectionCard } from "@/components/ui/section-card";
+import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
   StatusBadge,
   Table,

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { cn } from "@bpsprovkaltara/design-system";
-import { useCountUp } from "@/shared/hooks/use-count-up";
+import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { fadeUp, staggerContainer, staggerItem } from "@/shared/lib/motion";
 
 const CHIP_TINT = ["bg-brand-primary/10 text-brand-primary", "bg-brand-accent/15 text-content-accent"];

@@ -7,13 +7,13 @@ import type {
   UseFormRegister,
   UseFormSetValue,
 } from "react-hook-form";
-import { FormField } from "@/components/forms/FormField";
+import { FormField } from "@/presentation/components/forms/FormField";
 import {
   TextInput,
   SelectInput,
   DateInput,
   Textarea,
-} from "@/components/forms/inputs";
+} from "@/presentation/components/forms/inputs";
 import {
   JENIS_JABATAN_LABELS,
   JENIS_KELAMIN_LABELS,

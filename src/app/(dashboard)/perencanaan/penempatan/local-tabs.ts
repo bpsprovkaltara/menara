@@ -1,4 +1,4 @@
-import type { SectionTab } from "@/components/ui/section-tabs";
+import type { SectionTab } from "@/presentation/components/ui/section-tabs";
 
 const PER_SATKER: SectionTab = {
   href: "/perencanaan/penempatan",

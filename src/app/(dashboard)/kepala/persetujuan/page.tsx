@@ -1,6 +1,6 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { resolveListUsulanUseCase } from "@/application/composition/usulan-kp";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { unwrap } from "@/interface-adapters/http/unwrap";
@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { SetujuiButton, TolakButton } from "./persetujuan-actions";

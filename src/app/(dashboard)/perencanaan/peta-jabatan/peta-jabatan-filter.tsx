@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { SelectInput } from "@/components/forms/inputs";
-import { PageFilterBar } from "@/components/ui/page-filter-bar";
+import { SelectInput } from "@/presentation/components/forms/inputs";
+import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
 import type { PetaJabatanStatus } from "@/core/use-cases/abk/PetaJabatan";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
-import { useFilterNavigation } from "@/shared/hooks/use-filter-navigation";
+import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 
 const STATUS_OPTIONS: Array<{ value: PetaJabatanStatus; label: string }> = [
   { value: "TERISI", label: "Terisi" },

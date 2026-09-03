@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { buildDonutPieOption, type DonutSegment } from "../src/components/charts/donut-chart";
+import { buildDonutPieOption, type DonutSegment } from "../src/presentation/components/charts/donut-chart";
 
 const RESOLVED_COLORS: Record<string, string> = {
   "--warm-accent": "hsl(24,58%,54%)",

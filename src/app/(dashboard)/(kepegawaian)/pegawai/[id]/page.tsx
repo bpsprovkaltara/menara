@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import { APP_ROLE_LABELS, canManageRole, canWrite } from "@/shared/lib/roles";
 import {
   JENIS_JABATAN_LABELS,
@@ -33,14 +33,14 @@ import {
   Button,
   StatusBadge,
 } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
-import { StatCard } from "@/components/ui/stat-card";
-import { DetailHero } from "@/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/components/ui/detail-hero-theme";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { StatCard } from "@/presentation/components/ui/stat-card";
+import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import { TablePagination } from "@bpsprovkaltara/design-system";
-import { FormField } from "@/components/forms/FormField";
-import { Checkbox, TextInput } from "@/components/forms/inputs";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { Checkbox, TextInput } from "@/presentation/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
 import { HapusPegawai } from "./hapus-pegawai";
 import { RiwayatTimPanel } from "./riwayat-tim-panel";

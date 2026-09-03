@@ -1,5 +1,6 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { AppRole, type Prisma } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
+import type { Prisma } from "@/generated/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
 import { parsePageParam, getPageSkip } from "@/shared/utils/pagination";
 import {
@@ -11,7 +12,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Fraunces } from "next/font/google";
-import { AppProviders } from "@/components/providers";
+import { AppProviders } from "@/presentation/providers/providers";
 import "./globals.css";
 
 // DS v4.0.1+ no longer bundles Google Fonts; self-host the required families.

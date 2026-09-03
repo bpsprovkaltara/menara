@@ -11,7 +11,7 @@ import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangka
 import { RingkasanKenaikanPangkat } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   StatusBadge,
   Table,
@@ -22,12 +22,12 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/components/ui/section-card";
-import { DataTableCard } from "@/components/ui/data-table-card";
-import { StatCard } from "@/components/ui/stat-card";
-import { InsightBand } from "@/components/ui/insight-band";
-import { FilterChips } from "@/components/ui/filter-chips";
-import { WorkbookImportDialog } from "@/components/import/workbook-import-dialog";
+import { SectionCard } from "@/presentation/components/ui/section-card";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { StatCard } from "@/presentation/components/ui/stat-card";
+import { InsightBand } from "@/presentation/components/ui/insight-band";
+import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
 import { TablePagination } from "@bpsprovkaltara/design-system";
@@ -38,7 +38,7 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { TermAbbr } from "@/components/ui/term-abbr";
+import { TermAbbr } from "@/presentation/components/ui/term-abbr";
 
 const PAGE_SIZE = 20;
 

@@ -7,9 +7,9 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/components/ui/data-table-card";
-import { RowDetailLink } from "@/components/ui/row-detail-link";
-import { SelisihBadge } from "@/components/ui/selisih-badge";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
+import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
 import type { SatkerKonsolidasi } from "./abk-presenters";
 
 /**

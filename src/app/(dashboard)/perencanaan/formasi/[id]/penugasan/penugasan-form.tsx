@@ -6,12 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { createPenugasanJabatanSchema } from "@/shared/validations/penugasan-jabatan.validation";
 import { STATUS_PENGISIAN_LABELS } from "@/shared/constants";
-import { FormField } from "@/components/forms/FormField";
-import { DateInput, SelectInput } from "@/components/forms/inputs";
-import { SubmitButton } from "@/components/forms/SubmitButton";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { DateInput, SelectInput } from "@/presentation/components/forms/inputs";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { Button } from "@bpsprovkaltara/design-system";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 
 // `z.coerce.date()` punya tipe input (unknown) ≠ output (Date) di Zod 4.
 type FormInput = z.input<typeof createPenugasanJabatanSchema>;

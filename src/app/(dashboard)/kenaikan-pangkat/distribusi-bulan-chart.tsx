@@ -6,7 +6,7 @@ import {
   hslUntukECharts,
   readChartColorVar,
   type EChartOption,
-} from "@/components/charts/echart";
+} from "@/presentation/components/charts/echart";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 
 /** Vertical bar jumlah pegawai per bulan proyeksi kenaikan pangkat (1–12). */

@@ -18,7 +18,7 @@ import {
 } from "@/shared/constants";
 import { FormasiEditDialog } from "./formasi-edit-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import {
   DeleteFormasiButton,
   DeletePenugasanButton,
@@ -34,10 +34,10 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@bpsprovkaltara/design-system";
-import { DetailHero } from "@/components/ui/detail-hero";
-import { SectionCard } from "@/components/ui/section-card";
+import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { SectionCard } from "@/presentation/components/ui/section-card";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { SetBreadcrumbLabel } from "@/components/layout/set-breadcrumb-label";
+import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
 import { unwrap } from "@/interface-adapters/http/unwrap";

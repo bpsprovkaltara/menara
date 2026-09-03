@@ -3,18 +3,18 @@
 import { useForm } from "react-hook-form";
 import { Plus, Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { FormDrawer } from "@/components/ui/form-drawer";
-import { FormField } from "@/components/forms/FormField";
+import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormField } from "@/presentation/components/forms/FormField";
 import {
   Checkbox,
   DateInput,
   SelectInput,
   TextInput,
   Textarea,
-} from "@/components/forms/inputs";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { SubmitButton } from "@/components/forms/SubmitButton";
+} from "@/presentation/components/forms/inputs";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import type { JenisSatker } from "@/generated/prisma/client";
 import {
   buildPayload,

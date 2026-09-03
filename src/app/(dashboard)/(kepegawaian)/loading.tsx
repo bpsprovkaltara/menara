@@ -1,4 +1,4 @@
-import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { PageSkeleton } from "@/presentation/components/ui/page-skeleton";
 
 /**
  * Skeleton bersama /pegawai + /unit-kerja. Ditaruh di level route group

@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { Button, ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 
 /**
  * Finalisasi BUKAN realisasi — hanya mengunci rencana periode ini sebagai

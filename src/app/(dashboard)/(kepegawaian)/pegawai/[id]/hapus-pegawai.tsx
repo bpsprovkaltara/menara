@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Button, ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 
 /**
  * Hapus pegawai — soft delete lewat DELETE /api/v1/pegawai/{id}.

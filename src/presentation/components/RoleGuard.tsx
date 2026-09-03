@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
 import type { Session } from "next-auth";
 
 export function RoleGuard({

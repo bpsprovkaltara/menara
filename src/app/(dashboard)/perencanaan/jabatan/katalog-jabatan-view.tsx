@@ -14,12 +14,12 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { TextInput } from "@/components/forms/inputs";
-import { FormField } from "@/components/forms/FormField";
-import { FormDrawer } from "@/components/ui/form-drawer";
-import { StatusBanner } from "@/components/forms/StatusBanner";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { useApiSubmit } from "@/components/forms/useApiSubmit";
+import { TextInput } from "@/presentation/components/forms/inputs";
+import { FormField } from "@/presentation/components/forms/FormField";
+import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
+import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import type { JabatanRingkas } from "@/core/use-cases/jabatan/KatalogJabatan";
 

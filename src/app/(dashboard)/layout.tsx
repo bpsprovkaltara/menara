@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { buildNavItemsForRole } from "@/components/layout/nav-config";
+import { DashboardShell } from "@/presentation/components/layout/dashboard-shell";
+import { buildNavItemsForRole } from "@/presentation/components/layout/nav-config";
 
 export default async function DashboardLayout({
   children,

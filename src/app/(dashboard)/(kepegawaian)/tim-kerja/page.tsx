@@ -4,7 +4,7 @@ import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
-import { AppRole, type JenisSatker } from "@/generated/prisma/client";
+import { AppRole, type JenisSatker } from "@/generated/prisma/enums";
 import {
   resolveListTimKerjaUseCase,
   resolveListFungsiTimUseCase,
@@ -23,8 +23,8 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { TablePagination, TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@/components/ui/row-detail-link";
-import { DataTableCard } from "@/components/ui/data-table-card";
+import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
+import { DataTableCard } from "@/presentation/components/ui/data-table-card";
 import { TimFilterBar } from "./tim-filter-bar";
 import { TimFormDrawer } from "./tim-form-drawer";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
