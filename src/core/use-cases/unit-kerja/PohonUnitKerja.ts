@@ -57,10 +57,10 @@ export interface PohonSatkerMeta {
   kode: string | null;
   kepalaId: string | null;
   kepalaNama: string | null;
-  /** Nama jabatan yang ditandai slot kepala; null bila belum ditandai. */
+  /** Nama jabatan kepala satker (turunan katalog); null bila satker belum punya kursinya. */
   namaSlot: string | null;
   /**
-   * Kepala tercatat bukan (lagi) pengisi slot kepala. Sengaja hanya
+   * Kepala tercatat bukan (lagi) pengisi kursi jabatan kepala. Sengaja hanya
    * ditampilkan, tidak diperbaiki otomatis — lihat kepemimpinan-unit.ts.
    */
   drift: boolean;
@@ -253,8 +253,8 @@ function bangunSatker(
  * Kepala satker dibaca dari `PetaSatker` — satu sumber kebenaran bersama
  * Peta Jabatan, bukan dari loader unit kerja. Drift dihitung dengan definisi
  * yang sama seperti `ringkasKepemimpinanUnit`: kepala tercatat bukan pengisi
- * slot kepala saat ini. Tanpa slot yang ditandai tidak ada pembanding, jadi
- * bukan drift — itu keadaan "belum disiapkan".
+ * kursi jabatan kepala saat ini. Tanpa kursi jabatan kepala di satker itu tidak
+ * ada pembanding, jadi bukan drift — itu keadaan "belum disiapkan".
  */
 function ringkasKepalaSatker(satker: PetaSatker): {
   kepalaId: string | null;

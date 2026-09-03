@@ -434,10 +434,15 @@ function buildFullMap(
           left.namaLengkap.localeCompare(right.namaLengkap, "id-ID")
         );
 
+    // Bila (data tidak konsisten) ada lebih dari satu formasi berjabatan-kepala
+    // di satker ini, pilih id terkecil — sama dengan urutan yang dipakai
+    // `ringkasKepemimpinanUnit` dan `TetapkanKepalaSatker`, supaya ketiganya
+    // menunjuk kursi yang sama.
     const formasiKepalaId =
-      snapshot.formasi.find(
-        (row) => row.satkerId === satker.id && row.kepalaSatker
-      )?.id ?? null;
+      snapshot.formasi
+        .filter((row) => row.satkerId === satker.id && row.kepalaSatker)
+        .map((row) => row.id)
+        .sort()[0] ?? null;
 
     return {
       id: satker.id,

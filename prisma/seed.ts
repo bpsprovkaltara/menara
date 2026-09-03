@@ -623,7 +623,7 @@ async function seedDemoData(adminId: string) {
   const formasiKepalaProvinsi = await prisma.formasiJabatan.findFirst({
     where: {
       satkerId: unitProvinsi.id,
-      jabatan: { nama: { startsWith: "Kepala BPS" } },
+      jabatan: { kepalaSatker: true },
       deletedAt: null,
     },
   });
