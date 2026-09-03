@@ -1,4 +1,4 @@
-import type { JenisSkenario } from "@/generated/prisma/client";
+import type { JenisSkenario } from "@/generated/prisma/enums";
 import {
   SkenarioProyeksi,
   type SkenarioProyeksiProps,

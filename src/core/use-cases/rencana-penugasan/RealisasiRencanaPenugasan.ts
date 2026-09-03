@@ -1,7 +1,7 @@
 import { IRencanaPenugasanRepository } from "@/core/repositories/IRencanaPenugasanRepository";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
-import { StatusPegawai } from "@/generated/prisma/client";
+import { StatusPegawai } from "@/generated/prisma/enums";
 import { err, ok, type Result } from "@/shared-kernel/result";
 
 export interface RealisasiRencanaPenugasanResult {

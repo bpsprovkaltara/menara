@@ -1,4 +1,4 @@
-import { JenisRencana } from "@/generated/prisma/client";
+import { JenisRencana } from "@/generated/prisma/enums";
 
 export interface RencanaPenugasanProps {
   id: string;

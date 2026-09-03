@@ -1,4 +1,4 @@
-import { StatusPegawai, StatusPengisian } from "@/generated/prisma/client";
+import { StatusPegawai, StatusPengisian } from "@/generated/prisma/enums";
 import {
   PenugasanJabatan,
   PenugasanJabatanProps,

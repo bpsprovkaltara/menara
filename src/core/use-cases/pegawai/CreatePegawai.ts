@@ -11,7 +11,7 @@ import {
   OrganizationRole,
   StatusKepegawaian,
   StatusPegawai,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 

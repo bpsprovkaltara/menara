@@ -1,5 +1,5 @@
 import { AkBulanan, AkBulananProps } from "@/core/entities/AkBulanan";
-import type { SumberAk } from "@/generated/prisma/client";
+import type { SumberAk } from "@/generated/prisma/enums";
 
 export interface AkBulananFilter {
   pegawaiId?: string;

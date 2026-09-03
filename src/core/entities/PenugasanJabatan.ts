@@ -1,4 +1,4 @@
-import { StatusPengisian } from "@/generated/prisma/client";
+import { StatusPengisian } from "@/generated/prisma/enums";
 
 export interface PenugasanJabatanProps {
   id: string;

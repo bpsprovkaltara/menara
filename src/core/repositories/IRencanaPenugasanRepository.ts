@@ -1,4 +1,4 @@
-import { JenisRencana, StatusPegawai } from "@/generated/prisma/client";
+import { JenisRencana, StatusPegawai } from "@/generated/prisma/enums";
 import {
   RencanaPenugasan,
   RencanaPenugasanProps,

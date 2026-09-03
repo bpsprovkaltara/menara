@@ -4,7 +4,7 @@ import {
   CreatePenugasanJabatanDTO,
 } from "@/core/repositories/IPenugasanJabatanRepository";
 import { PenugasanJabatan } from "@/core/entities/PenugasanJabatan";
-import { StatusPegawai, StatusPengisian } from "@/generated/prisma/client";
+import { StatusPegawai, StatusPengisian } from "@/generated/prisma/enums";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";

@@ -11,7 +11,7 @@ import {
 } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import type { JenisSatker } from "@/generated/prisma/client";
+import type { JenisSatker } from "@/generated/prisma/enums";
 
 export interface UpdateTimKerjaInput {
   id: string;

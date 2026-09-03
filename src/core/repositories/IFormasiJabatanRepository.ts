@@ -1,4 +1,4 @@
-import { JenisJabatan } from "@/generated/prisma/client";
+import { JenisJabatan } from "@/generated/prisma/enums";
 import {
   FormasiJabatan,
   FormasiJabatanProps,

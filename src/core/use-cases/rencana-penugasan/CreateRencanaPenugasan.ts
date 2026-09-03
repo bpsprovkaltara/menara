@@ -5,7 +5,7 @@ import {
 } from "@/core/repositories/IRencanaPenugasanRepository";
 import { IPeriodePerencanaanRepository } from "@/core/repositories/IPeriodePerencanaanRepository";
 import { RencanaPenugasan } from "@/core/entities/RencanaPenugasan";
-import { JenisRencana, StatusPegawai } from "@/generated/prisma/client";
+import { JenisRencana, StatusPegawai } from "@/generated/prisma/enums";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";

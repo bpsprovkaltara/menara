@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
-import { AppRole, type StatusUsulan } from "@/generated/prisma/client";
+import { AppRole, type StatusUsulan } from "@/generated/prisma/enums";
 import {
   AuthorizationError,
   ConflictError,

@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { IDokumenKepegawaianRepository, CreateDokumenKepegawaianDTO } from "@/core/repositories/IDokumenKepegawaianRepository";
 import { DokumenKepegawaian } from "@/core/entities/DokumenKepegawaian";
-import { JenisDokumen } from "@/generated/prisma/client";
+import { JenisDokumen } from "@/generated/prisma/enums";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 

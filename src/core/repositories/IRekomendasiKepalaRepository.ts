@@ -1,4 +1,4 @@
-import type { ModulPoin } from "@/generated/prisma/client";
+import type { ModulPoin } from "@/generated/prisma/enums";
 import {
   RekomendasiKepala,
   RekomendasiKepalaProps,

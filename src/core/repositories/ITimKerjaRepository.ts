@@ -1,4 +1,4 @@
-import type { JenisSatker } from "@/generated/prisma/client";
+import type { JenisSatker } from "@/generated/prisma/enums";
 import { TimKerja, TimKerjaProps } from "@/core/entities/TimKerja";
 
 export interface TimKerjaFilter {

@@ -2,7 +2,7 @@ import type {
   StatusUsulan,
   StatusDokumen,
   StatusUjiKompetensi,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
 
 export interface UsulanKenaikanPangkatProps {
   id: string;

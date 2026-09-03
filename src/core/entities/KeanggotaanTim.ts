@@ -1,4 +1,4 @@
-import type { SumberKeanggotaan } from "@/generated/prisma/client";
+import type { SumberKeanggotaan } from "@/generated/prisma/enums";
 import { effectiveOnDate } from "@/core/use-cases/abk/workforce-snapshot";
 
 export interface KeanggotaanTimProps {

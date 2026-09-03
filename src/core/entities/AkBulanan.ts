@@ -1,4 +1,4 @@
-import type { SumberAk } from "@/generated/prisma/client";
+import type { SumberAk } from "@/generated/prisma/enums";
 
 export interface AkBulananProps {
   id: string;

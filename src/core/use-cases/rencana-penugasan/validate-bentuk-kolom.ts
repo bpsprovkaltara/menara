@@ -1,4 +1,4 @@
-import { JenisRencana } from "@/generated/prisma/client";
+import { JenisRencana } from "@/generated/prisma/enums";
 
 /**
  * Bentuk kolom per `jenis` rencana (lihat CHECK `rencana_bentuk_kolom` di

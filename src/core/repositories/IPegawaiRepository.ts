@@ -4,7 +4,7 @@ import {
   OrganizationRole,
   StatusKepegawaian,
   StatusPegawai,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
 import { Pegawai, PegawaiProps } from "@/core/entities/Pegawai";
 
 export interface PegawaiFilter {

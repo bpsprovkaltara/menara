@@ -3,7 +3,7 @@ import { IKeanggotaanTimRepository } from "@/core/repositories/IKeanggotaanTimRe
 import { IPegawaiRepository } from "@/core/repositories/IPegawaiRepository";
 import { TimKerja } from "@/core/entities/TimKerja";
 import { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
-import type { JenisSatker, StatusPegawai } from "@/generated/prisma/client";
+import type { JenisSatker, StatusPegawai } from "@/generated/prisma/enums";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";

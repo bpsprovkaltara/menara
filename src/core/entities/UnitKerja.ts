@@ -1,4 +1,4 @@
-import type { JenisSatker } from "@/generated/prisma/client";
+import type { JenisSatker } from "@/generated/prisma/enums";
 
 export interface UnitKerjaProps {
   id: string;

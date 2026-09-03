@@ -1,4 +1,4 @@
-import { JenisDokumen } from "@/generated/prisma/client";
+import { JenisDokumen } from "@/generated/prisma/enums";
 
 export interface DokumenKepegawaianProps {
   id: string;
