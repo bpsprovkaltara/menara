@@ -28,6 +28,8 @@ export interface JabatanRingkas {
   rumpun: string;
   jenisJabatan: JenisJabatan;
   jenjangJabatan: string | null;
+  /** Ditandai sebagai jabatan kepala satuan kerja — turunan katalog, read-only di UI. */
+  kepalaSatker: boolean;
   aktif: boolean;
   /** Berapa kursi memakai jabatan ini — penentu boleh/tidaknya dinonaktifkan. */
   jumlahFormasi: number;
@@ -56,6 +58,7 @@ export class ListKatalogJabatan {
         nama: true,
         rumpun: true,
         jenisJabatan: true,
+        kepalaSatker: true,
         aktif: true,
         jenjangJabatan: { select: { nama: true } },
         alias: {
@@ -76,6 +79,7 @@ export class ListKatalogJabatan {
         rumpun: row.rumpun,
         jenisJabatan: row.jenisJabatan,
         jenjangJabatan: row.jenjangJabatan?.nama ?? null,
+        kepalaSatker: row.kepalaSatker,
         aktif: row.aktif,
         jumlahFormasi: row._count.formasiJabatan,
         jumlahPegawai: row._count.pegawai,

@@ -34,14 +34,34 @@ describe("rencana katalog jabatan", () => {
         rumpun: "Pengolah Data",
         jenisJabatan: "PELAKSANA",
         jenjangJabatanId: null,
+        kepalaSatker: false,
       },
       {
         nama: "Statistisi Ahli Pertama",
         rumpun: "Statistisi",
         jenisJabatan: "FUNGSIONAL",
         jenjangJabatanId: "j-pertama",
+        kepalaSatker: false,
       },
     ]);
+  });
+
+  it("menandai jabatan kepala satker dari nama kanonisnya", () => {
+    const plan = buildKatalogJabatanPlan(
+      input({
+        namaKanonis: [
+          "Kepala BPS Provinsi",
+          "Kepala BPS Kabupaten/Kota",
+          "Statistisi Ahli Muda",
+        ],
+      })
+    );
+    const byNama = new Map(
+      plan.jabatanBaru.map((row) => [row.nama, row.kepalaSatker])
+    );
+    assert.equal(byNama.get("Kepala BPS Provinsi"), true);
+    assert.equal(byNama.get("Kepala BPS Kabupaten Kota"), true);
+    assert.equal(byNama.get("Statistisi Ahli Muda"), false);
   });
 
   it("tidak membuat ulang nama yang sudah punya alias", () => {

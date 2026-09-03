@@ -266,8 +266,15 @@ export function KatalogJabatanView({
                   <div className="text-xs text-content-secondary">
                     rumpun {jabatan.rumpun}
                   </div>
-                  {!jabatan.aktif && (
-                    <StatusBadge variant="outline">nonaktif</StatusBadge>
+                  {(jabatan.kepalaSatker || !jabatan.aktif) && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {jabatan.kepalaSatker && (
+                        <StatusBadge variant="secondary">Kepala satker</StatusBadge>
+                      )}
+                      {!jabatan.aktif && (
+                        <StatusBadge variant="outline">nonaktif</StatusBadge>
+                      )}
+                    </div>
                   )}
                 </TableCell>
                 <TableCell className="align-top whitespace-nowrap">
