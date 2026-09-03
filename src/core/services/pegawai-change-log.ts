@@ -1,10 +1,9 @@
 import type {
   ChangeAction,
   JenisJabatan,
-  Prisma,
   StatusKepegawaian,
   StatusPegawai,
-} from "@/generated/prisma/client";
+} from "@/generated/prisma/enums";
 import { ValidationError } from "@/core/errors/domain-error";
 
 /**
@@ -151,18 +150,56 @@ export function parseSyncCursor(value: string, parameter: string): bigint {
 
 type PegawaiSyncInputRow = Omit<PegawaiSyncSourceRow, "unitKerja">;
 
+type UnitKerjaRef = PegawaiSyncSourceRow["unitKerja"];
+
+type PegawaiChangeLogCreateData = {
+  pegawaiId: string;
+  nip: string;
+  action: ChangeAction;
+  payload: PegawaiSyncPayload;
+  source: PegawaiChangeSource;
+};
+
+/**
+ * Port struktural transaksi untuk outbox pegawai: subset minimal kemampuan
+ * yang dibutuhkan. `Prisma.TransactionClient` asli memenuhinya secara
+ * struktural, sehingga core tidak perlu mengimpor tipe Prisma.
+ */
+export interface PegawaiOutboxTx {
+  $executeRaw(
+    sql: TemplateStringsArray,
+    ...values: unknown[]
+  ): Promise<number>;
+  unitKerja: {
+    findUniqueOrThrow(args: {
+      where: { id: string };
+      select: { id: true; code: true; kodeBps: true; name: true };
+    }): Promise<UnitKerjaRef>;
+    findMany(args: {
+      where: { id: { in: string[] } };
+      select: { id: true; code: true; kodeBps: true; name: true };
+    }): Promise<UnitKerjaRef[]>;
+  };
+  pegawaiChangeLog: {
+    create(args: { data: PegawaiChangeLogCreateData }): Promise<unknown>;
+    createMany(args: {
+      data: PegawaiChangeLogCreateData[];
+    }): Promise<unknown>;
+  };
+}
+
 export const PEGAWAI_OUTBOX_ADVISORY_LOCK_ID = 6_504_701;
 
 // `pg_advisory_xact_lock` mengembalikan `void`; `$queryRaw` mencoba mendekode
 // baris hasilnya dan `@prisma/adapter-pg` menolaknya dengan
 // `UnsupportedNativeDataType` (P2010). `$executeRaw` menjalankan pernyataan
 // yang sama tanpa membaca hasil, jadi lock tetap dipegang sampai commit.
-async function lockOutbox(tx: Prisma.TransactionClient): Promise<void> {
+async function lockOutbox(tx: PegawaiOutboxTx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PEGAWAI_OUTBOX_ADVISORY_LOCK_ID})`;
 }
 
 async function attachUnitKerja(
-  tx: Prisma.TransactionClient,
+  tx: PegawaiOutboxTx,
   row: PegawaiSyncInputRow,
 ): Promise<PegawaiSyncSourceRow> {
   const unitKerja = await tx.unitKerja.findUniqueOrThrow({
@@ -178,7 +215,7 @@ async function attachUnitKerja(
  * selalu konsisten (transactional outbox).
  */
 export async function recordPegawaiChange(
-  tx: Prisma.TransactionClient,
+  tx: PegawaiOutboxTx,
   row: PegawaiSyncInputRow,
   action: ChangeAction,
   source: PegawaiChangeSource
@@ -198,7 +235,7 @@ export async function recordPegawaiChange(
 
 /** Varian bulk dari {@link recordPegawaiChange}. */
 export async function recordPegawaiChanges(
-  tx: Prisma.TransactionClient,
+  tx: PegawaiOutboxTx,
   rows: PegawaiSyncInputRow[],
   action: ChangeAction,
   source: PegawaiChangeSource

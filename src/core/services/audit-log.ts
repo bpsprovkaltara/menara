@@ -1,4 +1,4 @@
-import type { AuditAction, Prisma } from "@/generated/prisma/client";
+import type { AuditAction } from "@/generated/prisma/enums";
 
 export type AuditEntityName =
   | "ak_bulanan"
@@ -12,11 +12,36 @@ export type AuditEntityName =
   | "keanggotaan_tim";
 
 /**
+ * Port struktural transaksi untuk audit log: subset minimal kemampuan yang
+ * dibutuhkan. `Prisma.TransactionClient` asli memenuhinya secara struktural,
+ * sehingga core tidak perlu mengimpor tipe Prisma.
+ *
+ * ponytail: field entity/bebas-Json longgar (`string`/`unknown`) supaya
+ * varian assignabilitas Prisma->port terpenuhi satu arah penuh; kontrak
+ * ketat tetap dijaga signature publik recordAuditLog di bawah.
+ */
+export interface AuditLogTx {
+  auditLog: {
+    create(args: {
+      data: {
+        entity: string;
+        entityId: string;
+        action: AuditAction;
+        actorId?: string | null;
+        before?: unknown;
+        after?: unknown;
+        catatan?: string | null;
+      };
+    }): Promise<unknown>;
+  };
+}
+
+/**
  * Catat satu baris audit dalam transaksi yang sama dengan mutasi.
  * Panggil selalu dengan `tx` dari `prisma.$transaction` — bukan prisma instance utama.
  */
 export async function recordAuditLog(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogTx,
   opts: {
     entity: AuditEntityName;
     entityId: string;
