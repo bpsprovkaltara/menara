@@ -23,7 +23,10 @@ export interface AgendaKepegawaianResult {
  * sekarang" (komposisi) ke "apa yang akan datang" di narasi dashboard.
  */
 export class AgendaKepegawaian {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly ringkasanKp: RingkasanKenaikanPangkat
+  ) {}
 
   async execute(opts: { unitKerjaIds?: string[] } = {}): Promise<Result<AgendaKepegawaianResult, DomainError>> {
     const now = new Date();
@@ -33,7 +36,7 @@ export class AgendaKepegawaian {
 
     // Reuse bucket LAYAK_3 dari RingkasanKenaikanPangkat (F5) alih-alih
     // menduplikasi query + klasifikasi AK.
-    const ringkasanResult = await new RingkasanKenaikanPangkat(this.prisma).execute(
+    const ringkasanResult = await this.ringkasanKp.execute(
       now.getFullYear()
     );
     if (!ringkasanResult.ok) return ringkasanResult;

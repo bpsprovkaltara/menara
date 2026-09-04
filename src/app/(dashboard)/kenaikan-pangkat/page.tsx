@@ -7,6 +7,7 @@ import {
   SearchX,
 } from "lucide-react";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaPakQuery } from "@/infrastructure/database/repositories/PrismaPakQuery";
 import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
 import { RingkasanKenaikanPangkat } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
 import { NAMA_BULAN } from "@/shared/utils/pak";
@@ -63,8 +64,8 @@ export default async function PakPage({
   // ponytail: dua findMany JF-pegawai paralel — acceptable at hundreds of rows.
   // Gabungkan jadi satu use-case jika profiling menunjukkan bottleneck nyata.
   const [hasil, ringkasan] = await Promise.all([
-    new DaftarKenaikanPangkat(prisma).execute(tahun).then(unwrap),
-    new RingkasanKenaikanPangkat(prisma).execute(tahun).then(unwrap),
+    new DaftarKenaikanPangkat(new PrismaPakQuery(prisma)).execute(tahun).then(unwrap),
+    new RingkasanKenaikanPangkat(new PrismaPakQuery(prisma)).execute(tahun).then(unwrap),
   ]);
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);

@@ -1,4 +1,5 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaPakQuery } from "@/infrastructure/database/repositories/PrismaPakQuery";
 import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import {
@@ -120,7 +121,7 @@ export default async function DataSayaPage({
         take: PAGE_SIZE,
       }),
       prisma.penetapanPak.count({ where: { pegawaiId } }),
-      new HitungProyeksiPAK(prisma)
+      new HitungProyeksiPAK(new PrismaPakQuery(prisma))
         .execute(pegawaiId, tahunSekarang)
         .then(unwrap)
         .catch(() => null),

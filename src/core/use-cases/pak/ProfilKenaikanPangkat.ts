@@ -1,16 +1,4 @@
-import type {
-  PrismaClient,
-  Pegawai,
-  JenjangJabatan,
-  Golongan,
-  UnitKerja,
-  PenetapanPak,
-  AkBulanan,
-  PredikatSkp,
-  AuditLog,
-  UsulanKenaikanPangkat,
-  PeriodeKenaikanPangkat,
-} from "@/generated/prisma/client";
+import type { IPakQuery, PakPegawaiHeaderRow } from "@/core/repositories/IPakQuery";
 import { HitungProyeksiPAK, type ProyeksiPAKResult } from "@/core/use-cases/pak/HitungProyeksiPAK";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -19,28 +7,53 @@ import { getPageSkip } from "@/shared/utils/pagination";
 
 const PAGE_SIZE = 10;
 
-export type PegawaiHeader = Pegawai & {
-  jenjangJabatan: Pick<JenjangJabatan, "nama"> | null;
-  golonganRef: Pick<Golongan, "kode"> | null;
-  unitKerja: Pick<UnitKerja, "name">;
-};
+export type PegawaiHeader = PakPegawaiHeaderRow;
 
-export type PenetapanPakItem = PenetapanPak & {
-  golongan: Pick<Golongan, "kode"> | null;
+export type PenetapanPakItem = {
+  id: string;
+  tanggalPak: Date;
+  golongan: { kode: string } | null;
   /** Nilai AK kumulatif kanonis pada anchor. */
   nilaiPakAwal: number;
+  targetAkSnapshot: number | null;
+  basisAk: string;
+  sumberData: string;
+  sourceRow: number | null;
+  bahanDinilai: string | null;
 };
 
-export type AkBulananItem = AkBulanan & {
-  predikatSkp: Pick<PredikatSkp, "nama"> | null;
+export type AkBulananItem = {
+  id: string;
+  bulan: number;
+  sumberAk: string;
+  akManual: number | null;
+  akFinal: number;
+  predikatSkp: { nama: string } | null;
 };
 
-export type RiwayatAkItem = AuditLog;
+export type RiwayatAkItem = {
+  id: string;
+  entity: string;
+  entityId: string;
+  action: string;
+  occurredAt: Date;
+};
 
-export type UsulanItem = UsulanKenaikanPangkat & {
-  golonganAwal: Pick<Golongan, "kode"> | null;
-  golonganTujuan: Pick<Golongan, "kode"> | null;
-  periode: Pick<PeriodeKenaikanPangkat, "nama"> | null;
+export type UsulanItem = {
+  id: string;
+  periodeId: string | null;
+  golonganAwalId: string | null;
+  golonganTujuanId: string | null;
+  akSaatUsul: number;
+  statusAk: boolean;
+  statusDokumen: string;
+  statusUjiKompetensi: string;
+  statusUsulan: string;
+  catatanVerifikator: string | null;
+  createdAt: Date;
+  golonganAwal: { kode: string } | null;
+  golonganTujuan: { kode: string } | null;
+  periode: { nama: string } | null;
 };
 
 export interface ProfilKenaikanPangkatView {
@@ -68,7 +81,10 @@ export interface ProfilKenaikanPangkatView {
  * proyeksi, usulan KP, periode aktif) — menggantikan query inline di halaman.
  */
 export class ProfilKenaikanPangkat {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly query: IPakQuery,
+    private readonly hitungProyeksi: HitungProyeksiPAK
+  ) {}
 
   async execute(input: {
     pegawaiId: string;
@@ -89,50 +105,19 @@ export class ProfilKenaikanPangkat {
       usulanList,
       periodeAktif,
     ] = await Promise.all([
-      this.prisma.pegawai.findFirst({
-        where: { id, deletedAt: null },
-        include: {
-          jenjangJabatan: { select: { nama: true } },
-          golonganRef: { select: { kode: true } },
-          unitKerja: { select: { name: true } },
-        },
-      }),
-      this.prisma.penetapanPak.findMany({
-        where: { pegawaiId: id },
-        include: { golongan: { select: { kode: true } } },
-        orderBy: { tanggalPak: "desc" },
-        skip: getPageSkip(penetapanPage, PAGE_SIZE),
-        take: PAGE_SIZE,
-      }),
-      this.prisma.penetapanPak.count({ where: { pegawaiId: id } }),
-      this.prisma.akBulanan.findMany({
-        where: { pegawaiId: id, tahun },
-        include: { predikatSkp: { select: { nama: true } } },
-        orderBy: { bulan: "asc" },
-      }),
-      this.prisma.golongan.findMany({
-        select: { id: true, kode: true },
-        orderBy: { batasAtas: "asc" },
-      }),
-      this.prisma.predikatSkp.findMany({
-        select: { id: true, nama: true },
-        orderBy: { pengali: "desc" },
-      }),
-      new HitungProyeksiPAK(this.prisma).execute(id, tahun, asumsiPredikatId),
-      this.prisma.usulanKenaikanPangkat.findMany({
-        where: { pegawaiId: id },
-        include: {
-          golonganAwal: { select: { kode: true } },
-          golonganTujuan: { select: { kode: true } },
-          periode: { select: { nama: true } },
-        },
-        orderBy: { createdAt: "desc" },
-      }),
-      this.prisma.periodeKenaikanPangkat.findMany({
-        where: { aktif: true },
-        orderBy: { tanggalEfektif: "asc" },
-        select: { id: true, nama: true },
-      }),
+      this.query.findPegawaiHeader(id),
+      this.query.findPenetapanPage(
+        id,
+        getPageSkip(penetapanPage, PAGE_SIZE),
+        PAGE_SIZE
+      ),
+      this.query.countPenetapan(id),
+      this.query.findAkBulananDetail(id, tahun),
+      this.query.listGolonganOptions(),
+      this.query.listPredikatOptions(),
+      this.hitungProyeksi.execute(id, tahun, asumsiPredikatId),
+      this.query.findUsulanByPegawai(id),
+      this.query.listPeriodeAktifOptions(),
     ]);
 
     if (!pegawai) {
@@ -145,11 +130,7 @@ export class ProfilKenaikanPangkat {
     const akBulananIds = akBulanan.map((a) => a.id);
     const riwayatAk =
       akBulananIds.length > 0
-        ? await this.prisma.auditLog.findMany({
-            where: { entity: "ak_bulanan", entityId: { in: akBulananIds } },
-            orderBy: { occurredAt: "desc" },
-            take: 20,
-          })
+        ? await this.query.findRiwayatAk(akBulananIds)
         : [];
 
     const tahunSekarang = new Date().getFullYear();
@@ -162,9 +143,16 @@ export class ProfilKenaikanPangkat {
     return ok({
       pegawai,
       penetapan: penetapan.map((p) => ({
-        ...p,
+        id: p.id,
+        tanggalPak: p.tanggalPak,
+        golongan: p.golongan ? { kode: p.golongan.kode } : null,
         nilaiPakAwal:
           p.nilaiAkKumulatif ?? p.nilaiPakLama + p.nilaiAkIntegrasi,
+        targetAkSnapshot: p.targetAkSnapshot ?? null,
+        basisAk: p.basisAk,
+        sumberData: p.sumberData,
+        sourceRow: p.sourceRow,
+        bahanDinilai: p.bahanDinilai,
       })),
       totalPenetapan,
       pageSize: PAGE_SIZE,

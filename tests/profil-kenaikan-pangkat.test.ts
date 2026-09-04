@@ -1,27 +1,25 @@
 /**
- * Use-case orchestration tests untuk ProfilKenaikanPangkat (mock-prisma, no
- * real DB). Gaya mengikuti tests/use-cases-kp.test.ts.
+ * Use-case orchestration tests untuk ProfilKenaikanPangkat (fake IPakQuery,
+ * no real DB). Gaya mengikuti tests/use-cases-kp.test.ts.
  *
  * Catatan: use-case ini memanggil `HitungProyeksiPAK` secara internal, yang
- * lagi-lagi memanggil `pegawai.findFirst`, `akBulanan.findMany`, dan
- * `periodeKenaikanPangkat.findMany` — masing-masing dengan `select`/`include`
- * berbeda dari query milik ProfilKenaikanPangkat sendiri. Mock di bawah
- * mengembalikan row superset yang memuaskan kedua pemanggil sekaligus.
+ * memakai IPakQuery yang sama — fake di bawah memuaskan kedua pemanggil.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { ProfilKenaikanPangkat } from "../src/core/use-cases/pak/ProfilKenaikanPangkat";
-import type { PrismaClient } from "../src/generated/prisma/client";
+import { HitungProyeksiPAK } from "../src/core/use-cases/pak/HitungProyeksiPAK";
+import type { IPakQuery } from "../src/core/repositories/IPakQuery";
 
 // ─── fixtures ────────────────────────────────────────────────────────────────
 
 const pegawaiRow = {
   id: "p1",
   namaLengkap: "Pegawai Uji",
+  nip: "197001012000121001",
   jabatan: "Statistisi Ahli Muda",
   jenisJabatan: "FUNGSIONAL",
-  deletedAt: null,
   jenjangJabatan: { nama: "Ahli Muda", koefisienTahunan: 12 },
   golonganRef: { kode: "III/c", batasAtas: 200 },
   unitKerja: { name: "BPS Provinsi Kalimantan Utara" },
@@ -30,16 +28,19 @@ const pegawaiRow = {
 const penetapanRow = {
   id: "pp1",
   tanggalPak: new Date("2024-01-15"),
-  golongan: { kode: "III/c" },
-  nilaiPakLama: 100,
-  nilaiAkIntegrasi: 5,
-  bahanDinilai: "Ijazah",
-};
-
-const penetapanFirstRow = {
-  nilaiPakLama: 100,
-  nilaiAkIntegrasi: 5,
+  periodeAkhir: new Date("2023-12-31"),
+  basisAk: "ABSOLUT",
+  sumberData: "MANUAL",
+  sourceRow: null,
   golongan: { kode: "III/c", batasAtas: 200 },
+  nilaiPakLama: 100,
+  nilaiAkIntegrasi: 5,
+  nilaiAkKumulatif: null,
+  targetAkSnapshot: null,
+  koefisienTahunanSnapshot: null,
+  golonganKodeSnapshot: null,
+  jenjangNamaSnapshot: null,
+  bahanDinilai: "Ijazah",
 };
 
 const akBulananRow = {
@@ -73,6 +74,7 @@ const usulanRow = {
   statusUjiKompetensi: "TIDAK_PERLU",
   statusUsulan: "DRAFT",
   catatanVerifikator: null,
+  createdAt: new Date("2026-01-01"),
   golonganAwal: { kode: "III/b" },
   golonganTujuan: { kode: "III/c" },
   periode: { nama: "April 2026" },
@@ -88,58 +90,66 @@ const auditRow = {
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-function makePrisma(overrides: {
+function makeQuery(overrides: {
   pegawai?: unknown | null;
   penetapan?: unknown[];
   totalPenetapan?: number;
   penetapanFirst?: unknown | null;
   akBulanan?: unknown[];
-  onPenetapanFindMany?: (args: { skip?: number; take?: number }) => void;
-  onAuditFindMany?: () => void;
-} = {}): PrismaClient {
+  onPenetapanPage?: (skip: number, take: number) => void;
+  onRiwayatAk?: () => void;
+} = {}): IPakQuery {
   return {
-    pegawai: {
-      findFirst: async () => (overrides.pegawai === undefined ? pegawaiRow : overrides.pegawai),
+    findPegawaiHeader: async () =>
+      overrides.pegawai === undefined ? pegawaiRow : overrides.pegawai,
+    findPenetapanPage: async (_pegawaiId: string, skip: number, take: number) => {
+      overrides.onPenetapanPage?.(skip, take);
+      return overrides.penetapan ?? [penetapanRow];
     },
-    penetapanPak: {
-      findMany: async (args: { skip?: number; take?: number }) => {
-        overrides.onPenetapanFindMany?.(args);
-        return overrides.penetapan ?? [penetapanRow];
-      },
-      count: async () => overrides.totalPenetapan ?? 1,
-      findFirst: async () =>
-        overrides.penetapanFirst === undefined ? penetapanFirstRow : overrides.penetapanFirst,
+    countPenetapan: async () => overrides.totalPenetapan ?? 1,
+    findAkBulananDetail: async () => overrides.akBulanan ?? [akBulananRow],
+    listGolonganOptions: async () => golonganOptionRows,
+    listPredikatOptions: async () => predikatOptionRows,
+    findUsulanByPegawai: async () => [usulanRow],
+    listPeriodeAktifOptions: async () =>
+      [periodeRow].map((p) => ({ id: p.id, nama: p.nama })),
+    findRiwayatAk: async () => {
+      overrides.onRiwayatAk?.();
+      return [auditRow];
     },
-    akBulanan: {
-      findMany: async () => overrides.akBulanan ?? [akBulananRow],
-    },
-    golongan: {
-      findMany: async () => golonganOptionRows,
-    },
-    predikatSkp: {
-      findMany: async () => predikatOptionRows,
-      findUnique: async () => null,
-    },
-    usulanKenaikanPangkat: {
-      findMany: async () => [usulanRow],
-    },
-    periodeKenaikanPangkat: {
-      findMany: async () => [periodeRow],
-    },
-    auditLog: {
-      findMany: async () => {
-        overrides.onAuditFindMany?.();
-        return [auditRow];
-      },
-    },
-  } as unknown as PrismaClient;
+    // ── dipakai HitungProyeksiPAK internal ──
+    findPegawaiAnchor: async () =>
+      overrides.pegawai === undefined ? pegawaiRow : overrides.pegawai,
+    findPenetapanAnchorTerbaru: async () =>
+      overrides.penetapanFirst === undefined
+        ? {
+            ...penetapanRow,
+            golongan: { kode: "III/c", batasAtas: 200 },
+          }
+        : overrides.penetapanFirst,
+    findPeriodeKpAktif: async () => [periodeRow],
+    findPredikatById: async () => null,
+    findAkBulananTahun: async () =>
+      (overrides.akBulanan ?? [akBulananRow]) as Array<{
+        bulan: number;
+        akFinal: number;
+      }>,
+    findPredikatBaik: async () => null,
+    loadDaftarKenaikan: async () => [],
+    loadRingkasanJf: async () => [],
+  } as unknown as IPakQuery;
+}
+
+function makeUseCase(overrides: Parameters<typeof makeQuery>[0]) {
+  const query = makeQuery(overrides);
+  return new ProfilKenaikanPangkat(query, new HitungProyeksiPAK(query));
 }
 
 // ─── ProfilKenaikanPangkat ────────────────────────────────────────────────────
 
 describe("ProfilKenaikanPangkat", () => {
   it("pegawai tidak ditemukan → NOT_FOUND", async () => {
-    const uc = new ProfilKenaikanPangkat(makePrisma({ pegawai: null }));
+    const uc = makeUseCase({ pegawai: null });
     const result = await uc.execute({
       pegawaiId: "missing",
       tahun: 2026,
@@ -150,7 +160,7 @@ describe("ProfilKenaikanPangkat", () => {
   });
 
   it("happy path: view-model lengkap (pilihanTahun, pageSize, nilaiPakAwal)", async () => {
-    const uc = new ProfilKenaikanPangkat(makePrisma());
+    const uc = makeUseCase({});
     const result = await uc.execute({
       pegawaiId: "p1",
       tahun: 2026,
@@ -169,9 +179,12 @@ describe("ProfilKenaikanPangkat", () => {
   });
 
   it("tanpa penetapan dan tanpa akBulanan → needsPak && needsAk", async () => {
-    const uc = new ProfilKenaikanPangkat(
-      makePrisma({ penetapan: [], totalPenetapan: 0, penetapanFirst: null, akBulanan: [] })
-    );
+    const uc = makeUseCase({
+      penetapan: [],
+      totalPenetapan: 0,
+      penetapanFirst: null,
+      akBulanan: [],
+    });
     const result = await uc.execute({
       pegawaiId: "p1",
       tahun: 2026,
@@ -183,11 +196,14 @@ describe("ProfilKenaikanPangkat", () => {
     assert.ok(result.value.needsAk, "needsAk harus true");
   });
 
-  it("akBulanan kosong → riwayatAk kosong dan auditLog.findMany tidak dipanggil", async () => {
-    let auditCalled = false;
-    const uc = new ProfilKenaikanPangkat(
-      makePrisma({ akBulanan: [], onAuditFindMany: () => { auditCalled = true; } })
-    );
+  it("akBulanan kosong → riwayatAk kosong dan findRiwayatAk tidak dipanggil", async () => {
+    let riwayatCalled = false;
+    const uc = makeUseCase({
+      akBulanan: [],
+      onRiwayatAk: () => {
+        riwayatCalled = true;
+      },
+    });
     const result = await uc.execute({
       pegawaiId: "p1",
       tahun: 2026,
@@ -196,22 +212,24 @@ describe("ProfilKenaikanPangkat", () => {
     assert.ok(result.ok, "harus sukses");
     if (!result.ok) return;
     assert.equal(result.value.riwayatAk.length, 0);
-    assert.equal(auditCalled, false, "auditLog.findMany tidak boleh dipanggil");
+    assert.equal(riwayatCalled, false, "findRiwayatAk tidak boleh dipanggil");
   });
 
   it("penetapanPage 3 → skip=20, take=10", async () => {
-    let captured: { skip?: number; take?: number } | null = null;
-    const uc = new ProfilKenaikanPangkat(
-      makePrisma({ onPenetapanFindMany: (args) => { captured = args; } })
-    );
+    let captured: { skip: number; take: number } | null = null;
+    const uc = makeUseCase({
+      onPenetapanPage: (skip, take) => {
+        captured = { skip, take };
+      },
+    });
     const result = await uc.execute({
       pegawaiId: "p1",
       tahun: 2026,
       penetapanPage: 3,
     });
     assert.ok(result.ok, "harus sukses");
-    assert.ok(captured !== null, "findMany harus dipanggil");
-    const args = captured as { skip?: number; take?: number };
+    assert.ok(captured !== null, "findPenetapanPage harus dipanggil");
+    const args = captured as { skip: number; take: number };
     assert.equal(args.skip, 20);
     assert.equal(args.take, 10);
   });

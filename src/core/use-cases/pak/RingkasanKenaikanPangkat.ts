@@ -8,20 +8,12 @@
  *   jenjangJabatan.koefisienTahunan / 12  (setara predikat "Baik", pengali 1.0).
  */
 
-import {
-  JenisJabatan,
-  StatusDokumen,
-  StatusUjiKompetensi,
-  StatusUsulan,
-  type PrismaClient,
-} from "@/generated/prisma/client";
+import { StatusDokumen, StatusUjiKompetensi, StatusUsulan } from "@/generated/prisma/enums";
+import type { IPakQuery } from "@/core/repositories/IPakQuery";
 import { klasifikasiAkState } from "@/shared/utils/pak";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
-import {
-  resolvePakAnchor,
-  startOfProjectionYear,
-} from "@/core/use-cases/pak/resolve-pak-anchor";
+import { resolvePakAnchor } from "@/core/use-cases/pak/resolve-pak-anchor";
 
 export interface RingkasanKenaikanPangkatResult {
   tahun: number;
@@ -53,7 +45,7 @@ export interface RingkasanKenaikanPangkatResult {
 }
 
 export class RingkasanKenaikanPangkat {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IPakQuery) {}
 
   async execute(
     tahun: number
@@ -65,35 +57,9 @@ export class RingkasanKenaikanPangkat {
     //   tahun lalu  → semua 12 bulan; tahun ini → s/d bulan ini; masa depan → 0
     const cutoffBulan =
       tahun < currentYear ? 12 : tahun === currentYear ? currentMonth : 0;
-    const predikatBaik = await this.prisma.predikatSkp.findUnique({
-      where: { nama: "Baik" },
-      select: { pengali: true },
-    });
+    const predikatBaik = await this.query.findPredikatBaik();
 
-    const pegawaiList = await this.prisma.pegawai.findMany({
-      where: { deletedAt: null, jenisJabatan: JenisJabatan.FUNGSIONAL },
-      include: {
-        jenjangJabatan: { select: { koefisienTahunan: true } },
-        golonganRef: { select: { batasAtas: true } },
-        penetapanPak: {
-          where: { periodeAkhir: { lt: startOfProjectionYear(tahun) } },
-          orderBy: { periodeAkhir: "desc" },
-          take: 1,
-          include: { golongan: { select: { batasAtas: true } } },
-        },
-        akBulanan: {
-          where: { tahun },
-          select: { bulan: true, akFinal: true },
-        },
-        usulanKenaikanPangkat: {
-          select: {
-            statusDokumen: true,
-            statusUjiKompetensi: true,
-            statusUsulan: true,
-          },
-        },
-      },
-    });
+    const pegawaiList = await this.query.loadRingkasanJf(tahun);
 
     const result: RingkasanKenaikanPangkatResult = {
       tahun,

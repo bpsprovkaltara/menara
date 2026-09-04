@@ -1,4 +1,4 @@
-import { PrismaClient } from "@/generated/prisma/client";
+import type { IPakQuery } from "@/core/repositories/IPakQuery";
 import { cariPeriodeUsulanTerdekat, type PeriodeUsulanInfo } from "@/shared/utils/pak";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
@@ -43,16 +43,13 @@ export interface DaftarKenaikanPangkatResult {
  * data jangkar dalam satu kueri lalu memakai `hitungProyeksiBulanan`.
  */
 export class DaftarKenaikanPangkat {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IPakQuery) {}
 
   async execute(
     tahun: number
   ): Promise<Result<DaftarKenaikanPangkatResult, DomainError>> {
     // Load active KP periods once for all rows
-    const periodeRows = await this.prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
-    });
+    const periodeRows = await this.query.findPeriodeKpAktif();
     const periodeItems: PeriodeUsulanInfo[] = periodeRows.map((r) => ({
       id: r.id,
       nama: r.nama,
@@ -60,28 +57,9 @@ export class DaftarKenaikanPangkat {
       bulan: r.tanggalEfektif.getMonth() + 1,
       tanggalEfektif: r.tanggalEfektif,
     }));
-    const predikatBaik = await this.prisma.predikatSkp.findUnique({
-      where: { nama: "Baik" },
-      select: { pengali: true },
-    });
+    const predikatBaik = await this.query.findPredikatBaik();
 
-    const pegawaiList = await this.prisma.pegawai.findMany({
-      where: { deletedAt: null },
-      include: {
-        jenjangJabatan: true,
-        golonganRef: true,
-        penetapanPak: {
-          where: { periodeAkhir: { lt: startOfProjectionYear(tahun) } },
-          orderBy: { periodeAkhir: "desc" },
-          take: 1,
-          include: { golongan: true },
-        },
-        akBulanan: {
-          where: { tahun },
-          select: { bulan: true, akFinal: true },
-        },
-      },
-    });
+    const pegawaiList = await this.query.loadDaftarKenaikan(tahun);
 
     const baris: KenaikanPangkatBaris[] = [];
     let totalDiproyeksikan = 0;

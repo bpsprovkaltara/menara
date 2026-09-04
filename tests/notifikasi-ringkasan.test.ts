@@ -8,6 +8,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { NotifikasiRingkasan } from "../src/core/use-cases/dashboard/NotifikasiRingkasan";
+import { AgendaKepegawaian } from "../src/core/use-cases/dashboard/AgendaKepegawaian";
+import { RingkasanKenaikanPangkat } from "../src/core/use-cases/pak/RingkasanKenaikanPangkat";
+import type { IPakQuery } from "../src/core/repositories/IPakQuery";
 import { AppRole, type PrismaClient } from "../src/generated/prisma/client";
 
 type PegawaiFindManyWhere = Record<string, unknown>;
@@ -45,9 +48,6 @@ function fakePrisma(opts: {
     },
     pegawai: {
       findMany: async ({ where }: { where: PegawaiFindManyWhere }) => {
-        // RingkasanKenaikanPangkat: daftar JF untuk hitung bucket AK.
-        // Dikosongkan di semua test ini → kp-layak selalu 0 (bukan fokus test).
-        if ("jenisJabatan" in where) return [];
         // AgendaKepegawaian: kandidat pensiun.
         if ("tanggalLahir" in where) {
           opts.onPensiunWhere?.(where);
@@ -57,6 +57,19 @@ function fakePrisma(opts: {
       },
     },
   } as unknown as PrismaClient;
+}
+
+/** Port PAK kosong — RingkasanKenaikanPangkat menghasilkan bucket 0 di semua test ini. */
+function makeNotifikasi(prisma: PrismaClient): NotifikasiRingkasan {
+  const pakQuery = {
+    findPredikatBaik: async () => ({ nama: "Baik", pengali: 1 }),
+    loadRingkasanJf: async () => [],
+  } as unknown as IPakQuery;
+  const ringkasanKp = new RingkasanKenaikanPangkat(pakQuery);
+  return new NotifikasiRingkasan(
+    prisma,
+    new AgendaKepegawaian(prisma, ringkasanKp)
+  );
 }
 
 describe("NotifikasiRingkasan", () => {
@@ -69,7 +82,7 @@ describe("NotifikasiRingkasan", () => {
       onUsulanWhere: (w) => usulanWheres.push(w),
     });
 
-    const result = await new NotifikasiRingkasan(prisma).execute({
+    const result = await makeNotifikasi(prisma).execute({
       role: AppRole.ADMIN,
       unitKerjaIds: null,
     });
@@ -106,7 +119,7 @@ describe("NotifikasiRingkasan", () => {
       onPensiunWhere: (w) => pensiunWheres.push(w),
     });
 
-    const result = await new NotifikasiRingkasan(prisma).execute({
+    const result = await makeNotifikasi(prisma).execute({
       role: AppRole.KEPALA,
       unitKerjaIds,
     });
@@ -140,7 +153,7 @@ describe("NotifikasiRingkasan", () => {
       pensiunRows: [],
     });
 
-    const result = await new NotifikasiRingkasan(prisma).execute({
+    const result = await makeNotifikasi(prisma).execute({
       role: AppRole.SUPER_ADMIN,
       unitKerjaIds: null,
     });

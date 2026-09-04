@@ -1,4 +1,4 @@
-import { PrismaClient } from "@/generated/prisma/client";
+import type { IPakQuery } from "@/core/repositories/IPakQuery";
 import {
   hitungProyeksiPak,
   cariPeriodeUsulanTerdekat,
@@ -60,31 +60,24 @@ export interface ProyeksiPAKResult {
  * Data jangkar kurang → `lengkap: false` dengan alasannya (bukan throw).
  */
 export class HitungProyeksiPAK {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IPakQuery) {}
 
   async execute(
     pegawaiId: string,
     tahun: number,
     asumsiPredikatId?: string
   ): Promise<Result<ProyeksiPAKResult, DomainError>> {
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: pegawaiId, deletedAt: null },
-      include: { jenjangJabatan: true, golonganRef: true },
-    });
+    const pegawai = await this.query.findPegawaiAnchor(pegawaiId);
     if (!pegawai) {
       return err(
         new NotFoundError(`Pegawai dengan id "${pegawaiId}" tidak ditemukan`)
       );
     }
 
-    const penetapan = await this.prisma.penetapanPak.findFirst({
-      where: {
-        pegawaiId,
-        periodeAkhir: { lt: startOfProjectionYear(tahun) },
-      },
-      orderBy: { periodeAkhir: "desc" },
-      include: { golongan: true },
-    });
+    const penetapan = await this.query.findPenetapanAnchorTerbaru(
+      pegawaiId,
+      startOfProjectionYear(tahun)
+    );
 
     const golongan = penetapan?.golongan ?? pegawai.golonganRef;
     const anchor = resolvePakAnchor(penetapan, {
@@ -109,10 +102,7 @@ export class HitungProyeksiPAK {
     };
 
     // Load active KP periods once for recommendation
-    const periodeRows = await this.prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
-    });
+    const periodeRows = await this.query.findPeriodeKpAktif();
     const periodeItems: PeriodeUsulanInfo[] = periodeRows.map((r) => ({
       id: r.id,
       nama: r.nama,
@@ -123,9 +113,7 @@ export class HitungProyeksiPAK {
 
     // ── Mode 1: proyeksi cepat konstan ───────────────────────────────────────
     if (asumsiPredikatId) {
-      const predikat = await this.prisma.predikatSkp.findUnique({
-        where: { id: asumsiPredikatId },
-      });
+      const predikat = await this.query.findPredikatById(asumsiPredikatId);
       const pengali = predikat?.pengali ?? null;
 
       const keterangan: string[] = [];
@@ -198,14 +186,8 @@ export class HitungProyeksiPAK {
     }
 
     // ── Mode 2: capaian aktual per bulan ──────────────────────────────────────
-    const akRows = await this.prisma.akBulanan.findMany({
-      where: { pegawaiId, tahun },
-      select: { bulan: true, akFinal: true },
-    });
-    const predikatBaik = await this.prisma.predikatSkp.findUnique({
-      where: { nama: "Baik" },
-      select: { nama: true, pengali: true },
-    });
+    const akRows = await this.query.findAkBulananTahun(pegawaiId, tahun);
+    const predikatBaik = await this.query.findPredikatBaik();
     const keterangan: string[] = [];
     if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
     if (koefisienTahunan == null)

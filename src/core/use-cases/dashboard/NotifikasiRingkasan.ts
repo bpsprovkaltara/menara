@@ -39,7 +39,10 @@ const HREF_KEPALA = {
 } as const;
 
 export class NotifikasiRingkasan {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly agenda: AgendaKepegawaian
+  ) {}
 
   async execute(opts: {
     role: AppRole;
@@ -61,7 +64,7 @@ export class NotifikasiRingkasan {
           ...(unitKerjaIds && { pegawai: { unitKerjaId: { in: unitKerjaIds } } }),
         },
       }),
-      new AgendaKepegawaian(this.prisma).execute({ unitKerjaIds }),
+      this.agenda.execute({ unitKerjaIds }),
     ]);
 
     if (!agendaResult.ok) return agendaResult;
