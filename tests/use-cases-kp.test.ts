@@ -13,6 +13,7 @@ import { UbahStatusUsulan } from "../src/core/use-cases/usulan-kp/UbahStatusUsul
 import type { IAkBulananRepository } from "../src/core/repositories/IAkBulananRepository";
 import type { IUsulanKenaikanPangkatRepository, CreateUsulanDTO } from "../src/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { PrismaClient } from "../src/generated/prisma/client";
+import type { IAkBulananStore } from "../src/core/repositories/IAkBulananStore";
 import { AppRole } from "../src/generated/prisma/client";
 import { UsulanKenaikanPangkat } from "../src/core/entities/UsulanKenaikanPangkat";
 
@@ -65,38 +66,24 @@ function makeRawAk(overrides: Partial<{
   };
 }
 
-// Minimal prisma mock untuk UpsertAkBulanan
-function makePrismaForUpsert(opts: {
+// Minimal store mock untuk UpsertAkBulanan (port IAkBulananStore)
+function makeStoreForUpsert(opts: {
   koefisienTahunan: number | null;
   pengali?: number;
   before?: object | null;
   rawAkResult: ReturnType<typeof makeRawAk>;
-}): PrismaClient {
+}): IAkBulananStore {
   return {
-    pegawai: {
-      findFirst: async () => ({
-        id: "p1",
-        deletedAt: null,
-        jenjangJabatan: opts.koefisienTahunan != null
-          ? { koefisienTahunan: opts.koefisienTahunan }
-          : null,
-      }),
-    },
-    predikatSkp: {
-      findUnique: async () =>
-        opts.pengali != null ? { pengali: opts.pengali } : null,
-    },
-    akBulanan: {
-      findFirst: async () => opts.before ?? null,
-    },
-    $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
-      const tx = {
-        akBulanan: { upsert: async () => opts.rawAkResult },
-        auditLog: { create: async () => ({}) },
-      };
-      return cb(tx);
-    },
-  } as unknown as PrismaClient;
+    findPegawaiKoefisien: async () =>
+      opts.koefisienTahunan != null
+        ? { jenjangJabatan: { koefisienTahunan: opts.koefisienTahunan } }
+        : { jenjangJabatan: null },
+    findPredikatPengali: async () =>
+      opts.pengali != null ? { pengali: opts.pengali } : null,
+    findAkBulananRingkas: async () => opts.before ?? null,
+    upsertDenganAudit: async () => opts.rawAkResult,
+    deleteDenganAudit: async () => {},
+  } as unknown as IAkBulananStore;
 }
 
 // ─── UpsertAkBulanan ──────────────────────────────────────────────────────────
@@ -105,8 +92,7 @@ describe("UpsertAkBulanan", () => {
   it("akManual mengalahkan predikat SKP: akFinal = akManual, sumberAk = MANUAL", async () => {
     const raw = makeRawAk({ akManual: 5, akFinal: 5, sumberAk: "MANUAL" });
     const uc = new UpsertAkBulanan(
-      fakeAkBulananRepo(),
-      makePrismaForUpsert({ koefisienTahunan: 12, rawAkResult: raw })
+      makeStoreForUpsert({ koefisienTahunan: 12, rawAkResult: raw })
     );
     const result = await uc.execute({
       pegawaiId: "p1",
@@ -126,8 +112,7 @@ describe("UpsertAkBulanan", () => {
     const expectedAkFinal = (12 / 12) * 1.5; // = 1.5
     const raw = makeRawAk({ akFinal: expectedAkFinal, sumberAk: "SKP" });
     const uc = new UpsertAkBulanan(
-      fakeAkBulananRepo(),
-      makePrismaForUpsert({ koefisienTahunan: 12, pengali: 1.5, rawAkResult: raw })
+      makeStoreForUpsert({ koefisienTahunan: 12, pengali: 1.5, rawAkResult: raw })
     );
     const result = await uc.execute({
       pegawaiId: "p1",
@@ -147,8 +132,7 @@ describe("UpsertAkBulanan", () => {
 
   it("tanpa akManual dan predikatSkpId → ValidationError", async () => {
     const uc = new UpsertAkBulanan(
-      fakeAkBulananRepo(),
-      {} as PrismaClient // tidak akan dipanggil
+      {} as unknown as IAkBulananStore // tidak akan dipanggil
     );
     const result = await uc.execute({ pegawaiId: "p1", tahun: 2026, bulan: 3 });
     assert.ok(!result.ok);

@@ -1,18 +1,17 @@
-import type { PrismaClient } from "@/generated/prisma/client";
 import { IAkBulananRepository } from "@/core/repositories/IAkBulananRepository";
+import type { IAkBulananStore } from "@/core/repositories/IAkBulananStore";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
 
 /**
- * A4: prisma ditambahkan untuk menggabungkan delete + audit dalam satu transaksi.
- * ponytail: deviation dari pure-repo pattern; accepted per plan A4.
+ * A4: delete + audit log ditulis dalam satu transaksi — dijamin port
+ * `IAkBulananStore.deleteDenganAudit`, bukan use case.
  */
 export class DeleteAkBulanan {
   constructor(
     private readonly repo: IAkBulananRepository,
-    private readonly prisma: PrismaClient
+    private readonly store: IAkBulananStore
   ) {}
 
   async execute(
@@ -25,22 +24,15 @@ export class DeleteAkBulanan {
         new NotFoundError(`AK bulanan dengan id "${id}" tidak ditemukan`)
       );
     }
-    await this.prisma.$transaction(async (tx) => {
-      await tx.akBulanan.delete({ where: { id } });
-      await recordAuditLog(tx, {
-        entity: "ak_bulanan",
-        entityId: id,
-        action: "DELETE",
-        actorId: actorId ?? null,
-        before: {
-          pegawaiId: existing.pegawaiId,
-          tahun: existing.tahun,
-          bulan: existing.bulan,
-          akFinal: existing.akFinal,
-          sumberAk: existing.sumberAk,
-        },
-        after: null,
-      });
+    await this.store.deleteDenganAudit(id, {
+      actorId: actorId ?? null,
+      before: {
+        pegawaiId: existing.pegawaiId,
+        tahun: existing.tahun,
+        bulan: existing.bulan,
+        akFinal: existing.akFinal,
+        sumberAk: existing.sumberAk,
+      },
     });
     return ok(undefined);
   }

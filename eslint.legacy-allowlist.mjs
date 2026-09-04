@@ -23,8 +23,6 @@ export function escapeGlob(path) {
 
 /** File core/ yang masih memakai PrismaClient/tipe model Prisma atau mengimpor infrastructure (Track A: satu agregat per PR). */
 export const CORE_LAYER_ALLOWLIST = [
-  "src/core/use-cases/ak-bulanan/DeleteAkBulanan.ts",
-  "src/core/use-cases/ak-bulanan/UpsertAkBulanan.ts",
   "src/core/use-cases/dashboard/AgendaKepegawaian.ts",
   "src/core/use-cases/dashboard/AktivitasTerakhir.ts",
   "src/core/use-cases/dashboard/NotifikasiRingkasan.ts",
@@ -49,7 +47,7 @@ export const CORE_LAYER_ALLOWLIST = [
   "src/core/use-cases/usulan-kp/UpdateUsulan.ts",
   "src/core/use-cases/usulan-kp/hitung-ak-usulan.ts",
 ];
-export const CORE_LAYER_MAX = 25;
+export const CORE_LAYER_MAX = 23;
 
 /** Halaman/Server Action app/ (non-API) yang melanggar pagar lapisan: sentuh database langsung atau instansiasi use case tanpa composition. Wajib turun ke 0. */
 export const APP_LAYER_ALLOWLIST = [

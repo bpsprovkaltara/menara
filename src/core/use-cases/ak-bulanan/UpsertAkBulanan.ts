@@ -1,14 +1,9 @@
-import { randomUUID } from "crypto";
-import { PrismaClient } from "@/generated/prisma/client";
-import {
-  IAkBulananRepository,
-} from "@/core/repositories/IAkBulananRepository";
+import type { IAkBulananStore } from "@/core/repositories/IAkBulananStore";
 import { AkBulanan } from "@/core/entities/AkBulanan";
 import { hitungAkFinal } from "@/shared/utils/pak";
 import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
 
 export interface UpsertAkBulananInput {
   pegawaiId: string;
@@ -24,14 +19,11 @@ export interface UpsertAkBulananInput {
  * Upsert capaian AK satu pegawai untuk satu bulan. Menghitung `akFinal`/`sumberAk`
  * via `hitungAkFinal` (prioritas manual → MANUAL, else predikat SKP → SKP).
  *
- * A4: mutasi dan audit log ditulis dalam satu `$transaction`.
- * ponytail: bypasses repo.upsert di jalur tx untuk menjamin atomisitas dengan audit.
+ * A4: mutasi dan audit log ditulis dalam satu transaksi — dijamin port
+ * `IAkBulananStore.upsertDenganAudit`, bukan use case.
  */
 export class UpsertAkBulanan {
-  constructor(
-    private readonly repo: IAkBulananRepository,
-    private readonly prisma: PrismaClient
-  ) {}
+  constructor(private readonly store: IAkBulananStore) {}
 
   async execute(
     input: UpsertAkBulananInput
@@ -44,10 +36,7 @@ export class UpsertAkBulanan {
       );
     }
 
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-      include: { jenjangJabatan: { select: { koefisienTahunan: true } } },
-    });
+    const pegawai = await this.store.findPegawaiKoefisien(input.pegawaiId);
     if (!pegawai) {
       return err(
         new NotFoundError(
@@ -67,10 +56,9 @@ export class UpsertAkBulanan {
           )
         );
       }
-      const predikat = await this.prisma.predikatSkp.findUnique({
-        where: { id: input.predikatSkpId! },
-        select: { pengali: true },
-      });
+      const predikat = await this.store.findPredikatPengali(
+        input.predikatSkpId!
+      );
       if (!predikat) {
         return err(
           new NotFoundError(
@@ -88,55 +76,42 @@ export class UpsertAkBulanan {
     });
 
     // Snapshot before untuk audit
-    const before = await this.prisma.akBulanan.findFirst({
-      where: { pegawaiId: input.pegawaiId, tahun: input.tahun, bulan: input.bulan },
-    });
+    const before = await this.store.findAkBulananRingkas(
+      input.pegawaiId,
+      input.tahun,
+      input.bulan
+    );
 
     const predikatSkpId =
       input.akManual == null ? (input.predikatSkpId ?? null) : null;
 
-    // A4: upsert + audit dalam satu transaksi
-    const raw = await this.prisma.$transaction(async (tx) => {
-      const result = await tx.akBulanan.upsert({
-        where: {
-          pegawaiId_tahun_bulan: {
-            pegawaiId: input.pegawaiId,
-            tahun: input.tahun,
-            bulan: input.bulan,
-          },
-        },
-        create: {
-          id: before?.id ?? randomUUID(),
-          pegawaiId: input.pegawaiId,
-          tahun: input.tahun,
-          bulan: input.bulan,
-          predikatSkpId,
-          akManual: input.akManual ?? null,
-          akFinal,
-          sumberAk,
-          catatan: input.catatan ?? null,
-          createdBy: input.createdBy ?? null,
-        },
-        update: {
-          predikatSkpId,
-          akManual: input.akManual ?? null,
-          akFinal,
-          sumberAk,
-          catatan: input.catatan ?? null,
-        },
-      });
-      await recordAuditLog(tx, {
-        entity: "ak_bulanan",
-        entityId: result.id,
+    // A4: upsert + audit dalam satu transaksi (dijamin port)
+    const raw = await this.store.upsertDenganAudit(
+      {
+        pegawaiId: input.pegawaiId,
+        tahun: input.tahun,
+        bulan: input.bulan,
+        predikatSkpId,
+        akManual: input.akManual ?? null,
+        akFinal,
+        sumberAk,
+        catatan: input.catatan ?? null,
+        createdBy: input.createdBy ?? null,
+        existingId: before?.id ?? null,
+      },
+      {
         action: before ? "UPDATE" : "CREATE",
         actorId: input.createdBy ?? null,
         before: before
-          ? { akFinal: before.akFinal, sumberAk: before.sumberAk, akManual: before.akManual }
+          ? {
+              akFinal: before.akFinal,
+              sumberAk: before.sumberAk,
+              akManual: before.akManual,
+            }
           : null,
         after: { akFinal, sumberAk, akManual: input.akManual ?? null },
-      });
-      return result;
-    });
+      }
+    );
 
     return ok(
       AkBulanan.reconstitute({
