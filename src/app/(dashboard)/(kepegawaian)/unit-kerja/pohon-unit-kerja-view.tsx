@@ -18,7 +18,7 @@ import {
   readChartColorVar,
   type EChartOption,
 } from "@/presentation/components/charts/echart";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import type {
   PohonNode,
   PohonUnitKerjaResult,

@@ -9,7 +9,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Button, FileUpload, Progress } from "@bpsprovkaltara/design-system";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormDialog } from "@bpsprovkaltara/design-system";
 import { EventReveal } from "@/presentation/components/ui/event-reveal";
 import { staggerContainer, staggerItem } from "@/shared/lib/motion";
 import { motion } from "motion/react";

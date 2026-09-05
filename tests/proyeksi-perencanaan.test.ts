@@ -432,7 +432,14 @@ describe("ProyeksiPerencanaan", () => {
       await new ProyeksiPerencanaan(repo, rencanaRepo, emptyPeriodeRepo(), () => 2026, () => new Date("2026-06-01")).execute()
     );
     assert.deepEqual(result.rencanaDiabaikan, [
-      { rencanaId: "r1", alasan: "formasi_tidak_ditemukan" },
+      {
+        rencanaId: "r1",
+        alasan: "formasi_tidak_ditemukan",
+        jenis: JenisRencana.PROMOSI,
+        tahun: 2027,
+        pegawaiNama: "Dedi",
+        jabatanNama: null,
+      },
     ]);
   });
 

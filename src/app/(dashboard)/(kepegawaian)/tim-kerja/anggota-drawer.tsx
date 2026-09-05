@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { Badge, Button } from "@bpsprovkaltara/design-system";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { SelectInput, Textarea, DateInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
@@ -168,7 +168,7 @@ export function AnggotaDrawer({
   };
 
   return (
-    <FormDrawer
+    <FormSheet
       trigger={
         <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
           Tambah Anggota
@@ -304,6 +304,6 @@ export function AnggotaDrawer({
           </div>
         </form>
       )}
-    </FormDrawer>
+    </FormSheet>
   );
 }

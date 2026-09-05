@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import { PegawaiCreateFields } from "./pegawai-form-step-fields";
 import {
   buildPayload,
@@ -64,7 +64,7 @@ function PegawaiCreateForm({
  * Drawer-hosted Pegawai create form. Mount with a `trigger` button;
  * refreshes the list on success.
  */
-export function PegawaiFormDrawer({
+export function PegawaiFormSheet({
   trigger,
   options,
 }: {
@@ -72,12 +72,12 @@ export function PegawaiFormDrawer({
   options: PegawaiFormOptions;
 }) {
   return (
-    <FormDrawer
+    <FormSheet
       trigger={trigger}
       title="Tambah Pegawai"
       description="Isi data pegawai baru. Field bertanda * wajib."
     >
       {(close) => <PegawaiCreateForm options={options} onDone={close} />}
-    </FormDrawer>
+    </FormSheet>
   );
 }

@@ -9,7 +9,7 @@ import { NumberInput, SelectInput, Checkbox } from "@/presentation/components/fo
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormDialog } from "@bpsprovkaltara/design-system";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 
 interface Props {

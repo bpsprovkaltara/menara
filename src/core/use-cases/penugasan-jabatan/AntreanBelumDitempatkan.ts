@@ -11,7 +11,7 @@
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 import { StatusPegawai } from "@/generated/prisma/enums";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IPenugasanJabatanQuery } from "@/core/repositories/IPenugasanJabatanQuery";
 import {
   classifyWorkforceSnapshot,
   type AlasanBelumTerpetakan,
@@ -36,7 +36,7 @@ export interface AntreanResult {
 }
 
 export class AntreanBelumDitempatkan {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IPenugasanJabatanQuery) {}
 
   async execute(
     filter: { satkerIds?: string[] | null } = {},
@@ -57,40 +57,9 @@ export class AntreanBelumDitempatkan {
 
     const batasSatker = filter.satkerIds ?? undefined;
     const [pegawai, formasi, penugasan] = await Promise.all([
-      this.prisma.pegawai.findMany({
-        where: {
-          status: StatusPegawai.AKTIF,
-          deletedAt: null,
-          ...(batasSatker ? { unitKerjaId: { in: batasSatker } } : {}),
-        },
-        select: {
-          id: true,
-          namaLengkap: true,
-          nip: true,
-          jabatan: true,
-          jabatanId: true,
-          statusKepegawaian: true,
-          unitKerjaId: true,
-          unitKerja: { select: { name: true } },
-        },
-        orderBy: [{ unitKerja: { kodeBps: "asc" } }, { namaLengkap: "asc" }],
-      }),
-      this.prisma.formasiJabatan.findMany({
-        where: {
-          deletedAt: null,
-          ...(batasSatker ? { satkerId: { in: batasSatker } } : {}),
-        },
-        select: { id: true, satkerId: true, jabatanId: true },
-      }),
-      this.prisma.penugasanJabatan.findMany({
-        select: {
-          id: true,
-          pegawaiId: true,
-          formasiJabatanId: true,
-          tglMulai: true,
-          tglSelesai: true,
-        },
-      }),
+      this.query.findPegawaiAntrean(batasSatker),
+      this.query.findFormasiAntrean(batasSatker),
+      this.query.findPenugasanSemua(),
     ]);
 
     // Klasifikasi memakai ulang `classifyWorkforceSnapshot`, bukan aturan
@@ -144,7 +113,7 @@ export class AntreanBelumDitempatkan {
         jabatanSumber: row.jabatan,
         jabatanId: row.jabatanId,
         satkerId: row.unitKerjaId,
-        satkerNama: row.unitKerja.name,
+        satkerNama: row.unitKerjaName,
         alasan,
         kursiKosong: row.jabatanId
           ? (kosongPerKunci.get(`${row.unitKerjaId}:${row.jabatanId}`) ?? 0)

@@ -1,4 +1,4 @@
-import { PageSkeleton } from "@/presentation/components/ui/page-skeleton";
+import { PageSkeleton } from "@bpsprovkaltara/design-system";
 
 export default function DashboardLoading() {
   return <PageSkeleton variant="detail" />;

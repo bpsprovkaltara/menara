@@ -13,13 +13,17 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { resolveGetUnitKerjaUseCase } from "@/application/composition/unit-kerja";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveListPegawaiUseCase } from "@/application/composition/pegawai";
+import {
+  resolveGetUnitKerjaUseCase,
+  resolveListUnitKerjaUseCase,
+} from "@/application/composition/unit-kerja";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
   JENIS_JABATAN_LABELS,
@@ -46,24 +50,23 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
 
   const tahunIni = new Date().getFullYear();
 
-  const [pegawai, subUnit, kepemimpinanMap, rekap] = await Promise.all([
-    prisma.pegawai.findMany({
-      where: { unitKerjaId: unit.id, deletedAt: null, status: StatusPegawai.AKTIF },
-      select: { id: true, jenisJabatan: true, statusKepegawaian: true },
-    }),
-    prisma.unitKerja.findMany({
-      where: { parentId: unit.id, deletedAt: null },
-      select: { id: true, name: true, code: true },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    }),
-    ringkasKepemimpinanUnit(prisma, [
-      {
-        id: unit.id,
-        kepalaId: unit.kepalaId,
-      },
-    ]),
-    resolveRekapSelisihUseCase().execute({ satkerId: unit.id, tahun: tahunIni }),
-  ]);
+  const [pegawaiResult, subUnitResult, kepemimpinanMap, rekap] =
+    await Promise.all([
+      resolveListPegawaiUseCase().execute({
+        unitKerjaId: unit.id,
+        status: StatusPegawai.AKTIF,
+      }),
+      resolveListUnitKerjaUseCase().execute({ parentId: unit.id }),
+      ringkasKepemimpinanUnit([
+        {
+          id: unit.id,
+          kepalaId: unit.kepalaId,
+        },
+      ]),
+      resolveRekapSelisihUseCase().execute({ satkerId: unit.id, tahun: tahunIni }),
+    ]);
+  const pegawai = unwrap(pegawaiResult).data;
+  const subUnit = unwrap(subUnitResult).data;
 
   const pimpinan = kepemimpinanMap.get(unit.id) ?? null;
   const total = !isErr(rekap) ? rekap.value.total : null;

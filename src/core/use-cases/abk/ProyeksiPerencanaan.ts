@@ -13,7 +13,7 @@ import type {
 } from "@/core/repositories/IPetaJabatanRepository";
 import type { IRencanaPenugasanRepository } from "@/core/repositories/IRencanaPenugasanRepository";
 import type { IPeriodePerencanaanRepository } from "@/core/repositories/IPeriodePerencanaanRepository";
-import { StatusPegawai } from "@/generated/prisma/enums";
+import { JenisRencana, StatusPegawai } from "@/generated/prisma/enums";
 import { ok, type Result } from "@/shared-kernel/result";
 import { hitungTanggalPensiun } from "@/shared/utils/masa-kerja";
 import {
@@ -84,6 +84,11 @@ export interface ProyeksiSatker {
 export interface ProyeksiRencanaDiabaikan {
   rencanaId: string;
   alasan: RencanaOverlayIgnored["alasan"];
+  /** Label dari baris rencana terkait — dibangun dari data yang sudah dimuat. */
+  jenis: JenisRencana;
+  tahun: number;
+  pegawaiNama: string | null;
+  jabatanNama: string | null;
 }
 
 export interface ProyeksiPerencanaanResult {
@@ -382,10 +387,25 @@ export class ProyeksiPerencanaan {
       satkerOptions,
       satkerAktif: satkerAktifId,
       satker,
-      rencanaDiabaikan: [...ignoredById.values()].map((i) => ({
-        rencanaId: i.rencanaId,
-        alasan: i.alasan,
-      })),
+      rencanaDiabaikan: [...ignoredById.values()].map((i) => {
+        // Label dari data yang sudah dimuat: baris rencana (jenis/tahun),
+        // baseline pegawai + formasi (nama). Referensi yang sudah terhapus
+        // dari baseline menghasilkan null — halaman merender tanpa nama.
+        const r = rencanaAktif.find((x) => x.id === i.rencanaId);
+        return {
+          rencanaId: i.rencanaId,
+          alasan: i.alasan,
+          jenis: r?.jenis as JenisRencana,
+          tahun: r?.tahun as number,
+          pegawaiNama: r?.pegawaiId
+            ? (pegawaiById.get(r.pegawaiId)?.namaLengkap ?? null)
+            : null,
+          jabatanNama: r?.formasiJabatanId
+            ? (baseline.formasi.find((f) => f.id === r.formasiJabatanId)
+                ?.namaJabatan ?? null)
+            : null,
+        };
+      }),
     });
   }
 }

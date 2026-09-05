@@ -5,32 +5,39 @@ import {
   TempatkanPegawaiMassal,
 } from "../src/core/use-cases/penugasan-jabatan/PapanPenempatan";
 import { AntreanBelumDitempatkan } from "../src/core/use-cases/penugasan-jabatan/AntreanBelumDitempatkan";
+import type { IPenugasanJabatanQuery } from "../src/core/repositories/IPenugasanJabatanQuery";
+import type {
+  IPenempatanMassalTx,
+  IPenugasanJabatanStore,
+} from "../src/core/repositories/IPenugasanJabatanStore";
+import { PrismaPenugasanJabatanStore } from "../src/infrastructure/database/repositories/PrismaPenugasanJabatanStore";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
-type Fake = Record<string, unknown>;
-const asPrisma = (fake: Fake) => fake as unknown as PrismaClient;
+const asPrisma = (fake: object) => fake as unknown as PrismaClient;
 
-function prismaPenempatan(over: {
+function storePenempatan(over: {
   pegawai?: unknown[];
   formasi?: unknown[];
   onCreate?: (data: unknown) => void;
-}) {
-  // Pembacaan validasi ikut masuk ke dalam transaksi, jadi stub `tx` harus
-  // menyediakan `pegawai` dan `formasiJabatan` juga — bukan hanya `create`.
-  const tx = {
-    pegawai: { findMany: async () => over.pegawai ?? [] },
-    formasiJabatan: { findMany: async () => over.formasi ?? [] },
-    penugasanJabatan: {
-      create: async ({ data }: { data: unknown }) => {
-        over.onCreate?.(data);
-        return data;
-      },
+}): IPenugasanJabatanStore {
+  // Pembacaan validasi ikut masuk ke dalam transaksi, jadi fake `tx` harus
+  // menyediakan baca pegawai/formasi juga — bukan hanya `createPenugasan`.
+  const tx: IPenempatanMassalTx = {
+    async findPegawaiUntukPenempatan() {
+      return (over.pegawai ?? []) as never;
+    },
+    async findFormasiUntukPenempatan() {
+      return (over.formasi ?? []) as never;
+    },
+    async createPenugasan(data) {
+      over.onCreate?.(data);
     },
   };
-  return asPrisma({
-    ...tx,
-    $transaction: async (fn: (tx: unknown) => unknown) => fn(tx),
-  });
+  return {
+    async withSerializableTx(fn) {
+      return fn(tx);
+    },
+  };
 }
 
 const orangSiap = {
@@ -38,19 +45,19 @@ const orangSiap = {
   namaLengkap: "Budi",
   unitKerjaId: "satker-1",
   status: "AKTIF",
-  penugasanJabatan: [],
+  penugasanAktifIds: [],
 };
 const kursiSatker = {
   id: "f1",
   satkerId: "satker-1",
-  jabatan: { nama: "Statistisi Ahli Pertama" },
+  jabatanNama: "Statistisi Ahli Pertama",
 };
 
 describe("penempatan massal", () => {
   it("menempatkan beberapa pegawai dalam satu transaksi", async () => {
     const dibuat: unknown[] = [];
     const useCase = new TempatkanPegawaiMassal(
-      prismaPenempatan({
+      storePenempatan({
         pegawai: [orangSiap, { ...orangSiap, id: "p2", namaLengkap: "Citra" }],
         formasi: [kursiSatker],
         onCreate: (data) => dibuat.push(data),
@@ -74,14 +81,14 @@ describe("penempatan massal", () => {
   it("menolak pegawai yang sudah punya penugasan aktif — tanpa menulis apa pun", async () => {
     const dibuat: unknown[] = [];
     const useCase = new TempatkanPegawaiMassal(
-      prismaPenempatan({
+      storePenempatan({
         pegawai: [
           orangSiap,
           {
             ...orangSiap,
             id: "p2",
             namaLengkap: "Citra",
-            penugasanJabatan: [{ id: "lama" }],
+            penugasanAktifIds: ["lama"],
           },
         ],
         formasi: [kursiSatker],
@@ -107,7 +114,7 @@ describe("penempatan massal", () => {
 
   it("menolak pegawai dari satker lain", async () => {
     const useCase = new TempatkanPegawaiMassal(
-      prismaPenempatan({
+      storePenempatan({
         pegawai: [{ ...orangSiap, unitKerjaId: "satker-lain" }],
         formasi: [kursiSatker],
       })
@@ -125,7 +132,7 @@ describe("penempatan massal", () => {
 
   it("menolak formasi milik satker lain", async () => {
     const useCase = new TempatkanPegawaiMassal(
-      prismaPenempatan({
+      storePenempatan({
         pegawai: [orangSiap],
         formasi: [{ ...kursiSatker, satkerId: "satker-lain" }],
       })
@@ -142,7 +149,7 @@ describe("penempatan massal", () => {
   });
 
   it("menolak pegawai yang sama muncul dua kali dalam satu batch", async () => {
-    const useCase = new TempatkanPegawaiMassal(prismaPenempatan({}));
+    const useCase = new TempatkanPegawaiMassal(storePenempatan({}));
     const hasil = await useCase.execute({
       satkerId: "satker-1",
       baris: [
@@ -156,28 +163,28 @@ describe("penempatan massal", () => {
   });
 
   // Regresi: cek "sudah punya penugasan aktif" pernah dibaca di luar
-  // transaksi. Dua penempatan bersamaan untuk pegawai yang sama sama-sama
-  // lolos cek, lalu keduanya menulis — tidak ada unique constraint di
-  // `penugasan_jabatan` yang menahannya. Dua test berikut mengunci kedua
-  // bagian perbaikannya.
-  it("membaca data validasi lewat tx, bukan client di luar transaksi", async () => {
-    let dibacaDiLuarTransaksi = false;
-    const tolak = async () => {
-      dibacaDiLuarTransaksi = true;
-      return [];
+  // transaksi. Port hanya mengekspos pembacaan lewat `withSerializableTx`,
+  // jadi use case secara struktural tidak bisa membaca di luar transaksi —
+  // test ini mengunci bahwa pembacaan benar-benar lewat tx.
+  it("membaca data validasi lewat tx port, bukan di luar transaksi", async () => {
+    let dibacaDiDalamTx = false;
+    const tx: IPenempatanMassalTx = {
+      async findPegawaiUntukPenempatan() {
+        dibacaDiDalamTx = true;
+        return [orangSiap] as never;
+      },
+      async findFormasiUntukPenempatan() {
+        return [kursiSatker] as never;
+      },
+      async createPenugasan() {},
     };
-    const tx = {
-      pegawai: { findMany: async () => [orangSiap] },
-      formasiJabatan: { findMany: async () => [kursiSatker] },
-      penugasanJabatan: { create: async ({ data }: { data: unknown }) => data },
+    const store: IPenugasanJabatanStore = {
+      async withSerializableTx(fn) {
+        return fn(tx);
+      },
     };
-    const prisma = asPrisma({
-      pegawai: { findMany: tolak },
-      formasiJabatan: { findMany: tolak },
-      $transaction: async (fn: (tx: unknown) => unknown) => fn(tx),
-    });
 
-    const hasil = await new TempatkanPegawaiMassal(prisma).execute({
+    const hasil = await new TempatkanPegawaiMassal(store).execute({
       satkerId: "satker-1",
       baris: [
         {
@@ -190,42 +197,11 @@ describe("penempatan massal", () => {
     });
 
     assert.equal(hasil.ok, true);
-    assert.equal(dibacaDiLuarTransaksi, false);
-  });
-
-  it("menjalankan transaksi pada isolasi Serializable", async () => {
-    let opsi: unknown = null;
-    const tx = {
-      pegawai: { findMany: async () => [orangSiap] },
-      formasiJabatan: { findMany: async () => [kursiSatker] },
-      penugasanJabatan: { create: async ({ data }: { data: unknown }) => data },
-    };
-    const prisma = asPrisma({
-      $transaction: async (fn: (tx: unknown) => unknown, o: unknown) => {
-        opsi = o;
-        return fn(tx);
-      },
-    });
-
-    await new TempatkanPegawaiMassal(prisma).execute({
-      satkerId: "satker-1",
-      baris: [
-        {
-          pegawaiId: "p1",
-          formasiJabatanId: "f1",
-          statusPengisian: "DEFINITIF",
-          tglMulai: new Date("2026-01-01"),
-        },
-      ],
-    });
-
-    // RepeatableRead tidak cukup: Postgres hanya menolak write skew pada
-    // Serializable.
-    assert.deepEqual(opsi, { isolationLevel: "Serializable" });
+    assert.equal(dibacaDiDalamTx, true);
   });
 
   it("batch kosong tidak menulis apa pun", async () => {
-    const useCase = new TempatkanPegawaiMassal(prismaPenempatan({}));
+    const useCase = new TempatkanPegawaiMassal(storePenempatan({}));
     const hasil = await useCase.execute({ satkerId: "satker-1", baris: [] });
     assert.equal(hasil.ok, true);
     if (!hasil.ok) return;
@@ -233,53 +209,98 @@ describe("penempatan massal", () => {
   });
 });
 
+describe("PrismaPenugasanJabatanStore", () => {
+  it("menjalankan transaksi pada isolasi Serializable", async () => {
+    let opsi: unknown = null;
+    const txFake = {
+      pegawai: { findMany: async () => [] },
+      formasiJabatan: { findMany: async () => [] },
+      penugasanJabatan: { create: async () => ({}) },
+    };
+    const prisma = asPrisma({
+      $transaction: async (fn: (tx: unknown) => unknown, o: unknown) => {
+        opsi = o;
+        return fn(txFake);
+      },
+    });
+
+    await new PrismaPenugasanJabatanStore(prisma).withSerializableTx(
+      async (tx) => {
+        await tx.findPegawaiUntukPenempatan(["p1"]);
+        return 1;
+      }
+    );
+
+    // RepeatableRead tidak cukup: Postgres hanya menolak write skew pada
+    // Serializable.
+    assert.deepEqual(opsi, { isolationLevel: "Serializable" });
+  });
+});
+
+function queryPapan(over: {
+  satker?: unknown;
+  kursi?: unknown[];
+  kandidat?: unknown[];
+}): IPenugasanJabatanQuery {
+  return {
+    async findSatkerPapan() {
+      return (over.satker ?? null) as never;
+    },
+    async findKursiPapan() {
+      return (over.kursi ?? []) as never;
+    },
+    async findKandidatPapan() {
+      return (over.kandidat ?? []) as never;
+    },
+    async findPegawaiAntrean() {
+      return [] as never;
+    },
+    async findFormasiAntrean() {
+      return [] as never;
+    },
+    async findPenugasanSemua() {
+      return [] as never;
+    },
+  };
+}
+
 describe("papan penempatan", () => {
   it("menandai kursi yang jabatannya sama sebagai kandidat, bukan menebak nama", async () => {
     const useCase = new PapanPenempatan(
-      asPrisma({
-        unitKerja: {
-          findFirst: async () => ({
-            id: "satker-1",
-            name: "BPS Provinsi",
-            kodeBps: "6500",
-          }),
-        },
-        formasiJabatan: {
-          findMany: async () => [
-            {
-              id: "f1",
-              jabatanId: "jab-statistisi",
-              jabatan: { nama: "Statistisi Ahli Pertama" },
-              kebutuhan: [{ kebutuhan: 2 }],
-              penugasan: [],
-            },
-            {
-              id: "f2",
-              jabatanId: "jab-pranata",
-              jabatan: { nama: "Pranata Komputer Ahli Pertama" },
-              kebutuhan: [{ kebutuhan: 1 }],
-              penugasan: [],
-            },
-          ],
-        },
-        pegawai: {
-          findMany: async () => [
-            {
-              id: "p1",
-              namaLengkap: "Budi",
-              nip: "1",
-              jabatan: "Statistisi Ahli Pertama BPS Provinsi",
-              jabatanId: "jab-statistisi",
-            },
-            {
-              id: "p2",
-              namaLengkap: "Citra",
-              nip: "2",
-              jabatan: "Staf BPS Provinsi",
-              jabatanId: null,
-            },
-          ],
-        },
+      queryPapan({
+        satker: { id: "satker-1", name: "BPS Provinsi", kodeBps: "6500" },
+        kursi: [
+          {
+            formasiJabatanId: "f1",
+            jabatanId: "jab-statistisi",
+            jabatanNama: "Statistisi Ahli Pertama",
+            kebutuhanTahun: 2,
+            pengisi: [],
+          },
+          {
+            formasiJabatanId: "f2",
+            jabatanId: "jab-pranata",
+            jabatanNama: "Pranata Komputer Ahli Pertama",
+            kebutuhanTahun: 1,
+            pengisi: [],
+          },
+        ],
+        kandidat: [
+          {
+            id: "p1",
+            namaLengkap: "Budi",
+            nip: "1",
+            jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+            jabatanId: "jab-statistisi",
+          },
+          {
+            id: "p2",
+            namaLengkap: "Citra",
+            nip: "2",
+            jabatan: "Staf BPS Provinsi",
+            jabatanId: null,
+          },
+        ],
       })
     );
 
@@ -295,42 +316,43 @@ describe("papan penempatan", () => {
   });
 
   it("melaporkan NotFound untuk satker yang tidak ada", async () => {
-    const useCase = new PapanPenempatan(
-      asPrisma({ unitKerja: { findFirst: async () => null } })
-    );
+    const useCase = new PapanPenempatan(queryPapan({ satker: null }));
     const hasil = await useCase.execute("hilang", 2026);
     assert.equal(hasil.ok, false);
   });
 });
 
 describe("antrean belum ditempatkan", () => {
-  function prismaAntrean(
+  function queryAntrean(
     pegawai: unknown[],
     formasi: unknown[],
     penugasan: unknown[] = []
-  ) {
-    return asPrisma({
-      pegawai: { findMany: async () => pegawai },
-      formasiJabatan: { findMany: async () => formasi },
-      penugasanJabatan: { findMany: async () => penugasan },
-    });
+  ): IPenugasanJabatanQuery {
+    return {
+      async findPegawaiAntrean() {
+        return pegawai as never;
+      },
+      async findFormasiAntrean() {
+        return formasi as never;
+      },
+      async findPenugasanSemua() {
+        return penugasan as never;
+      },
+      async findSatkerPapan() {
+        return null as never;
+      },
+      async findKursiPapan() {
+        return [] as never;
+      },
+      async findKandidatPapan() {
+        return [] as never;
+      },
+    };
   }
-
-  const orang = (over: Record<string, unknown>) => ({
-    id: "p1",
-    namaLengkap: "Budi",
-    nip: "1",
-    jabatan: "Statistisi Ahli Pertama BPS Provinsi",
-    jabatanId: "jab-1",
-    statusKepegawaian: "PNS",
-    unitKerjaId: "satker-1",
-    unitKerja: { name: "BPS Provinsi" },
-    ...over,
-  });
 
   it("memilah sebab dan menghitung kursi kosong sejenis", async () => {
     const useCase = new AntreanBelumDitempatkan(
-      prismaAntrean(
+      queryAntrean(
         [
           {
             id: "p1",
@@ -340,7 +362,7 @@ describe("antrean belum ditempatkan", () => {
             jabatanId: "jab-1",
             statusKepegawaian: "PNS",
             unitKerjaId: "satker-1",
-            unitKerja: { name: "BPS Provinsi" },
+            unitKerjaName: "BPS Provinsi",
           },
           {
             id: "p2",
@@ -350,7 +372,7 @@ describe("antrean belum ditempatkan", () => {
             jabatanId: "jab-2",
             statusKepegawaian: "PNS",
             unitKerjaId: "satker-1",
-            unitKerja: { name: "BPS Provinsi" },
+            unitKerjaName: "BPS Provinsi",
           },
           {
             id: "p3",
@@ -360,7 +382,7 @@ describe("antrean belum ditempatkan", () => {
             jabatanId: null,
             statusKepegawaian: "PNS",
             unitKerjaId: "satker-1",
-            unitKerja: { name: "BPS Provinsi" },
+            unitKerjaName: "BPS Provinsi",
           },
         ],
         [
@@ -399,8 +421,22 @@ describe("antrean belum ditempatkan", () => {
     // pegawai PNS_TB muncul sebagai "belum ditempatkan" di sini padahal pohon
     // unit kerja menaruhnya di "Tugas belajar". Dua halaman berselisih soal
     // orang yang sama.
+    const orang = (
+      over: Record<string, unknown>
+    ): Record<string, unknown> => ({
+      id: "p1",
+      namaLengkap: "Budi",
+      nip: "1",
+      jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+      jabatanId: "jab-1",
+      statusKepegawaian: "PNS",
+      unitKerjaId: "satker-1",
+      unitKerjaName: "BPS Provinsi",
+      ...over,
+    });
+
     const useCase = new AntreanBelumDitempatkan(
-      prismaAntrean(
+      queryAntrean(
         [orang({ statusKepegawaian: "PNS_TB", jabatanId: null })],
         [{ id: "f1", satkerId: "satker-1", jabatanId: "jab-1" }]
       )
@@ -414,8 +450,19 @@ describe("antrean belum ditempatkan", () => {
 
   it("mengecualikan pegawai berstatus kepegawaian tidak lengkap", async () => {
     const useCase = new AntreanBelumDitempatkan(
-      prismaAntrean(
-        [orang({ statusKepegawaian: null, jabatanId: null })],
+      queryAntrean(
+        [
+          {
+            id: "p1",
+            namaLengkap: "Budi",
+            nip: "1",
+            jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+            jabatanId: null,
+            statusKepegawaian: null,
+            unitKerjaId: "satker-1",
+            unitKerjaName: "BPS Provinsi",
+          },
+        ],
         [{ id: "f1", satkerId: "satker-1", jabatanId: "jab-1" }]
       )
     );
@@ -427,8 +474,19 @@ describe("antrean belum ditempatkan", () => {
 
   it("mengecualikan pegawai yang sudah punya penugasan aktif", async () => {
     const useCase = new AntreanBelumDitempatkan(
-      prismaAntrean(
-        [orang({})],
+      queryAntrean(
+        [
+          {
+            id: "p1",
+            namaLengkap: "Budi",
+            nip: "1",
+            jabatan: "Statistisi Ahli Pertama BPS Provinsi",
+            jabatanId: "jab-1",
+            statusKepegawaian: "PNS",
+            unitKerjaId: "satker-1",
+            unitKerjaName: "BPS Provinsi",
+          },
+        ],
         [{ id: "f1", satkerId: "satker-1", jabatanId: "jab-1" }],
         [
           {
@@ -447,30 +505,20 @@ describe("antrean belum ditempatkan", () => {
     assert.deepEqual(hasil.value.baris, []);
   });
 
-  it("scope KEPALA kosong menghasilkan hasil kosong tanpa menyentuh repository", async () => {
+  it("scope KEPALA kosong menghasilkan hasil kosong tanpa menyentuh query", async () => {
     let dipanggil = false;
-    const useCase = new AntreanBelumDitempatkan(
-      asPrisma({
-        pegawai: {
-          findMany: async () => {
-            dipanggil = true;
-            return [];
-          },
-        },
-        formasiJabatan: {
-          findMany: async () => {
-            dipanggil = true;
-            return [];
-          },
-        },
-        penugasanJabatan: {
-          findMany: async () => {
-            dipanggil = true;
-            return [];
-          },
-        },
-      })
-    );
+    const tolak = () => {
+      dipanggil = true;
+      return [] as never;
+    };
+    const useCase = new AntreanBelumDitempatkan({
+      findPegawaiAntrean: tolak,
+      findFormasiAntrean: tolak,
+      findPenugasanSemua: tolak,
+      findSatkerPapan: tolak,
+      findKursiPapan: tolak,
+      findKandidatPapan: tolak,
+    } as unknown as IPenugasanJabatanQuery);
 
     const hasil = await useCase.execute({ satkerIds: [] });
     assert.equal(hasil.ok, true);

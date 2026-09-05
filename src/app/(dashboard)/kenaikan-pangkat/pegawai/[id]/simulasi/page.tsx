@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveGetSimulasiSkenarioDataUseCase } from "@/application/composition/pak";
 import { AppRole } from "@/generated/prisma/enums";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
@@ -26,64 +27,36 @@ export default async function SimulasiSkenarioPage({
   ]);
   const { id } = await params;
 
-  const [pegawai, predikat, savedScenarios, akBulananRows, periodeRows] = await Promise.all([
-    prisma.pegawai.findFirst({
-      where: { id, deletedAt: null },
-      include: {
-        jenjangJabatan: { select: { nama: true, koefisienTahunan: true } },
-        golonganRef: { select: { kode: true, batasAtas: true } },
-        unitKerja: { select: { name: true } },
-      },
-    }),
-    prisma.predikatSkp.findMany({
-      select: { id: true, nama: true, pengali: true },
-      orderBy: { pengali: "desc" },
-    }),
-    prisma.skenarioProyeksi.findMany({
-      where: { pegawaiId: id },
-      include: {
-        predikatAsumsi: { select: { nama: true } },
-        details: true,
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    // Load 3 years of AkBulanan for AKTUAL_PLUS_PROYEKSI
-    prisma.akBulanan.findMany({
-      where: {
-        pegawaiId: id,
-        tahun: { gte: new Date().getFullYear() - 2 },
-      },
-      select: { tahun: true, bulan: true, akFinal: true },
-      orderBy: [{ tahun: "asc" }, { bulan: "asc" }],
-    }),
-    // Active KP periods for recommendation
-    prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      select: { tahun: true, tanggalEfektif: true, nama: true },
-      orderBy: { tanggalEfektif: "asc" },
-    }),
-  ]);
+  const tahunSekarang = new Date().getFullYear();
 
+  const data = unwrap(
+    await resolveGetSimulasiSkenarioDataUseCase().execute({
+      pegawaiId: id,
+      tahunMulai: tahunSekarang - 2,
+    })
+  );
+  const pegawai = data.header;
+  // Pegawai terhapus/tidak ada → 404, bukan error boundary.
   if (!pegawai) notFound();
 
-  const penetapan = await prisma.penetapanPak.findFirst({
-    where: { pegawaiId: id },
-    orderBy: { tanggalPak: "desc" },
-    include: { golongan: { select: { batasAtas: true } } },
-  });
+  const anchorRow = data.anchor;
+  const penetapan = data.penetapanTerbaru;
+  const predikat = data.predikat;
+  const savedScenarios = data.savedSkenario;
+  const akBulananRows = data.akBulanan;
+  const periodeRows = data.periodeAktif;
 
   const anchor = resolvePakAnchor(penetapan, {
     targetAk:
       penetapan?.golongan?.batasAtas ??
-      pegawai.golonganRef?.batasAtas ??
+      anchorRow?.golonganRef?.batasAtas ??
       null,
-    koefisienTahunan: pegawai.jenjangJabatan?.koefisienTahunan,
+    koefisienTahunan: anchorRow?.jenjangJabatan?.koefisienTahunan,
   });
   const nilaiPakAwal = anchor?.nilaiPakAwal ?? null;
   const batasAtas = anchor?.targetAk ?? null;
 
   const sekarang = new Date();
-  const tahunSekarang = sekarang.getFullYear();
   const bulanSekarang = sekarang.getMonth() + 1; // 1-12
 
   return (
@@ -128,7 +101,9 @@ export default async function SimulasiSkenarioPage({
               tahunMulai: s.tahunMulai,
               bulanMulai: s.bulanMulai,
               predikatAsumsiId: s.predikatAsumsiId,
-              predikatAsumsiNama: s.predikatAsumsi?.nama ?? null,
+              predikatAsumsiNama:
+                predikat.find((p) => p.id === s.predikatAsumsiId)?.nama ??
+                null,
               catatan: s.catatan,
               details: s.details.map((d) => ({
                 tahun: d.tahun,

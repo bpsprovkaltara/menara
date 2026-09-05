@@ -1,5 +1,6 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveListPeriodeKenaikanPangkatUseCase } from "@/application/composition/periode-kp";
 import { AppRole } from "@/generated/prisma/enums";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import {
@@ -12,7 +13,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import {
@@ -46,14 +47,15 @@ export default async function PeriodeKenaikanPangkatPage({
   const sp = await searchParams;
   const page = parsePageParam(sp.page);
 
-  const [periodes, total] = await Promise.all([
-    prisma.periodeKenaikanPangkat.findMany({
-      orderBy: [{ tahun: "asc" }, { tanggalEfektif: "asc" }],
-      skip: getPageSkip(page, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.periodeKenaikanPangkat.count(),
-  ]);
+  // Master periode kecil — ambil semua dari use case lalu iris di server.
+  const semuaPeriode = unwrap(
+    await resolveListPeriodeKenaikanPangkatUseCase().execute({})
+  );
+  const total = semuaPeriode.length;
+  const periodes = semuaPeriode.slice(
+    getPageSkip(page, PAGE_SIZE),
+    getPageSkip(page, PAGE_SIZE) + PAGE_SIZE
+  );
   const pageHref = (target: number) =>
     buildPageHref("/kenaikan-pangkat/periode", { page: String(page) }, "page", target);
 

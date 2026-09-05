@@ -1,8 +1,8 @@
 /**
  * Modul: Use case: TambahkanAnggotaTim
  * Tanggung jawab: Menambah keanggotaan per satker pada definisi tim org-wide.
- * Satu transaksi: create + audit. Tidak menutup keanggotaan tim lain
- * (tidak ada pindah-tim / PRIMARY).
+ * Satu transaksi: create + audit — dijamin port IKeanggotaanTimStore.
+ * Tidak menutup keanggotaan tim lain (tidak ada pindah-tim / PRIMARY).
  *
  * Aturan:
  * - tim/pegawai non-deleted; pegawai harus AKTIF;
@@ -12,7 +12,8 @@
  * - unique aktif (tim, satker, pegawai) — pre-check + P2002 → ConflictError.
  */
 
-import { StatusPegawai, type PrismaClient } from "@/generated/prisma/client";
+import { StatusPegawai } from "@/generated/prisma/enums";
+import type { IKeanggotaanTimStore } from "@/core/repositories/IKeanggotaanTimStore";
 import type { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
 import {
   ConflictError,
@@ -21,10 +22,9 @@ import {
   ValidationError,
 } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
+import type { LoadUnitSatkerGraph } from "@/core/use-cases/tim-kerja/GetTimKerja";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
 import { naikkanKeSatker } from "@/shared/lib/satker-tim";
-import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { mapKeanggotaanToEntity } from "./keanggotaan-helpers";
 
 export interface TambahkanAnggotaTimInput {
@@ -38,37 +38,27 @@ export interface TambahkanAnggotaTimInput {
 }
 
 export class TambahkanAnggotaTim {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly store: IKeanggotaanTimStore,
+    private readonly loadUnitGraph: LoadUnitSatkerGraph
+  ) {}
 
   async execute(
-    input: TambahkanAnggotaTimInput,
+    input: TambahkanAnggotaTimInput
   ): Promise<Result<KeanggotaanTim, DomainError>> {
-    const tim = await this.prisma.timKerja.findFirst({
-      where: { id: input.timKerjaId, deletedAt: null },
-      select: {
-        id: true,
-        berlakuPadaJenisSatker: true,
-        slot: { select: { jabatanPenugasanId: true } },
-      },
-    });
+    const tim = await this.store.findTimUntukKeanggotaan(input.timKerjaId);
     if (!tim) return err(new NotFoundError("Tim tidak ditemukan"));
 
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-      select: { id: true, unitKerjaId: true, status: true },
-    });
+    const pegawai = await this.store.findPegawaiRingkas(input.pegawaiId);
     if (!pegawai) return err(new NotFoundError("Pegawai tidak ditemukan"));
 
     if (pegawai.status !== StatusPegawai.AKTIF) {
       return err(
-        new ValidationError("Hanya pegawai aktif yang dapat ditambahkan ke tim"),
+        new ValidationError("Hanya pegawai aktif yang dapat ditambahkan ke tim")
       );
     }
 
-    const unit = await this.prisma.unitKerja.findFirst({
-      where: { id: input.unitKerjaId, deletedAt: null },
-      select: { id: true, jenisSatker: true },
-    });
+    const unit = await this.store.findUnitSatker(input.unitKerjaId);
     if (!unit || unit.jenisSatker === null) {
       return err(new ValidationError("unitKerjaId harus satker"));
     }
@@ -81,10 +71,7 @@ export class TambahkanAnggotaTim {
       return err(new ValidationError("Jabatan penugasan bukan slot tim ini"));
     }
 
-    const units = await this.prisma.unitKerja.findMany({
-      where: { deletedAt: null },
-      select: { id: true, parentId: true, jenisSatker: true },
-    });
+    const units = await this.loadUnitGraph();
     const satker = naikkanKeSatker(units, input.unitKerjaId);
     if (!satker || satker.id !== input.unitKerjaId) {
       return err(new ValidationError("unitKerjaId harus satker"));
@@ -94,53 +81,43 @@ export class TambahkanAnggotaTim {
     subtree.add(satker.id);
     if (!subtree.has(pegawai.unitKerjaId)) {
       return err(
-        new ValidationError("Pegawai tidak berada di subtree satker yang dipilih"),
+        new ValidationError("Pegawai tidak berada di subtree satker yang dipilih")
       );
     }
 
-    const existing = await this.prisma.keanggotaanTim.findFirst({
-      where: {
-        timKerjaId: input.timKerjaId,
-        unitKerjaId: input.unitKerjaId,
-        pegawaiId: input.pegawaiId,
-        tglSelesai: null,
-      },
-      select: { id: true },
-    });
+    const existing = await this.store.findKeanggotaanAktif(
+      input.timKerjaId,
+      input.unitKerjaId,
+      input.pegawaiId
+    );
     if (existing) {
       return err(new ConflictError("Pegawai sudah menjadi anggota tim ini"));
     }
 
     try {
-      const created = await withPrismaErrorMapping(() =>
-        this.prisma.$transaction(async (tx) => {
-          const row = await tx.keanggotaanTim.create({
-            data: {
-              timKerjaId: input.timKerjaId,
-              unitKerjaId: input.unitKerjaId,
-              pegawaiId: input.pegawaiId,
-              jabatanPenugasanId: input.jabatanPenugasanId,
-              sumber: "MANUAL",
-              tglMulai: input.tanggalEfektif,
-              keterangan: input.keterangan ?? null,
-            },
-          });
-          await recordAuditLog(tx, {
-            entity: "keanggotaan_tim",
-            entityId: row.id,
-            action: "CREATE",
-            actorId: input.actorId ?? null,
-            after: {
-              timKerjaId: input.timKerjaId,
-              unitKerjaId: input.unitKerjaId,
-              pegawaiId: input.pegawaiId,
-              jabatanPenugasanId: input.jabatanPenugasanId,
-              tglMulai: input.tanggalEfektif,
-            },
-            catatan: "Anggota ditambahkan ke tim",
-          });
-          return row;
-        }),
+      const created = await this.store.createDenganAudit(
+        {
+          timKerjaId: input.timKerjaId,
+          unitKerjaId: input.unitKerjaId,
+          pegawaiId: input.pegawaiId,
+          jabatanPenugasanId: input.jabatanPenugasanId,
+          sumber: "MANUAL",
+          tglMulai: input.tanggalEfektif,
+          keterangan: input.keterangan ?? null,
+        },
+        {
+          action: "CREATE",
+          actorId: input.actorId ?? null,
+          before: null,
+          after: {
+            timKerjaId: input.timKerjaId,
+            unitKerjaId: input.unitKerjaId,
+            pegawaiId: input.pegawaiId,
+            jabatanPenugasanId: input.jabatanPenugasanId,
+            tglMulai: input.tanggalEfektif,
+          },
+          catatan: "Anggota ditambahkan ke tim",
+        }
       );
       return ok(mapKeanggotaanToEntity(created));
     } catch (error) {

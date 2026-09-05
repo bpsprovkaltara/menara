@@ -5,7 +5,7 @@
  */
 
 import type { PrismaClient } from "@/generated/prisma/client";
-import { JenisJabatan } from "@/generated/prisma/enums";
+import { JenisJabatan, type StatusUsulan } from "@/generated/prisma/enums";
 import type {
   IPakQuery,
   PakAkBulananDetailRow,
@@ -13,6 +13,7 @@ import type {
   PakDaftarPegawaiRow,
   PakPegawaiAnchorRow,
   PakPegawaiHeaderRow,
+  PakPegawaiPageRow,
   PakPenetapanRow,
   PakRingkasanPegawaiRow,
   PakUsulanRow,
@@ -82,6 +83,7 @@ export class PrismaPakQuery implements IPakQuery {
   findPeriodeKpAktif() {
     return this.prisma.periodeKenaikanPangkat.findMany({
       where: { aktif: true },
+      orderBy: { tanggalEfektif: "asc" },
       select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
     });
   }
@@ -100,6 +102,7 @@ export class PrismaPakQuery implements IPakQuery {
     return this.prisma.akBulanan.findMany({
       where: { pegawaiId, tahun },
       select: { bulan: true, akFinal: true },
+      orderBy: { bulan: "asc" },
     });
   }
 
@@ -226,7 +229,7 @@ export class PrismaPakQuery implements IPakQuery {
 
   listPredikatOptions() {
     return this.prisma.predikatSkp.findMany({
-      select: { id: true, nama: true },
+      select: { id: true, nama: true, pengali: true },
       orderBy: { pengali: "desc" },
     });
   }
@@ -246,12 +249,61 @@ export class PrismaPakQuery implements IPakQuery {
         statusUsulan: true,
         catatanVerifikator: true,
         createdAt: true,
+        pegawai: { select: { namaLengkap: true, nip: true } },
         golonganAwal: { select: { kode: true } },
         golonganTujuan: { select: { kode: true } },
         periode: { select: { nama: true } },
       },
       orderBy: { createdAt: "desc" },
     });
+  }
+
+  async findUsulanPage(filter: {
+    statusUsulan?: StatusUsulan;
+    skip: number;
+    take: number;
+  }): Promise<{ rows: PakUsulanRow[]; total: number }> {
+    const where = {
+      ...(filter.statusUsulan && { statusUsulan: filter.statusUsulan }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.usulanKenaikanPangkat.findMany({
+        where,
+        select: {
+          id: true,
+          periodeId: true,
+          golonganAwalId: true,
+          golonganTujuanId: true,
+          akSaatUsul: true,
+          statusAk: true,
+          statusDokumen: true,
+          statusUjiKompetensi: true,
+          statusUsulan: true,
+          catatanVerifikator: true,
+          createdAt: true,
+          pegawai: { select: { namaLengkap: true, nip: true } },
+          golonganAwal: { select: { kode: true } },
+          golonganTujuan: { select: { kode: true } },
+          periode: { select: { nama: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: filter.skip,
+        take: filter.take,
+      }),
+      this.prisma.usulanKenaikanPangkat.count({ where }),
+    ]);
+    return { rows, total };
+  }
+
+  async countUsulanByStatus() {
+    const rows = await this.prisma.usulanKenaikanPangkat.groupBy({
+      by: ["statusUsulan"],
+      _count: { _all: true },
+    });
+    return rows.map((r) => ({
+      statusUsulan: r.statusUsulan,
+      count: r._count._all,
+    }));
   }
 
   listPeriodeAktifOptions() {
@@ -274,6 +326,88 @@ export class PrismaPakQuery implements IPakQuery {
         action: true,
         occurredAt: true,
       },
+    });
+  }
+
+  async findPakPegawaiPage(input: {
+    search?: string;
+    unitKerjaId?: string;
+    tahun: number;
+    skip: number;
+    take: number;
+  }): Promise<{ rows: PakPegawaiPageRow[]; total: number }> {
+    const where: {
+      deletedAt: null;
+      OR?: Array<
+        { namaLengkap: { contains: string; mode: "insensitive" } } | { nip: { contains: string; mode: "insensitive" } }
+      >;
+      unitKerjaId?: string;
+    } = { deletedAt: null };
+    if (input.search) {
+      where.OR = [
+        { namaLengkap: { contains: input.search, mode: "insensitive" } },
+        { nip: { contains: input.search, mode: "insensitive" } },
+      ];
+    }
+    if (input.unitKerjaId) where.unitKerjaId = input.unitKerjaId;
+
+    const [rawRows, total] = await Promise.all([
+      this.prisma.pegawai.findMany({
+        where,
+        select: {
+          id: true,
+          namaLengkap: true,
+          nip: true,
+          golongan: true,
+          jenjangJabatan: { select: { nama: true } },
+          golonganRef: { select: { kode: true } },
+          penetapanPak: {
+            orderBy: { tanggalPak: "desc" },
+            take: 1,
+            select: { nilaiAkKumulatif: true, tanggalPak: true },
+          },
+          _count: {
+            select: { akBulanan: { where: { tahun: input.tahun } } },
+          },
+        },
+        orderBy: { namaLengkap: "asc" },
+        skip: input.skip,
+        take: input.take,
+      }),
+      this.prisma.pegawai.count({ where }),
+    ]);
+
+    return {
+      rows: rawRows.map((r) => ({
+        id: r.id,
+        namaLengkap: r.namaLengkap,
+        nip: r.nip,
+        jenjangNama: r.jenjangJabatan?.nama ?? null,
+        golonganKode: r.golonganRef?.kode ?? null,
+        golonganTeks: r.golongan,
+        pakTerakhir: r.penetapanPak[0] ?? null,
+        jumlahAkBulananTahun: r._count.akBulanan,
+      })),
+      total,
+    };
+  }
+
+  async hitungRingkasanPakPegawai(tahun: number) {
+    const [totalPegawai, totalPunyaPak, totalAkTahun] = await Promise.all([
+      this.prisma.pegawai.count({ where: { deletedAt: null } }),
+      this.prisma.pegawai.count({
+        where: { deletedAt: null, penetapanPak: { some: {} } },
+      }),
+      this.prisma.akBulanan.count({ where: { tahun } }),
+    ]);
+    return { totalPegawai, totalPunyaPak, totalAkTahun };
+  }
+
+  findPenetapanTerbaru(pegawaiId: string): Promise<PakPenetapanRow | null> {
+    return this.prisma.penetapanPak.findFirst({
+      where: { pegawaiId },
+      orderBy: { tanggalPak: "desc" },
+      select: PENETAPAN_SELECT,
     });
   }
 }

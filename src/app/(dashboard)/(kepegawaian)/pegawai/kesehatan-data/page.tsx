@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, SearchX } from "lucide-react";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { resolveStatusDataKepegawaianUseCase } from "@/application/composition/pegawai";
+import { resolveStatusDataKepegawaianUseCase, resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { unwrap } from "@/interface-adapters/http/unwrap";
@@ -18,7 +17,7 @@ import {
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { KesehatanDataFilterBar } from "./kesehatan-data-filter-bar";
 import { STATUS_OPTIONS } from "./kesehatan-data-options";
 
@@ -60,7 +59,7 @@ export default async function StatusDataKepegawaianPage({
   const satkerId = pickStr(sp.satkerId);
   const status = pickStatus(pickStr(sp.status));
 
-  const [result, satkerOptions] = await Promise.all([
+  const [result, opsiSatker] = await Promise.all([
     resolveStatusDataKepegawaianUseCase()
       .execute({
         tahun,
@@ -71,11 +70,7 @@ export default async function StatusDataKepegawaianPage({
         limit: PAGE_SIZE,
       })
       .then(unwrap),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
+    resolveOpsiSatkerUseCase().execute().then(unwrap),
   ]);
 
   const pageHref = (target: number) => {
@@ -95,7 +90,12 @@ export default async function StatusDataKepegawaianPage({
           description={`Kelengkapan dan tindak lanjut data pegawai lintas modul untuk tahun ${tahun}.`}
         />
 
-        <KesehatanDataFilterBar satkerOptions={satkerOptions} />
+        <KesehatanDataFilterBar
+          satkerOptions={opsiSatker.satker.map((s) => ({
+            id: s.id,
+            name: s.nama,
+          }))}
+        />
       </div>
 
       <DataTableCard

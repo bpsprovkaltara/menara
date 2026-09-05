@@ -32,6 +32,8 @@ export interface IPenetapanPakRepository {
   findAll(
     filter: PenetapanPakFilter
   ): Promise<{ data: PenetapanPak[]; total: number }>;
+  /** Pegawai (dari daftar id) yang sudah punya penetapan PAK apa pun. */
+  findPegawaiIdsDenganPenetapanPak(pegawaiIds: string[]): Promise<string[]>;
   create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak>;
   update(id: string, dto: UpdatePenetapanPakDTO): Promise<PenetapanPak>;
   delete(id: string): Promise<void>;

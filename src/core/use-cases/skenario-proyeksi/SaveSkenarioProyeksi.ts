@@ -1,7 +1,8 @@
-import type { PrismaClient, JenisSkenario } from "@/generated/prisma/client";
+import type { JenisSkenario } from "@/generated/prisma/enums";
 import {
   ISkenarioProyeksiRepository,
 } from "@/core/repositories/ISkenarioProyeksiRepository";
+import type { ISkenarioProyeksiQuery } from "@/core/repositories/ISkenarioProyeksiQuery";
 import { SkenarioProyeksi } from "@/core/entities/SkenarioProyeksi";
 import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -24,17 +25,15 @@ export interface SaveSkenarioInput {
 export class SaveSkenarioProyeksi {
   constructor(
     private readonly repo: ISkenarioProyeksiRepository,
-    private readonly prisma: PrismaClient
+    private readonly query: ISkenarioProyeksiQuery
   ) {}
 
   async execute(
     input: SaveSkenarioInput
   ): Promise<Result<SkenarioProyeksi, DomainError>> {
     // Validate pegawai
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-    });
-    if (!pegawai) {
+    const pegawaiAda = await this.query.pegawaiAda(input.pegawaiId);
+    if (!pegawaiAda) {
       return err(
         new NotFoundError(
           `Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
@@ -44,9 +43,7 @@ export class SaveSkenarioProyeksi {
 
     // Validate predikat asumsi if provided
     if (input.predikatAsumsiId) {
-      const predikat = await this.prisma.predikatSkp.findUnique({
-        where: { id: input.predikatAsumsiId },
-      });
+      const predikat = await this.query.findPredikatSkp(input.predikatAsumsiId);
       if (!predikat) {
         return err(
           new NotFoundError(

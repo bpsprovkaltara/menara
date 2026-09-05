@@ -1,8 +1,8 @@
 /**
  * Modul: Composition: tim-kerja.ts
  * Tanggung jawab: Wiring use case + repository (composition root). Use case
- * keanggotaan yang bertransaksi menerima instance `prisma` langsung +
- * repo baca-saja; use case CRUD fungsi/tim menerima repo saja. GetTimKerja
+ * keanggotaan yang bertransaksi menerima port IKeanggotaanTimStore; use case
+ * CRUD fungsi/tim menerima repo saja. GetTimKerja dan TambahkanAnggotaTim
  * memuat graf unit lewat `findMany` (tanpa paginasi `findAll`).
  */
 
@@ -10,6 +10,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaFungsiTimRepository } from "@/infrastructure/database/repositories/PrismaFungsiTimRepository";
 import { PrismaTimKerjaRepository } from "@/infrastructure/database/repositories/PrismaTimKerjaRepository";
 import { PrismaKeanggotaanTimRepository } from "@/infrastructure/database/repositories/PrismaKeanggotaanTimRepository";
+import { PrismaKeanggotaanTimStore } from "@/infrastructure/database/repositories/PrismaKeanggotaanTimStore";
 import { PrismaJabatanPenugasanRepository } from "@/infrastructure/database/repositories/PrismaJabatanPenugasanRepository";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { ListFungsiTim } from "@/core/use-cases/tim-kerja/ListFungsiTim";
@@ -25,6 +26,9 @@ import { TambahkanAnggotaTim } from "@/core/use-cases/tim-kerja/TambahkanAnggota
 import { KeluarkanPegawaiDariTim } from "@/core/use-cases/tim-kerja/KeluarkanPegawaiDariTim";
 import { UbahJabatanPenugasanAnggota } from "@/core/use-cases/tim-kerja/UbahJabatanPenugasanAnggota";
 import { ListRiwayatTimPegawai } from "@/core/use-cases/tim-kerja/ListRiwayatTimPegawai";
+import { ListRiwayatTimKerja } from "@/core/use-cases/tim-kerja/ListRiwayatTimKerja";
+import { OpsiAnggotaTim } from "@/core/use-cases/tim-kerja/OpsiAnggotaTim";
+import { PrismaOpsiPegawaiQuery } from "@/infrastructure/database/repositories/PrismaOpsiPegawaiQuery";
 
 function buildFungsiTimRepository() {
   return new PrismaFungsiTimRepository(prisma);
@@ -35,9 +39,19 @@ function buildTimKerjaRepository() {
 function buildKeanggotaanTimRepository() {
   return new PrismaKeanggotaanTimRepository(prisma);
 }
+function buildKeanggotaanTimStore() {
+  return new PrismaKeanggotaanTimStore(prisma);
+}
 function buildJabatanPenugasanRepository() {
   return new PrismaJabatanPenugasanRepository(prisma);
 }
+
+/** Graf unit non-deleted tanpa paginasi — dipakai GetTimKerja & TambahkanAnggotaTim. */
+const loadUnitSatkerGraph = () =>
+  prisma.unitKerja.findMany({
+    where: { deletedAt: null },
+    select: { id: true, parentId: true, jenisSatker: true },
+  });
 
 // Fungsi tim
 export function resolveListFungsiTimUseCase() {
@@ -62,11 +76,7 @@ export function resolveGetTimKerjaUseCase() {
     buildTimKerjaRepository(),
     buildKeanggotaanTimRepository(),
     new PrismaPegawaiRepository(prisma),
-    () =>
-      prisma.unitKerja.findMany({
-        where: { deletedAt: null },
-        select: { id: true, parentId: true, jenisSatker: true },
-      }),
+    loadUnitSatkerGraph,
   );
 }
 export function resolveCreateTimKerjaUseCase() {
@@ -88,17 +98,23 @@ export function resolveDeleteTimKerjaUseCase() {
 
 // Keanggotaan
 export function resolveTambahkanAnggotaTimUseCase() {
-  return new TambahkanAnggotaTim(prisma);
+  return new TambahkanAnggotaTim(buildKeanggotaanTimStore(), loadUnitSatkerGraph);
 }
 export function resolveKeluarkanPegawaiDariTimUseCase() {
-  return new KeluarkanPegawaiDariTim(prisma);
+  return new KeluarkanPegawaiDariTim(buildKeanggotaanTimStore());
 }
 export function resolveUbahJabatanPenugasanAnggotaUseCase() {
-  return new UbahJabatanPenugasanAnggota(prisma);
+  return new UbahJabatanPenugasanAnggota(buildKeanggotaanTimStore());
 }
 export function resolveListRiwayatTimPegawaiUseCase() {
   return new ListRiwayatTimPegawai(
     buildKeanggotaanTimRepository(),
     new PrismaPegawaiRepository(prisma),
   );
+}
+export function resolveListRiwayatTimKerjaUseCase() {
+  return new ListRiwayatTimKerja(buildKeanggotaanTimRepository());
+}
+export function resolveOpsiAnggotaTimUseCase() {
+  return new OpsiAnggotaTim(new PrismaOpsiPegawaiQuery(prisma));
 }

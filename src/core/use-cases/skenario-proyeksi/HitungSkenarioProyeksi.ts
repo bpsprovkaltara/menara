@@ -1,4 +1,8 @@
-import type { PrismaClient, JenisSkenario, Prisma } from "@/generated/prisma/client";
+import type { JenisSkenario } from "@/generated/prisma/enums";
+import type {
+  ISkenarioProyeksiQuery,
+  PegawaiSkenarioRow,
+} from "@/core/repositories/ISkenarioProyeksiQuery";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,
@@ -86,13 +90,11 @@ function emptyResult(
   };
 }
 
-type PegawaiRowSkenario = Prisma.PegawaiGetPayload<{
-  include: { jenjangJabatan: true; golonganRef: true };
-}>;
+type PegawaiRowSkenario = PegawaiSkenarioRow;
 
-type PenetapanRowSkenario = Prisma.PenetapanPakGetPayload<{
-  include: { golongan: true };
-}>;
+type PenetapanRowSkenario = Awaited<
+  ReturnType<ISkenarioProyeksiQuery["findPenetapanTerbaruSebelum"]>
+>[number];
 
 /** Konteks yang sudah dimuat, dipakai `computeSkenario` (murni, tanpa I/O). */
 interface ComputeSkenarioContext {
@@ -122,7 +124,7 @@ interface ComputeSkenarioContext {
  * - AKTUAL_PLUS_PROYEKSI  — AkBulanan aktual bila ada; else predikatAsumsi
  */
 export class HitungSkenarioProyeksi {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: ISkenarioProyeksiQuery) {}
 
   /**
    * Perhitungan per pegawai murni — tidak menyentuh Prisma. Dipakai bersama
@@ -221,10 +223,7 @@ export class HitungSkenarioProyeksi {
   async execute(
     input: HitungSkenarioInput
   ): Promise<Result<SkenarioHasilProyeksi, DomainError>> {
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-      include: { jenjangJabatan: true, golonganRef: true },
-    });
+    const [pegawai] = await this.query.findPegawaiUntukSkenario([input.pegawaiId]);
     if (!pegawai) {
       return err(
         new NotFoundError(
@@ -233,25 +232,22 @@ export class HitungSkenarioProyeksi {
       );
     }
 
-    const penetapan = await this.prisma.penetapanPak.findFirst({
-      where: {
-        pegawaiId: input.pegawaiId,
-        periodeAkhir: {
-          lt: new Date(Date.UTC(input.tahunMulai, input.bulanMulai - 1, 1)),
-        },
-      },
-      orderBy: { periodeAkhir: "desc" },
-      include: { golongan: true },
-    });
+    const cutoff = new Date(
+      Date.UTC(input.tahunMulai, input.bulanMulai - 1, 1)
+    );
+    const penetapanRows = await this.query.findPenetapanTerbaruSebelum(
+      [input.pegawaiId],
+      cutoff
+    );
+    // Baris pertama = PAK terbaru (urutan port: pegawaiId asc, periodeAkhir desc).
+    const penetapan: PenetapanRowSkenario | null = penetapanRows[0] ?? null;
 
     // Load predikat asumsi
     let pengaliAsumsi = 0;
     let predikatAsumsiNama: string | null = null;
     const predikatKeterangan: string[] = [];
     if (input.predikatAsumsiId) {
-      const predikat = await this.prisma.predikatSkp.findUnique({
-        where: { id: input.predikatAsumsiId },
-      });
+      const predikat = await this.query.findPredikatSkp(input.predikatAsumsiId);
       if (!predikat) {
         predikatKeterangan.push("Predikat asumsi tidak ditemukan");
       } else {
@@ -272,30 +268,19 @@ export class HitungSkenarioProyeksi {
             .filter((id): id is string => Boolean(id))
         ),
       ];
-      if (ids.length > 0) {
-        const rows = await this.prisma.predikatSkp.findMany({
-          where: { id: { in: ids } },
-          select: { id: true, pengali: true },
-        });
-        for (const r of rows) customPengaliMap.set(r.id, r.pengali);
-      }
+      const rows = await this.query.findPengaliPredikat(ids);
+      for (const r of rows) customPengaliMap.set(r.id, r.pengali);
     }
 
     // Load actual AkBulanan for AKTUAL_PLUS_PROYEKSI
     const aktualMap = new Map<string, number>();
     if (input.jenis === "AKTUAL_PLUS_PROYEKSI") {
-      const rows = await this.prisma.akBulanan.findMany({
-        where: { pegawaiId: input.pegawaiId },
-        select: { tahun: true, bulan: true, akFinal: true },
-      });
+      const rows = await this.query.findAkBulananPegawai(input.pegawaiId);
       for (const r of rows) aktualMap.set(`${r.tahun}-${r.bulan}`, r.akFinal);
     }
 
     // Load active periods and resolve nearest usulan period
-    const periodeRows = await this.prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
-    });
+    const periodeRows = await this.query.findPeriodeAktif();
     const periodeItems = toPeriodeUsulanInfo(periodeRows);
 
     return ok(
@@ -346,27 +331,12 @@ export class HitungSkenarioProyeksi {
 
     const [pegawaiRows, penetapanRows, predikat, periodeRows] =
       await Promise.all([
-        this.prisma.pegawai.findMany({
-          where: { id: { in: input.pegawaiIds }, deletedAt: null },
-          include: { jenjangJabatan: true, golonganRef: true },
-        }),
-        this.prisma.penetapanPak.findMany({
-          where: {
-            pegawaiId: { in: input.pegawaiIds },
-            periodeAkhir: { lt: cutoff },
-          },
-          orderBy: [{ pegawaiId: "asc" }, { periodeAkhir: "desc" }],
-          include: { golongan: true },
-        }),
+        this.query.findPegawaiUntukSkenario(input.pegawaiIds),
+        this.query.findPenetapanTerbaruSebelum(input.pegawaiIds, cutoff),
         input.predikatAsumsiId
-          ? this.prisma.predikatSkp.findUnique({
-              where: { id: input.predikatAsumsiId },
-            })
+          ? this.query.findPredikatSkp(input.predikatAsumsiId)
           : Promise.resolve(null),
-        this.prisma.periodeKenaikanPangkat.findMany({
-          where: { aktif: true },
-          select: { id: true, nama: true, tahun: true, tanggalEfektif: true },
-        }),
+        this.query.findPeriodeAktif(),
       ]);
 
     let pengaliAsumsi = 0;

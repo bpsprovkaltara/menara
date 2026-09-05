@@ -10,9 +10,14 @@ import { ListPenetapanPak } from "@/core/use-cases/penetapan-pak/ListPenetapanPa
 import { GetPenetapanPak } from "@/core/use-cases/penetapan-pak/GetPenetapanPak";
 import { UpdatePenetapanPak } from "@/core/use-cases/penetapan-pak/UpdatePenetapanPak";
 import { DeletePenetapanPak } from "@/core/use-cases/penetapan-pak/DeletePenetapanPak";
+import { ListPegawaiIdsDenganPenetapanPak } from "@/core/use-cases/pak/ListPegawaiIdsDenganPenetapanPak";
 
 function buildRepository() {
   return new PrismaPenetapanPakRepository(prisma);
+}
+
+export function resolveListPegawaiIdsDenganPenetapanPakUseCase() {
+  return new ListPegawaiIdsDenganPenetapanPak(buildRepository());
 }
 
 export function resolveCreatePenetapanPakUseCase() {

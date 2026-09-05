@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { AppRole } from "@/generated/prisma/enums";
 import {
   resolveRingkasanStatistikSDMUseCase,
@@ -9,7 +8,7 @@ import {
 } from "@/application/composition/dashboard";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
+import { resolveUnitScopeForSession } from "@/shared/lib/authz";
 import { DashboardClient } from "./dashboard-client";
 import { AgendaSection } from "./agenda-card";
 import { ActivityTimeline } from "./activity-timeline";
@@ -27,10 +26,10 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
   if (session.user.role === AppRole.PEGAWAI) redirect("/saya");
 
-  const scopedUnitIds =
-    session.user.role === AppRole.KEPALA
-      ? await resolveKepalaUnitScope(prisma, session.user.pegawaiId)
-      : undefined;
+  // KEPALA: subtree unit yang dipimpin ([] = scope kosong sah). Non-KEPALA:
+  // null → tanpa pembatasan.
+  const scope = await resolveUnitScopeForSession(session);
+  const scopedUnitIds = scope === null ? undefined : scope;
 
   const [stats, agenda, aktivitas, rekap] = await Promise.all([
     resolveRingkasanStatistikSDMUseCase()

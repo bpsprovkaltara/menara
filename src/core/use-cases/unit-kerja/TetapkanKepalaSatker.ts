@@ -1,5 +1,6 @@
-import { StatusPegawai, type PrismaClient } from "@/generated/prisma/client";
+import { StatusPegawai } from "@/generated/prisma/enums";
 import type { IUnitKerjaRepository } from "@/core/repositories/IUnitKerjaRepository";
+import type { IUnitKerjaKepalaStore } from "@/core/repositories/IUnitKerjaKepalaStore";
 import type { UnitKerja } from "@/core/entities/UnitKerja";
 import {
   ConflictError,
@@ -8,7 +9,6 @@ import {
 } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
 import { effectiveOnDate } from "@/core/use-cases/abk/workforce-snapshot";
 
 export interface TetapkanKepalaSatkerInput {
@@ -33,20 +33,19 @@ export interface TetapkanKepalaSatkerInput {
  * Yang sengaja TIDAK dilakukan di sini: menurunkan `kepalaId` otomatis dari
  * penugasan. Penetapan tetap satu-satunya lewat aksi admin yang tercatat di
  * audit log, bukan diturunkan otomatis dari isi tabel penugasan.
+ *
+ * A4: mutasi kepalaId + audit dijamin satu transaksi oleh store.
  */
 export class TetapkanKepalaSatker {
   constructor(
-    private readonly prisma: PrismaClient,
-    private readonly repo: IUnitKerjaRepository
+    private readonly repo: IUnitKerjaRepository,
+    private readonly store: IUnitKerjaKepalaStore
   ) {}
 
   async execute(
     input: TetapkanKepalaSatkerInput
   ): Promise<Result<UnitKerja, DomainError>> {
-    const unit = await this.prisma.unitKerja.findFirst({
-      where: { id: input.unitKerjaId, deletedAt: null },
-      select: { id: true, kepalaId: true },
-    });
+    const unit = await this.store.findUnitKerjaAktif(input.unitKerjaId);
     if (!unit) {
       return err(
         new NotFoundError(`Unit kerja "${input.unitKerjaId}" tidak ditemukan.`)
@@ -65,14 +64,10 @@ export class TetapkanKepalaSatker {
       if (guard) return err(guard);
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.unitKerja.update({
-        where: { id: input.unitKerjaId },
-        data: { kepalaId: input.pegawaiId },
-      });
-      await recordAuditLog(tx, {
-        entity: "unit_kerja",
-        entityId: input.unitKerjaId,
+    await this.store.tetapkanKepalaDenganAudit(
+      input.unitKerjaId,
+      input.pegawaiId,
+      {
         action: "UPDATE",
         actorId: input.actorId ?? null,
         before: { kepalaId: unit.kepalaId },
@@ -81,8 +76,8 @@ export class TetapkanKepalaSatker {
           input.pegawaiId === null
             ? "Kepala satker dicabut."
             : "Kepala satker ditetapkan.",
-      });
-    });
+      }
+    );
 
     const saved = await this.repo.findById(input.unitKerjaId);
     return ok(saved!);
@@ -96,25 +91,14 @@ export class TetapkanKepalaSatker {
   ): Promise<DomainError | null> {
     // Kursi kepala satker diturunkan: formasi di satker ini yang jabatannya
     // berflag `kepalaSatker` di katalog.
-    const kursiKepala = await this.prisma.formasiJabatan.findFirst({
-      where: {
-        satkerId: unitKerjaId,
-        deletedAt: null,
-        jabatan: { kepalaSatker: true },
-      },
-      orderBy: { id: "asc" },
-      select: { id: true },
-    });
+    const kursiKepala = await this.store.findKursiKepalaSatker(unitKerjaId);
     if (!kursiKepala) {
       return new ValidationError(
         "Belum ada formasi jabatan kepala di satker ini. Tambahkan formasinya dulu di Peta Jabatan."
       );
     }
 
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: pegawaiId, deletedAt: null },
-      select: { id: true, namaLengkap: true, status: true },
-    });
+    const pegawai = await this.store.findPegawai(pegawaiId);
     if (!pegawai) {
       return new NotFoundError(`Pegawai "${pegawaiId}" tidak ditemukan.`);
     }
@@ -124,10 +108,7 @@ export class TetapkanKepalaSatker {
       );
     }
 
-    const penugasan = await this.prisma.penugasanJabatan.findMany({
-      where: { formasiJabatanId: kursiKepala.id },
-      select: { pegawaiId: true, tglMulai: true, tglSelesai: true },
-    });
+    const penugasan = await this.store.findPenugasanKursi(kursiKepala.id);
     const mengisi = penugasan.some(
       (row) => row.pegawaiId === pegawaiId && effectiveOnDate(row, pada)
     );

@@ -1,13 +1,16 @@
 import Link from "next/link";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import {
+  resolveListPegawaiUseCase,
+  resolveOpsiFormPegawaiUseCase,
+} from "@/application/composition/pegawai";
+import { resolveListUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import {
   AppRole,
   JenisJabatan,
-  StatusPegawai,
   StatusKepegawaian,
 } from "@/generated/prisma/enums";
-import type { Prisma } from "@/generated/prisma/client";
 import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
 import {
@@ -23,8 +26,8 @@ import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { RowDetailLink } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";
@@ -63,53 +66,30 @@ export default async function PegawaiPage({
     session?.user.role === AppRole.SUPER_ADMIN ||
     session?.user.role === AppRole.ADMIN;
 
-  const where: Prisma.PegawaiWhereInput = { deletedAt: null };
-  if (search) {
-    where.OR = [
-      { namaLengkap: { contains: search, mode: "insensitive" } },
-      { nip: { contains: search, mode: "insensitive" } },
-      { jabatan: { contains: search, mode: "insensitive" } },
-    ];
-  }
-  if (unitKerjaId) where.unitKerjaId = unitKerjaId;
-  if (jenisJabatan) where.jenisJabatan = jenisJabatan;
-  if (statusKepegawaian) where.statusKepegawaian = statusKepegawaian;
-
-  const [rows, total, satker, jenjang, golongan, atasan] = await Promise.all([
-    prisma.pegawai.findMany({
-      where,
-      include: { unitKerja: { select: { name: true } } },
-      orderBy: { namaLengkap: "asc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+  const [listResult, opsiResult, unitListResult] = await Promise.all([
+    resolveListPegawaiUseCase().execute({
+      search,
+      unitKerjaId,
+      jenisJabatan,
+      statusKepegawaian,
+      page,
+      limit: PAGE_SIZE,
     }),
-    prisma.pegawai.count({ where }),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
-    prisma.jenjangJabatan.findMany({
-      select: { id: true, nama: true },
-      orderBy: { nama: "asc" },
-    }),
-    prisma.golongan.findMany({
-      select: { id: true, kode: true },
-      orderBy: { batasAtas: "asc" },
-    }),
-    prisma.pegawai.findMany({
-      where: { deletedAt: null, status: StatusPegawai.AKTIF },
-      select: { id: true, namaLengkap: true },
-      orderBy: { namaLengkap: "asc" },
-    }),
+    resolveOpsiFormPegawaiUseCase().execute(),
+    resolveListUnitKerjaUseCase().execute({}),
   ]);
+  const { data: rows, total } = unwrap(listResult);
+  const opsi = unwrap(opsiResult);
+  const unitNama = new Map(
+    unwrap(unitListResult).data.map((u) => [u.id, u.name])
+  );
 
   // Serializable option lists for the create/edit drawer.
   const formOptions: PegawaiFormOptions = {
-    unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
-    jenjang: jenjang.map((j) => ({ id: j.id, nama: j.nama })),
-    golongan: golongan.map((g) => ({ id: g.id, kode: g.kode })),
-    atasan: atasan.map((a) => ({ id: a.id, nama: a.namaLengkap })),
+    unitKerja: opsi.satker.map((s) => ({ id: s.id, nama: s.nama })),
+    jenjang: opsi.jenjang,
+    golongan: opsi.golongan,
+    atasan: opsi.atasan,
   };
 
   const pageHref = (target: number) => {
@@ -143,7 +123,7 @@ export default async function PegawaiPage({
         />
 
         <PegawaiFilterBar
-          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+          satkerOptions={opsi.satker.map((s) => ({ id: s.id, nama: s.nama }))}
         />
       </div>
 
@@ -191,7 +171,7 @@ export default async function PegawaiPage({
                 </TableCell>
                 <TableCell>{p.jabatan}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  {p.unitKerja.name}
+                  {unitNama.get(p.unitKerjaId) ?? "—"}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {p.golongan}

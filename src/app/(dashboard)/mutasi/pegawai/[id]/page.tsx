@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { ModulPoin } from "@/generated/prisma/enums";
+import { resolveGetProfilPegawaiDetailUseCase } from "@/application/composition/mutasi";
 import {
   buildPageHref,
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
@@ -17,7 +17,7 @@ import {
 } from "./score-actions";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
@@ -50,40 +50,20 @@ export default async function MutasiPegawaiDetailPage({
   const mutasiPage = parsePageParam(sp.mutasiPage);
   const tbPage = parsePageParam(sp.tbPage);
 
-  const [
-    pegawai,
-    mutasiList,
-    totalMutasi,
-    tbList,
-    totalTb,
-    parameter,
-  ] = await Promise.all([
-    prisma.pegawai.findFirst({
-      where: { id, deletedAt: null },
-      include: {
-        profilPengembangan: true,
-        unitKerja: { select: { name: true } },
-        jenjangJabatan: { select: { nama: true } },
-      },
-    }),
-    prisma.penilaianMutasi.findMany({
-      where: { pegawaiId: id },
-      orderBy: { periode: "desc" },
-      skip: getPageSkip(mutasiPage, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.penilaianMutasi.count({ where: { pegawaiId: id } }),
-    prisma.penilaianTugasBelajar.findMany({
-      where: { pegawaiId: id },
-      orderBy: { periode: "desc" },
-      skip: getPageSkip(tbPage, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.penilaianTugasBelajar.count({ where: { pegawaiId: id } }),
-    prisma.parameterPoin.findMany({
-      select: { modul: true, kriteria: true, label: true },
-    }),
-  ]);
+  const data = unwrap(
+    await resolveGetProfilPegawaiDetailUseCase().execute({
+      pegawaiId: id,
+      mutasiSkip: getPageSkip(mutasiPage, PAGE_SIZE),
+      mutasiTake: PAGE_SIZE,
+      tbSkip: getPageSkip(tbPage, PAGE_SIZE),
+      tbTake: PAGE_SIZE,
+    })
+  );
+  const { pegawai, mutasi, tugasBelajar, options } = data;
+  const mutasiList = mutasi.rows;
+  const totalMutasi = mutasi.total;
+  const tbList = tugasBelajar.rows;
+  const totalTb = tugasBelajar.total;
 
   if (!pegawai) notFound();
   const pageHref = (pageParam: string, target: number) =>
@@ -97,30 +77,23 @@ export default async function MutasiPegawaiDetailPage({
       target
     );
 
-  // Opsi dropdown profil diambil dari `parameter_poin` agar selalu sinkron
-  // dengan tabel referensi yang dapat diubah admin.
-  const labelsFor = (modul: ModulPoin, kriteria: string): string[] =>
-    parameter
-      .filter((p) => p.modul === modul && p.kriteria === kriteria && p.label)
-      .map((p) => p.label!);
-
-  const profil = pegawai.profilPengembangan;
+  const profil = pegawai.profil;
 
   return (
     <div className="space-y-6">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
       <DetailHero
         title={pegawai.namaLengkap}
-        subtitle={pegawai.unitKerja.name}
+        subtitle={pegawai.unitKerjaNama}
         theme={resolveHeroTheme(
           pegawai.jabatan,
           pegawai.jenisJabatan,
-          pegawai.jenjangJabatan?.nama
+          pegawai.jenjangNama
         )}
         badges={
-          pegawai.jenjangJabatan ? (
+          pegawai.jenjangNama ? (
             <StatusBadge variant="secondary">
-              {pegawai.jenjangJabatan.nama}
+              {pegawai.jenjangNama}
             </StatusBadge>
           ) : undefined
         }
@@ -143,10 +116,7 @@ export default async function MutasiPegawaiDetailPage({
               statusTbIb: profil?.statusTbIb ?? null,
             }}
             options={{
-              pasangan: labelsFor(ModulPoin.MUTASI, "Pasangan"),
-              orangTua: labelsFor(ModulPoin.MUTASI, "Orang Tua"),
-              agenPerubahan: labelsFor(ModulPoin.TBIB, "CA/CC"),
-              ist: labelsFor(ModulPoin.TBIB, "IST Propinsi/Kabupaten"),
+              ...options,
             }}
           />
       </SectionCard>
@@ -178,7 +148,7 @@ export default async function MutasiPegawaiDetailPage({
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.periode}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {p.jenisMutasi ?? "-"}
+                      {p.keterangan ?? "-"}
                     </TableCell>
                     <TableCell className="text-right">
                       <StatusBadge variant="secondary">
@@ -230,7 +200,7 @@ export default async function MutasiPegawaiDetailPage({
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.periode}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {p.jenjangTujuan ?? "-"}
+                      {p.keterangan ?? "-"}
                     </TableCell>
                     <TableCell className="text-right">
                       <StatusBadge variant="secondary">

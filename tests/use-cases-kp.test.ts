@@ -10,24 +10,14 @@ import { HitungSkenarioProyeksi } from "../src/core/use-cases/skenario-proyeksi/
 import { BuatUsulan } from "../src/core/use-cases/usulan-kp/BuatUsulan";
 import { UbahStatusUsulan } from "../src/core/use-cases/usulan-kp/UbahStatusUsulan";
 
-import type { IAkBulananRepository } from "../src/core/repositories/IAkBulananRepository";
 import type { IUsulanKenaikanPangkatRepository, CreateUsulanDTO } from "../src/core/repositories/IUsulanKenaikanPangkatRepository";
-import type { PrismaClient } from "../src/generated/prisma/client";
 import type { IAkBulananStore } from "../src/core/repositories/IAkBulananStore";
+import type { IUsulanKpStore } from "../src/core/repositories/IUsulanKpStore";
+import type { ISkenarioProyeksiQuery } from "../src/core/repositories/ISkenarioProyeksiQuery";
 import { AppRole } from "../src/generated/prisma/client";
 import { UsulanKenaikanPangkat } from "../src/core/entities/UsulanKenaikanPangkat";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
-
-function fakeAkBulananRepo(overrides: Partial<IAkBulananRepository> = {}): IAkBulananRepository {
-  return {
-    async findById() { return null; },
-    async findAll() { return { data: [], total: 0 }; },
-    async upsert() { throw new Error("upsert tidak dipakai di jalur tx"); },
-    async delete() {},
-    ...overrides,
-  } as IAkBulananRepository;
-}
 
 function fakeUsulanRepo(overrides: Partial<IUsulanKenaikanPangkatRepository> = {}): IUsulanKenaikanPangkatRepository {
   return {
@@ -147,38 +137,33 @@ describe("HitungSkenarioProyeksi", () => {
     // Setup: nilaiPakAwal = 100, batasAtas = 200, koef = 12, pengali = 1.0 → akBulan = 1/bln
     // Aktual bulan 1: akFinal = 3.0 (lebih besar dari asumsi 1.0)
     // Mulai dari bulan 1 tahun 2026; batas jauh sehingga tidak tercapai dalam 1 bulan
-    const mockPrisma = {
-      pegawai: {
-        findFirst: async () => ({
-          id: "p1",
-          namaLengkap: "Test Pegawai",
-          deletedAt: null,
-          jenjangJabatan: { koefisienTahunan: 12 },
-          golonganRef: { batasAtas: 200 },
-        }),
-      },
-      penetapanPak: {
-        findFirst: async () => ({
+    const fakeQuery = {
+      findPegawaiUntukSkenario: async (ids: string[]) =>
+        [
+          {
+            id: "p1",
+            namaLengkap: "Test Pegawai",
+            jenjangJabatan: { koefisienTahunan: 12 },
+            golonganRef: { batasAtas: 200 },
+          },
+        ].filter((p) => ids.includes(p.id)),
+      findPenetapanTerbaruSebelum: async () => [
+        {
+          pegawaiId: "p1",
           nilaiPakLama: 100,
           nilaiAkIntegrasi: 0,
           golongan: { batasAtas: 200 },
-        }),
-      },
-      predikatSkp: {
-        findUnique: async () => ({ pengali: 1.0, nama: "Baik" }),
-      },
-      akBulanan: {
-        findMany: async () => [
-          // Aktual hanya bulan Januari 2026
-          { tahun: 2026, bulan: 1, akFinal: 3.0 },
-        ],
-      },
-      periodeKenaikanPangkat: {
-        findMany: async () => [],
-      },
-    } as unknown as PrismaClient;
+        },
+      ],
+      findPredikatSkp: async () => ({ id: "predikat-baik", nama: "Baik", pengali: 1.0 }),
+      findAkBulananPegawai: async () => [
+        // Aktual hanya bulan Januari 2026
+        { tahun: 2026, bulan: 1, akFinal: 3.0 },
+      ],
+      findPeriodeAktif: async () => [],
+    } as unknown as ISkenarioProyeksiQuery;
 
-    const uc = new HitungSkenarioProyeksi(mockPrisma);
+    const uc = new HitungSkenarioProyeksi(fakeQuery);
     const result = await uc.execute({
       pegawaiId: "p1",
       jenis: "AKTUAL_PLUS_PROYEKSI",
@@ -210,19 +195,17 @@ describe("HitungSkenarioProyeksi", () => {
 
   // ─── executeBatch — ekuivalensi dengan execute per pegawai ─────────────────
 
-  function makeBatchEquivalencePrisma(): PrismaClient {
+  function makeBatchEquivalenceQuery(): ISkenarioProyeksiQuery {
     const pegawaiRows = [
       {
         id: "peg-a",
         namaLengkap: "Pegawai A",
-        deletedAt: null,
         jenjangJabatan: { koefisienTahunan: 12 },
         golonganRef: { batasAtas: 110 },
       },
       {
         id: "peg-b",
         namaLengkap: "Pegawai B tanpa PenetapanPak",
-        deletedAt: null,
         jenjangJabatan: { koefisienTahunan: 25 },
         golonganRef: { batasAtas: 200 },
       },
@@ -232,7 +215,6 @@ describe("HitungSkenarioProyeksi", () => {
     const penetapanRows = [
       {
         pegawaiId: "peg-a",
-        periodeAkhir: new Date("2025-01-01T00:00:00.000Z"),
         nilaiPakLama: 100,
         nilaiAkIntegrasi: 0,
         golongan: { batasAtas: 110 },
@@ -254,33 +236,21 @@ describe("HitungSkenarioProyeksi", () => {
     ];
 
     return {
-      pegawai: {
-        findFirst: async (args: { where: { id: string } }) =>
-          pegawaiRows.find((p) => p.id === args.where.id) ?? null,
-        findMany: async (args: { where: { id: { in: string[] } } }) =>
-          pegawaiRows.filter((p) => args.where.id.in.includes(p.id)),
-      },
-      penetapanPak: {
-        findFirst: async (args: { where: { pegawaiId: string } }) =>
-          penetapanRows.find((p) => p.pegawaiId === args.where.pegawaiId) ?? null,
-        findMany: async (args: { where: { pegawaiId: { in: string[] } } }) =>
-          penetapanRows.filter((p) => args.where.pegawaiId.in.includes(p.pegawaiId)),
-      },
-      predikatSkp: {
-        findUnique: async (args: { where: { id: string } }) =>
-          args.where.id === "predikat-baik"
-            ? { id: "predikat-baik", nama: "Baik", pengali: 1.2 }
-            : null,
-      },
-      periodeKenaikanPangkat: {
-        findMany: async () => periodeKp,
-      },
-    } as unknown as PrismaClient;
+      findPegawaiUntukSkenario: async (ids: string[]) =>
+        pegawaiRows.filter((p) => ids.includes(p.id)),
+      findPenetapanTerbaruSebelum: async (ids: string[]) =>
+        penetapanRows.filter((p) => ids.includes(p.pegawaiId)),
+      findPredikatSkp: async (id: string) =>
+        id === "predikat-baik"
+          ? { id, nama: "Baik", pengali: 1.2 }
+          : null,
+      findPeriodeAktif: async () => periodeKp,
+    } as unknown as ISkenarioProyeksiQuery;
   }
 
   it("executeBatch menghasilkan naik/periodeUsulanTerdekat identik dengan execute per pegawai, termasuk pegawai tanpa PenetapanPak", async () => {
-    const prisma = makeBatchEquivalencePrisma();
-    const uc = new HitungSkenarioProyeksi(prisma);
+    const query = makeBatchEquivalenceQuery();
+    const uc = new HitungSkenarioProyeksi(query);
     const ids = ["peg-a", "peg-b"];
     const baseInput = {
       jenis: "FIXED_PREDIKAT" as const,
@@ -323,7 +293,7 @@ describe("HitungSkenarioProyeksi", () => {
   });
 
   it("executeBatch menolak jenis selain FIXED_PREDIKAT dengan ValidationError, bukan angka diam-diam salah", async () => {
-    const uc = new HitungSkenarioProyeksi({} as PrismaClient);
+    const uc = new HitungSkenarioProyeksi({} as unknown as ISkenarioProyeksiQuery);
     const result = await uc.executeBatch({
       pegawaiIds: ["peg-a"],
       jenis: "MANUAL_AK",
@@ -335,7 +305,7 @@ describe("HitungSkenarioProyeksi", () => {
   });
 
   it("executeBatch dengan pegawaiIds kosong mengembalikan Map kosong tanpa query", async () => {
-    const uc = new HitungSkenarioProyeksi({} as PrismaClient);
+    const uc = new HitungSkenarioProyeksi({} as unknown as ISkenarioProyeksiQuery);
     const result = await uc.executeBatch({
       pegawaiIds: [],
       jenis: "FIXED_PREDIKAT",
@@ -371,47 +341,32 @@ describe("BuatUsulan", () => {
       },
     });
 
-    const mockPrisma = {
-      pegawai: {
-        findUnique: async () => ({
-          id: "p1",
-          nip: "198001012006041001",
-          namaLengkap: "Ayu Pratama",
-          golonganId: "gol-a",
-          golongan: "III/a",
-          deletedAt: null,
-          golonganRef: { id: "gol-a", batasAtas: 120 },
-          jenjangJabatan: { koefisienTahunan: 12 },
-        }),
+    const fakeStore = {
+      findPegawaiUntukUsulan: async () => ({
+        nip: "198001012006041001",
+        namaLengkap: "Ayu Pratama",
+        golonganId: "gol-a",
+        golonganKode: "III/a",
+      }),
+      findGolongan: async (id: string) => {
+        if (id === "gol-a") return { id: "gol-a", kode: "III/a", batasAtas: 120 };
+        if (id === "gol-b") return { id: "gol-b", kode: "III/b", batasAtas: 140 };
+        return null;
       },
-      penetapanPak: {
-        findFirst: async () => ({
-          nilaiPakLama: 100,
-          nilaiAkIntegrasi: 10,
-          nilaiAkKumulatif: 110,
-          targetAkSnapshot: 110,
-        }),
-      },
-      akBulanan: {
-        findMany: async () => [{ akFinal: 5 }],
-      },
-      golongan: {
-        findUnique: async (args: { where: { id: string } }) => {
-          if (args.where.id === "gol-a") return { id: "gol-a", kode: "III/a", batasAtas: 120 };
-          if (args.where.id === "gol-b") return { id: "gol-b", kode: "III/b", batasAtas: 140 };
-          return null;
-        },
-        findFirst: async () => ({ id: "gol-b", kode: "III/b" }), // next golongan
-      },
-      akFungsional: {
-        findFirst: async () => ({ jenjang: "Ahli Pertama" }), // same jenjang → TIDAK_PERLU
-      },
-      periodeKenaikanPangkat: {
-        findMany: async () => [], // kosong → periodeId null
-      },
-    } as unknown as PrismaClient;
+      findLatestPakSampai: async () => ({
+        periodeAkhir: null,
+        nilaiPakLama: 100,
+        nilaiAkIntegrasi: 10,
+        nilaiAkKumulatif: 110,
+        targetAkSnapshot: 110,
+      }),
+      findAkBulananSetelah: async () => [{ akFinal: 5 }],
+      findNextGolongan: async () => ({ id: "gol-b", kode: "III/b" }), // next golongan
+      findJenjangAkFungsional: async () => "Ahli Pertama", // same jenjang → TIDAK_PERLU
+      findPeriodeAktif: async () => [], // kosong → periodeId null
+    } as unknown as IUsulanKpStore;
 
-    const uc = new BuatUsulan(mockPrisma, fakeRepo);
+    const uc = new BuatUsulan(fakeStore, fakeRepo);
     const result = await uc.execute({ pegawaiId: "p1" });
 
     assert.ok(result.ok, "harus sukses");
@@ -478,20 +433,18 @@ describe("UbahStatusUsulan", () => {
 
     // Live recompute: nilaiPakAwal = 100, tidak ada AkBulanan → akSaatUsul = 100
     // batasAtas = 110 → statusAk = false → gate blocks
-    const mockPrisma = {
-      penetapanPak: {
-        count: async () => 1, // hasPenetapanPak = true
-        findFirst: async () => ({ nilaiPakLama: 100, nilaiAkIntegrasi: 0 }),
-      },
-      akBulanan: {
-        findMany: async () => [], // tidak ada AK tahun ini → totalAkTahun = 0
-      },
-      golongan: {
-        findUnique: async () => ({ id: "gol-a", batasAtas: 110 }),
-      },
-    } as unknown as PrismaClient;
+    const fakeStore = {
+      countPenetapanPak: async () => 1, // hasPenetapanPak = true
+      findLatestPakSampai: async () => ({
+        periodeAkhir: null,
+        nilaiPakLama: 100,
+        nilaiAkIntegrasi: 0,
+      }),
+      findAkBulananSetelah: async () => [], // tidak ada AK tahun ini → totalAkTahun = 0
+      findGolongan: async () => ({ id: "gol-a", kode: "III/a", batasAtas: 110 }),
+    } as unknown as IUsulanKpStore;
 
-    const uc = new UbahStatusUsulan(mockPrisma, fakeRepo);
+    const uc = new UbahStatusUsulan(fakeStore, fakeRepo);
     const result = await uc.execute({
       id: "u1",
       statusUsulan: "SIAP_USUL",
@@ -555,23 +508,15 @@ describe("UbahStatusUsulan", () => {
     });
     let findByIdCalls = 0;
 
-    // prisma.$transaction dikonfigurasi untuk sukses; tidak memanggil penetapanPak
+    // Store dikonfigurasi untuk sukses; tidak memanggil penetapanPak
     let penetapanCalled = false;
-    const mockPrisma = {
-      penetapanPak: {
-        count: async () => { penetapanCalled = true; return 0; },
-        findFirst: async () => { penetapanCalled = true; return null; },
-      },
-      $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
-        return cb({
-          usulanKenaikanPangkat: { update: async () => ({}) },
-          usulanStatusHistory: { create: async () => ({}) },
-          auditLog: { create: async () => ({}) },
-        });
-      },
-    } as unknown as PrismaClient;
+    const fakeStore = {
+      countPenetapanPak: async () => { penetapanCalled = true; return 0; },
+      findLatestPakSampai: async () => { penetapanCalled = true; return null; },
+      ubahStatusDenganRiwayatAudit: async () => {},
+    } as unknown as IUsulanKpStore;
 
-    const uc = new UbahStatusUsulan(mockPrisma, fakeRepo);
+    const uc = new UbahStatusUsulan(fakeStore, fakeRepo);
     const result = await uc.execute({
       id: "u2",
       statusUsulan: "DITOLAK",
@@ -615,13 +560,11 @@ describe("UbahStatusUsulan", () => {
     });
 
     // Pegawai berada di "unit-lain" — di luar subtree KEPALA ("unit-saya").
-    const mockPrisma = {
-      pegawai: {
-        findUnique: async () => ({ unitKerjaId: "unit-lain" }),
-      },
-    } as unknown as PrismaClient;
+    const fakeStore = {
+      findUnitKerjaPegawai: async () => "unit-lain",
+    } as unknown as IUsulanKpStore;
 
-    const uc = new UbahStatusUsulan(mockPrisma, fakeRepo);
+    const uc = new UbahStatusUsulan(fakeStore, fakeRepo);
     const result = await uc.execute({
       id: "u3",
       statusUsulan: "SIAP_USUL",

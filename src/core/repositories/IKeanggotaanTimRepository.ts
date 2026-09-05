@@ -21,6 +21,8 @@ export interface IKeanggotaanTimRepository {
   ): Promise<KeanggotaanTim | null>;
   findByTim(timKerjaId: string, opts: FindByTimOpts): Promise<KeanggotaanTim[]>;
   findRiwayatByPegawai(pegawaiId: string): Promise<RiwayatTimPegawaiRow[]>;
+  /** Seluruh keanggotaan satu tim (termasuk tertutup), urut tglMulai desc. */
+  findRiwayatByTim(timKerjaId: string): Promise<RiwayatTimRow[]>;
   findAktifByTimDanJabatanPenugasan(
     timKerjaId: string,
     jabatanPenugasanId: string,
@@ -33,6 +35,14 @@ export interface RiwayatTimPegawaiRow {
   timNama: string;
   fungsiKode: string | null;
   fungsiNama: string | null;
+  satkerNama: string;
+  jabatanPenugasanNama: string;
+}
+
+/** Baris riwayat keanggotaan satu tim — keanggotaan + nama pegawai/satker/slot. */
+export interface RiwayatTimRow {
+  keanggotaan: KeanggotaanTim;
+  pegawaiNama: string;
   satkerNama: string;
   jabatanPenugasanNama: string;
 }

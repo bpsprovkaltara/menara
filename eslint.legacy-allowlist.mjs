@@ -22,69 +22,13 @@ export function escapeGlob(path) {
 }
 
 /** File core/ yang masih memakai PrismaClient/tipe model Prisma atau mengimpor infrastructure (Track A: satu agregat per PR). */
-export const CORE_LAYER_ALLOWLIST = [
-  "src/core/use-cases/dashboard/AgendaKepegawaian.ts",
-  "src/core/use-cases/dashboard/AktivitasTerakhir.ts",
-  "src/core/use-cases/dashboard/NotifikasiRingkasan.ts",
-  "src/core/use-cases/dashboard/RingkasanStatistikSDM.ts",
-  "src/core/use-cases/kelayakan/RankingKelayakan.ts",
-  "src/core/use-cases/mutasi/HitungSkorMutasi.ts",
-  "src/core/use-cases/mutasi/RescoreSemuaUntukPeriode.ts",
-  "src/core/use-cases/penugasan-jabatan/AntreanBelumDitempatkan.ts",
-  "src/core/use-cases/penugasan-jabatan/PapanPenempatan.ts",
-  "src/core/use-cases/rekomendasi/DeleteRekomendasiKepala.ts",
-  "src/core/use-cases/rekomendasi/UpsertRekomendasiKepala.ts",
-  "src/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi.ts",
-  "src/core/use-cases/skenario-proyeksi/SaveSkenarioProyeksi.ts",
-  "src/core/use-cases/tim-kerja/KeluarkanPegawaiDariTim.ts",
-  "src/core/use-cases/tim-kerja/TambahkanAnggotaTim.ts",
-  "src/core/use-cases/tim-kerja/UbahJabatanPenugasanAnggota.ts",
-  "src/core/use-cases/tugas-belajar/HitungSkorTugasBelajar.ts",
-  "src/core/use-cases/tugas-belajar/RescoreSemuaUntukPeriode.ts",
-  "src/core/use-cases/unit-kerja/TetapkanKepalaSatker.ts",
-  "src/core/use-cases/usulan-kp/BuatUsulan.ts",
-  "src/core/use-cases/usulan-kp/UbahStatusUsulan.ts",
-  "src/core/use-cases/usulan-kp/UpdateUsulan.ts",
-  "src/core/use-cases/usulan-kp/hitung-ak-usulan.ts",
-];
-export const CORE_LAYER_MAX = 23;
+export const CORE_LAYER_ALLOWLIST = [];
+export const CORE_LAYER_MAX = 0;
 
 /** Halaman/Server Action app/ (non-API) yang melanggar pagar lapisan: sentuh database langsung atau instansiasi use case tanpa composition. Wajib turun ke 0. */
 export const APP_LAYER_ALLOWLIST = [
-  "src/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions.ts",
-  "src/app/(dashboard)/(kepegawaian)/pegawai/[id]/edit/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/pegawai/[id]/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/pegawai/kesehatan-data/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/pegawai/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/tim-kerja/[id]/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/tim-kerja/fungsi/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/tim-kerja/jabatan-penugasan/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/tim-kerja/page.tsx",
-  "src/app/(dashboard)/(kepegawaian)/unit-kerja/[id]/page.tsx",
-  "src/app/(dashboard)/dashboard/page.tsx",
-  "src/app/(dashboard)/kenaikan-pangkat/page.tsx",
-  "src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/simulasi/page.tsx",
-  "src/app/(dashboard)/kenaikan-pangkat/pegawai/page.tsx",
-  "src/app/(dashboard)/kenaikan-pangkat/periode/page.tsx",
-  "src/app/(dashboard)/kenaikan-pangkat/usulan/page.tsx",
-  "src/app/(dashboard)/kepala/kandidat/page.tsx",
-  "src/app/(dashboard)/kepala/pegawai/page.tsx",
-  "src/app/(dashboard)/kepala/persetujuan/page.tsx",
-  "src/app/(dashboard)/mutasi/page.tsx",
-  "src/app/(dashboard)/mutasi/pegawai/[id]/page.tsx",
-  "src/app/(dashboard)/mutasi/pegawai/page.tsx",
-  "src/app/(dashboard)/perencanaan/formasi/[id]/kebutuhan/page.tsx",
-  "src/app/(dashboard)/perencanaan/formasi/[id]/page.tsx",
-  "src/app/(dashboard)/perencanaan/formasi/[id]/penugasan/page.tsx",
-  "src/app/(dashboard)/perencanaan/proyeksi/page.tsx",
-  "src/app/(dashboard)/perencanaan/rencana/[periodeId]/page.tsx",
-  "src/app/(dashboard)/saya/page.tsx",
-  "src/app/(dashboard)/sistem/api-client/page.tsx",
-  "src/app/(dashboard)/sistem/audit/page.tsx",
-  "src/app/(dashboard)/sistem/pengguna/page.tsx",
-  "src/app/actions/auth.ts",
 ];
-export const APP_LAYER_MAX = 32;
+export const APP_LAYER_MAX = 0;
 
 /** Route/service API yang diakui AGENTS.md sebagai orkestrasi khusus. Permanen. */
 export const API_ORCHESTRATION_ALLOWLIST = [

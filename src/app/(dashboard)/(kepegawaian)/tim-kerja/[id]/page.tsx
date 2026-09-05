@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   requirePageRole,
   resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
-import { resolveGetTimKerjaUseCase } from "@/application/composition/tim-kerja";
+import {
+  resolveGetTimKerjaUseCase,
+  resolveListFungsiTimUseCase,
+  resolveListRiwayatTimKerjaUseCase,
+  resolveOpsiAnggotaTimUseCase,
+} from "@/application/composition/tim-kerja";
+import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
+import { resolveListUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { NotFoundError } from "@/core/errors/domain-error";
 import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
@@ -23,9 +29,9 @@ import {
 import { AlertTriangle, Users } from "lucide-react";
 import { AnggotaDrawer } from "../anggota-drawer";
 import { AnggotaRowActions } from "../anggota-row-actions";
-import { TimFormDrawer } from "../tim-form-drawer";
-import { SectionCard } from "@/presentation/components/ui/section-card";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { TimFormSheet } from "../tim-form-drawer";
+import { SectionCard } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { JENIS_SATKER_LABELS } from "@/shared/constants";
 import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "../tim-form-shared";
 import type { AnggotaTimDetail } from "@/core/use-cases/tim-kerja/GetTimKerja";
@@ -76,50 +82,26 @@ export default async function TimKerjaDetailPage({
   }
   const tim = out.tim;
 
-  const [fungsi, jabatanList, fungsiList, pegawaiAktif, allUnits, riwayatRows] =
+  const [fungsiListRes, jabatanListRes, opsiPegawaiRes, unitListRes, riwayatRes] =
     await Promise.all([
-      tim.fungsiTimId
-        ? prisma.fungsiTim.findFirst({
-            where: { id: tim.fungsiTimId },
-            select: { kode: true, nama: true },
-          })
-        : Promise.resolve(null),
-      prisma.jabatanPenugasan.findMany({
-        where: { deletedAt: null },
-        select: { id: true, kode: true, nama: true },
-        orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
-      }),
-      prisma.fungsiTim.findMany({
-        where: { deletedAt: null },
-        select: { id: true, kode: true, nama: true },
-        orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
-      }),
-      prisma.pegawai.findMany({
-        where: { deletedAt: null, status: "AKTIF" },
-        select: { id: true, namaLengkap: true, unitKerjaId: true },
-        orderBy: { namaLengkap: "asc" },
-      }),
-      prisma.unitKerja.findMany({
-        where: { deletedAt: null },
-        select: {
-          id: true,
-          parentId: true,
-          name: true,
-          jenisSatker: true,
-          kodeBps: true,
-        },
-        orderBy: [{ kodeBps: "asc" }, { name: "asc" }],
-      }),
-      prisma.keanggotaanTim.findMany({
-        where: { timKerjaId: tim.id },
-        orderBy: { tglMulai: "desc" },
-        include: {
-          pegawai: { select: { namaLengkap: true } },
-          jabatanPenugasan: { select: { nama: true } },
-          unitKerja: { select: { name: true } },
-        },
-      }),
+      resolveListFungsiTimUseCase().execute({}),
+      resolveListJabatanPenugasanUseCase().execute({}),
+      resolveOpsiAnggotaTimUseCase().execute(),
+      resolveListUnitKerjaUseCase().execute({}),
+      resolveListRiwayatTimKerjaUseCase().execute(tim.id),
     ]);
+  const fungsiList = unwrap(fungsiListRes);
+  const jabatanList = unwrap(jabatanListRes);
+  const pegawaiAktif = unwrap(opsiPegawaiRes).pegawai;
+  const allUnits = unwrap(unitListRes).data.map((u) => ({
+    id: u.id,
+    parentId: u.parentId,
+    name: u.name,
+    jenisSatker: u.jenisSatker,
+    kodeBps: u.kodeBps,
+  }));
+  const riwayatRows = unwrap(riwayatRes).rows;
+  const fungsi = fungsiList.find((f) => f.id === tim.fungsiTimId) ?? null;
 
   const anggotaBySatker = new Map<string, AnggotaTimDetail[]>();
   for (const a of out.anggota) {
@@ -164,7 +146,7 @@ export default async function TimKerjaDetailPage({
   };
 
   const riwayatScoped = Array.isArray(unitKerjaIds)
-    ? riwayatRows.filter((r) => unitKerjaIds.includes(r.unitKerjaId))
+    ? riwayatRows.filter((r) => unitKerjaIds.includes(r.keanggotaan.unitKerjaId))
     : riwayatRows;
 
   function AnggotaRow({ a }: { a: AnggotaTimDetail }) {
@@ -221,7 +203,7 @@ export default async function TimKerjaDetailPage({
           action={
             canWrite ? (
               <div className="flex flex-wrap justify-end gap-2">
-                <TimFormDrawer
+                <TimFormSheet
                   options={formOptions}
                   row={{
                     id: tim.id,
@@ -241,11 +223,7 @@ export default async function TimKerjaDetailPage({
                     nama: s.name,
                   }))}
                   slotOptions={slotOptions}
-                  pegawaiOptions={pegawaiAktif.map((p) => ({
-                    id: p.id,
-                    nama: p.namaLengkap,
-                    unitKerjaId: p.unitKerjaId,
-                  }))}
+                  pegawaiOptions={pegawaiAktif}
                   subtreeBySatker={subtreeBySatker}
                 />
               </div>
@@ -374,14 +352,14 @@ export default async function TimKerjaDetailPage({
               </TableRow>
             ) : (
               riwayatScoped.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>{r.pegawai.namaLengkap}</TableCell>
+                <TableRow key={r.keanggotaan.id}>
+                  <TableCell>{r.pegawaiNama}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {r.unitKerja.name}
+                    {r.satkerNama}
                   </TableCell>
-                  <TableCell>{r.jabatanPenugasan.nama}</TableCell>
+                  <TableCell>{r.jabatanPenugasanNama}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {fmt(r.tglMulai)} – {r.tglSelesai ? fmt(r.tglSelesai) : "sekarang"}
+                    {fmt(r.keanggotaan.tglMulai)} – {r.keanggotaan.tglSelesai ? fmt(r.keanggotaan.tglSelesai) : "sekarang"}
                   </TableCell>
                 </TableRow>
               ))

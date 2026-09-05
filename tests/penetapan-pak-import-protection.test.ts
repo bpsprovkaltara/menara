@@ -40,6 +40,7 @@ function repository(
   return {
     findById: async () => existing,
     findAll: async () => ({ data: existing ? [existing] : [], total: existing ? 1 : 0 }),
+    findPegawaiIdsDenganPenetapanPak: async () => [],
     create: async () => anchor("MANUAL"),
     update: async () => {
       writeCalls.count += 1;

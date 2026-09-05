@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IDashboardQuery } from "@/core/repositories/IDashboardQuery";
 import { RingkasanKenaikanPangkat } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
 import { hitungTanggalPensiun } from "@/shared/utils/masa-kerja";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -24,7 +24,7 @@ export interface AgendaKepegawaianResult {
  */
 export class AgendaKepegawaian {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: IDashboardQuery,
     private readonly ringkasanKp: RingkasanKenaikanPangkat
   ) {}
 
@@ -43,31 +43,8 @@ export class AgendaKepegawaian {
     const { layak3Bulan, layak3BulanIds } = ringkasanResult.value;
 
     const [kpNamaRows, pegawaiPensiun] = await Promise.all([
-      layak3BulanIds.length
-        ? this.prisma.pegawai.findMany({
-            where: {
-              id: { in: layak3BulanIds },
-              ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
-            },
-            select: { namaLengkap: true },
-          })
-        : Promise.resolve([]),
-      this.prisma.pegawai.findMany({
-        // Hanya pegawai yang masih akan pensiun — yang sudah PENSIUN/PINDAH/
-        // NON_AKTIF tidak relevan untuk agenda ke depan.
-        where: {
-          deletedAt: null,
-          tanggalLahir: { not: null },
-          status: { in: ["AKTIF", "CUTI"] },
-          ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
-        },
-        select: {
-          namaLengkap: true,
-          tanggalLahir: true,
-          jenisJabatan: true,
-          jenjangJabatan: { select: { nama: true } },
-        },
-      }),
+      this.query.listNamaPegawaiByIds(layak3BulanIds, scopedUnitIds),
+      this.query.listPegawaiAktifPensiun(scopedUnitIds),
     ]);
 
     const pensiunTerdekat = pegawaiPensiun

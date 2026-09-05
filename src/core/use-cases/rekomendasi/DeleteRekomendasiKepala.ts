@@ -1,9 +1,8 @@
-import type { PrismaClient } from "@/generated/prisma/client";
 import type { IRekomendasiKepalaRepository } from "@/core/repositories/IRekomendasiKepalaRepository";
+import type { IRekomendasiKepalaStore } from "@/core/repositories/IRekomendasiKepalaStore";
 import { AuthorizationError, NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
 
 export interface DeleteRekomendasiKepalaInput {
   id: string;
@@ -13,13 +12,14 @@ export interface DeleteRekomendasiKepalaInput {
 }
 
 /**
- * A4: delete + audit dalam satu `$transaction`. Security boundary: KEPALA
- * hanya boleh menghapus rekomendasi pegawai di subtree yang dipimpinnya.
+ * A4: delete + audit dijamin satu transaksi oleh store. Security boundary:
+ * KEPALA hanya boleh menghapus rekomendasi pegawai di subtree yang
+ * dipimpinnya.
  */
 export class DeleteRekomendasiKepala {
   constructor(
     private readonly repo: IRekomendasiKepalaRepository,
-    private readonly prisma: PrismaClient
+    private readonly store: IRekomendasiKepalaStore
   ) {}
 
   async execute(
@@ -33,10 +33,9 @@ export class DeleteRekomendasiKepala {
     }
 
     if (input.allowedUnitIds !== null) {
-      const pegawai = await this.prisma.pegawai.findUnique({
-        where: { id: existing.pegawaiId },
-        select: { unitKerjaId: true },
-      });
+      const pegawai = await this.store.findUnitKerjaPegawai(
+        existing.pegawaiId
+      );
       if (!pegawai || !input.allowedUnitIds.includes(pegawai.unitKerjaId)) {
         return err(
           new AuthorizationError(
@@ -46,16 +45,11 @@ export class DeleteRekomendasiKepala {
       }
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.rekomendasiKepala.delete({ where: { id: input.id } });
-      await recordAuditLog(tx, {
-        entity: "rekomendasi_kepala",
-        entityId: input.id,
-        action: "DELETE",
-        actorId: input.actorId ?? null,
-        before: existing.toJSON(),
-        after: null,
-      });
+    await this.store.deleteDenganAudit(input.id, {
+      action: "DELETE",
+      actorId: input.actorId ?? null,
+      before: existing.toJSON(),
+      after: null,
     });
 
     return ok(undefined);

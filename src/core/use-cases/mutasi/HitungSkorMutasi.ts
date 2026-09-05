@@ -1,4 +1,4 @@
-import { PrismaClient, ModulPoin } from "@/generated/prisma/client";
+import { IMutasiQuery } from "@/core/repositories/IMutasiQuery";
 import { IPenilaianMutasiRepository } from "@/core/repositories/IPenilaianMutasiRepository";
 import { PenilaianMutasi } from "@/core/entities/PenilaianMutasi";
 import {
@@ -34,33 +34,27 @@ export interface SkorMutasiResult {
  */
 export class HitungSkorMutasi {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: IMutasiQuery,
     private readonly repo: IPenilaianMutasiRepository
   ) {}
 
   async execute(input: HitungSkorMutasiInput): Promise<Result<SkorMutasiResult, DomainError>> {
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-      include: { profilPengembangan: true },
-    });
+    const pegawai = await this.query.findPegawaiUntukSkoring(input.pegawaiId);
     if (!pegawai) {
       return err(new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
       ));
     }
 
-    const params = await this.prisma.parameterPoin.findMany({
-      where: { modul: ModulPoin.MUTASI },
-    });
+    const params = await this.query.findParameterPoinMutasi();
 
     // Masa kerja dihitung dari TMT CPNS — anchor terbaik yang tersedia.
     const durasi = hitungMasaKerja(pegawai.tmtCpns);
     const masaKerjaBulan = durasi ? durasi.tahun * 12 + durasi.bulan : null;
-    const profil = pegawai.profilPengembangan;
 
     const komponen: KomponenSkor[] = [
       poinDariRentang(params, "Masa Kerja", masaKerjaBulan),
-      poinDariLabel(params, "Pasangan", profil?.statusPasangan ?? null),
-      poinDariLabel(params, "Orang Tua", profil?.statusOrangTua ?? null),
+      poinDariLabel(params, "Pasangan", pegawai.statusPasangan),
+      poinDariLabel(params, "Orang Tua", pegawai.statusOrangTua),
     ];
     const total = totalPoin(komponen);
 

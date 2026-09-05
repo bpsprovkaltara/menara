@@ -5,6 +5,7 @@
 
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
+import { PrismaUnitKerjaKepalaStore } from "@/infrastructure/database/repositories/PrismaUnitKerjaKepalaStore";
 import { PrismaPetaJabatanRepository } from "@/infrastructure/database/repositories/PrismaPetaJabatanRepository";
 import { CreateUnitKerja } from "@/core/use-cases/unit-kerja/CreateUnitKerja";
 import { ListUnitKerja } from "@/core/use-cases/unit-kerja/ListUnitKerja";
@@ -40,7 +41,10 @@ export function resolveDeleteUnitKerjaUseCase() {
 }
 
 export function resolveTetapkanKepalaSatkerUseCase() {
-  return new TetapkanKepalaSatker(prisma, buildRepository());
+  return new TetapkanKepalaSatker(
+    buildRepository(),
+    new PrismaUnitKerjaKepalaStore(prisma)
+  );
 }
 
 export function resolvePohonUnitKerjaUseCase() {

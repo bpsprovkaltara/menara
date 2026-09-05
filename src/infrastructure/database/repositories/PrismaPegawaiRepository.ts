@@ -12,9 +12,9 @@ import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `pegawai` yang dikembalikan Prisma (semua kolom skalar). */
-type PegawaiRow = Awaited<ReturnType<PrismaClient["pegawai"]["findFirstOrThrow"]>>;
+export type PegawaiRow = Awaited<ReturnType<PrismaClient["pegawai"]["findFirstOrThrow"]>>;
 
-function mapToEntity(raw: PegawaiRow): Pegawai {
+export function mapToEntity(raw: PegawaiRow): Pegawai {
   return Pegawai.reconstitute({
     id: raw.id,
     kinaraUserId: raw.kinaraUserId,

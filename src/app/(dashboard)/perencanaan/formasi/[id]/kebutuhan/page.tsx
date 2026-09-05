@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveGetKebutuhanFormDataUseCase } from "@/application/composition/perencanaan";
 import { KebutuhanForm } from "./kebutuhan-form";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
@@ -23,43 +24,29 @@ export default async function KebutuhanPage({
       ? tahunParam
       : new Date().getFullYear();
 
-  const [formasi, jenjang] = await Promise.all([
-    prisma.formasiJabatan.findFirst({
-      where: { id, deletedAt: null },
-      include: {
-        satker: { select: { name: true } },
-        jabatan: { select: { nama: true } },
-      },
-    }),
-    prisma.jenjangJabatan.findMany({
-      select: { id: true, nama: true },
-      orderBy: [{ kategori: "asc" }, { koefisienTahunan: "asc" }],
-    }),
-  ]);
+  const data = unwrap(
+    await resolveGetKebutuhanFormDataUseCase().execute({
+      formasiId: id,
+      tahun: tahunDefault,
+    })
+  );
+  const { formasi, jenjangOptions, existing } = data;
 
   if (!formasi) notFound();
 
-  // Prefill bila baris kebutuhan untuk (formasi, tahun) sudah ada.
-  const existing = await prisma.kebutuhanPegawai.findUnique({
-    where: {
-      formasiJabatanId_tahun: { formasiJabatanId: id, tahun: tahunDefault },
-    },
-    include: { detail: true },
-  });
-
   return (
     <div className="space-y-6">
-      <SetBreadcrumbLabel label={formasi.jabatan.nama} />
+      <SetBreadcrumbLabel label={formasi.jabatanNama} />
       <PageHeader
         title="Set Kebutuhan Tahunan"
-        description={`${formasi.satker.name} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}
+        description={`${formasi.satkerNama} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}
       />
 
       <Card>
         <CardContent className="pt-6">
           <KebutuhanForm
             formasiId={id}
-            jenjangOptions={jenjang.map((j) => ({ id: j.id, nama: j.nama }))}
+            jenjangOptions={jenjangOptions}
             defaults={{
               tahun: existing?.tahun ?? tahunDefault,
               kebutuhan: existing?.kebutuhan ?? 0,

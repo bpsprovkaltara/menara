@@ -1,4 +1,4 @@
-import type { SectionTab } from "@/presentation/components/ui/section-tabs";
+import { type SectionTab } from "@bpsprovkaltara/design-system";
 
 /**
  * Tab lokal yang menghubungkan Peta Jabatan dan Katalog Jabatan — dua wajah

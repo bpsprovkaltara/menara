@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { Plus, Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/presentation/components/forms/FormField";
 import {
   Checkbox,
@@ -25,13 +25,13 @@ import {
   type TimKerjaFormValues,
 } from "./tim-form-shared";
 
-interface TimFormDrawerProps {
+interface TimFormSheetProps {
   options: TimKerjaFormOptions;
   row?: TimFormRow;
   trigger?: React.ReactNode;
 }
 
-export function TimFormDrawer({ options, row, trigger }: TimFormDrawerProps) {
+export function TimFormSheet({ options, row, trigger }: TimFormSheetProps) {
   const isEdit = row !== undefined;
   const defaults: TimKerjaFormValues = isEdit
     ? {
@@ -108,7 +108,7 @@ export function TimFormDrawer({ options, row, trigger }: TimFormDrawerProps) {
   };
 
   return (
-    <FormDrawer
+    <FormSheet
       trigger={
         trigger ??
         (isEdit ? (
@@ -241,6 +241,6 @@ export function TimFormDrawer({ options, row, trigger }: TimFormDrawerProps) {
           </div>
         </form>
       )}
-    </FormDrawer>
+    </FormSheet>
   );
 }

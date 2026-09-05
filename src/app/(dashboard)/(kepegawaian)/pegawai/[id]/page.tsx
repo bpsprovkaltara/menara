@@ -11,8 +11,9 @@ import {
   KeyRound,
   User,
 } from "lucide-react";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { resolveGetDetailPegawaiUseCase } from "@/application/composition/pegawai";
+import { isErr } from "@/shared-kernel/result";
 import { AppRole } from "@/generated/prisma/enums";
 import { APP_ROLE_LABELS, canManageRole, canWrite } from "@/shared/lib/roles";
 import {
@@ -33,8 +34,8 @@ import {
   Button,
   StatusBadge,
 } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
-import { StatCard } from "@/presentation/components/ui/stat-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
+import { KpiCard } from "@bpsprovkaltara/design-system";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
@@ -235,47 +236,18 @@ export default async function PegawaiDetailPage({
   const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
   const writable = canWrite(session.user.role);
 
-  const [p, riwayatJabatan, totalRiwayatJabatan, keanggotaanAktif] =
-    await Promise.all([
-      prisma.pegawai.findFirst({
-        where: { id, deletedAt: null },
-        include: {
-          unitKerja: { select: { name: true } },
-          jenjangJabatan: { select: { nama: true } },
-          atasan: { select: { id: true, namaLengkap: true } },
-          userAkun: {
-            where: { deletedAt: null },
-            select: {
-              id: true,
-              email: true,
-              name: true,
-              isActive: true,
-              activeRole: true,
-              roles: { select: { role: true } },
-            },
-          },
-        },
-      }),
-      prisma.riwayatJabatan.findMany({
-        where: { pegawaiId: id },
-        orderBy: { tglMulai: "desc" },
-        include: { unitKerja: { select: { name: true } } },
-        skip: getPageSkip(riwayatPage, PAGE_SIZE),
-        take: PAGE_SIZE,
-      }),
-      prisma.riwayatJabatan.count({ where: { pegawaiId: id } }),
-      prisma.keanggotaanTim.findMany({
-        where: { pegawaiId: id, tglSelesai: null },
-        orderBy: { tglMulai: "desc" },
-        include: {
-          tim: { select: { nama: true } },
-          unitKerja: { select: { name: true } },
-          jabatanPenugasan: { select: { nama: true } },
-        },
-      }),
-    ]);
-
-  if (!p) notFound();
+  const detailResult = await resolveGetDetailPegawaiUseCase().execute({
+    id,
+    riwayatSkip: getPageSkip(riwayatPage, PAGE_SIZE),
+    riwayatTake: PAGE_SIZE,
+  });
+  // Pegawai terhapus/tidak ada → 404, bukan error boundary.
+  if (isErr(detailResult)) notFound();
+  const d = detailResult.value;
+  const p = d.pegawai;
+  const riwayatJabatan = d.riwayatJabatan;
+  const totalRiwayatJabatan = d.totalRiwayatJabatan;
+  const keanggotaanAktif = d.keanggotaanAktif;
 
   const riwayatPageHref = (target: number) =>
     buildPageHref(
@@ -294,7 +266,7 @@ export default async function PegawaiDetailPage({
       <DetailHero
         title={p.namaLengkap}
         subtitle={p.jabatan}
-        theme={resolveHeroTheme(p.jabatan, p.jenisJabatan, p.jenjangJabatan?.nama)}
+        theme={resolveHeroTheme(p.jabatan, p.jenisJabatan, d.jenjangNama)}
         badges={
           <>
             <StatusBadge variant="default">{STATUS_LABELS[p.status]}</StatusBadge>
@@ -312,19 +284,19 @@ export default async function PegawaiDetailPage({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
+        <KpiCard
           title="Masa Kerja"
           value={formatDurasi(masaKerja)}
           helper={`TMT CPNS ${fmtDate(p.tmtCpns)}`}
           icon={<CalendarClock />}
         />
-        <StatCard
+        <KpiCard
           title="Golongan"
           value={p.golongan || "-"}
           helper={`TMT Golongan ${fmtDate(p.tmtGolongan)}`}
           icon={<Award />}
         />
-        <StatCard
+        <KpiCard
           title="Usia"
           value={usia != null ? `${usia} tahun` : "-"}
           helper={
@@ -334,7 +306,7 @@ export default async function PegawaiDetailPage({
           }
           icon={<User />}
         />
-        <StatCard
+        <KpiCard
           title="Pendidikan"
           value={p.pendidikanTerakhir || "-"}
           helper={`Ijazah ${fmtDate(p.tglIjazah)}`}
@@ -393,7 +365,7 @@ export default async function PegawaiDetailPage({
                           )}
                         </div>
                         <p className="text-sm text-content-secondary">
-                          {r.unitKerja.name}
+                          {r.unitKerjaNama}
                         </p>
                         <p className="text-xs text-content-tertiary">
                           {fmtDate(r.tglMulai)} –{" "}
@@ -417,7 +389,7 @@ export default async function PegawaiDetailPage({
 
         <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <Section title="Kepegawaian" icon={<Briefcase />}>
-            <Field label="Satuan Kerja" value={p.unitKerja.name} />
+            <Field label="Satuan Kerja" value={d.unitKerjaNama} />
             <Field label="Jabatan" value={p.jabatan} />
             <Field
               label="Jabatan Penugasan"
@@ -429,7 +401,7 @@ export default async function PegawaiDetailPage({
                     <ul className="space-y-0.5">
                       {keanggotaanAktif.map((k) => (
                         <li key={k.id}>
-                          {k.jabatanPenugasan.nama} · {k.tim.nama} · {k.unitKerja.name}
+                          {k.jabatanPenugasanNama} · {k.timNama} · {k.satkerNama}
                         </li>
                       ))}
                     </ul>
@@ -446,17 +418,17 @@ export default async function PegawaiDetailPage({
               label="Jenis Jabatan"
               value={JENIS_JABATAN_LABELS[p.jenisJabatan]}
             />
-            <Field label="Jenjang" value={p.jenjangJabatan?.nama} />
+            <Field label="Jenjang" value={d.jenjangNama} />
             <Field label="Eselon" value={p.eselon} />
             <Field
               label="Atasan"
               value={
-                p.atasan ? (
+                d.atasan ? (
                   <Link
-                    href={`/pegawai/${p.atasan.id}`}
+                    href={`/pegawai/`}
                     className="text-primary hover:underline"
                   >
-                    {p.atasan.namaLengkap}
+                    {d.atasan.namaLengkap}
                   </Link>
                 ) : null
               }
@@ -476,7 +448,7 @@ export default async function PegawaiDetailPage({
             pegawaiId={id}
             defaultName={p.namaLengkap}
             defaultEmail={p.email}
-            account={p.userAkun}
+            account={d.userAkun}
             actorRole={session.user.role}
             akunWarning={akunWarning}
           />

@@ -1,7 +1,6 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
 import { AppRole, ModulPoin } from "@/generated/prisma/enums";
-import { RankingKelayakan } from "@/core/use-cases/kelayakan/RankingKelayakan";
+import { resolveRankingKelayakanUseCase, resolveListPeriodePenilaianUseCase } from "@/application/composition/kelayakan";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
@@ -15,9 +14,9 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
-import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { SectionCard } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { FilterChips } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { RekomendasiButton } from "./rekomendasi-button";
@@ -47,21 +46,7 @@ export default async function KepalaKandidatPage({
     );
   }
 
-  const [pm, ptb] = await Promise.all([
-    prisma.penilaianMutasi.findMany({
-      where: { pegawai: { unitKerjaId: { in: unitKerjaIds } } },
-      distinct: ["periode"],
-      select: { periode: true },
-    }),
-    prisma.penilaianTugasBelajar.findMany({
-      where: { pegawai: { unitKerjaId: { in: unitKerjaIds } } },
-      distinct: ["periode"],
-      select: { periode: true },
-    }),
-  ]);
-  const periodes = [...new Set([...pm, ...ptb].map((x) => x.periode))].sort(
-    (a, b) => b.localeCompare(a)
-  );
+  const periodes = unwrap(await resolveListPeriodePenilaianUseCase().execute(unitKerjaIds));
 
   if (periodes.length === 0) {
     return (
@@ -93,7 +78,7 @@ export default async function KepalaKandidatPage({
   const modulPoin = modul === "mutasi" ? ModulPoin.MUTASI : ModulPoin.TBIB;
 
   const rank = unwrap(
-    await new RankingKelayakan(prisma).execute(modulPoin, periode, unitKerjaIds)
+    await resolveRankingKelayakanUseCase().execute(modulPoin, periode, unitKerjaIds)
   );
   const rekomendasi = unwrap(
     await resolveListRekomendasiKepalaUseCase().execute({

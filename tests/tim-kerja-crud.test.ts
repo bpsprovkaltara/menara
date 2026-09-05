@@ -448,6 +448,9 @@ function buatFakes() {
     async findRiwayatByPegawai() {
       return [];
     },
+    async findRiwayatByTim() {
+      return [];
+    },
     async findAktifByTimDanJabatanPenugasan(timKerjaId, jabatanPenugasanId) {
       return keanggotaanRows.filter(
         (k) =>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, Crown } from "lucide-react";
 import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
@@ -86,7 +86,7 @@ export function KepalaSatkerPanel({
         </span>
       )}
 
-      <FormDrawer
+      <FormSheet
         trigger={
           <Button variant="outline" size="sm">
             Kelola Kepala Satker
@@ -105,7 +105,7 @@ export function KepalaSatkerPanel({
             onDone={close}
           />
         )}
-      </FormDrawer>
+      </FormSheet>
     </div>
   );
 }

@@ -1,6 +1,4 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaPakQuery } from "@/infrastructure/database/repositories/PrismaPakQuery";
-import { HitungProyeksiPAK } from "@/core/use-cases/pak/HitungProyeksiPAK";
+import { resolveGetDataSayaUseCase } from "@/application/composition/saya";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import {
   buildPageHref,
@@ -29,7 +27,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
-import { StatCard } from "@/presentation/components/ui/stat-card";
+import { KpiCard } from "@bpsprovkaltara/design-system";
 import {
   statusUsulanLabel,
   statusUsulanVariant,
@@ -82,54 +80,24 @@ export default async function DataSayaPage({
 
   const pegawaiId = session.user.pegawaiId;
 
-  const [
+  const data = unwrap(
+    await resolveGetDataSayaUseCase().execute({
+      pegawaiId,
+      tahun: tahunSekarang,
+      riwayatSkip: getPageSkip(riwayatPage, PAGE_SIZE),
+      riwayatTake: PAGE_SIZE,
+      penetapanSkip: getPageSkip(penetapanPage, PAGE_SIZE),
+      penetapanTake: PAGE_SIZE,
+    })
+  );
+  const {
     pegawai,
-    riwayatJabatan,
-    totalRiwayatJabatan,
+    riwayatJabatan: { rows: riwayatJabatan, total: totalRiwayatJabatan },
     dokumen,
-    penetapan,
-    totalPenetapan,
-    proyeksi,
+    penetapan: { rows: penetapan, total: totalPenetapan },
     usulanTerbaru,
-  ] =
-    await Promise.all([
-      prisma.pegawai.findFirst({
-        where: { id: pegawaiId, deletedAt: null },
-        include: {
-          unitKerja: { select: { name: true } },
-          jenjangJabatan: { select: { nama: true } },
-          golonganRef: { select: { kode: true } },
-        },
-      }),
-      prisma.riwayatJabatan.findMany({
-        where: { pegawaiId },
-        include: { unitKerja: { select: { name: true } } },
-        orderBy: { tglMulai: "desc" },
-        skip: getPageSkip(riwayatPage, PAGE_SIZE),
-        take: PAGE_SIZE,
-      }),
-      prisma.riwayatJabatan.count({ where: { pegawaiId } }),
-      prisma.dokumenKepegawaian.findMany({
-        where: { pegawaiId, deletedAt: null },
-        orderBy: { uploadedAt: "desc" },
-      }),
-      prisma.penetapanPak.findMany({
-        where: { pegawaiId },
-        include: { golongan: { select: { kode: true } } },
-        orderBy: { tanggalPak: "desc" },
-        skip: getPageSkip(penetapanPage, PAGE_SIZE),
-        take: PAGE_SIZE,
-      }),
-      prisma.penetapanPak.count({ where: { pegawaiId } }),
-      new HitungProyeksiPAK(new PrismaPakQuery(prisma))
-        .execute(pegawaiId, tahunSekarang)
-        .then(unwrap)
-        .catch(() => null),
-      prisma.usulanKenaikanPangkat.findFirst({
-        where: { pegawaiId },
-        orderBy: { createdAt: "desc" },
-      }),
-    ]);
+    proyeksi,
+  } = data;
 
   const gateBlocker =
     usulanTerbaru &&
@@ -230,12 +198,12 @@ export default async function DataSayaPage({
             <Field label="NIP" value={pegawai.nip} />
             <Field label="NIP BPS" value={pegawai.nipBps} />
             <Field label="Jabatan" value={pegawai.jabatan} />
-            <Field label="Unit Kerja" value={pegawai.unitKerja.name} />
+            <Field label="Unit Kerja" value={pegawai.unitKerjaNama} />
             <Field
               label="Golongan"
-              value={pegawai.golonganRef?.kode ?? pegawai.golongan}
+              value={pegawai.golonganKode ?? pegawai.golongan}
             />
-            <Field label="Jenjang Jabatan" value={pegawai.jenjangJabatan?.nama} />
+            <Field label="Jenjang Jabatan" value={pegawai.jenjangNama} />
             <Field
               label="Status Kepegawaian"
               value={pegawai.statusKepegawaian ?? "-"}
@@ -283,7 +251,7 @@ export default async function DataSayaPage({
                     <TableRow key={r.id}>
                       <TableCell>{r.jabatan}</TableCell>
                       <TableCell className="text-muted-foreground">
-                        {r.unitKerja.name}
+                        {r.unitKerjaNama}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {fmtDate(r.tglMulai)}
@@ -319,13 +287,13 @@ export default async function DataSayaPage({
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <StatCard
+              <KpiCard
                 title="AK Awal Tahun"
                 value={proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
                 icon={<BarChart3 />}
                 accent="brand"
               />
-              <StatCard
+              <KpiCard
                 title="Perolehan/Tahun"
                 value={
                   proyeksi.pakAkhirTahun != null && proyeksi.nilaiPakAwal != null
@@ -335,14 +303,14 @@ export default async function DataSayaPage({
                 icon={<TrendingUp />}
                 accent="success"
               />
-              <StatCard
+              <KpiCard
                 title="PAK Akhir Tahun"
                 value={proyeksi.pakAkhirTahun?.toFixed(2) ?? "-"}
                 icon={<Award />}
                 accent="info"
               />
               {proyeksi.bulanKenaikanPangkat !== null && (
-                <StatCard
+                <KpiCard
                   title="Est. Kenaikan Pangkat"
                   value={NAMA_BULAN[proyeksi.bulanKenaikanPangkat ?? 1] ?? "-"}
                   icon={<CalendarCheck />}
@@ -380,7 +348,7 @@ export default async function DataSayaPage({
                     <TableRow key={p.id}>
                       <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
                       <TableCell className="text-muted-foreground">
-                        {p.golongan?.kode ?? "-"}
+                        {p.golonganKode ?? "-"}
                       </TableCell>
                       <TableCell className="text-right">
                         {p.nilaiPakLama.toFixed(2)}

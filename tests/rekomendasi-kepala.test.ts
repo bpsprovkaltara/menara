@@ -9,8 +9,9 @@ import { describe, it } from "vitest";
 import { UpsertRekomendasiKepala } from "../src/core/use-cases/rekomendasi/UpsertRekomendasiKepala";
 import { DeleteRekomendasiKepala } from "../src/core/use-cases/rekomendasi/DeleteRekomendasiKepala";
 import type { IRekomendasiKepalaRepository } from "../src/core/repositories/IRekomendasiKepalaRepository";
+import type { IRekomendasiKepalaStore } from "../src/core/repositories/IRekomendasiKepalaStore";
 import { RekomendasiKepala } from "../src/core/entities/RekomendasiKepala";
-import { ModulPoin, type PrismaClient } from "../src/generated/prisma/client";
+import { ModulPoin } from "../src/generated/prisma/enums";
 
 function fakeRepo(existing: RekomendasiKepala | null): IRekomendasiKepalaRepository {
   return {
@@ -27,45 +28,30 @@ function fakeRepo(existing: RekomendasiKepala | null): IRekomendasiKepalaReposit
   };
 }
 
-function fakePrisma(opts: {
+function fakeStore(opts: {
   pegawaiUnitKerjaId: string | null;
   upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }>;
-}): PrismaClient {
+}): IRekomendasiKepalaStore {
   return {
-    pegawai: {
-      findFirst: async () =>
-        opts.pegawaiUnitKerjaId === null
-          ? null
-          : { unitKerjaId: opts.pegawaiUnitKerjaId },
-      findUnique: async () =>
-        opts.pegawaiUnitKerjaId === null
-          ? null
-          : { unitKerjaId: opts.pegawaiUnitKerjaId },
+    async findUnitKerjaPegawaiAktif() {
+      return opts.pegawaiUnitKerjaId === null
+        ? null
+        : { unitKerjaId: opts.pegawaiUnitKerjaId };
     },
-    $transaction: async (cb: (tx: unknown) => Promise<unknown>) =>
-      cb({
-        rekomendasiKepala: {
-          upsert: async (args: {
-            create: { id: string; pegawaiId: string; periode: string; modul: ModulPoin; catatan: string | null };
-          }) => {
-            opts.upserted.push({
-              pegawaiId: args.create.pegawaiId,
-              periode: args.create.periode,
-              modul: args.create.modul,
-            });
-            return {
-              id: args.create.id,
-              pegawaiId: args.create.pegawaiId,
-              periode: args.create.periode,
-              modul: args.create.modul,
-              catatan: args.create.catatan,
-            };
-          },
-          delete: async () => {},
-        },
-        auditLog: { create: async () => ({}) },
-      }),
-  } as unknown as PrismaClient;
+    async findUnitKerjaPegawai() {
+      return opts.pegawaiUnitKerjaId === null
+        ? null
+        : { unitKerjaId: opts.pegawaiUnitKerjaId };
+    },
+    async upsertDenganAudit(data) {
+      opts.upserted.push({
+        pegawaiId: data.pegawaiId,
+        periode: data.periode,
+        modul: data.modul,
+      });
+    },
+    async deleteDenganAudit() {},
+  };
 }
 
 const baseInput = {
@@ -79,8 +65,8 @@ const baseInput = {
 describe("UpsertRekomendasiKepala", () => {
   it("tolak: pegawai target di luar subtree KEPALA", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: "unit-lain", upserted });
-    const useCase = new UpsertRekomendasiKepala(prisma, fakeRepo(null));
+    const store = fakeStore({ pegawaiUnitKerjaId: "unit-lain", upserted });
+    const useCase = new UpsertRekomendasiKepala(fakeRepo(null), store);
 
     const result = await useCase.execute({
       ...baseInput,
@@ -94,8 +80,8 @@ describe("UpsertRekomendasiKepala", () => {
 
   it("lolos: pegawai target di dalam subtree KEPALA", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: "unit-a", upserted });
-    const useCase = new UpsertRekomendasiKepala(prisma, fakeRepo(null));
+    const store = fakeStore({ pegawaiUnitKerjaId: "unit-a", upserted });
+    const useCase = new UpsertRekomendasiKepala(fakeRepo(null), store);
 
     const result = await useCase.execute({
       ...baseInput,
@@ -108,8 +94,8 @@ describe("UpsertRekomendasiKepala", () => {
 
   it("lolos: allowedUnitIds null (SUPER_ADMIN) tanpa batas", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: "unit-manapun", upserted });
-    const useCase = new UpsertRekomendasiKepala(prisma, fakeRepo(null));
+    const store = fakeStore({ pegawaiUnitKerjaId: "unit-manapun", upserted });
+    const useCase = new UpsertRekomendasiKepala(fakeRepo(null), store);
 
     const result = await useCase.execute({ ...baseInput, allowedUnitIds: null });
 
@@ -119,8 +105,8 @@ describe("UpsertRekomendasiKepala", () => {
 
   it("tolak: pegawai tidak ditemukan", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: null, upserted });
-    const useCase = new UpsertRekomendasiKepala(prisma, fakeRepo(null));
+    const store = fakeStore({ pegawaiUnitKerjaId: null, upserted });
+    const useCase = new UpsertRekomendasiKepala(fakeRepo(null), store);
 
     const result = await useCase.execute({ ...baseInput, allowedUnitIds: null });
 
@@ -143,8 +129,8 @@ describe("DeleteRekomendasiKepala", () => {
 
   it("tolak: rekomendasi milik pegawai di luar subtree KEPALA", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: "unit-lain", upserted });
-    const useCase = new DeleteRekomendasiKepala(fakeRepo(existing), prisma);
+    const store = fakeStore({ pegawaiUnitKerjaId: "unit-lain", upserted });
+    const useCase = new DeleteRekomendasiKepala(fakeRepo(existing), store);
 
     const result = await useCase.execute({
       id: "rk-1",
@@ -157,8 +143,8 @@ describe("DeleteRekomendasiKepala", () => {
 
   it("lolos: rekomendasi milik pegawai di dalam subtree KEPALA", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: "unit-a", upserted });
-    const useCase = new DeleteRekomendasiKepala(fakeRepo(existing), prisma);
+    const store = fakeStore({ pegawaiUnitKerjaId: "unit-a", upserted });
+    const useCase = new DeleteRekomendasiKepala(fakeRepo(existing), store);
 
     const result = await useCase.execute({
       id: "rk-1",
@@ -170,8 +156,8 @@ describe("DeleteRekomendasiKepala", () => {
 
   it("tolak: rekomendasi tidak ditemukan", async () => {
     const upserted: Array<{ pegawaiId: string; periode: string; modul: ModulPoin }> = [];
-    const prisma = fakePrisma({ pegawaiUnitKerjaId: "unit-a", upserted });
-    const useCase = new DeleteRekomendasiKepala(fakeRepo(null), prisma);
+    const store = fakeStore({ pegawaiUnitKerjaId: "unit-a", upserted });
+    const useCase = new DeleteRekomendasiKepala(fakeRepo(null), store);
 
     const result = await useCase.execute({ id: "rk-missing", allowedUnitIds: null });
 

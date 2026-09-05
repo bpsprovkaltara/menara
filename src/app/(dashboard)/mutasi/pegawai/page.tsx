@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import type { Prisma } from "@/generated/prisma/client";
 import { MutasiPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
+import {
+  resolveGetProfilPegawaiPageDataUseCase,
+} from "@/application/composition/mutasi";
+import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
   StatusBadge,
   Table,
@@ -14,11 +17,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
+import { RowDetailLink } from "@bpsprovkaltara/design-system";
 
 const PAGE_SIZE = 20;
 
@@ -37,45 +40,24 @@ export default async function MutasiPegawaiListPage({
   const satkerId = pickStr(sp.satkerId);
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
 
-  const where: Prisma.PegawaiWhereInput = { deletedAt: null };
-  if (search) {
-    where.OR = [
-      { namaLengkap: { contains: search, mode: "insensitive" } },
-      { nip: { contains: search, mode: "insensitive" } },
-    ];
-  }
-  if (satkerId) where.unitKerjaId = satkerId;
-
-  const [rows, total, satker, totalProfilTerisi, totalPegawaiAktif] =
-    await Promise.all([
-      prisma.pegawai.findMany({
-        where,
-        include: {
-          jenjangJabatan: { select: { nama: true } },
-          unitKerja: { select: { name: true } },
-          profilPengembangan: { select: { id: true } },
-          _count: {
-            select: { penilaianMutasi: true, penilaianTugasBelajar: true },
-          },
-        },
-        orderBy: { namaLengkap: "asc" },
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-      }),
-      prisma.pegawai.count({ where }),
-      prisma.unitKerja.findMany({
-        where: { deletedAt: null, kodeBps: { not: null } },
-        select: { id: true, name: true },
-        orderBy: { kodeBps: "asc" },
-      }),
-      prisma.profilPengembangan.count(),
-      prisma.pegawai.count({ where: { deletedAt: null } }),
-    ]);
+  const [pageData, opsiSatker] = await Promise.all([
+    resolveGetProfilPegawaiPageDataUseCase()
+      .execute({
+        ...(search && { search }),
+        ...(satkerId && { satkerId }),
+        page,
+        pageSize: PAGE_SIZE,
+      })
+      .then(unwrap),
+    resolveOpsiSatkerUseCase().execute().then(unwrap),
+  ]);
+  const { rows, total, totalProfil, totalPegawai } = pageData;
+  const satker = opsiSatker.satker;
   const persenTerisi =
-    totalPegawaiAktif > 0
-      ? Math.round((totalProfilTerisi / totalPegawaiAktif) * 100)
+    totalPegawai > 0
+      ? Math.round((totalProfil / totalPegawai) * 100)
       : 0;
-  const totalBelumProfil = Math.max(0, totalPegawaiAktif - totalProfilTerisi);
+  const totalBelumProfil = Math.max(0, totalPegawai - totalProfil);
 
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
@@ -86,10 +68,10 @@ export default async function MutasiPegawaiListPage({
   };
 
   const summary = [
-    { label: "Total pegawai", value: totalPegawaiAktif },
+    { label: "Total pegawai", value: totalPegawai },
     {
       label: "Profil terisi",
-      value: `${totalProfilTerisi} (${persenTerisi}%)`,
+      value: `${totalProfil} (${persenTerisi}%)`,
     },
     { label: "Belum ada profil", value: totalBelumProfil },
   ];
@@ -103,7 +85,7 @@ export default async function MutasiPegawaiListPage({
         />
 
         <MutasiPegawaiFilterBar
-          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+          satkerOptions={satker}
         />
       </div>
 
@@ -152,23 +134,23 @@ export default async function MutasiPegawaiListPage({
                   <div className="text-xs text-muted-foreground">{p.nip}</div>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {p.unitKerja.name}
+                  {p.unitKerjaNama}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {p.jenjangJabatan?.nama ?? "-"}
+                  {p.jenjangNama ?? "-"}
                 </TableCell>
                 <TableCell>
-                  {p.profilPengembangan ? (
+                  {p.punyaProfil ? (
                     <StatusBadge variant="approved">Sudah diisi</StatusBadge>
                   ) : (
                     <StatusBadge variant="secondary">Belum</StatusBadge>
                   )}
                 </TableCell>
                 <TableCell className="text-center text-muted-foreground">
-                  {p._count.penilaianMutasi}
+                  {p.jumlahPenilaianMutasi}
                 </TableCell>
                 <TableCell className="text-center text-muted-foreground">
-                  {p._count.penilaianTugasBelajar}
+                  {p.jumlahPenilaianTb}
                 </TableCell>
                 <TableCell className="text-right">
                   <RowDetailLink

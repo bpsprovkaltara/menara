@@ -9,15 +9,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@bpsprovkaltara/design-system";
-import { RencanaFormDrawer } from "./rencana-form-drawer";
+import { RencanaFormSheet } from "./rencana-form-drawer";
 
-type RencanaFormDrawerProps = ComponentProps<typeof RencanaFormDrawer>;
+type RencanaFormSheetProps = ComponentProps<typeof RencanaFormSheet>;
 
 /**
  * Tombol ikon "+" (primary bila pegawai belum punya rencana, outline bila
  * sudah) dengan tooltip. Drawer dijalankan controlled (`open`/`onOpenChange`)
  * karena membungkus trigger dengan Tooltip tidak kompatibel dengan
- * `SheetTrigger asChild` di `FormDrawer` — `TooltipProvider`/`Tooltip` bukan
+ * `SheetTrigger asChild` di `FormSheet` — `TooltipProvider`/`Tooltip` bukan
  * komponen yang meneruskan `onClick`/`ref` lewat Radix Slot, jadi klik tidak
  * pernah sampai ke handler pembuka Sheet bila trigger uncontrolled dipakai.
  */
@@ -26,7 +26,7 @@ export function RencanaAddTrigger({
   ...drawerProps
 }: {
   hasRencana: boolean;
-} & Omit<RencanaFormDrawerProps, "trigger" | "open" | "onOpenChange">) {
+} & Omit<RencanaFormSheetProps, "trigger" | "open" | "onOpenChange">) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -51,7 +51,7 @@ export function RencanaAddTrigger({
           <TooltipContent side="top">Buat Rencana</TooltipContent>
         </Tooltip>
       </TooltipProvider>
-      <RencanaFormDrawer {...drawerProps} open={open} onOpenChange={setOpen} />
+      <RencanaFormSheet {...drawerProps} open={open} onOpenChange={setOpen} />
     </>
   );
 }

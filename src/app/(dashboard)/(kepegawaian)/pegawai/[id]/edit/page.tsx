@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import {
+  resolveGetPegawaiUseCase,
+  resolveOpsiFormPegawaiUseCase,
+} from "@/application/composition/pegawai";
+import { AppRole } from "@/generated/prisma/enums";
+import { isErr } from "@/shared-kernel/result";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
@@ -20,43 +25,26 @@ export default async function PegawaiEditPage({
 
   const { id } = await params;
 
-  const [pegawai, satker, jenjang, golongan, atasan] = await Promise.all([
-    prisma.pegawai.findFirst({
-      where: { id, deletedAt: null },
-    }),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
-    prisma.jenjangJabatan.findMany({
-      select: { id: true, nama: true },
-      orderBy: { nama: "asc" },
-    }),
-    prisma.golongan.findMany({
-      select: { id: true, kode: true },
-      orderBy: { batasAtas: "asc" },
-    }),
-    prisma.pegawai.findMany({
-      where: {
-        id: { not: id },
-        deletedAt: null,
-        status: StatusPegawai.AKTIF,
-      },
-      select: { id: true, namaLengkap: true },
-      orderBy: { namaLengkap: "asc" },
-    }),
+  const [pegawaiResult, opsiResult] = await Promise.all([
+    resolveGetPegawaiUseCase().execute(id),
+    resolveOpsiFormPegawaiUseCase().execute({ kecualiPegawaiId: id }),
   ]);
+  // Pegawai terhapus/tidak ada → 404, bukan error boundary.
+  if (isErr(pegawaiResult)) notFound();
+  const pegawai = pegawaiResult.value;
+  const opsi = unwrap(opsiResult);
 
   if (!pegawai) notFound();
 
   const formOptions: PegawaiFormOptions = {
-    unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
-    jenjang: jenjang.map((j) => ({ id: j.id, nama: j.nama })),
-    golongan: golongan.map((g) => ({ id: g.id, kode: g.kode })),
-    atasan: atasan.map((a) => ({ id: a.id, nama: a.namaLengkap })),
+    unitKerja: opsi.satker.map((s) => ({ id: s.id, nama: s.nama })),
+    jenjang: opsi.jenjang,
+    golongan: opsi.golongan,
+    atasan: opsi.atasan,
   };
-  const initialValues = mapApiToFormValues(pegawai);
+  const initialValues = mapApiToFormValues(
+    pegawai.toJSON() as unknown as Record<string, unknown>
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

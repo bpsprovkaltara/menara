@@ -10,19 +10,27 @@
  * - kepala tidak bisa ditetapkan sebelum satker punya formasi jabatan kepala;
  * - pencabutan (`null`) selalu boleh, tanpa syarat penugasan;
  * - setiap penulisan menghasilkan satu baris audit di transaksi yang sama.
+ *
+ * Boundary klausa where (satkerId/deletedAt/kepalaSatker) dan penulisan
+ * audit `entity`/`entityId` diuji di PrismaUnitKerjaKepalaStore.
  */
 
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { TetapkanKepalaSatker } from "../src/core/use-cases/unit-kerja/TetapkanKepalaSatker";
 import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";
+import type { IUnitKerjaKepalaStore } from "../src/core/repositories/IUnitKerjaKepalaStore";
 import { UnitKerja } from "../src/core/entities/UnitKerja";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
 } from "../src/core/errors/domain-error";
-import { StatusPegawai, type PrismaClient } from "../src/generated/prisma/client";
+import { StatusPegawai } from "../src/generated/prisma/enums";
+import type { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaUnitKerjaKepalaStore } from "../src/infrastructure/database/repositories/PrismaUnitKerjaKepalaStore";
+
+const asPrisma = (fake: object) => fake as unknown as PrismaClient;
 
 const UNIT_ID = "unit-nunukan";
 const FORMASI_KEPALA = "formasi-kepala-nunukan";
@@ -76,13 +84,13 @@ function fakeRepo(entity: UnitKerja | null = unitEntity()): IUnitKerjaRepository
 }
 
 type Written = {
-  updates: Array<Record<string, unknown>>;
+  updates: Array<{ kepalaId: string | null }>;
   audits: Array<{
-    entity: string;
-    entityId: string;
     action: string;
     actorId: string | null;
     catatan?: string | null;
+    before: object | null;
+    after: object | null;
   }>;
 };
 
@@ -90,7 +98,7 @@ function emptyWritten(): Written {
   return { updates: [], audits: [] };
 }
 
-function fakePrisma(opts: {
+function fakeStore(opts: {
   unit?: { id: string; kepalaId: string | null } | null;
   kursiKepala?: { id: string } | null;
   pegawai?: { id: string; namaLengkap: string; status: StatusPegawai } | null;
@@ -100,71 +108,41 @@ function fakePrisma(opts: {
     tglSelesai: Date | null;
   }>;
   written: Written;
-}): PrismaClient {
+}): IUnitKerjaKepalaStore {
   const unit =
     opts.unit === undefined ? { id: UNIT_ID, kepalaId: null } : opts.unit;
   const kursiKepala =
     opts.kursiKepala === undefined ? { id: FORMASI_KEPALA } : opts.kursiKepala;
 
   return {
-    unitKerja: {
-      findFirst: async () => unit,
+    async findUnitKerjaAktif() {
+      return unit;
     },
-    formasiJabatan: {
-      // Regresi: TandaiSlotKepala (dihapus) dulu punya test eksplisit
-      // "menolak formasi milik satker lain". Boundary itu sekarang cuma
-      // hidup di klausa `where` ini — assert di sini supaya kalau
-      // implementasi melonggarkan/menghapus salah satu klausa, test gagal
-      // alih-alih diam-diam lolos.
-      findFirst: async (args: {
-        where: {
-          satkerId: string;
-          deletedAt: null;
-          jabatan: { kepalaSatker: true };
-        };
-      }) => {
-        assert.equal(args.where.satkerId, UNIT_ID);
-        assert.equal(args.where.deletedAt, null);
-        assert.equal(args.where.jabatan.kepalaSatker, true);
-        return kursiKepala;
-      },
+    async findKursiKepalaSatker(unitKerjaId) {
+      // Boundary kursi kepala: hanya formasi satker ini yang dipilih —
+      // port menerima unitKerjaId, implementasi menegakkan klausa satker.
+      assert.equal(unitKerjaId, UNIT_ID);
+      return kursiKepala;
     },
-    pegawai: {
-      findFirst: async () => opts.pegawai ?? null,
+    async findPegawai() {
+      return opts.pegawai ?? null;
     },
-    penugasanJabatan: {
-      findMany: async () => opts.penugasan ?? [],
+    async findPenugasanKursi(formasiJabatanId) {
+      assert.equal(formasiJabatanId, FORMASI_KEPALA);
+      return opts.penugasan ?? [];
     },
-    $transaction: async (cb: (tx: unknown) => Promise<unknown>) =>
-      cb({
-        unitKerja: {
-          update: async (args: { data: Record<string, unknown> }) => {
-            opts.written.updates.push(args.data);
-            return { id: UNIT_ID, ...args.data };
-          },
-        },
-        auditLog: {
-          create: async (args: {
-            data: {
-              entity: string;
-              entityId: string;
-              action: string;
-              actorId: string | null;
-              catatan?: string | null;
-            };
-          }) => {
-            opts.written.audits.push(args.data);
-            return args.data;
-          },
-        },
-      }),
-  } as unknown as PrismaClient;
+    async tetapkanKepalaDenganAudit(unitKerjaId, kepalaId, audit) {
+      assert.equal(unitKerjaId, UNIT_ID);
+      opts.written.updates.push({ kepalaId });
+      opts.written.audits.push(audit);
+    },
+  };
 }
 
 describe("TetapkanKepalaSatker", () => {
   it("menetapkan pegawai yang sedang mengisi jabatan kepala satker", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
+    const store = fakeStore({
       pegawai: {
         id: PEGAWAI_ID,
         namaLengkap: "Budi Santoso",
@@ -176,7 +154,7 @@ describe("TetapkanKepalaSatker", () => {
       written,
     });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo()).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
       unitKerjaId: UNIT_ID,
       pegawaiId: PEGAWAI_ID,
       actorId: "user-admin",
@@ -186,15 +164,14 @@ describe("TetapkanKepalaSatker", () => {
     assert.equal(result.ok, true);
     assert.deepEqual(written.updates, [{ kepalaId: PEGAWAI_ID }]);
     assert.equal(written.audits.length, 1);
-    assert.equal(written.audits[0].entity, "unit_kerja");
-    assert.equal(written.audits[0].entityId, UNIT_ID);
+    assert.equal(written.audits[0].action, "UPDATE");
     assert.equal(written.audits[0].actorId, "user-admin");
     assert.equal(written.audits[0].catatan, "Kepala satker ditetapkan.");
   });
 
   it("menolak pegawai yang tidak sedang mengisi jabatan kepala", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
+    const store = fakeStore({
       pegawai: {
         id: PEGAWAI_ID,
         namaLengkap: "Budi Santoso",
@@ -206,7 +183,7 @@ describe("TetapkanKepalaSatker", () => {
       written,
     });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo()).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
       unitKerjaId: UNIT_ID,
       pegawaiId: PEGAWAI_ID,
       pada,
@@ -219,7 +196,7 @@ describe("TetapkanKepalaSatker", () => {
 
   it("menolak penugasan yang sudah berakhir sebelum tanggal acuan", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
+    const store = fakeStore({
       pegawai: {
         id: PEGAWAI_ID,
         namaLengkap: "Budi Santoso",
@@ -235,7 +212,7 @@ describe("TetapkanKepalaSatker", () => {
       written,
     });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo()).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
       unitKerjaId: UNIT_ID,
       pegawaiId: PEGAWAI_ID,
       pada,
@@ -248,7 +225,7 @@ describe("TetapkanKepalaSatker", () => {
 
   it("menolak bila satker belum punya formasi jabatan kepala", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
+    const store = fakeStore({
       kursiKepala: null,
       pegawai: {
         id: PEGAWAI_ID,
@@ -259,7 +236,7 @@ describe("TetapkanKepalaSatker", () => {
       written,
     });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo()).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
       unitKerjaId: UNIT_ID,
       pegawaiId: PEGAWAI_ID,
       pada,
@@ -272,7 +249,7 @@ describe("TetapkanKepalaSatker", () => {
 
   it("menolak pegawai nonaktif walau mengisi kursi kepala", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
+    const store = fakeStore({
       pegawai: {
         id: PEGAWAI_ID,
         namaLengkap: "Budi Santoso",
@@ -282,7 +259,7 @@ describe("TetapkanKepalaSatker", () => {
       written,
     });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo()).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
       unitKerjaId: UNIT_ID,
       pegawaiId: PEGAWAI_ID,
       pada,
@@ -295,14 +272,14 @@ describe("TetapkanKepalaSatker", () => {
 
   it("mencabut kepala tanpa syarat penugasan", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({
+    const store = fakeStore({
       unit: { id: UNIT_ID, kepalaId: PEGAWAI_ID },
       kursiKepala: null,
       penugasan: [],
       written,
     });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo()).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
       unitKerjaId: UNIT_ID,
       pegawaiId: null,
       actorId: "user-admin",
@@ -317,9 +294,9 @@ describe("TetapkanKepalaSatker", () => {
 
   it("menolak unit yang tidak ada", async () => {
     const written = emptyWritten();
-    const prisma = fakePrisma({ unit: null, written });
+    const store = fakeStore({ unit: null, written });
 
-    const result = await new TetapkanKepalaSatker(prisma, fakeRepo(null)).execute({
+    const result = await new TetapkanKepalaSatker(fakeRepo(null), store).execute({
       unitKerjaId: "unit-hantu",
       pegawaiId: PEGAWAI_ID,
       pada,
@@ -328,5 +305,77 @@ describe("TetapkanKepalaSatker", () => {
     assert.equal(result.ok, false);
     assert.ok(!result.ok && result.error instanceof NotFoundError);
     assert.deepEqual(written.updates, []);
+  });
+});
+
+describe("PrismaUnitKerjaKepalaStore", () => {
+  it("hanya memilih formasi kepala milik satker itu yang aktif dan berflag kepalaSatker", async () => {
+    const wheres: unknown[] = [];
+    const prisma = asPrisma({
+      formasiJabatan: {
+        findFirst: async (args: { where: unknown }) => {
+          wheres.push(args.where);
+          return { id: FORMASI_KEPALA };
+        },
+      },
+    });
+
+    const kursi = await new PrismaUnitKerjaKepalaStore(prisma).findKursiKepalaSatker(
+      UNIT_ID
+    );
+
+    assert.equal(kursi?.id, FORMASI_KEPALA);
+    // Regresi: TandaiSlotKepala (dihapus) dulu punya test eksplisit
+    // "menolak formasi milik satker lain". Boundary itu sekarang hidup di
+    // klausa where ini — assert supaya kalau implementasi melonggarkan atau
+    // menghapus salah satu klausa, test gagal alih-alih diam-diam lolos.
+    assert.deepEqual(wheres[0], {
+      satkerId: UNIT_ID,
+      deletedAt: null,
+      jabatan: { kepalaSatker: true },
+    });
+  });
+
+  it("menulis kepalaId dan audit unit_kerja dalam satu transaksi", async () => {
+    const urutanTulis: string[] = [];
+    const updates: Array<{ where: unknown; data: unknown }> = [];
+    const audits: Array<Record<string, unknown>> = [];
+    const tx = {
+      unitKerja: {
+        update: async (args: { where: unknown; data: unknown }) => {
+          urutanTulis.push("update");
+          updates.push(args);
+          return {};
+        },
+      },
+      auditLog: {
+        create: async (args: { data: Record<string, unknown> }) => {
+          urutanTulis.push("audit");
+          audits.push(args.data);
+          return {};
+        },
+      },
+    };
+    const prisma = asPrisma({
+      $transaction: async (cb: (tx: unknown) => Promise<unknown>) => cb(tx),
+    });
+
+    await new PrismaUnitKerjaKepalaStore(prisma).tetapkanKepalaDenganAudit(
+      UNIT_ID,
+      PEGAWAI_ID,
+      { action: "UPDATE", actorId: "user-admin", before: null, after: null }
+    );
+
+    assert.deepEqual(updates[0], {
+      where: { id: UNIT_ID },
+      data: { kepalaId: PEGAWAI_ID },
+    });
+    assert.equal(audits.length, 1);
+    assert.equal(audits[0].entity, "unit_kerja");
+    assert.equal(audits[0].entityId, UNIT_ID);
+    assert.equal(audits[0].action, "UPDATE");
+    assert.equal(audits[0].actorId, "user-admin");
+    // Keduanya lewat tx yang sama — bukan dua koneksi terpisah.
+    assert.deepEqual(urutanTulis, ["update", "audit"]);
   });
 });

@@ -9,7 +9,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import {
-  FormasiFormDrawer,
+  FormasiFormSheet,
   type FormasiFormOptions,
 } from "../formasi/formasi-form-drawer";
 import { PetaJabatanFilterBar } from "./peta-jabatan-filter";
@@ -94,7 +94,7 @@ export default async function PetaJabatanPage({
                 : `Kelola formasi dan pemetaan slot–pengisi per satuan kerja untuk tahun ${result.tahun}.`
           }
           action={
-            <FormasiFormDrawer
+            <FormasiFormSheet
               options={formOptions}
               defaultSatkerId={result.satkerAktif ?? undefined}
               trigger={

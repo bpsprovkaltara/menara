@@ -2,15 +2,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
+import { AppRole } from "@/generated/prisma/enums";
 import { JenisRencana } from "@/generated/prisma/enums";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   resolveEnsurePeriodePerencanaanUseCase,
   resolveFindPeriodePerencanaanUseCase,
   resolveListPeriodePerencanaanUseCase,
 } from "@/application/composition/periode-perencanaan";
-import { resolveListRencanaPenugasanUseCase } from "@/application/composition/rencana-penugasan";
+import { resolveGetRencanaPeriodePageDataUseCase } from "@/application/composition/perencanaan";
 import { resolveSaranPromosiUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
@@ -20,9 +19,9 @@ import {
   PageHeader,
   TablePagination,
 } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { RencanaFilterBar } from "../rencana-filter-bar";
-import { RencanaFormDrawer, type RencanaFormOptions } from "../rencana-form-drawer";
+import { RencanaFormSheet } from "../rencana-form-drawer";
 import { PeriodeTabs } from "../periode-tabs";
 import { fmtRentangPeriode } from "../periode-format";
 import {
@@ -112,58 +111,30 @@ export default async function PeriodePerencanaanDetailPage({
     );
   }
 
-  // Gabungkan scope KEPALA dengan pilihan satker di rail. Bila keduanya ada
-  // dan tidak beririsan, hasil harus kosong eksplisit — bukan tanpa batas.
-  const satkerIds =
-    scope !== null
-      ? satkerIdFilter
-        ? scope.includes(satkerIdFilter)
-          ? [satkerIdFilter]
-          : []
-        : scope
-      : satkerIdFilter
-        ? [satkerIdFilter]
-        : undefined;
-
-  const satkerUnits = await (scope !== null
-    ? prisma.unitKerja.findMany({
-      where: { id: { in: scope }, deletedAt: null },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    })
-    : prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }));
-
-  const satkerOptions = satkerUnits.map((s) => ({ id: s.id, nama: s.name }));
-
-  // ponytail: satu halaman untuk seluruh rencana periode ini — skala BPS
-  // Kaltara kecil, sama seperti ProyeksiPerencanaan. Di-fetch lebih dulu
-  // (sebelum query pegawai) supaya filter Jenis Rencana bisa menyaring
-  // pegawai yang ditampilkan.
-  const { data: rencanaRows } = unwrap(
-    await resolveListRencanaPenugasanUseCase().execute({
+  const pageData = unwrap(
+    await resolveGetRencanaPeriodePageDataUseCase().execute({
       periodeId,
-      satkerIds,
-      limit: 10_000,
+      scopeSatkerIds: scope,
+      ...(satkerIdFilter && { satkerIdFilter }),
+      ...(search && { search }),
+      ...(jabatanFilter && { jabatan: jabatanFilter }),
+      ...(jenisRencanaFilter && { jenisRencana: jenisRencanaFilter }),
+      page,
+      pageSize: PAGE_SIZE,
+      includeFormOptions: canWrite,
     })
   );
+  const rencanaRows = pageData.rencanaRows;
+  const formasiById = new Map(
+    pageData.formasiLabels.map((f) => [f.id, f])
+  );
+  const satkerOptions = pageData.satkerOptions;
+  const pegawaiRows = pageData.pegawaiRows;
+  const pegawaiTotal = pageData.pegawaiTotal;
+  const jabatanOptions = pageData.jabatanOptions;
+  const formOptions = pageData.formOptions;
 
-  const formasiIds = [
-    ...new Set(rencanaRows.map((r) => r.formasiJabatanId).filter((v): v is string => !!v)),
-  ];
-  const formasiRows = await prisma.formasiJabatan.findMany({
-    where: { id: { in: formasiIds } },
-    select: {
-      id: true,
-      jabatan: { select: { nama: true } },
-      satker: { select: { name: true } },
-    },
-  });
-  const formasiById = new Map(formasiRows.map((f) => [f.id, f]));
-
+  // Rencana → badge per pegawai + baris pengadaan anonim.
   const rencanaByPegawaiId = new Map<string, RencanaBadge[]>();
   const semuaPengadaanRows: PengadaanRow[] = [];
   for (const r of rencanaRows) {
@@ -173,7 +144,7 @@ export default async function PeriodePerencanaanDetailPage({
       list.push({
         id: r.id,
         jenis: r.jenis,
-        formasiNama: formasi?.jabatan.nama ?? null,
+        formasiNama: formasi?.jabatanNama ?? null,
         jumlah: r.jumlah,
         catatan: r.catatan,
         tanggalEfektif: r.tanggalEfektif,
@@ -188,66 +159,11 @@ export default async function PeriodePerencanaanDetailPage({
         tanggalEfektif: r.tanggalEfektif,
         realisasiPada: r.realisasiPada,
         formasiJabatanId: formasi.id,
-        formasiNama: formasi.jabatan.nama,
-        satkerNama: formasi.satker.name,
+        formasiNama: formasi.jabatanNama,
+        satkerNama: formasi.satkerNama,
       });
     }
   }
-
-  // Filter Jenis Rencana menyaring baris pegawai lewat pegawaiId yang punya
-  // rencana berjenis itu di periode ini. PEGAWAI_BARU tidak pernah melekat
-  // ke pegawai — memilihnya otomatis mengosongkan baris pegawai (baris
-  // pengadaan yang tampil, lihat gating pengadaanRows di bawah).
-  const idsByJenis = jenisRencanaFilter
-    ? new Set(
-      rencanaRows
-        .filter((r) => r.jenis === jenisRencanaFilter && r.pegawaiId)
-        .map((r) => r.pegawaiId as string)
-    )
-    : null;
-
-  const pegawaiWhere = {
-    deletedAt: null,
-    status: StatusPegawai.AKTIF,
-    ...(satkerIds && { unitKerjaId: { in: satkerIds } }),
-    ...(jabatanFilter && { jabatan: jabatanFilter }),
-    ...(idsByJenis && { id: { in: [...idsByJenis] } }),
-    ...(search && {
-      OR: [
-        { namaLengkap: { contains: search, mode: "insensitive" as const } },
-        { nip: { contains: search, mode: "insensitive" as const } },
-      ],
-    }),
-  };
-
-  const [pegawaiRowsRaw, pegawaiTotal, jabatanRows] = await Promise.all([
-    prisma.pegawai.findMany({
-      where: pegawaiWhere,
-      include: { unitKerja: { select: { name: true } } },
-      orderBy: { namaLengkap: "asc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.pegawai.count({ where: pegawaiWhere }),
-    prisma.pegawai.findMany({
-      where: {
-        deletedAt: null,
-        status: StatusPegawai.AKTIF,
-        ...(scope !== null && { unitKerjaId: { in: scope } }),
-      },
-      distinct: ["jabatan"],
-      select: { jabatan: true },
-      orderBy: { jabatan: "asc" },
-    }),
-  ]);
-  const pegawaiRows = pegawaiRowsRaw.map((p) => ({
-    id: p.id,
-    namaLengkap: p.namaLengkap,
-    nip: p.nip,
-    jabatan: p.jabatan,
-    unitKerjaNama: p.unitKerja.name,
-  }));
-  const jabatanOptions = jabatanRows.map((r) => r.jabatan);
 
   // Baris pengadaan ditampilkan sebagai baris "semu" di atas baris pegawai —
   // hanya di halaman 1, tanpa pencarian aktif, tanpa filter Jabatan (tidak
@@ -261,34 +177,6 @@ export default async function PeriodePerencanaanDetailPage({
       (!jenisRencanaFilter || jenisRencanaFilter === JenisRencana.PEGAWAI_BARU)
       ? semuaPengadaanRows
       : [];
-
-  let formOptions: RencanaFormOptions | null = null;
-  if (canWrite) {
-    const [pegawaiAktif, formasiAktif] = await Promise.all([
-      prisma.pegawai.findMany({
-        where: { deletedAt: null, status: StatusPegawai.AKTIF },
-        select: { id: true, namaLengkap: true, nip: true },
-        orderBy: { namaLengkap: "asc" },
-      }),
-      prisma.formasiJabatan.findMany({
-        where: { deletedAt: null },
-        select: {
-          id: true,
-          jabatan: { select: { nama: true } },
-          satker: { select: { name: true } },
-        },
-        orderBy: { jabatan: { nama: "asc" } },
-      }),
-    ]);
-    formOptions = {
-      pegawai: pegawaiAktif.map((p) => ({ id: p.id, nama: p.namaLengkap, nip: p.nip })),
-      formasi: formasiAktif.map((f) => ({
-        id: f.id,
-        nama: f.jabatan.nama,
-        satker: f.satker.name,
-      })),
-    };
-  }
 
   const saran = unwrap(
     await resolveSaranPromosiUseCase().execute({
@@ -342,7 +230,7 @@ export default async function PeriodePerencanaanDetailPage({
                 canWrite && (
                   <>
                     {formOptions && (
-                      <RencanaFormDrawer
+                      <RencanaFormSheet
                         options={formOptions}
                         periodeId={periodeId}
                         tahunPeriode={periode.tahun}

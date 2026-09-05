@@ -16,7 +16,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { TextInput } from "@/presentation/components/forms/inputs";
 import { FormField } from "@/presentation/components/forms/FormField";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
@@ -218,7 +218,7 @@ export function KatalogJabatanView({
           </Button>
         </form>
 
-        <FormDrawer
+        <FormSheet
           trigger={
             <Button iconLeft={<Plus className="h-4 w-4" />}>Tambah Jabatan</Button>
           }
@@ -226,7 +226,7 @@ export function KatalogJabatanView({
           description="Jabatan baru untuk katalog. Nama ditulis dalam bentuk baku, tanpa nama unit."
         >
           {(close) => <TambahJabatan onDone={close} />}
-        </FormDrawer>
+        </FormSheet>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border-subtle bg-card">
@@ -310,7 +310,7 @@ export function KatalogJabatanView({
                   </ul>
                 </TableCell>
                 <TableCell className="align-top whitespace-nowrap text-right">
-                  <FormDrawer
+                  <FormSheet
                     trigger={
                       <Button size="sm" variant="ghost">
                         Tambah alias
@@ -320,7 +320,7 @@ export function KatalogJabatanView({
                     description="Ejaan lain yang menunjuk jabatan yang sama."
                   >
                     {(close) => <TambahAlias jabatan={jabatan} onDone={close} />}
-                  </FormDrawer>
+                  </FormSheet>
                   <AksiNonaktif jabatan={jabatan} />
                 </TableCell>
               </TableRow>

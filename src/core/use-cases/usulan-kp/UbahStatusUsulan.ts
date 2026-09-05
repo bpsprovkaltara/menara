@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IUsulanKpStore } from "@/core/repositories/IUsulanKpStore";
 import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import { AppRole, type StatusUsulan } from "@/generated/prisma/enums";
@@ -15,7 +15,6 @@ import {
   validateUsulanTransitionActor,
 } from "@/shared/lib/usulan-gate";
 import { hitungAkUsulan } from "./hitung-ak-usulan";
-import { recordAuditLog } from "@/core/services/audit-log";
 
 export interface UbahStatusUsulanInput {
   id: string;
@@ -30,7 +29,7 @@ export interface UbahStatusUsulanInput {
 
 export class UbahStatusUsulan {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly store: IUsulanKpStore,
     private readonly repo: IUsulanKenaikanPangkatRepository
   ) {}
 
@@ -62,11 +61,8 @@ export class UbahStatusUsulan {
     // Security boundary: KEPALA hanya boleh mengubah status usulan pegawai di
     // dalam subtree yang dipimpinnya. `null` = tanpa batas (SUPER_ADMIN/ADMIN).
     if (input.actorAllowedUnitIds !== null) {
-      const pegawai = await this.prisma.pegawai.findUnique({
-        where: { id: usulan.pegawaiId },
-        select: { unitKerjaId: true },
-      });
-      if (!pegawai || !input.actorAllowedUnitIds.includes(pegawai.unitKerjaId)) {
+      const unitKerjaId = await this.store.findUnitKerjaPegawai(usulan.pegawaiId);
+      if (unitKerjaId === null || !input.actorAllowedUnitIds.includes(unitKerjaId)) {
         return err(
           new AuthorizationError(
             "Usulan ini berada di luar unit kerja yang Anda pimpin."
@@ -81,11 +77,11 @@ export class UbahStatusUsulan {
 
     if (input.statusUsulan === "SIAP_USUL" || input.statusUsulan === "DIUSULKAN") {
       const hasPenetapanPak =
-        (await this.prisma.penetapanPak.count({ where: { pegawaiId: usulan.pegawaiId } })) > 0;
+        (await this.store.countPenetapanPak(usulan.pegawaiId)) > 0;
 
       // Live recompute — prevents stale snapshot from allowing bad transition
       const { akSaatUsul: liveAk, statusAk: liveStatus } = await hitungAkUsulan(
-        this.prisma,
+        this.store,
         usulan.pegawaiId,
         usulan.golonganAwalId
       );
@@ -109,36 +105,28 @@ export class UbahStatusUsulan {
       }
     }
 
-    // A4: wrap update + audit in one transaction; re-fetch for related-entity data
-    // ponytail: bypasses repo.update to achieve atomicity with audit insert
+    // A4: update + riwayat status + audit dalam satu transaksi via store
     const before = usulan.toJSON();
-    await this.prisma.$transaction(async (tx) => {
-      await tx.usulanKenaikanPangkat.update({
-        where: { id: input.id },
-        data: {
-          statusUsulan: input.statusUsulan,
-          akSaatUsul: freshAkSaatUsul,
-          statusAk: freshStatusAk,
-          ...(input.catatanVerifikator !== undefined && {
-            catatanVerifikator: input.catatanVerifikator,
-          }),
-          updatedBy: input.updatedBy ?? null,
-        },
-      });
-      if (before.statusUsulan !== input.statusUsulan) {
-        await tx.usulanStatusHistory.create({
-          data: {
-            usulanId: input.id,
+    await this.store.ubahStatusDenganRiwayatAudit(
+      input.id,
+      {
+        statusUsulan: input.statusUsulan,
+        akSaatUsul: freshAkSaatUsul,
+        statusAk: freshStatusAk,
+        ...(input.catatanVerifikator !== undefined && {
+          catatanVerifikator: input.catatanVerifikator,
+        }),
+        updatedBy: input.updatedBy ?? null,
+      },
+      before.statusUsulan !== input.statusUsulan
+        ? {
             fromStatus: before.statusUsulan,
             toStatus: input.statusUsulan,
             actorId: input.updatedBy ?? null,
             catatan: input.catatanVerifikator ?? null,
-          },
-        });
-      }
-      await recordAuditLog(tx, {
-        entity: "usulan_kp",
-        entityId: input.id,
+          }
+        : null,
+      {
         action: "STATUS",
         actorId: input.updatedBy ?? null,
         before,
@@ -147,8 +135,8 @@ export class UbahStatusUsulan {
           akSaatUsul: freshAkSaatUsul,
           statusAk: freshStatusAk,
         },
-      });
-    });
+      }
+    );
 
     const updated = await this.repo.findById(input.id);
     return ok(updated!);

@@ -73,6 +73,18 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
     return { data: rows.map(mapToEntity), total };
   }
 
+  async findPegawaiIdsDenganPenetapanPak(
+    pegawaiIds: string[]
+  ): Promise<string[]> {
+    if (pegawaiIds.length === 0) return [];
+    const rows = await this.prisma.penetapanPak.findMany({
+      where: { pegawaiId: { in: pegawaiIds } },
+      select: { pegawaiId: true },
+      distinct: ["pegawaiId"],
+    });
+    return rows.map((r) => r.pegawaiId);
+  }
+
   async create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak> {
     const pegawai = await this.prisma.pegawai.findUniqueOrThrow({
       where: { id: dto.pegawaiId },

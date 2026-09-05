@@ -1,7 +1,6 @@
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
-import { resolveListPegawaiUseCase } from "@/application/composition/pegawai";
-import { prisma } from "@/infrastructure/database/prisma/client";
+import { resolveListPegawaiUseCase, resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { STATUS_LABELS } from "@/shared/constants";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
@@ -14,7 +13,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { parsePageParam } from "@/shared/utils/pagination";
@@ -46,16 +45,13 @@ export default async function KepalaPegawaiPage({
     );
   }
 
-  const [{ data: rows, total }, unitKerjaRows] = await Promise.all([
+  const [{ data: rows, total }, opsiSatker] = await Promise.all([
     resolveListPegawaiUseCase()
       .execute({ unitKerjaIds, page, limit: PAGE_SIZE })
       .then(unwrap),
-    prisma.unitKerja.findMany({
-      where: { id: { in: unitKerjaIds } },
-      select: { id: true, name: true },
-    }),
+    resolveOpsiSatkerUseCase().execute(unitKerjaIds).then(unwrap),
   ]);
-  const unitNama = new Map(unitKerjaRows.map((u) => [u.id, u.name]));
+  const unitNama = new Map(opsiSatker.satker.map((u) => [u.id, u.nama]));
 
   const pageHref = (target: number) => `/kepala/pegawai?page=${target}`;
 

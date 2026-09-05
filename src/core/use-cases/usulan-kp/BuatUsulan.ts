@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IUsulanKpStore } from "@/core/repositories/IUsulanKpStore";
 import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
@@ -25,7 +25,7 @@ export interface BuatUsulanInput {
 
 export class BuatUsulan {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly store: IUsulanKpStore,
     private readonly repo: IUsulanKenaikanPangkatRepository
   ) {}
 
@@ -33,13 +33,7 @@ export class BuatUsulan {
     input: BuatUsulanInput
   ): Promise<Result<UsulanKenaikanPangkat, DomainError>> {
     // Guard: pegawai must exist
-    const pegawai = await this.prisma.pegawai.findUnique({
-      where: { id: input.pegawaiId, deletedAt: null },
-      include: {
-        golonganRef: true,
-        jenjangJabatan: true,
-      },
-    });
+    const pegawai = await this.store.findPegawaiUntukUsulan(input.pegawaiId);
     if (!pegawai) {
       return err(new NotFoundError(`Pegawai "${input.pegawaiId}" tidak ditemukan.`));
     }
@@ -65,24 +59,18 @@ export class BuatUsulan {
     if (input.akSaatUsul != null) {
       akSaatUsul = input.akSaatUsul;
       const golongan = golonganAwalId
-        ? await this.prisma.golongan.findUnique({
-            where: { id: golonganAwalId },
-            select: { id: true, kode: true, batasAtas: true },
-          })
+        ? await this.store.findGolongan(golonganAwalId)
         : null;
-      const latestPak = await this.prisma.penetapanPak.findFirst({
-        where: { pegawaiId: input.pegawaiId },
-        orderBy: { periodeAkhir: "desc" },
-        select: { targetAkSnapshot: true },
-      });
+      const targetAkSnapshot = await this.store.findLatestTargetAkSnapshot(
+        input.pegawaiId
+      );
       golonganAwalMeta = golongan;
-      const targetAk =
-        latestPak?.targetAkSnapshot ?? golongan?.batasAtas ?? null;
+      const targetAk = targetAkSnapshot ?? golongan?.batasAtas ?? null;
       statusAk = targetAk != null ? akSaatUsul >= targetAk : false;
     } else {
       // A1: shared helper; fetches PAK, AkBulanan, and golongan in one pass
       const computed = await hitungAkUsulan(
-        this.prisma,
+        this.store,
         input.pegawaiId,
         golonganAwalId
       );
@@ -93,47 +81,33 @@ export class BuatUsulan {
 
     // Auto-compute golonganTujuanId (next golongan by batasBawah ordering)
     let golonganTujuanId = input.golonganTujuanId ?? null;
-    let golonganTujuanKodeSnapshot: string | null = null;
+    let golonganTujuanKode: string | null = null;
     if (golonganTujuanId == null && golonganAwalMeta != null) {
-      const next = await this.prisma.golongan.findFirst({
-        where: {
-          batasBawah: { gte: golonganAwalMeta.batasAtas },
-          id: { not: golonganAwalMeta.id },
-        },
-        select: { id: true, kode: true },
-        orderBy: { batasBawah: "asc" },
-      });
+      const next = await this.store.findNextGolongan(
+        golonganAwalMeta.batasAtas,
+        golonganAwalMeta.id
+      );
       golonganTujuanId = next?.id ?? null;
-      golonganTujuanKodeSnapshot = next?.kode ?? null;
+      golonganTujuanKode = next?.kode ?? null;
     } else if (golonganTujuanId != null) {
-      const golonganTujuan = await this.prisma.golongan.findUnique({
-        where: { id: golonganTujuanId },
-        select: { kode: true },
-      });
-      golonganTujuanKodeSnapshot = golonganTujuan?.kode ?? null;
+      golonganTujuanKode =
+        (await this.store.findGolongan(golonganTujuanId))?.kode ?? null;
     }
 
     // Auto-compute statusUjiKompetensi (PERLU if crossing jenjang)
     let statusUjiKompetensi: "TIDAK_PERLU" | "PERLU" | "LULUS" =
       input.statusUjiKompetensi ?? "TIDAK_PERLU";
-    if (input.statusUjiKompetensi == null && golonganAwalMeta && golonganTujuanId) {
-      const golonganTujuan = await this.prisma.golongan.findUnique({
-        where: { id: golonganTujuanId },
-      });
-      if (golonganTujuan) {
-        const [akfAwal, akfTujuan] = await Promise.all([
-          this.prisma.akFungsional.findFirst({
-            where: { golongan: golonganAwalMeta.kode },
-            select: { jenjang: true },
-          }),
-          this.prisma.akFungsional.findFirst({
-            where: { golongan: golonganTujuan.kode },
-            select: { jenjang: true },
-          }),
-        ]);
-        if (akfAwal && akfTujuan && akfAwal.jenjang !== akfTujuan.jenjang) {
-          statusUjiKompetensi = "PERLU";
-        }
+    if (
+      input.statusUjiKompetensi == null &&
+      golonganAwalMeta &&
+      golonganTujuanKode != null
+    ) {
+      const [jenjangAwal, jenjangTujuan] = await Promise.all([
+        this.store.findJenjangAkFungsional(golonganAwalMeta.kode),
+        this.store.findJenjangAkFungsional(golonganTujuanKode),
+      ]);
+      if (jenjangAwal != null && jenjangTujuan != null && jenjangAwal !== jenjangTujuan) {
+        statusUjiKompetensi = "PERLU";
       }
     }
 
@@ -143,10 +117,7 @@ export class BuatUsulan {
     let periodeTanggalEfektifSnapshot: Date | null = null;
     if (periodeId == null && statusAk) {
       const now = new Date();
-      const periodes = await this.prisma.periodeKenaikanPangkat.findMany({
-        where: { aktif: true },
-        select: { id: true, tahun: true, tanggalEfektif: true, nama: true },
-      });
+      const periodes = await this.store.findPeriodeAktif();
       const periodeItems = periodes.map((p) => ({
         id: p.id,
         tahun: p.tahun,
@@ -162,10 +133,7 @@ export class BuatUsulan {
       periodeNamaSnapshot = found?.nama ?? null;
       periodeTanggalEfektifSnapshot = found?.tanggalEfektif ?? null;
     } else if (periodeId != null) {
-      const periode = await this.prisma.periodeKenaikanPangkat.findUnique({
-        where: { id: periodeId },
-        select: { nama: true, tanggalEfektif: true },
-      });
+      const periode = await this.store.findPeriode(periodeId);
       periodeNamaSnapshot = periode?.nama ?? null;
       periodeTanggalEfektifSnapshot = periode?.tanggalEfektif ?? null;
     }
@@ -185,8 +153,8 @@ export class BuatUsulan {
       statusUsulan: "DRAFT",
       pegawaiNipSnapshot: pegawai.nip,
       pegawaiNamaSnapshot: pegawai.namaLengkap,
-      golonganAwalKodeSnapshot: golonganAwalMeta?.kode ?? pegawai.golongan ?? null,
-      golonganTujuanKodeSnapshot,
+      golonganAwalKodeSnapshot: golonganAwalMeta?.kode ?? pegawai.golonganKode ?? null,
+      golonganTujuanKodeSnapshot: golonganTujuanKode,
       periodeNamaSnapshot,
       periodeTanggalEfektifSnapshot,
       akFormulaVersion: AK_USULAN_FORMULA_VERSION,

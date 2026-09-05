@@ -1,5 +1,6 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
 import { AppRole } from "@/generated/prisma/enums";
 import {
   PageHeader,
@@ -12,23 +13,22 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { Tags } from "lucide-react";
-import { JabatanPenugasanFormDrawer } from "./jabatan-penugasan-form-drawer";
+import { JabatanPenugasanFormSheet } from "./jabatan-penugasan-form-drawer";
 import { JabatanPenugasanDeleteButton } from "./jabatan-penugasan-row-actions";
 
 export default async function JabatanPenugasanPage() {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
-  const rows = await prisma.jabatanPenugasan.findMany({
-    where: { deletedAt: null },
-    orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
-  });
+  const rows = unwrap(
+    await resolveListJabatanPenugasanUseCase().execute({})
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Jabatan Penugasan"
         description={`${rows.length} jabatan terdaftar`}
-        action={<JabatanPenugasanFormDrawer />}
+        action={<JabatanPenugasanFormSheet />}
       />
 
       <Table className="table-polished">
@@ -58,7 +58,7 @@ export default async function JabatanPenugasanPage() {
               <TableCell className="text-muted-foreground">{f.sortOrder}</TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
-                  <JabatanPenugasanFormDrawer
+                  <JabatanPenugasanFormSheet
                     row={{
                       id: f.id,
                       kode: f.kode,

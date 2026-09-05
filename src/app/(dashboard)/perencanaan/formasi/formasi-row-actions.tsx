@@ -3,7 +3,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
+import { RowDetailLink } from "@bpsprovkaltara/design-system";
 import type { FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiEditDialog } from "./[id]/formasi-edit-form";
 

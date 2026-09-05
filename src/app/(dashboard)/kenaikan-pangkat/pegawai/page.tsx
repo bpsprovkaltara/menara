@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import type { Prisma } from "@/generated/prisma/client";
 import { PakPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveGetPakPegawaiPageDataUseCase } from "@/application/composition/pak";
+import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { AppRole } from "@/generated/prisma/enums";
 import {
   StatusBadge,
@@ -14,7 +15,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
@@ -37,47 +38,23 @@ export default async function PakPegawaiListPage({
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
   const tahun = new Date().getFullYear();
 
-  const where: Prisma.PegawaiWhereInput = { deletedAt: null };
-  if (search) {
-    where.OR = [
-      { namaLengkap: { contains: search, mode: "insensitive" } },
-      { nip: { contains: search, mode: "insensitive" } },
-    ];
-  }
-  if (satkerId) where.unitKerjaId = satkerId;
-
-  const [rows, total, satker, totalPegawaiAktif, totalPunyaPak, totalAkTahunIni] =
-    await Promise.all([
-      prisma.pegawai.findMany({
-        where,
-        include: {
-          jenjangJabatan: { select: { nama: true } },
-          golonganRef: { select: { kode: true } },
-          penetapanPak: {
-            orderBy: { tanggalPak: "desc" },
-            take: 1,
-            select: { nilaiAkKumulatif: true, tanggalPak: true },
-          },
-          _count: {
-            select: { akBulanan: { where: { tahun } } },
-          },
-        },
-        orderBy: { namaLengkap: "asc" },
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-      }),
-      prisma.pegawai.count({ where }),
-      prisma.unitKerja.findMany({
-        where: { deletedAt: null, kodeBps: { not: null } },
-        select: { id: true, name: true },
-        orderBy: { kodeBps: "asc" },
-      }),
-      prisma.pegawai.count({ where: { deletedAt: null } }),
-      prisma.pegawai.count({
-        where: { deletedAt: null, penetapanPak: { some: {} } },
-      }),
-      prisma.akBulanan.count({ where: { tahun } }),
-    ]);
+  const [dataResult, satkerResult] = await Promise.all([
+    resolveGetPakPegawaiPageDataUseCase().execute({
+      ...(search && { search }),
+      ...(satkerId && { unitKerjaId: satkerId }),
+      tahun,
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    resolveOpsiSatkerUseCase().execute(),
+  ]);
+  const data = unwrap(dataResult);
+  const rows = data.rows;
+  const total = data.total;
+  const satker = unwrap(satkerResult).satker;
+  const totalPegawaiAktif = data.ringkasan.totalPegawai;
+  const totalPunyaPak = data.ringkasan.totalPunyaPak;
+  const totalAkTahunIni = data.ringkasan.totalAkTahun;
 
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
@@ -102,7 +79,7 @@ export default async function PakPegawaiListPage({
         />
 
         <PakPegawaiFilterBar
-          satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+          satkerOptions={satker}
         />
       </div>
 
@@ -138,8 +115,8 @@ export default async function PakPegawaiListPage({
               />
             )}
             {rows.map((p) => {
-              const pak = p.penetapanPak[0];
-              const jumlahAk = p._count.akBulanan;
+              const pak = p.pakTerakhir;
+              const jumlahAk = p.jumlahAkBulananTahun;
               const nilai = pak?.nilaiAkKumulatif ?? null;
               return (
                 <TableRow key={p.id}>
@@ -153,10 +130,10 @@ export default async function PakPegawaiListPage({
                     <div className="text-xs text-muted-foreground">{p.nip}</div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {p.jenjangJabatan?.nama ?? "-"}
+                    {p.jenjangNama ?? "-"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {p.golonganRef?.kode ?? p.golongan ?? "-"}
+                    {p.golonganKode ?? p.golonganTeks ?? "-"}
                   </TableCell>
                   <TableCell className="text-right">
                     {nilai != null ? (

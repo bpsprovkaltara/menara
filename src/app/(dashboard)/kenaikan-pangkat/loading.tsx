@@ -1,4 +1,4 @@
-import { PageSkeleton } from "@/presentation/components/ui/page-skeleton";
+import { PageSkeleton } from "@bpsprovkaltara/design-system";
 
 export default function KenaikanPangkatLoading() {
   return <PageSkeleton variant="cards" />;

@@ -11,7 +11,7 @@ import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { Alert, AlertDescription, Button } from "@bpsprovkaltara/design-system";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import Link from "next/link";
 
 export type RencanaFormOptions = {
@@ -241,7 +241,7 @@ function RencanaForm({
   );
 }
 
-export function RencanaFormDrawer({
+export function RencanaFormSheet({
   options,
   initial,
   lockedPegawai,
@@ -263,7 +263,7 @@ export function RencanaFormDrawer({
   trigger?: ReactNode;
   /** Mode controlled — lewati keduanya untuk tetap uncontrolled (trigger bawaan/custom
    * membuka drawer sendiri). Dipakai saat trigger perlu komposisi lain (mis. dibungkus
-   * Tooltip) yang tidak kompatibel dengan `SheetTrigger asChild` di `FormDrawer`. */
+   * Tooltip) yang tidak kompatibel dengan `SheetTrigger asChild` di `FormSheet`. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   title?: string;
@@ -271,7 +271,7 @@ export function RencanaFormDrawer({
 }) {
   const isControlled = open !== undefined;
   return (
-    <FormDrawer
+    <FormSheet
       trigger={
         isControlled
           ? trigger
@@ -296,6 +296,6 @@ export function RencanaFormDrawer({
           onDone={close}
         />
       )}
-    </FormDrawer>
+    </FormSheet>
   );
 }

@@ -1,4 +1,4 @@
-import { PrismaClient } from "@/generated/prisma/client";
+import { IMutasiQuery } from "@/core/repositories/IMutasiQuery";
 import { IPenilaianMutasiRepository } from "@/core/repositories/IPenilaianMutasiRepository";
 import { HitungSkorMutasi } from "./HitungSkorMutasi";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -22,26 +22,23 @@ export interface RescoreSemuaMutasiResult {
  */
 export class RescoreSemuaMutasiUntukPeriode {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: IMutasiQuery,
     private readonly repo: IPenilaianMutasiRepository
   ) {}
 
   async execute(periode: string): Promise<Result<RescoreSemuaMutasiResult, DomainError>> {
-    const inner = new HitungSkorMutasi(this.prisma, this.repo);
-    const list = await this.prisma.pegawai.findMany({
-      where: { deletedAt: null },
-      select: { id: true },
-    });
+    const inner = new HitungSkorMutasi(this.query, this.repo);
+    const pegawaiIds = await this.query.findPegawaiAktifIds();
 
     let diproses = 0;
     const gagal: RescoreGagal[] = [];
-    for (const p of list) {
-      const result = await inner.execute({ pegawaiId: p.id, periode });
+    for (const pegawaiId of pegawaiIds) {
+      const result = await inner.execute({ pegawaiId, periode });
       if (result.ok) {
         diproses += 1;
       } else {
         gagal.push({
-          pegawaiId: p.id,
+          pegawaiId,
           pesan: result.error.message,
         });
       }

@@ -9,7 +9,7 @@ import { TextInput, SelectInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormDialog } from "@bpsprovkaltara/design-system";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 

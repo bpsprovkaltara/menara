@@ -1,22 +1,17 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { MotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AppShell } from "@bpsprovkaltara/design-system";
+import { AppShell, usePersistedCollapsed } from "@bpsprovkaltara/design-system";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
 import { GlobalSearch } from "./global-search";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
 import type { NavItem } from "./nav-config";
-import {
-  buildSidebarGroups,
-  findActiveNavId,
-  parseStoredCollapsed,
-  serializeCollapsed,
-} from "./dashboard-shell-helpers";
+import { buildSidebarGroups, findActiveNavId } from "./dashboard-shell-helpers";
 
 const STORAGE_KEY = "menara.sidebarCollapsed.v1";
 
@@ -56,17 +51,8 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = usePersistedCollapsed(STORAGE_KEY);
   const groups = useMemo(() => buildSidebarGroups(navItems), [navItems]);
-
-  useEffect(() => {
-    startTransition(() => setCollapsed(parseStoredCollapsed(localStorage.getItem(STORAGE_KEY))));
-  }, []);
-
-  function handleCollapsedChange(next: boolean) {
-    setCollapsed(next);
-    localStorage.setItem(STORAGE_KEY, serializeCollapsed(next));
-  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -75,7 +61,7 @@ export function DashboardShell({
           groups={groups}
           activeId={findActiveNavId(pathname, navItems)}
           collapsed={collapsed}
-          onCollapsedChange={handleCollapsedChange}
+          onCollapsedChange={setCollapsed}
           renderLink={(item, content) => <Link href={item.href ?? "#"}>{content}</Link>}
           logo={<MenaraLogo />}
           collapsedLogo={<MenaraLogo compact />}

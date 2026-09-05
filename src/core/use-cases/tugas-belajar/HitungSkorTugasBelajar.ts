@@ -1,5 +1,5 @@
-import { PrismaClient, ModulPoin } from "@/generated/prisma/client";
-import { IPenilaianTugasBelajarRepository } from "@/core/repositories/IPenilaianTugasBelajarRepository";
+import type { ITugasBelajarQuery } from "@/core/repositories/ITugasBelajarQuery";
+import type { IPenilaianTugasBelajarRepository } from "@/core/repositories/IPenilaianTugasBelajarRepository";
 import { PenilaianTugasBelajar } from "@/core/entities/PenilaianTugasBelajar";
 import { NotFoundError } from "@/core/errors/domain-error";
 import {
@@ -29,25 +29,22 @@ export interface SkorTugasBelajarResult {
  */
 export class HitungSkorTugasBelajar {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: ITugasBelajarQuery,
     private readonly repo: IPenilaianTugasBelajarRepository
   ) {}
 
   async execute(
     input: HitungSkorTugasBelajarInput
   ): Promise<Result<SkorTugasBelajarResult, DomainError>> {
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-      include: { profilPengembangan: true },
-    });
+    const pegawai = await this.query.findPegawaiAktifDenganProfil(
+      input.pegawaiId
+    );
     if (!pegawai) {
       return err(new NotFoundError(`Pegawai dengan id "${input.pegawaiId}" tidak ditemukan`
       ));
     }
 
-    const params = await this.prisma.parameterPoin.findMany({
-      where: { modul: ModulPoin.TBIB },
-    });
+    const params = await this.query.findParameterPoinTbib();
     const profil = pegawai.profilPengembangan;
 
     const komponen: KomponenSkor[] = [

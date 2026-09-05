@@ -6,6 +6,8 @@ ke masing-masing file. Dokumen baru wajib terdaftar di halaman ini.
 ## Arsitektur dan data
 
 - [architecture.md](architecture.md) — struktur sistem dan batas layer.
+- [refactor/ARCHITECTURE.md](refactor/ARCHITECTURE.md) — kontrak operasional
+  arsitektur: gate lint allowlist, alur baku route/page, dan pengecualian.
 - [data-model.md](data-model.md) — model domain dan hubungan antarentitas.
 - [database.md](database.md) — skema, relasi, dan aturan migrasi.
 - [api.md](api.md) — referensi endpoint.

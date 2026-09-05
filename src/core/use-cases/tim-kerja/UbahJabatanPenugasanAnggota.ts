@@ -2,10 +2,11 @@
  * Modul: Use case: UbahJabatanPenugasanAnggota
  * Tanggung jawab: Mengganti jabatan penugasan anggota dengan menutup baris
  * lama di tanggalEfektif-1 hari lalu membuka baris baru di tim dan satker
- * yang sama; sumber diwarisi. Slot baru wajib ∈ M2M tim.
+ * yang sama; sumber diwarisi. Slot baru wajib ∈ M2M tim. Tutup + buka +
+ * dua audit dalam satu transaksi — dijamin port IKeanggotaanTimStore.
  */
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IKeanggotaanTimStore } from "@/core/repositories/IKeanggotaanTimStore";
 import type { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
 import {
   ConflictError,
@@ -14,8 +15,6 @@ import {
   ValidationError,
 } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
-import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { mapKeanggotaanToEntity, tambahHari } from "./keanggotaan-helpers";
 
 export interface UbahJabatanPenugasanAnggotaInput {
@@ -28,24 +27,12 @@ export interface UbahJabatanPenugasanAnggotaInput {
 }
 
 export class UbahJabatanPenugasanAnggota {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly store: IKeanggotaanTimStore) {}
 
   async execute(
-    input: UbahJabatanPenugasanAnggotaInput,
+    input: UbahJabatanPenugasanAnggotaInput
   ): Promise<Result<KeanggotaanTim, DomainError>> {
-    const baris = await this.prisma.keanggotaanTim.findFirst({
-      where: { id: input.keanggotaanId },
-      select: {
-        id: true,
-        timKerjaId: true,
-        unitKerjaId: true,
-        pegawaiId: true,
-        jabatanPenugasanId: true,
-        sumber: true,
-        tglMulai: true,
-        tglSelesai: true,
-      },
-    });
+    const baris = await this.store.findBaris(input.keanggotaanId);
     if (!baris) return err(new NotFoundError("Keanggotaan tidak ditemukan"));
 
     if (
@@ -61,15 +48,12 @@ export class UbahJabatanPenugasanAnggota {
     if (input.tanggalEfektif <= baris.tglMulai) {
       return err(
         new ValidationError(
-          "Tanggal efektif harus setelah tanggal mulai keanggotaan",
-        ),
+          "Tanggal efektif harus setelah tanggal mulai keanggotaan"
+        )
       );
     }
 
-    const tim = await this.prisma.timKerja.findFirst({
-      where: { id: baris.timKerjaId, deletedAt: null },
-      select: { slot: { select: { jabatanPenugasanId: true } } },
-    });
+    const tim = await this.store.findTimUntukKeanggotaan(baris.timKerjaId);
     if (!tim) return err(new NotFoundError("Tim tidak ditemukan"));
 
     const slotIds = new Set(tim.slot.map((s) => s.jabatanPenugasanId));
@@ -79,40 +63,30 @@ export class UbahJabatanPenugasanAnggota {
 
     const tglTutup = tambahHari(input.tanggalEfektif, -1);
     try {
-      const created = await withPrismaErrorMapping(() =>
-        this.prisma.$transaction(async (tx) => {
-          await tx.keanggotaanTim.update({
-            where: { id: baris.id },
-            data: { tglSelesai: tglTutup },
-          });
-          await recordAuditLog(tx, {
-            entity: "keanggotaan_tim",
-            entityId: baris.id,
-            action: "UPDATE",
-            actorId: input.actorId ?? null,
+      const created = await this.store.gantiJabatanDenganAudit(
+        baris.id,
+        {
+          tglTutup,
+          barisBaru: {
+            timKerjaId: baris.timKerjaId,
+            unitKerjaId: baris.unitKerjaId,
+            pegawaiId: baris.pegawaiId,
+            jabatanPenugasanId: input.jabatanPenugasanId,
+            sumber: baris.sumber,
+            tglMulai: input.tanggalEfektif,
+          },
+        },
+        {
+          actorId: input.actorId ?? null,
+          tutup: {
             before: {
               tglSelesai: null,
               jabatanPenugasanId: baris.jabatanPenugasanId,
             },
             after: { tglSelesai: tglTutup },
             catatan: "Jabatan penugasan anggota diubah — baris lama ditutup",
-          });
-
-          const row = await tx.keanggotaanTim.create({
-            data: {
-              timKerjaId: baris.timKerjaId,
-              unitKerjaId: baris.unitKerjaId,
-              pegawaiId: baris.pegawaiId,
-              jabatanPenugasanId: input.jabatanPenugasanId,
-              sumber: baris.sumber,
-              tglMulai: input.tanggalEfektif,
-            },
-          });
-          await recordAuditLog(tx, {
-            entity: "keanggotaan_tim",
-            entityId: row.id,
-            action: "CREATE",
-            actorId: input.actorId ?? null,
+          },
+          buka: {
             after: {
               timKerjaId: baris.timKerjaId,
               unitKerjaId: baris.unitKerjaId,
@@ -121,9 +95,8 @@ export class UbahJabatanPenugasanAnggota {
               tglMulai: input.tanggalEfektif,
             },
             catatan: "Baris baru jabatan penugasan anggota",
-          });
-          return row;
-        }),
+          },
+        }
       );
       return ok(mapKeanggotaanToEntity(created));
     } catch (error) {

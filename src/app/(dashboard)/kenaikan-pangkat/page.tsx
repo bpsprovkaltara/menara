@@ -6,10 +6,10 @@ import {
   Send,
   SearchX,
 } from "lucide-react";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaPakQuery } from "@/infrastructure/database/repositories/PrismaPakQuery";
-import { DaftarKenaikanPangkat } from "@/core/use-cases/pak/DaftarKenaikanPangkat";
-import { RingkasanKenaikanPangkat } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
+import {
+  resolveDaftarKenaikanPangkatUseCase,
+  resolveRingkasanKenaikanPangkatUseCase,
+} from "@/application/composition/pak";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
@@ -23,11 +23,11 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
-import { StatCard } from "@/presentation/components/ui/stat-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { KpiCard } from "@bpsprovkaltara/design-system";
 import { InsightBand } from "@/presentation/components/ui/insight-band";
-import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { FilterChips } from "@bpsprovkaltara/design-system";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
@@ -64,8 +64,8 @@ export default async function PakPage({
   // ponytail: dua findMany JF-pegawai paralel — acceptable at hundreds of rows.
   // Gabungkan jadi satu use-case jika profiling menunjukkan bottleneck nyata.
   const [hasil, ringkasan] = await Promise.all([
-    new DaftarKenaikanPangkat(new PrismaPakQuery(prisma)).execute(tahun).then(unwrap),
-    new RingkasanKenaikanPangkat(new PrismaPakQuery(prisma)).execute(tahun).then(unwrap),
+    resolveDaftarKenaikanPangkatUseCase().execute(tahun).then(unwrap),
+    resolveRingkasanKenaikanPangkatUseCase().execute(tahun).then(unwrap),
   ]);
   const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
   const rows = getPageSlice(hasil.baris, page, PAGE_SIZE);
@@ -149,7 +149,7 @@ export default async function PakPage({
             href={`/kenaikan-pangkat/usulan?statusDokumen=BELUM_LENGKAP&tahun=${tahun}`}
             className="block"
           >
-            <StatCard
+            <KpiCard
               title="Perlu Dokumen"
               value={String(ringkasan.perluDokumen)}
               helper="memenuhi AK, dokumen belum lengkap"
@@ -158,7 +158,7 @@ export default async function PakPage({
               className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
             />
           </Link>
-          <StatCard
+          <KpiCard
             title="Perlu Uji Kompetensi"
             value={String(ringkasan.perluUjiKompetensi)}
             helper="usulan belum lulus uji kompetensi"
@@ -169,7 +169,7 @@ export default async function PakPage({
             href={`/kenaikan-pangkat/usulan?statusUsulan=SIAP_USUL`}
             className="block"
           >
-            <StatCard
+            <KpiCard
               title="Siap Diusulkan"
               value={String(ringkasan.siapUsul)}
               helper="dokumen lengkap, menunggu pengajuan"
@@ -182,7 +182,7 @@ export default async function PakPage({
             href={`/kenaikan-pangkat/usulan?statusUsulan=DIUSULKAN`}
             className="block"
           >
-            <StatCard
+            <KpiCard
               title="Sudah Diusulkan"
               value={String(ringkasan.sudahDiusulkan)}
               helper="usulan telah dikirimkan"

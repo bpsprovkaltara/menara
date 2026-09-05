@@ -1,5 +1,6 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveGetUsulanPageDataUseCase } from "@/application/composition/usulan-kp";
 import { AppRole, StatusUsulan } from "@/generated/prisma/enums";
 import {
   StatusBadge,
@@ -11,8 +12,8 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
-import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { FilterChips } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
@@ -22,7 +23,7 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { STATUS_FILTER_OPTIONS } from "./status-options";
-import { BadgeTooltip } from "@/presentation/components/ui/badge-tooltip";
+import { BadgeTooltip } from "@bpsprovkaltara/design-system";
 import {
   statusUsulanVariant,
   statusUsulanLabel,
@@ -60,36 +61,14 @@ export default async function UsulanKenaikanPangkatPage({
   const statusFilter =
     typeof sp.status === "string" && sp.status ? sp.status : undefined;
   const page = parsePageParam(sp.page);
-  const where = { ...(statusFilter && { statusUsulan: statusFilter as never }) };
-
-  const [usulan, total, periodes, golongan, statusCount] = await Promise.all([
-    prisma.usulanKenaikanPangkat.findMany({
-      where,
-      include: {
-        pegawai: { select: { namaLengkap: true, nip: true } },
-        golonganAwal: { select: { kode: true } },
-        golonganTujuan: { select: { kode: true } },
-        periode: { select: { nama: true } },
-      },
-      orderBy: { createdAt: "desc" },
+  const data = unwrap(
+    await resolveGetUsulanPageDataUseCase().execute({
+      ...(statusFilter && { statusUsulan: statusFilter as never }),
       skip: getPageSkip(page, PAGE_SIZE),
       take: PAGE_SIZE,
-    }),
-    prisma.usulanKenaikanPangkat.count({ where }),
-    prisma.periodeKenaikanPangkat.findMany({
-      where: { aktif: true },
-      orderBy: { tanggalEfektif: "asc" },
-      select: { id: true, nama: true },
-    }),
-    prisma.golongan.findMany({
-      orderBy: { batasBawah: "asc" },
-      select: { id: true, kode: true },
-    }),
-    prisma.usulanKenaikanPangkat.groupBy({
-      by: ["statusUsulan"],
-      _count: true,
-    }),
-  ]);
+    })
+  );
+  const { rows: usulan, total, countByStatus: statusCount, periodeAktif: periodes, golongan } = data;
   const pageHref = (target: number) =>
     buildPageHref(
       "/kenaikan-pangkat/usulan",
@@ -99,8 +78,8 @@ export default async function UsulanKenaikanPangkatPage({
     );
 
   const countByStatus = (status: StatusUsulan) =>
-    statusCount.find((s) => s.statusUsulan === status)?._count ?? 0;
-  const totalUsulan = statusCount.reduce((sum, s) => sum + s._count, 0);
+    statusCount.find((s) => s.statusUsulan === status)?.count ?? 0;
+  const totalUsulan = statusCount.reduce((sum, s) => sum + s.count, 0);
   const totalSiapUsul = countByStatus(StatusUsulan.SIAP_USUL);
   const totalDiusulkan = countByStatus(StatusUsulan.DIUSULKAN);
   const totalDraftDitolak =
@@ -115,7 +94,7 @@ export default async function UsulanKenaikanPangkatPage({
 
   const statusChipItems = STATUS_FILTER_OPTIONS.map((opt) => {
     const n = opt.value
-      ? statusCount.find((s) => s.statusUsulan === opt.value)?._count
+      ? statusCount.find((s) => s.statusUsulan === opt.value)?.count
       : totalUsulan;
     return {
       href: opt.value

@@ -6,7 +6,7 @@ import { SelectInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import type { ReactNode } from "react";
 
 export type FormasiFormOptions = {
@@ -110,7 +110,7 @@ function FormasiForm({
   );
 }
 
-export function FormasiFormDrawer({
+export function FormasiFormSheet({
   trigger,
   options,
   defaultSatkerId,
@@ -121,7 +121,7 @@ export function FormasiFormDrawer({
   defaultSatkerId?: string;
 }) {
   return (
-    <FormDrawer
+    <FormSheet
       trigger={trigger}
       title="Tambah Formasi Jabatan"
       description="Definisikan jabatan baru pada satu satuan kerja. Field bertanda * wajib."
@@ -133,6 +133,6 @@ export function FormasiFormDrawer({
           onDone={close}
         />
       )}
-    </FormDrawer>
+    </FormSheet>
   );
 }

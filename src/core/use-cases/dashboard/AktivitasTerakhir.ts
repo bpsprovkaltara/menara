@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IDashboardQuery } from "@/core/repositories/IDashboardQuery";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
 
@@ -28,14 +28,10 @@ export interface AktivitasItem {
  * lewat satu query batch per jenis entitas.
  */
 export class AktivitasTerakhir {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IDashboardQuery) {}
 
   async execute(): Promise<Result<AktivitasItem[], DomainError>> {
-    const logs = await this.prisma.auditLog.findMany({
-      where: { entity: { in: ["ak_bulanan", "usulan_kp"] } },
-      orderBy: { occurredAt: "desc" },
-      take: 8,
-    });
+    const logs = await this.query.listAktivitasAudit(8);
 
     const akIds = logs.filter((l) => l.entity === "ak_bulanan").map((l) => l.entityId);
     const usulanIds = logs
@@ -43,23 +39,13 @@ export class AktivitasTerakhir {
       .map((l) => l.entityId);
 
     const [akRows, usulanRows] = await Promise.all([
-      akIds.length
-        ? this.prisma.akBulanan.findMany({
-            where: { id: { in: akIds } },
-            select: { id: true, pegawai: { select: { namaLengkap: true } } },
-          })
-        : Promise.resolve([]),
-      usulanIds.length
-        ? this.prisma.usulanKenaikanPangkat.findMany({
-            where: { id: { in: usulanIds } },
-            select: { id: true, pegawai: { select: { namaLengkap: true } } },
-          })
-        : Promise.resolve([]),
+      this.query.listNamaPegawaiAkBulanan(akIds),
+      this.query.listNamaPegawaiUsulan(usulanIds),
     ]);
 
     const namaById = new Map<string, string>();
-    for (const r of akRows) namaById.set(r.id, r.pegawai.namaLengkap);
-    for (const r of usulanRows) namaById.set(r.id, r.pegawai.namaLengkap);
+    for (const r of akRows) namaById.set(r.id, r.namaPegawai);
+    for (const r of usulanRows) namaById.set(r.id, r.namaPegawai);
 
     return ok(
       logs.flatMap((l) => {

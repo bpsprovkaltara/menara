@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { kelompokGolongan } from "../src/core/use-cases/dashboard/RingkasanStatistikSDM";
 import { AktivitasTerakhir } from "../src/core/use-cases/dashboard/AktivitasTerakhir";
+import type { IDashboardQuery } from "../src/core/repositories/IDashboardQuery";
 import { bupTahun, hitungTanggalPensiun } from "../src/shared/utils/masa-kerja";
 import { pisahkanRumpunJenjang } from "../src/shared/utils/jabatan";
 import {
@@ -264,49 +265,33 @@ describe("ringkasAtensiPemenuhan", () => {
 });
 
 describe("AktivitasTerakhir", () => {
-  it("membatasi query ke entitas dashboard dan memetakan nama pegawai", async () => {
-    let auditArgs: unknown;
-    const prisma = {
-      auditLog: {
-        findMany: async (args: unknown) => {
-          auditArgs = args;
-          return [
-            {
-              action: "UPDATE",
-              entity: "ak_bulanan",
-              entityId: "ak-1",
-              occurredAt: new Date("2026-01-02T00:00:00.000Z"),
-            },
-            {
-              action: "CREATE",
-              entity: "usulan_kp",
-              entityId: "kp-1",
-              occurredAt: new Date("2026-01-01T00:00:00.000Z"),
-            },
-          ];
-        },
+  it("membatasi ke 8 entri terbaru dan memetakan nama pegawai", async () => {
+    let auditTake: number | undefined;
+    const query = {
+      listAktivitasAudit: async (take: number) => {
+        auditTake = take;
+        return [
+          {
+            action: "UPDATE",
+            entity: "ak_bulanan",
+            entityId: "ak-1",
+            occurredAt: new Date("2026-01-02T00:00:00.000Z"),
+          },
+          {
+            action: "CREATE",
+            entity: "usulan_kp",
+            entityId: "kp-1",
+            occurredAt: new Date("2026-01-01T00:00:00.000Z"),
+          },
+        ];
       },
-      akBulanan: {
-        findMany: async () => [
-          { id: "ak-1", pegawai: { namaLengkap: "Rina" } },
-        ],
-      },
-      usulanKenaikanPangkat: {
-        findMany: async () => [
-          { id: "kp-1", pegawai: { namaLengkap: "Budi" } },
-        ],
-      },
-    };
+      listNamaPegawaiAkBulanan: async () => [{ id: "ak-1", namaPegawai: "Rina" }],
+      listNamaPegawaiUsulan: async () => [{ id: "kp-1", namaPegawai: "Budi" }],
+    } as unknown as IDashboardQuery;
 
-    const result = await new AktivitasTerakhir(
-      prisma as never
-    ).execute();
+    const result = await new AktivitasTerakhir(query).execute();
 
-    assert.deepEqual(auditArgs, {
-      where: { entity: { in: ["ak_bulanan", "usulan_kp"] } },
-      orderBy: { occurredAt: "desc" },
-      take: 8,
-    });
+    assert.equal(auditTake, 8);
     assert.equal(result.ok, true);
     if (!result.ok) return;
     assert.deepEqual(

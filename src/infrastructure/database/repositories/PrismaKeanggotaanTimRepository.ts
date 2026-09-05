@@ -8,6 +8,7 @@
 import {
   type IKeanggotaanTimRepository,
   type RiwayatTimPegawaiRow,
+  type RiwayatTimRow,
   type FindByTimOpts,
 } from "@/core/repositories/IKeanggotaanTimRepository";
 import { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
@@ -86,6 +87,24 @@ export class PrismaKeanggotaanTimRepository implements IKeanggotaanTimRepository
       timNama: raw.tim.nama,
       fungsiKode: raw.tim.fungsi?.kode ?? null,
       fungsiNama: raw.tim.fungsi?.nama ?? null,
+      satkerNama: raw.unitKerja.name,
+      jabatanPenugasanNama: raw.jabatanPenugasan.nama,
+    }));
+  }
+
+  async findRiwayatByTim(timKerjaId: string): Promise<RiwayatTimRow[]> {
+    const rows = await this.prisma.keanggotaanTim.findMany({
+      where: { timKerjaId },
+      orderBy: [{ tglMulai: "desc" }],
+      include: {
+        pegawai: { select: { namaLengkap: true } },
+        unitKerja: { select: { name: true } },
+        jabatanPenugasan: { select: { nama: true } },
+      },
+    });
+    return rows.map((raw) => ({
+      keanggotaan: mapToEntity(raw),
+      pegawaiNama: raw.pegawai.namaLengkap,
       satkerNama: raw.unitKerja.name,
       jabatanPenugasanNama: raw.jabatanPenugasan.nama,
     }));

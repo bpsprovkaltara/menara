@@ -47,6 +47,8 @@ function fakePrisma(opts: {
 describe("ringkasKepemimpinanUnit", () => {
   it("namaSlot dari jabatan kepala turunan; drift false saat kepala mengisi", async () => {
     const hasil = await ringkasKepemimpinanUnit(
+      [{ id: "u1", kepalaId: "budi" }],
+      pada,
       fakePrisma({
         kepalaFormasi: [
           { id: "f-kepala", satkerId: "u1", jabatan: { nama: "Kepala BPS Kabupaten Kota" } },
@@ -60,9 +62,7 @@ describe("ringkasKepemimpinanUnit", () => {
             pegawai: { id: "budi", namaLengkap: "Budi" },
           },
         ],
-      }),
-      [{ id: "u1", kepalaId: "budi" }],
-      pada
+      })
     );
 
     const u1 = hasil.get("u1")!;
@@ -73,6 +73,8 @@ describe("ringkasKepemimpinanUnit", () => {
 
   it("drift true saat kepala tercatat bukan pengisi kursi kepala", async () => {
     const hasil = await ringkasKepemimpinanUnit(
+      [{ id: "u1", kepalaId: "budi" }],
+      pada,
       fakePrisma({
         kepalaFormasi: [
           { id: "f-kepala", satkerId: "u1", jabatan: { nama: "Kepala BPS Kabupaten Kota" } },
@@ -86,18 +88,16 @@ describe("ringkasKepemimpinanUnit", () => {
             pegawai: { id: "sari", namaLengkap: "Sari" },
           },
         ],
-      }),
-      [{ id: "u1", kepalaId: "budi" }],
-      pada
+      })
     );
     assert.equal(hasil.get("u1")!.drift, true);
   });
 
   it("namaSlot null & drift false saat satker belum punya kursi kepala", async () => {
     const hasil = await ringkasKepemimpinanUnit(
-      fakePrisma({ kepalaFormasi: [], kepala: [{ id: "budi", namaLengkap: "Budi" }] }),
       [{ id: "u1", kepalaId: "budi" }],
-      pada
+      pada,
+      fakePrisma({ kepalaFormasi: [], kepala: [{ id: "budi", namaLengkap: "Budi" }] })
     );
     const u1 = hasil.get("u1")!;
     assert.equal(u1.namaSlot, null);

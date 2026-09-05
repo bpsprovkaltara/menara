@@ -1,10 +1,9 @@
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { resolveProyeksiPerencanaanUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
 import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
@@ -54,21 +53,6 @@ export default async function ProyeksiPerencanaanPage({
     })
   );
 
-  const rencanaIds = result.rencanaDiabaikan.map((item) => item.rencanaId);
-  const rencanaRows = rencanaIds.length
-    ? await prisma.rencanaPenugasan.findMany({
-        where: { id: { in: rencanaIds } },
-        select: {
-          id: true,
-          jenis: true,
-          tahun: true,
-          pegawai: { select: { namaLengkap: true } },
-          formasiJabatan: { select: { jabatan: { select: { nama: true } } } },
-        },
-      })
-    : [];
-  const rencanaById = new Map(rencanaRows.map((row) => [row.id, row]));
-
   const satkerAktif = result.satker[0];
   const namaSatkerAktif = result.satkerOptions.find(
     (option) => option.id === result.satkerAktif
@@ -113,28 +97,21 @@ export default async function ProyeksiPerencanaanPage({
             {result.rencanaDiabaikan.length} rencana diabaikan
           </summary>
           <ul className="mt-3 space-y-3 text-sm text-muted-foreground">
-            {result.rencanaDiabaikan.map((item) => {
-              const rencana = rencanaById.get(item.rencanaId);
-              return (
-                <li
-                  key={item.rencanaId}
-                  className="border-t border-border-subtle pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="font-medium text-foreground">
-                    {rencana
-                      ? `${JENIS_RENCANA_LABELS[rencana.jenis]} ${rencana.tahun}${
-                          rencana.pegawai ? ` — ${rencana.pegawai.namaLengkap}` : ""
-                        }${
-                          rencana.formasiJabatan
-                            ? ` → ${rencana.formasiJabatan.jabatan.nama}`
-                            : ""
-                        }`
-                      : "Rencana tidak ditemukan"}
-                  </div>
-                  <div>{RENCANA_OVERLAY_IGNORE_LABELS[item.alasan]}</div>
-                </li>
-              );
-            })}
+            {result.rencanaDiabaikan.map((item) => (
+              <li
+                key={item.rencanaId}
+                className="border-t border-border-subtle pt-3 first:border-t-0 first:pt-0"
+              >
+                <div className="font-medium text-foreground">
+                  {item.jenis && item.tahun
+                    ? `${JENIS_RENCANA_LABELS[item.jenis]} ${item.tahun}${
+                        item.pegawaiNama ? ` — ${item.pegawaiNama}` : ""
+                      }${item.jabatanNama ? ` → ${item.jabatanNama}` : ""}`
+                    : "Rencana tidak ditemukan"}
+                </div>
+                <div>{RENCANA_OVERLAY_IGNORE_LABELS[item.alasan]}</div>
+              </li>
+            ))}
           </ul>
         </details>
       )}

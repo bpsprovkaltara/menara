@@ -1,11 +1,11 @@
 import { randomUUID } from "crypto";
-import type { PrismaClient, ModulPoin } from "@/generated/prisma/client";
+import type { ModulPoin } from "@/generated/prisma/enums";
 import type { IRekomendasiKepalaRepository } from "@/core/repositories/IRekomendasiKepalaRepository";
+import type { IRekomendasiKepalaStore } from "@/core/repositories/IRekomendasiKepalaStore";
 import { RekomendasiKepala } from "@/core/entities/RekomendasiKepala";
 import { AuthorizationError, NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { recordAuditLog } from "@/core/services/audit-log";
 
 export interface UpsertRekomendasiKepalaInput {
   pegawaiId: string;
@@ -25,23 +25,20 @@ export interface UpsertRekomendasiKepalaInput {
  * Security boundary: pegawai target wajib berada di subtree yang dipimpin
  * pengusul — dicek di sini, bukan hanya difilter di UI.
  *
- * A4: upsert + audit dalam satu `$transaction`.
- * ponytail: bypasses repo.upsert di jalur tx, seiras UpsertAkBulanan, untuk
- * menjamin atomisitas dengan audit.
+ * A4: upsert + audit dijamin satu transaksi oleh store.
  */
 export class UpsertRekomendasiKepala {
   constructor(
-    private readonly prisma: PrismaClient,
-    private readonly repo: IRekomendasiKepalaRepository
+    private readonly repo: IRekomendasiKepalaRepository,
+    private readonly store: IRekomendasiKepalaStore
   ) {}
 
   async execute(
     input: UpsertRekomendasiKepalaInput
   ): Promise<Result<RekomendasiKepala, DomainError>> {
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: input.pegawaiId, deletedAt: null },
-      select: { unitKerjaId: true },
-    });
+    const pegawai = await this.store.findUnitKerjaPegawaiAktif(
+      input.pegawaiId
+    );
     if (!pegawai) {
       return err(
         new NotFoundError(`Pegawai "${input.pegawaiId}" tidak ditemukan.`)
@@ -65,46 +62,31 @@ export class UpsertRekomendasiKepala {
       input.modul
     );
 
-    const raw = await this.prisma.$transaction(async (tx) => {
-      const result = await tx.rekomendasiKepala.upsert({
-        where: {
-          pegawaiId_periode_modul: {
-            pegawaiId: input.pegawaiId,
-            periode: input.periode,
-            modul: input.modul,
-          },
-        },
-        create: {
-          id: before?.id ?? randomUUID(),
-          pegawaiId: input.pegawaiId,
-          periode: input.periode,
-          modul: input.modul,
-          pengusulId: input.pengusulId,
-          catatan: input.catatan ?? null,
-        },
-        update: {
-          pengusulId: input.pengusulId,
-          catatan: input.catatan ?? null,
-          deletedAt: null,
-        },
-      });
-      await recordAuditLog(tx, {
-        entity: "rekomendasi_kepala",
-        entityId: result.id,
+    const id = before?.id ?? randomUUID();
+    const catatan = input.catatan ?? null;
+    await this.store.upsertDenganAudit(
+      {
+        id,
+        pegawaiId: input.pegawaiId,
+        periode: input.periode,
+        modul: input.modul,
+        pengusulId: input.pengusulId,
+        catatan,
+      },
+      {
         action: before ? "UPDATE" : "CREATE",
         actorId: input.actorId ?? input.pengusulId,
         before: before ? before.toJSON() : null,
         after: {
-          pegawaiId: result.pegawaiId,
-          periode: result.periode,
-          modul: result.modul,
-          catatan: result.catatan,
+          pegawaiId: input.pegawaiId,
+          periode: input.periode,
+          modul: input.modul,
+          catatan,
         },
-      });
-      return result;
-    });
+      }
+    );
 
-    const saved = await this.repo.findById(raw.id);
+    const saved = await this.repo.findById(id);
     return ok(saved!);
   }
 }

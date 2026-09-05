@@ -1,6 +1,7 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
+import { resolveListPenggunaUseCase } from "@/application/composition/sistem";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import { APP_ROLE_LABELS } from "@/shared/lib/roles";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { UserManagement, type ManagedUser } from "./user-management";
@@ -21,20 +22,7 @@ const ROLE_OPTIONS = [
 export default async function KelolaPenggunaPage() {
   await requirePageRole([AppRole.SUPER_ADMIN]);
 
-  const rows = await prisma.user.findMany({
-    where: { deletedAt: null },
-    orderBy: [{ isActive: "desc" }, { name: "asc" }],
-    include: { roles: { select: { role: true } } },
-  });
-
-  const users: ManagedUser[] = rows.map((u) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    isActive: u.isActive,
-    roles: u.roles.map((r) => r.role),
-    pegawaiId: u.pegawaiId,
-  }));
+  const users: ManagedUser[] = unwrap(await resolveListPenggunaUseCase().execute());
 
   return (
     <div className="space-y-6">

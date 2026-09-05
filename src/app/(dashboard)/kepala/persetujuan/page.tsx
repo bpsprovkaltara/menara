@@ -1,7 +1,7 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { resolveListUsulanUseCase } from "@/application/composition/usulan-kp";
+import { resolveListPegawaiIdsDenganPenetapanPakUseCase } from "@/application/composition/penetapan-pak";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { SetujuiButton, TolakButton } from "./persetujuan-actions";
@@ -52,12 +52,12 @@ export default async function KepalaPersetujuanPage() {
     })
   ).data.map((u) => u.toJSON());
 
-  const hasPenetapanPakRows = await prisma.penetapanPak.findMany({
-    where: { pegawaiId: { in: usulan.map((u) => u.pegawaiId) } },
-    select: { pegawaiId: true },
-    distinct: ["pegawaiId"],
-  });
-  const hasPenetapanPakSet = new Set(hasPenetapanPakRows.map((r) => r.pegawaiId));
+  const pegawaiIdsDenganPak = unwrap(
+    await resolveListPegawaiIdsDenganPenetapanPakUseCase().execute(
+      usulan.map((u) => u.pegawaiId)
+    )
+  );
+  const hasPenetapanPakSet = new Set(pegawaiIdsDenganPak);
 
   return (
     <div className="space-y-6">

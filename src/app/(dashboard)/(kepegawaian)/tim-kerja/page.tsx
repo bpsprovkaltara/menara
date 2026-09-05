@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
   requirePageRole,
   resolveUnitScopeForSession,
@@ -10,6 +9,7 @@ import {
   resolveListFungsiTimUseCase,
 } from "@/application/composition/tim-kerja";
 import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
+import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
   PageHeader,
@@ -23,10 +23,10 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { TablePagination, TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@/presentation/components/ui/row-detail-link";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { RowDetailLink } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TimFilterBar } from "./tim-filter-bar";
-import { TimFormDrawer } from "./tim-form-drawer";
+import { TimFormSheet } from "./tim-form-drawer";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
 import {
   JENIS_SATKER_OPTIONS,
@@ -91,19 +91,16 @@ export default async function TimKerjaPage({
   );
 
   const [satker, fungsi, jabatan] = await Promise.all([
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
+    resolveOpsiSatkerUseCase().execute(),
     resolveListFungsiTimUseCase().execute({}),
     resolveListJabatanPenugasanUseCase().execute({}),
   ]);
   const fungsiList = unwrap(fungsi);
   const jabatanList = unwrap(jabatan);
+  const satkerList = unwrap(satker).satker;
 
   const formOptions: TimKerjaFormOptions = {
-    unitKerja: satker.map((s) => ({ id: s.id, nama: s.name })),
+    unitKerja: satkerList.map((s) => ({ id: s.id, nama: s.nama })),
     fungsi: fungsiList.map((f) => ({ id: f.id, kode: f.kode, nama: f.nama })),
     jabatanPenugasan: jabatanList.map((j) => ({
       id: j.id,
@@ -130,7 +127,7 @@ export default async function TimKerjaPage({
         <PageHeader
           title="Tim Kerja"
           description={`${total} tim terdaftar`}
-          action={canWrite ? <TimFormDrawer options={formOptions} /> : null}
+          action={canWrite ? <TimFormSheet options={formOptions} /> : null}
         />
         <TimFilterBar options={formOptions} selectedSatkerId={unitKerjaId ?? null} />
       </div>

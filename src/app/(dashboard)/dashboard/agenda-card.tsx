@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Award, Palmtree } from "lucide-react";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import type { AgendaKepegawaianResult } from "@/core/use-cases/dashboard/AgendaKepegawaian";
 
 function AgendaMiniCard({

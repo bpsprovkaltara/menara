@@ -34,7 +34,7 @@ C4Container
         Component(authPages, "Auth pages", "React Client Components", "Login form with credentials")
         Component(v1Api, "V1 REST API", "Next.js Route Handlers", "CRUD endpoints for pegawai, unit-kerja, riwayat-jabatan, dokumen")
         Component(internalApi, "Internal API", "Next.js Route Handlers", "Service-to-service endpoints for Kinara")
-        Component(middleware, "Auth Middleware", "Next.js Middleware", "Session + API key validation")
+        Component(proxy, "Coarse Gate (proxy.ts)", "Next.js Proxy", "Session + API key validation for guarded path patterns")
         Component(core, "Core Domain", "TypeScript", "Entities, repositories, use cases")
         Component(infra, "Infrastructure", "Prisma + NextAuth", "Database access and auth adapters")
     }
@@ -46,8 +46,8 @@ C4Container
     Rel(admin, authPages, "Authenticates", "HTTPS")
     Rel(admin, v1Api, "Calls", "HTTPS + JWT session")
     Rel(kinara, internalApi, "Calls", "HTTPS + API key")
-    Rel(middleware, v1Api, "Guards")
-    Rel(middleware, internalApi, "Guards")
+    Rel(proxy, v1Api, "Guards")
+    Rel(proxy, internalApi, "Guards")
     Rel(v1Api, core, "Uses")
     Rel(internalApi, core, "Uses")
     Rel(core, infra, "Depends on (via interfaces)")
@@ -63,7 +63,15 @@ graph TB
     subgraph "App Layer (src/app)"
         routes["API Route Handlers"]
         pages["Pages & Layouts"]
-        mw["Middleware"]
+        proxy["proxy.ts (coarse gate)"]
+    end
+
+    subgraph "Delivery components (src/presentation)"
+        ui["Composite UI / charts / layout"]
+    end
+
+    subgraph "Composition root (src/application/composition)"
+        resolvers["resolveXxxUseCase()"]
     end
 
     subgraph "Infrastructure Layer (src/infrastructure)"
@@ -88,13 +96,16 @@ graph TB
         result["Result<T, DomainError>"]
     end
 
-    routes --> useCases
+    routes --> resolvers
     routes --> validations
     routes --> result
     routes --> authConfig
-    pages --> authConfig
-    pages --> prismaClient
-    mw --> authConfig
+    pages --> resolvers
+    pages --> ui
+    proxy --> authConfig
+
+    resolvers --> useCases
+    resolvers --> prismaRepos
 
     prismaRepos --> repoInterfaces
     prismaRepos --> entities
@@ -113,7 +124,7 @@ graph TB
 
 ## Composition root, resolvers & error mapping
 
-Route handlers never instantiate repositories directly. Wiring lives in **`src/application/composition/<domain>.ts`** (the composition root), which exports `resolveXxxUseCase()` factory functions ("resolvers") that construct use cases with their Prisma repository implementations. This mirrors the pattern used in Kinara and Suaraku.
+Route handlers, pages, and server actions never instantiate repositories directly. Wiring lives in **`src/application/composition/<domain>.ts`** (the composition root), which exports `resolveXxxUseCase()` factory functions ("resolvers") that construct use cases with their Prisma repository implementations. This mirrors the pattern used in Kinara and Suaraku.
 
 Errors are typed and mapped centrally:
 
@@ -131,19 +142,19 @@ A typical authenticated API request follows this sequence:
 ```mermaid
 sequenceDiagram
     participant Client
-    participant Middleware as middleware.ts
+    participant Proxy as proxy.ts
     participant Route as Route Handler
     participant Validation as Zod Schema
     participant UseCase as Use Case
-    participant Repo as Prisma Repository
+    Participant Repo as Prisma Repository
     participant DB as PostgreSQL
 
-    Client->>Middleware: HTTP request
-    Middleware->>Middleware: Check auth (session or API key)
+    Client->>Proxy: HTTP request
+    Proxy->>Proxy: Check auth (session or API key)
     alt Unauthorized
-        Middleware-->>Client: 401 Unauthorized
+        Proxy-->>Client: 401 Unauthorized
     end
-    Middleware->>Route: Forward request
+    Proxy->>Route: Forward request
 
     Route->>Route: Verify session (belt-and-suspenders)
     Route->>Validation: Parse & validate input
@@ -176,7 +187,7 @@ The `pg` adapter gives direct PostgreSQL connection control, useful for environm
 
 ### Why service-to-service API key auth?
 
-Kinara and Menara are sibling services. A shared API key is simpler than full OAuth2 client credentials for internal calls. The key is validated in middleware, keeping route handlers clean.
+Kinara and Menara are sibling services. A shared API key is simpler than full OAuth2 client credentials for internal calls. The key is validated in the coarse gate (proxy), keeping route handlers clean.
 
 ### Why immutable domain entities?
 

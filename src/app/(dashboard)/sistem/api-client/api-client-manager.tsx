@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bpsprovkaltara/design-system";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormDialog } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { TextInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";

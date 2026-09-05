@@ -1,7 +1,8 @@
 /**
  * Unit test: NotifikasiRingkasan — notifikasi in-app DERIVED (tanpa tabel
- * baru). Fokus: mapping href per role, filter count > 0, total, dan scoping
- * unitKerjaIds KEPALA lewat pegawai.unitKerjaId (konsisten dengan
+ * baru). Fokus: mapping href per role, filter count > 0, total, dan
+ * penerusan scoping unitKerjaIds KEPALA ke port (usulan lewat relasi
+ * pegawai.unitKerjaId di implementasi — konsisten dengan
  * PrismaUsulanKenaikanPangkatRepository & halaman /kepala/persetujuan).
  */
 
@@ -11,9 +12,8 @@ import { NotifikasiRingkasan } from "../src/core/use-cases/dashboard/NotifikasiR
 import { AgendaKepegawaian } from "../src/core/use-cases/dashboard/AgendaKepegawaian";
 import { RingkasanKenaikanPangkat } from "../src/core/use-cases/pak/RingkasanKenaikanPangkat";
 import type { IPakQuery } from "../src/core/repositories/IPakQuery";
-import { AppRole, type PrismaClient } from "../src/generated/prisma/client";
-
-type PegawaiFindManyWhere = Record<string, unknown>;
+import type { IDashboardQuery } from "../src/core/repositories/IDashboardQuery";
+import { AppRole } from "../src/generated/prisma/client";
 
 function pegawaiDekatPensiun() {
   // Lahir sehingga tanggal pensiun (lahir + 58 tahun) jatuh ~2 bulan dari
@@ -26,63 +26,51 @@ function pegawaiDekatPensiun() {
   return { namaLengkap: "Budi", tanggalLahir, jenisJabatan: "PELAKSANA" };
 }
 
-function fakePrisma(opts: {
+function fakeDashboardQuery(opts: {
   periodeAktif: number;
   usulanMenunggu: number;
   pensiunRows: Array<{ namaLengkap: string; tanggalLahir: Date; jenisJabatan: string }>;
-  onUsulanWhere?: (where: unknown) => void;
-  onPensiunWhere?: (where: PegawaiFindManyWhere) => void;
-}): PrismaClient {
+  onUsulanScope?: (unitKerjaIds: string[] | undefined) => void;
+  onPensiunScope?: (unitKerjaIds: string[] | undefined) => void;
+}): IDashboardQuery {
   return {
-    periodeKenaikanPangkat: {
-      count: async () => opts.periodeAktif,
+    countPeriodeKpAktif: async () => opts.periodeAktif,
+    countUsulanSiapVerifikasi: async (unitKerjaIds?: string[]) => {
+      opts.onUsulanScope?.(unitKerjaIds);
+      return opts.usulanMenunggu;
     },
-    usulanKenaikanPangkat: {
-      count: async ({ where }: { where: unknown }) => {
-        opts.onUsulanWhere?.(where);
-        return opts.usulanMenunggu;
-      },
+    listPegawaiAktifPensiun: async (unitKerjaIds?: string[]) => {
+      opts.onPensiunScope?.(unitKerjaIds);
+      return opts.pensiunRows;
     },
-    predikatSkp: {
-      findUnique: async () => ({ pengali: 1 }),
-    },
-    pegawai: {
-      findMany: async ({ where }: { where: PegawaiFindManyWhere }) => {
-        // AgendaKepegawaian: kandidat pensiun.
-        if ("tanggalLahir" in where) {
-          opts.onPensiunWhere?.(where);
-          return opts.pensiunRows;
-        }
-        return [];
-      },
-    },
-  } as unknown as PrismaClient;
+    listNamaPegawaiByIds: async () => [],
+  } as unknown as IDashboardQuery;
 }
 
 /** Port PAK kosong — RingkasanKenaikanPangkat menghasilkan bucket 0 di semua test ini. */
-function makeNotifikasi(prisma: PrismaClient): NotifikasiRingkasan {
+function makeNotifikasi(query: IDashboardQuery): NotifikasiRingkasan {
   const pakQuery = {
     findPredikatBaik: async () => ({ nama: "Baik", pengali: 1 }),
     loadRingkasanJf: async () => [],
   } as unknown as IPakQuery;
   const ringkasanKp = new RingkasanKenaikanPangkat(pakQuery);
   return new NotifikasiRingkasan(
-    prisma,
-    new AgendaKepegawaian(prisma, ringkasanKp)
+    query,
+    new AgendaKepegawaian(query, ringkasanKp)
   );
 }
 
 describe("NotifikasiRingkasan", () => {
   it("ADMIN: 3 jenis item (kp-layak=0 disaring), href modul kenaikan pangkat, total benar", async () => {
-    const usulanWheres: unknown[] = [];
-    const prisma = fakePrisma({
+    const usulanScopes: Array<string[] | undefined> = [];
+    const query = fakeDashboardQuery({
       periodeAktif: 2,
       usulanMenunggu: 3,
       pensiunRows: [pegawaiDekatPensiun()],
-      onUsulanWhere: (w) => usulanWheres.push(w),
+      onUsulanScope: (unitKerjaIds) => usulanScopes.push(unitKerjaIds),
     });
 
-    const result = await makeNotifikasi(prisma).execute({
+    const result = await makeNotifikasi(query).execute({
       role: AppRole.ADMIN,
       unitKerjaIds: null,
     });
@@ -103,23 +91,23 @@ describe("NotifikasiRingkasan", () => {
     assert.equal(byKey["pensiun-dekat"].href, "/kenaikan-pangkat");
     assert.equal(byKey["pensiun-dekat"].count, 1);
 
-    // ADMIN/SUPERADMIN tidak berscope — where usulan tidak boleh membawa filter pegawai.
-    assert.equal((usulanWheres[0] as Record<string, unknown>).pegawai, undefined);
+    // ADMIN/SUPERADMIN tidak berscope — port menerima undefined.
+    assert.equal(usulanScopes[0], undefined);
   });
 
-  it("KEPALA: href halaman kepala, unitKerjaIds masuk ke where usulan & pensiun", async () => {
+  it("KEPALA: href halaman kepala, unitKerjaIds diteruskan ke usulan & pensiun", async () => {
     const unitKerjaIds = ["unit-a", "unit-b"];
-    const usulanWheres: unknown[] = [];
-    const pensiunWheres: PegawaiFindManyWhere[] = [];
-    const prisma = fakePrisma({
+    const usulanScopes: Array<string[] | undefined> = [];
+    const pensiunScopes: Array<string[] | undefined> = [];
+    const query = fakeDashboardQuery({
       periodeAktif: 1,
       usulanMenunggu: 4,
       pensiunRows: [pegawaiDekatPensiun()],
-      onUsulanWhere: (w) => usulanWheres.push(w),
-      onPensiunWhere: (w) => pensiunWheres.push(w),
+      onUsulanScope: (unitKerjaIds) => usulanScopes.push(unitKerjaIds),
+      onPensiunScope: (unitKerjaIds) => pensiunScopes.push(unitKerjaIds),
     });
 
-    const result = await makeNotifikasi(prisma).execute({
+    const result = await makeNotifikasi(query).execute({
       role: AppRole.KEPALA,
       unitKerjaIds,
     });
@@ -134,26 +122,19 @@ describe("NotifikasiRingkasan", () => {
     assert.equal(byKey["pensiun-dekat"].href, "/kepala/pegawai");
     assert.equal(total, 1 + 4 + 1);
 
-    // Scoping: usulan menunggu difilter lewat relasi pegawai.unitKerjaId —
-    // konsisten dengan PrismaUsulanKenaikanPangkatRepository.findAll.
-    const usulanWhere = usulanWheres[0] as {
-      pegawai?: { unitKerjaId?: { in: string[] } };
-    };
-    assert.deepEqual(usulanWhere.pegawai?.unitKerjaId?.in, unitKerjaIds);
-
-    // Scoping: kandidat pensiun difilter langsung di tabel pegawai.
-    const pensiunWhere = pensiunWheres[0] as { unitKerjaId?: { in: string[] } };
-    assert.deepEqual(pensiunWhere.unitKerjaId?.in, unitKerjaIds);
+    // Scoping diteruskan utuh ke port — usulan & kandidat pensiun.
+    assert.deepEqual(usulanScopes[0], unitKerjaIds);
+    assert.deepEqual(pensiunScopes[0], unitKerjaIds);
   });
 
   it("semua item 0 → items kosong, total 0", async () => {
-    const prisma = fakePrisma({
+    const query = fakeDashboardQuery({
       periodeAktif: 0,
       usulanMenunggu: 0,
       pensiunRows: [],
     });
 
-    const result = await makeNotifikasi(prisma).execute({
+    const result = await makeNotifikasi(query).execute({
       role: AppRole.SUPER_ADMIN,
       unitKerjaIds: null,
     });

@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { Plus, Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
-import { FormDrawer } from "@/presentation/components/ui/form-drawer";
+import { FormSheet } from "@bpsprovkaltara/design-system";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { TextInput, Textarea, NumberInput } from "@/presentation/components/forms/inputs";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
@@ -28,7 +28,7 @@ interface FormValues {
 const EMPTY: FormValues = { kode: "", nama: "", deskripsi: "", sortOrder: "" };
 
 /** Drawer create ATAU edit fungsi tim. Edit: `kode` immutable, tak dapat diubah. */
-export function FungsiFormDrawer({ row }: { row?: FungsiRow }) {
+export function FungsiFormSheet({ row }: { row?: FungsiRow }) {
   const isEdit = row !== undefined;
   const defaults: FormValues = isEdit
     ? {
@@ -67,7 +67,7 @@ export function FungsiFormDrawer({ row }: { row?: FungsiRow }) {
   };
 
   return (
-    <FormDrawer
+    <FormSheet
       trigger={
         isEdit ? (
           <Button size="sm" variant="ghost" iconLeft={<Pencil className="h-3 w-3" />}>
@@ -139,6 +139,6 @@ export function FungsiFormDrawer({ row }: { row?: FungsiRow }) {
           </div>
         </form>
       )}
-    </FormDrawer>
+    </FormSheet>
   );
 }

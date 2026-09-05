@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { UserPlus } from "lucide-react";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import {
-  RankingKelayakan,
-  type RankingBaris,
+  RankingBaris,
   type RankingKelayakanResult,
 } from "@/core/use-cases/kelayakan/RankingKelayakan";
+import {
+  resolveRankingKelayakanUseCase,
+  resolveListPeriodePenilaianUseCase,
+} from "@/application/composition/kelayakan";
 import { ModulPoin } from "@/generated/prisma/enums";
 import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
@@ -24,9 +26,9 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
-import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { SectionCard } from "@bpsprovkaltara/design-system";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { FilterChips } from "@bpsprovkaltara/design-system";
 import { InsightBand } from "@/presentation/components/ui/insight-band";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { MODUL_OPTIONS, type Modul } from "./modul-options";
@@ -180,19 +182,7 @@ export default async function MutasiPage({
   ]);
   const sp = await searchParams;
 
-  const [pm, ptb] = await Promise.all([
-    prisma.penilaianMutasi.findMany({
-      distinct: ["periode"],
-      select: { periode: true },
-    }),
-    prisma.penilaianTugasBelajar.findMany({
-      distinct: ["periode"],
-      select: { periode: true },
-    }),
-  ]);
-  const periodes = [...new Set([...pm, ...ptb].map((x) => x.periode))].sort(
-    (a, b) => b.localeCompare(a)
-  );
+  const periodes = unwrap(await resolveListPeriodePenilaianUseCase().execute());
 
   if (periodes.length === 0) {
     return (
@@ -232,7 +222,7 @@ export default async function MutasiPage({
   const page = parsePageParam(sp.page);
 
   const modulPoin = modul === "mutasi" ? ModulPoin.MUTASI : ModulPoin.TBIB;
-  const rank = await new RankingKelayakan(prisma)
+  const rank = await resolveRankingKelayakanUseCase()
     .execute(modulPoin, periode)
     .then(unwrap);
   const rekomendasi = unwrap(

@@ -5,6 +5,8 @@
 
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPenugasanJabatanRepository } from "@/infrastructure/database/repositories/PrismaPenugasanJabatanRepository";
+import { PrismaPenugasanJabatanQuery } from "@/infrastructure/database/repositories/PrismaPenugasanJabatanQuery";
+import { PrismaPenugasanJabatanStore } from "@/infrastructure/database/repositories/PrismaPenugasanJabatanStore";
 import { CreatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/CreatePenugasanJabatan";
 import { ListPenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/ListPenugasanJabatan";
 import { UpdatePenugasanJabatan } from "@/core/use-cases/penugasan-jabatan/UpdatePenugasanJabatan";
@@ -36,13 +38,13 @@ export function resolveDeletePenugasanJabatanUseCase() {
 }
 
 export function resolvePapanPenempatanUseCase() {
-  return new PapanPenempatan(prisma);
+  return new PapanPenempatan(new PrismaPenugasanJabatanQuery(prisma));
 }
 
 export function resolveTempatkanPegawaiMassalUseCase() {
-  return new TempatkanPegawaiMassal(prisma);
+  return new TempatkanPegawaiMassal(new PrismaPenugasanJabatanStore(prisma));
 }
 
 export function resolveAntreanBelumDitempatkanUseCase() {
-  return new AntreanBelumDitempatkan(prisma);
+  return new AntreanBelumDitempatkan(new PrismaPenugasanJabatanQuery(prisma));
 }

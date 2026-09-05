@@ -14,7 +14,8 @@ import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { StatusPegawai, StatusPengisian } from "@/generated/prisma/enums";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { IPenugasanJabatanQuery } from "@/core/repositories/IPenugasanJabatanQuery";
+import type { IPenugasanJabatanStore } from "@/core/repositories/IPenugasanJabatanStore";
 import { effectiveOnDate } from "@/core/use-cases/abk/workforce-snapshot";
 
 export interface KursiPapan {
@@ -48,71 +49,34 @@ export interface PapanPenempatanResult {
 }
 
 export class PapanPenempatan {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IPenugasanJabatanQuery) {}
 
   async execute(
     satkerId: string,
     tahun: number,
     pada: Date = new Date()
   ): Promise<Result<PapanPenempatanResult, DomainError>> {
-    const satker = await this.prisma.unitKerja.findFirst({
-      where: { id: satkerId, deletedAt: null },
-      select: { id: true, name: true, kodeBps: true },
-    });
+    const satker = await this.query.findSatkerPapan(satkerId);
     if (!satker) {
       return err(new NotFoundError(`Unit kerja "${satkerId}" tidak ditemukan.`));
     }
 
-    const [formasi, pegawai] = await Promise.all([
-      this.prisma.formasiJabatan.findMany({
-        where: { satkerId, deletedAt: null },
-        select: {
-          id: true,
-          jabatanId: true,
-          jabatan: { select: { nama: true } },
-          kebutuhan: { where: { tahun }, select: { kebutuhan: true } },
-          penugasan: {
-            select: {
-              id: true,
-              pegawaiId: true,
-              statusPengisian: true,
-              tglMulai: true,
-              tglSelesai: true,
-              pegawai: { select: { namaLengkap: true } },
-            },
-          },
-        },
-        orderBy: { jabatan: { nama: "asc" } },
-      }),
-      this.prisma.pegawai.findMany({
-        where: {
-          unitKerjaId: satkerId,
-          status: StatusPegawai.AKTIF,
-          deletedAt: null,
-          penugasanJabatan: { none: { tglSelesai: null } },
-        },
-        select: {
-          id: true,
-          namaLengkap: true,
-          nip: true,
-          jabatan: true,
-          jabatanId: true,
-        },
-        orderBy: { namaLengkap: "asc" },
-      }),
+    const [kursiRows, pegawai] = await Promise.all([
+      this.query.findKursiPapan(satkerId, tahun),
+      this.query.findKandidatPapan(satkerId),
     ]);
 
-    const kursi: KursiPapan[] = formasi.map((row) => ({
-      formasiJabatanId: row.id,
+    const kursi: KursiPapan[] = kursiRows.map((row) => ({
+      formasiJabatanId: row.formasiJabatanId,
       jabatanId: row.jabatanId,
-      namaJabatan: row.jabatan.nama,
-      kebutuhan: row.kebutuhan[0]?.kebutuhan ?? 0,
-      pengisi: row.penugasan
+      namaJabatan: row.jabatanNama,
+      kebutuhan: row.kebutuhanTahun,
+      pengisi: row.pengisi
         .filter((item) => effectiveOnDate(item, pada))
         .map((item) => ({
-          penugasanId: item.id,
+          penugasanId: item.penugasanId,
           pegawaiId: item.pegawaiId,
-          namaLengkap: item.pegawai.namaLengkap,
+          namaLengkap: item.namaLengkap,
           statusPengisian: item.statusPengisian,
         })),
     }));
@@ -159,7 +123,7 @@ export interface PenempatanMassalInput {
  * karena operator tidak punya cara tahu bagian mana yang sudah masuk.
  */
 export class TempatkanPegawaiMassal {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly store: IPenugasanJabatanStore) {}
 
   async execute(
     input: PenempatanMassalInput
@@ -177,35 +141,20 @@ export class TempatkanPegawaiMassal {
 
     const formasiIds = [...new Set(input.baris.map((row) => row.formasiJabatanId))];
 
-    // Baca, validasi, dan tulis dalam satu transaksi Serializable.
-    // Memvalidasi di luar transaksi membuka write skew: dua penempatan
-    // bersamaan untuk pegawai yang sama sama-sama lolos cek "sudah punya
-    // penugasan aktif", lalu keduanya menulis. Tidak ada unique constraint di
-    // `penugasan_jabatan` yang menahannya, dan RepeatableRead pun tidak —
-    // Postgres hanya menolak write skew pada isolasi Serializable.
+    // Baca, validasi, dan tulis dalam satu transaksi Serializable —
+    // dijamin port. Memvalidasi di luar transaksi membuka write skew: dua
+    // penempatan bersamaan untuk pegawai yang sama sama-sama lolos cek
+    // "sudah punya penugasan aktif", lalu keduanya menulis. Tidak ada unique
+    // constraint di `penugasan_jabatan` yang menahannya, dan RepeatableRead
+    // pun tidak — Postgres hanya menolak write skew pada isolasi Serializable.
     //
     // Validasi yang gagal keluar sebelum satu pun `create`, jadi transaksi
     // yang di-commit saat itu memang kosong.
-    return this.prisma.$transaction(
+    return this.store.withSerializableTx(
       async (tx): Promise<Result<{ dibuat: number }, DomainError>> => {
         const [pegawai, formasi] = await Promise.all([
-          tx.pegawai.findMany({
-            where: { id: { in: pegawaiIds }, deletedAt: null },
-            select: {
-              id: true,
-              namaLengkap: true,
-              unitKerjaId: true,
-              status: true,
-              penugasanJabatan: {
-                where: { tglSelesai: null },
-                select: { id: true },
-              },
-            },
-          }),
-          tx.formasiJabatan.findMany({
-            where: { id: { in: formasiIds }, deletedAt: null },
-            select: { id: true, satkerId: true, jabatan: { select: { nama: true } } },
-          }),
+          tx.findPegawaiUntukPenempatan(pegawaiIds),
+          tx.findFormasiUntukPenempatan(formasiIds),
         ]);
 
         const pegawaiById = new Map(pegawai.map((row) => [row.id, row]));
@@ -230,7 +179,7 @@ export class TempatkanPegawaiMassal {
               )
             );
           }
-          if (orang.penugasanJabatan.length > 0) {
+          if (orang.penugasanAktifIds.length > 0) {
             return err(
               new ConflictError(
                 `${orang.namaLengkap} sudah punya penugasan aktif — tutup dulu penugasan lamanya.`
@@ -247,7 +196,7 @@ export class TempatkanPegawaiMassal {
           if (kursi.satkerId !== input.satkerId) {
             return err(
               new ConflictError(
-                `Formasi "${kursi.jabatan.nama}" bukan milik satker ini.`
+                `Formasi "${kursi.jabatanNama}" bukan milik satker ini.`
               )
             );
           }
@@ -255,21 +204,17 @@ export class TempatkanPegawaiMassal {
 
         let dibuat = 0;
         for (const row of input.baris) {
-          await tx.penugasanJabatan.create({
-            data: {
-              pegawaiId: row.pegawaiId,
-              formasiJabatanId: row.formasiJabatanId,
-              statusPengisian: row.statusPengisian,
-              tglMulai: row.tglMulai,
-              tglSelesai: null,
-            },
+          await tx.createPenugasan({
+            pegawaiId: row.pegawaiId,
+            formasiJabatanId: row.formasiJabatanId,
+            statusPengisian: row.statusPengisian,
+            tglMulai: row.tglMulai,
           });
           dibuat += 1;
         }
 
         return ok({ dibuat });
-      },
-      { isolationLevel: "Serializable" }
+      }
     );
   }
 }

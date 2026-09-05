@@ -5,7 +5,8 @@
  * kepegawaian), sama pola dengan AgendaKepegawaian.
  */
 
-import { AppRole, StatusUsulan, type PrismaClient } from "@/generated/prisma/client";
+import { AppRole } from "@/generated/prisma/enums";
+import type { IDashboardQuery } from "@/core/repositories/IDashboardQuery";
 import { AgendaKepegawaian } from "@/core/use-cases/dashboard/AgendaKepegawaian";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
@@ -40,7 +41,7 @@ const HREF_KEPALA = {
 
 export class NotifikasiRingkasan {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly query: IDashboardQuery,
     private readonly agenda: AgendaKepegawaian
   ) {}
 
@@ -54,16 +55,8 @@ export class NotifikasiRingkasan {
     const unitKerjaIds = opts.unitKerjaIds ?? undefined;
 
     const [periodeAktifCount, usulanMenungguCount, agendaResult] = await Promise.all([
-      this.prisma.periodeKenaikanPangkat.count({ where: { aktif: true } }),
-      this.prisma.usulanKenaikanPangkat.count({
-        where: {
-          statusUsulan: StatusUsulan.SIAP_VERIFIKASI,
-          // Konsisten dengan PrismaUsulanKenaikanPangkatRepository.findAll —
-          // scoping KEPALA lewat relasi pegawai.unitKerjaId, sama definisi
-          // "usulan menunggu" yang dipakai halaman /kepala/persetujuan.
-          ...(unitKerjaIds && { pegawai: { unitKerjaId: { in: unitKerjaIds } } }),
-        },
-      }),
+      this.query.countPeriodeKpAktif(),
+      this.query.countUsulanSiapVerifikasi(unitKerjaIds),
       this.agenda.execute({ unitKerjaIds }),
     ]);
 

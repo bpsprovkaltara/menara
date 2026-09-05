@@ -45,8 +45,8 @@ import {
   LinkButton,
   PageHeader,
 } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
-import { FilterChips } from "@/presentation/components/ui/filter-chips";
+import { SectionCard } from "@bpsprovkaltara/design-system";
+import { FilterChips } from "@bpsprovkaltara/design-system";
 import { InsightBand } from "@/presentation/components/ui/insight-band";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KebocoranChips } from "./rantai-rekonsiliasi";

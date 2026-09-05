@@ -1,5 +1,6 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveListFungsiTimUseCase } from "@/application/composition/tim-kerja";
 import { AppRole } from "@/generated/prisma/enums";
 import {
   PageHeader,
@@ -12,23 +13,20 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { Tags } from "lucide-react";
-import { FungsiFormDrawer } from "./fungsi-form-drawer";
+import { FungsiFormSheet } from "./fungsi-form-drawer";
 import { FungsiDeleteButton } from "./fungsi-row-actions";
 
 export default async function FungsiTimPage() {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
 
-  const rows = await prisma.fungsiTim.findMany({
-    where: { deletedAt: null },
-    orderBy: [{ sortOrder: "asc" }, { kode: "asc" }],
-  });
+  const rows = unwrap(await resolveListFungsiTimUseCase().execute({}));
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Fungsi Tim"
         description={`${rows.length} fungsi terdaftar`}
-        action={<FungsiFormDrawer />}
+        action={<FungsiFormSheet />}
       />
 
       <Table className="table-polished">
@@ -58,7 +56,7 @@ export default async function FungsiTimPage() {
               <TableCell className="text-muted-foreground">{f.sortOrder}</TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
-                  <FungsiFormDrawer
+                  <FungsiFormSheet
                     row={{
                       id: f.id,
                       kode: f.kode,

@@ -2,7 +2,7 @@
 
 import { History } from "lucide-react";
 import { EmptyState } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import { buatKalimatAktivitas } from "./dashboard-presenters";
 import type { AktivitasItem } from "@/core/use-cases/dashboard/AktivitasTerakhir";
 

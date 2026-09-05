@@ -10,8 +10,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  SectionTabs,
+  type SectionTab,
 } from "@bpsprovkaltara/design-system";
-import { SectionTabs, type SectionTab } from "@/presentation/components/ui/section-tabs";
 import { buildCrumbs } from "@/presentation/components/layout/breadcrumb-config";
 import { useBreadcrumbOverrides } from "@/presentation/components/layout/breadcrumb-context";
 import { isSectionTabPath } from "@/presentation/components/layout/section-tab-config";
@@ -86,7 +87,12 @@ export function ModuleNav({
       )}
       {tabs.length > 1 && (
         <div className="mb-6">
-          <SectionTabs tabs={tabs} label={label} />
+          <SectionTabs
+            tabs={tabs}
+            label={label}
+            pathname={pathname}
+            renderLink={(tab, children) => <Link href={tab.href}>{children}</Link>}
+          />
         </div>
       )}
     </>

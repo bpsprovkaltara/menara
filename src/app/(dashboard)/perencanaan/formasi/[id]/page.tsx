@@ -1,18 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, Briefcase } from "lucide-react";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaAbkQuery } from "@/infrastructure/database/repositories/PrismaAbkQuery";
 import {
-  classifyWorkforceSnapshot,
-  referenceDateForYear,
-} from "@/core/use-cases/abk/workforce-snapshot";
-import { RekomendasiPenugasan } from "@/core/use-cases/abk/RekomendasiPenugasan";
-import {
-  buildPageHref,
-  getPageSkip,
-  parsePageParam,
-} from "@/shared/utils/pagination";
+  resolveGetFormasiDetailPageDataUseCase,
+} from "@/application/composition/perencanaan";
+import { resolveRekomendasiPenugasanUseCase } from "@/application/composition/abk";
+import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
+import { buildPageHref, getPageSkip, parsePageParam } from "@/shared/utils/pagination";
 import {
   JENIS_JABATAN_LABELS,
   STATUS_PENGISIAN_LABELS,
@@ -36,7 +30,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { LinkButton } from "@bpsprovkaltara/design-system";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import { TablePagination } from "@bpsprovkaltara/design-system";
@@ -76,137 +70,24 @@ export default async function FormasiDetailPage({
   const kebutuhanPage = parsePageParam(sp.kebutuhanPage);
   const penugasanPage = parsePageParam(sp.penugasanPage);
 
-  const [
-    formasi,
-    kebutuhan,
-    totalKebutuhan,
-    penugasan,
-    penugasanAktual,
-    totalPenugasan,
-    satker,
-    katalogJabatan,
-    rekomendasi,
-  ] = await Promise.all([
-    prisma.formasiJabatan.findFirst({
-      where: { id, deletedAt: null },
-      include: {
-        satker: { select: { name: true, kodeBps: true } },
-        jabatan: {
-          select: {
-            id: true,
-            nama: true,
-            jenisJabatan: true,
-            jenjangJabatan: { select: { nama: true } },
-          },
-        },
-      },
+  const [dataResult, satkerResult, rekomendasi] = await Promise.all([
+    resolveGetFormasiDetailPageDataUseCase().execute({
+      formasiId: id,
+      kebutuhanSkip: getPageSkip(kebutuhanPage, PAGE_SIZE),
+      kebutuhanTake: PAGE_SIZE,
+      penugasanSkip: getPageSkip(penugasanPage, PAGE_SIZE),
+      penugasanTake: PAGE_SIZE,
     }),
-    prisma.kebutuhanPegawai.findMany({
-      where: { formasiJabatanId: id },
-      include: {
-        detail: { include: { jenjangJabatan: { select: { nama: true } } } },
-      },
-      orderBy: { tahun: "asc" },
-      skip: getPageSkip(kebutuhanPage, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.kebutuhanPegawai.count({ where: { formasiJabatanId: id } }),
-    prisma.penugasanJabatan.findMany({
-      where: { formasiJabatanId: id },
-      include: {
-        pegawai: { select: { id: true, namaLengkap: true, nip: true } },
-      },
-      orderBy: [
-        { tglSelesai: { sort: "asc", nulls: "first" } },
-        { createdAt: "desc" },
-      ],
-      skip: getPageSkip(penugasanPage, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.penugasanJabatan.findMany({
-      // Semua penugasan pegawai yang pernah ditugaskan di formasi ini —
-      // penugasan lain diperlukan agar deteksi konflik multi-penugasan
-      // bekerja sama dengan classifyWorkforceSnapshot di Peta Jabatan.
-      where: {
-        formasiJabatan: { deletedAt: null },
-        pegawai: { penugasanJabatan: { some: { formasiJabatanId: id } } },
-      },
-      select: {
-        id: true,
-        pegawaiId: true,
-        formasiJabatanId: true,
-        tglMulai: true,
-        tglSelesai: true,
-        pegawai: {
-          select: {
-            id: true,
-            unitKerjaId: true,
-            status: true,
-            deletedAt: true,
-            statusKepegawaian: true,
-          },
-        },
-        formasiJabatan: { select: { id: true, satkerId: true } },
-      },
-    }),
-    prisma.penugasanJabatan.count({ where: { formasiJabatanId: id } }),
-    prisma.unitKerja.findMany({
-      where: { deletedAt: null, kodeBps: { not: null } },
-      select: { id: true, name: true },
-      orderBy: { kodeBps: "asc" },
-    }),
-    // Katalog jabatan sebagai pilihan form edit. Jabatan nonaktif tidak
-    // ditawarkan untuk kursi baru, tapi kursi yang sudah memakainya tetap sah.
-    prisma.jabatan.findMany({
-      where: { aktif: true },
-      select: {
-        id: true,
-        nama: true,
-        jenisJabatan: true,
-        jenjangJabatan: { select: { nama: true } },
-      },
-      orderBy: { nama: "asc" },
-    }),
-    new RekomendasiPenugasan(new PrismaAbkQuery(prisma)).execute(id, 8).then(unwrap),
+    resolveOpsiSatkerUseCase().execute(),
+    resolveRekomendasiPenugasanUseCase().execute(id, 8),
   ]);
+  const data = unwrap(dataResult);
+  const { formasi, kebutuhan, totalKebutuhan, penugasan, totalPenugasan, jabatanKatalog } =
+    data;
+  const satker = unwrap(satkerResult).satker;
+  const rekomendasiRows = unwrap(rekomendasi);
 
   if (!formasi) notFound();
-
-  // Rumus "Existing Aktual" yang sama dengan Peta Jabatan dan RekapSelisih:
-  // classifyWorkforceSnapshot — hanya pegawai terpetakan valid (aktif, bukan
-  // tugas belajar, status lengkap, penugasan tunggal, satker cocok) yang dihitung.
-  const formasiTerkaits = new Map(
-    penugasanAktual.map((row) => [row.formasiJabatan.id, row.formasiJabatan])
-  );
-  const pegawaiTerkaits = new Map(
-    penugasanAktual.map((row) => [row.pegawai.id, row.pegawai])
-  );
-  const existingAktualFor = (tahun: number): number => {
-    const workforce = classifyWorkforceSnapshot({
-      tanggalAcuan: referenceDateForYear(tahun, new Date()),
-      formasi: [...formasiTerkaits.values()].map((f) => ({
-        id: f.id,
-        satkerId: f.satkerId,
-      })),
-      pegawai: [...pegawaiTerkaits.values()].map((p) => ({
-        id: p.id,
-        unitKerjaId: p.unitKerjaId,
-        status: p.status,
-        statusKepegawaian: p.statusKepegawaian,
-        deletedAt: p.deletedAt,
-      })),
-      penugasan: penugasanAktual.map((row) => ({
-        id: row.id,
-        pegawaiId: row.pegawaiId,
-        formasiJabatanId: row.formasiJabatanId,
-        tglMulai: row.tglMulai,
-        tglSelesai: row.tglSelesai,
-      })),
-    });
-    return Object.values(workforce.byEmployeeId).filter(
-      (row) => row.bucket === "terpetakan" && row.formasiJabatanId === formasi.id
-    ).length;
-  };
 
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(
@@ -219,32 +100,32 @@ export default async function FormasiDetailPage({
       target
     );
 
-  const jabatanOptions = katalogJabatan.map((row) => ({
+  const jabatanOptions = jabatanKatalog.map((row) => ({
     id: row.id,
     nama: row.nama,
-    keterangan: row.jenjangJabatan
-      ? `${row.jenisJabatan} · ${row.jenjangJabatan.nama}`
+    keterangan: row.jenjangNama
+      ? `${row.jenisJabatan} · ${row.jenjangNama}`
       : row.jenisJabatan,
   }));
 
   return (
     <div className="space-y-6">
-      <SetBreadcrumbLabel label={formasi.jabatan.nama} />
+      <SetBreadcrumbLabel label={formasi.jabatanNama} />
       <DetailHero
-        title={formasi.jabatan.nama}
+        title={formasi.jabatanNama}
         icon={<Briefcase />}
         badges={
           <>
             <StatusBadge variant="secondary">
-              {formasi.satker.name}
-              {formasi.satker.kodeBps && ` (${formasi.satker.kodeBps})`}
+              {formasi.satkerNama}
+              {formasi.satkerKodeBps && ` (${formasi.satkerKodeBps})`}
             </StatusBadge>
             <StatusBadge variant="default">
-              {JENIS_JABATAN_LABELS[formasi.jabatan.jenisJabatan]}
+              {JENIS_JABATAN_LABELS[formasi.jenisJabatan]}
             </StatusBadge>
-            {formasi.jabatan.jenjangJabatan && (
+            {formasi.jenjangNama && (
               <StatusBadge variant="outline">
-                {formasi.jabatan.jenjangJabatan.nama}
+                {formasi.jenjangNama}
               </StatusBadge>
             )}
           </>
@@ -256,7 +137,7 @@ export default async function FormasiDetailPage({
         action={
           <FormasiEditDialog
             formasiId={formasi.id}
-            satkerOptions={satker.map((s) => ({ id: s.id, nama: s.name }))}
+            satkerOptions={satker}
             jabatanOptions={jabatanOptions}
             defaults={{
               satkerId: formasi.satkerId,
@@ -317,7 +198,7 @@ export default async function FormasiDetailPage({
                 />
               )}
               {kebutuhan.map((k) => {
-                const existingAktual = existingAktualFor(k.tahun);
+                const existingAktual = k.existingAktual;
                 const selisih = k.kebutuhan - existingAktual;
                 return (
                   <TableRow key={k.id}>
@@ -343,7 +224,7 @@ export default async function FormasiDetailPage({
                       ) : (
                         <span className="text-xs">
                           {k.detail
-                            .map((d) => `${d.jenjangJabatan.nama}: ${d.jumlah}`)
+                            .map((d) => `${d.jenjangNama}: ${d.jumlah}`)
                             .join(" · ")}
                         </span>
                       )}
@@ -378,7 +259,7 @@ export default async function FormasiDetailPage({
       >
         <RekonsiliasiPegawaiPanel
           formasiId={formasi.id}
-          candidates={rekomendasi}
+          candidates={rekomendasiRows}
         />
       </SectionCard>
 
@@ -430,13 +311,13 @@ export default async function FormasiDetailPage({
                 <TableRow key={p.id}>
                   <TableCell>
                     <Link
-                      href={`/pegawai/${p.pegawai.id}`}
+                      href={`/pegawai/${p.pegawaiId}`}
                       className="font-medium text-primary hover:underline"
                     >
-                      {p.pegawai.namaLengkap}
+                      {p.pegawaiNama}
                     </Link>
                     <div className="text-xs text-muted-foreground">
-                      {p.pegawai.nip}
+                      {p.pegawaiNip}
                     </div>
                   </TableCell>
                   <TableCell>

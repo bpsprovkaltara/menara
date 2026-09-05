@@ -2,7 +2,7 @@ import { Skeleton } from "@bpsprovkaltara/design-system";
 
 /**
  * Skeleton lokal, bukan `PageSkeleton`: varian `cards` menggambar grid dua kartu
- * dan deret `StatCard` yang tidak ada di halaman ini, dan tidak punya baris chip
+ * dan deret `KpiCard` yang tidak ada di halaman ini, dan tidak punya baris chip
  * tahun yang justru selalu tampil di sini. Bentuknya mengikuti layout nyata —
  * PageHeader, chip tahun, InsightBand (angka + kalimat + satu deret chip
  * komposisi dan chip kebocoran), lalu kartu tabel tanpa header —

@@ -30,10 +30,14 @@ bukan arah dependensi.
 | Application | `src/application/composition/<domain>.ts` — composition root yang memasangkan use case dengan repository Prisma; route CRUD tidak membuat repository sendiri |
 | HTTP adapter | `src/interface-adapters/http/` — `withErrorMapping`, `mapErrorToHttp`, `unwrap`, helper `ok`/`created`/`noContent` |
 | Infrastructure | `src/infrastructure/` — implementasi port, mapper record Prisma → entity, auth, pipeline workbook |
-| Delivery/UI | `src/app/`, `src/components/`, `src/shared/` — route, page, komponen, schema Zod, hook, helper presentasi |
+| Delivery/UI | `src/app/`, `src/presentation/components/`, `src/shared/` — route, page, komponen, schema Zod, hook, helper presentasi |
 
 Composition root memang boleh mengimpor domain dan adapter konkret; itu memang
-tugasnya. Pipeline impor di `app/api/v1/import/*/_service.ts` dan route sync di
+tugasnya. Seluruh page dan server action di `src/app` non-API mengakses data
+hanya lewat resolver composition — **tidak ada lagi impor Prisma di delivery
+layer**, dan itu ditegakkan lint lewat `eslint.legacy-allowlist.mjs`
+(`APP_LAYER_ALLOWLIST` kosong, `APP_LAYER_MAX = 0`). Kontrak lengkap layer,
+alur baku, dan pengecualian ada di `docs/refactor/ARCHITECTURE.md`. Pipeline impor di `app/api/v1/import/*/_service.ts` dan route sync di
 `app/api/sync/v1/` adalah orkestrasi khusus yang sudah ada — **jangan
 menjadikannya preseden** untuk route CRUD yang mengakses Prisma langsung.
 
@@ -197,8 +201,9 @@ Integration test database hanya di localhost/127.0.0.1 dengan nama **persis
 `menara_test`** — bukan development bersama, bukan production.
 
 UI: bangun dari `@bpsprovkaltara/design-system`, composite lokal di
-`src/components/ui/`, chrome layout di `src/components/layout/`. Semua chart
-lewat wrapper `src/components/charts/echart.tsx` — jangan mengimpor `echarts`
+`src/presentation/components/ui/`, chrome layout di
+`src/presentation/components/layout/`. Semua chart
+lewat wrapper `src/presentation/components/charts/echart.tsx` — jangan mengimpor `echarts`
 langsung di page/feature. Satu schema Zod dari `src/shared/validations/` dipakai
 bersama form dan route bila kontraknya sama. Jaga semantic HTML, label,
 keyboard/focus, kontras, loading/empty/error state, responsif, dan
@@ -288,7 +293,7 @@ maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowe
 
 | Skill | Kondisi Pemicu (Trigger) |
 |---|---|
-| `impeccable` | Buka sebelum menyentuh file di `src/components/` atau `src/app/**/page.tsx` yang mengubah tampilan/hierarki/state kosong UI |
+| `impeccable` | Buka sebelum menyentuh file di `src/presentation/components/` atau `src/app/**/page.tsx` yang mengubah tampilan/hierarki/state kosong UI |
 | `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
 | `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
 | `tanstack-query` | Repo ini punya `@tanstack/react-query` di manifest tapi belum dipakai di `src/`. Buka skill ini hanya kalau adopsinya sudah diputuskan eksplisit |

@@ -31,18 +31,24 @@ type UnitRingkas = {
  * Kursi kepala tiap satker diturunkan: formasi di satker itu yang jabatannya
  * berflag `kepalaSatker` di katalog. Tidak ada penanda tersimpan.
  */
+// Prisma client di-import dinamis di dalam fungsi (bukan di level modul)
+// supaya test bisa menyuntikkan fake tanpa memuat client sungguhan —
+// pola yang sama dengan `authz.ts`.
 export async function ringkasKepemimpinanUnit(
-  prisma: PrismaClient,
   units: UnitRingkas[],
-  pada: Date = new Date()
+  pada: Date = new Date(),
+  dbOverride?: PrismaClient
 ): Promise<Map<string, KepemimpinanUnit>> {
+  const db =
+    dbOverride ??
+    (await import("@/infrastructure/database/prisma/client")).prisma;
   const unitIds = units.map((unit) => unit.id);
   const kepalaIds = units
     .map((unit) => unit.kepalaId)
     .filter((id): id is string => id !== null);
 
   const kepalaFormasiRows = unitIds.length
-    ? await prisma.formasiJabatan.findMany({
+    ? await db.formasiJabatan.findMany({
         where: {
           satkerId: { in: unitIds },
           deletedAt: null,
@@ -72,13 +78,13 @@ export async function ringkasKepemimpinanUnit(
 
   const [kepalaRows, penugasanRows] = await Promise.all([
     kepalaIds.length
-      ? prisma.pegawai.findMany({
+      ? db.pegawai.findMany({
           where: { id: { in: kepalaIds } },
           select: { id: true, namaLengkap: true },
         })
       : Promise.resolve([]),
     slotIds.length
-      ? prisma.penugasanJabatan.findMany({
+      ? db.penugasanJabatan.findMany({
           where: { formasiJabatanId: { in: slotIds } },
           select: {
             formasiJabatanId: true,

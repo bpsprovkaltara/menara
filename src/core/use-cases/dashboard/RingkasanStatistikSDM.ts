@@ -1,4 +1,7 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type {
+  IDashboardQuery,
+  PegawaiAgregatRow,
+} from "@/core/repositories/IDashboardQuery";
 import { hitungUsia } from "@/shared/utils/masa-kerja";
 import { pisahkanRumpunJenjang } from "@/shared/utils/jabatan";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -85,17 +88,6 @@ function subGolongan(golongan: string): string {
   return sub && SUB_GOLONGAN_VALID.includes(sub) ? sub : "-";
 }
 
-interface PegawaiRow {
-  unitKerjaId: string;
-  jenisKelamin: string | null;
-  statusKepegawaian: string | null;
-  jenisJabatan: string;
-  golongan: string;
-  tanggalLahir: Date | null;
-  jabatan: string;
-  jenjangJabatan: { nama: string } | null;
-}
-
 /** Akumulator mutable satu satker — dipakai lalu diringkas via `finalize`. */
 interface Akumulator {
   total: number;
@@ -125,7 +117,7 @@ function tambahKePeta(peta: Map<string, number>, kode: string) {
   peta.set(kode, (peta.get(kode) ?? 0) + 1);
 }
 
-function tambah(acc: Akumulator, p: PegawaiRow, now: Date) {
+function tambah(acc: Akumulator, p: PegawaiAgregatRow, now: Date) {
   acc.total++;
   tambahKePeta(acc.jenisKelamin, p.jenisKelamin ?? "Tidak diisi");
   tambahKePeta(acc.jenisJabatan, p.jenisJabatan);
@@ -192,36 +184,13 @@ function finalize(acc: Akumulator): SatkerAgregat {
  * round-trip server (lihat dashboard-client.tsx).
  */
 export class RingkasanStatistikSDM {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly query: IDashboardQuery) {}
 
   async execute(opts: { unitKerjaIds?: string[] } = {}): Promise<Result<StatistikSDM, DomainError>> {
     const scopedUnitIds = opts.unitKerjaIds;
     const [satkerList, pegawaiList] = await Promise.all([
-      this.prisma.unitKerja.findMany({
-        where: {
-          deletedAt: null,
-          kodeBps: { not: null },
-          ...(scopedUnitIds ? { id: { in: scopedUnitIds } } : {}),
-        },
-        select: { id: true, name: true, kodeBps: true },
-        orderBy: { kodeBps: "asc" },
-      }),
-      this.prisma.pegawai.findMany({
-        where: {
-          deletedAt: null,
-          ...(scopedUnitIds ? { unitKerjaId: { in: scopedUnitIds } } : {}),
-        },
-        select: {
-          unitKerjaId: true,
-          jenisKelamin: true,
-          statusKepegawaian: true,
-          jenisJabatan: true,
-          golongan: true,
-          tanggalLahir: true,
-          jabatan: true,
-          jenjangJabatan: { select: { nama: true } },
-        },
-      }),
+      this.query.listSatker(scopedUnitIds),
+      this.query.listPegawaiAgregat(scopedUnitIds),
     ]);
 
     const now = new Date();

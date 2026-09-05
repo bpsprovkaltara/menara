@@ -7,7 +7,7 @@ import { resolveListRiwayatTimPegawaiUseCase } from "@/application/composition/t
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import type { RiwayatTimPegawaiRow } from "@/core/repositories/IKeanggotaanTimRepository";
 import { NotFoundError } from "@/core/errors/domain-error";
-import { SectionCard } from "@/presentation/components/ui/section-card";
+import { SectionCard } from "@bpsprovkaltara/design-system";
 import { History } from "lucide-react";
 
 function fmt(d: Date) {

@@ -51,6 +51,13 @@ export interface PakPredikatRow {
   pengali: number;
 }
 
+/** Opsi predikat SKP utk simulasi/AK manual — termasuk pengali. */
+export interface PakPredikatOpsiRow {
+  id: string;
+  nama: string;
+  pengali: number;
+}
+
 // ── DaftarKenaikanPangkat ───────────────────────────────────────────────────
 
 export interface PakDaftarPegawaiRow extends PakPegawaiAnchorRow {
@@ -123,9 +130,31 @@ export interface PakUsulanRow {
   statusUsulan: StatusUsulan;
   catatanVerifikator: string | null;
   createdAt: Date;
+  pegawai: { namaLengkap: string; nip: string };
   golonganAwal: { kode: string } | null;
   golonganTujuan: { kode: string } | null;
   periode: { nama: string } | null;
+}
+
+// ── Halaman daftar PAK per pegawai ──────────────────────────────────────────
+
+/** Baris daftar PAK per pegawai — read-model siap tampil (tanpa PII lain). */
+export interface PakPegawaiPageRow {
+  id: string;
+  namaLengkap: string;
+  nip: string;
+  jenjangNama: string | null;
+  golonganKode: string | null;
+  /** Teks golongan lama di roster — fallback bila belum terelasi. */
+  golonganTeks: string;
+  pakTerakhir: { nilaiAkKumulatif: number; tanggalPak: Date } | null;
+  jumlahAkBulananTahun: number;
+}
+
+export interface PakRingkasanPegawaiPage {
+  totalPegawai: number;
+  totalPunyaPak: number;
+  totalAkTahun: number;
 }
 
 /**
@@ -168,10 +197,36 @@ export interface IPakQuery {
     tahun: number
   ): Promise<PakAkBulananDetailRow[]>;
   listGolonganOptions(): Promise<Array<{ id: string; kode: string }>>;
-  listPredikatOptions(): Promise<Array<{ id: string; nama: string }>>;
+  listPredikatOptions(): Promise<PakPredikatOpsiRow[]>;
   findUsulanByPegawai(pegawaiId: string): Promise<PakUsulanRow[]>;
   listPeriodeAktifOptions(): Promise<Array<{ id: string; nama: string }>>;
   findRiwayatAk(
     akBulananIds: string[]
   ): Promise<PakRiwayatAkRow[]>;
+
+  // ── Halaman usulan kenaikan pangkat
+  findUsulanPage(filter: {
+    statusUsulan?: StatusUsulan;
+    skip: number;
+    take: number;
+  }): Promise<{ rows: PakUsulanRow[]; total: number }>;
+  countUsulanByStatus(): Promise<
+    Array<{ statusUsulan: StatusUsulan; count: number }>
+  >;
+
+  // ── Halaman daftar PAK per pegawai
+  findPakPegawaiPage(input: {
+    search?: string;
+    unitKerjaId?: string;
+    tahun: number;
+    skip: number;
+    take: number;
+  }): Promise<{ rows: PakPegawaiPageRow[]; total: number }>;
+  hitungRingkasanPakPegawai(
+    tahun: number
+  ): Promise<PakRingkasanPegawaiPage>;
+
+  // ── Simulasi skenario proyeksi
+  /** Penetapan PAK terbaru seorang pegawai urut tanggalPak desc — jangkar simulasi. */
+  findPenetapanTerbaru(pegawaiId: string): Promise<PakPenetapanRow | null>;
 }

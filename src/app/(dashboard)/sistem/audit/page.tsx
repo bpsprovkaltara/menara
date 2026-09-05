@@ -1,8 +1,8 @@
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { AppRole } from "@/generated/prisma/enums";
-import type { Prisma } from "@/generated/prisma/client";
 import { requirePageRole } from "@/shared/lib/authz";
-import { parsePageParam, getPageSkip } from "@/shared/utils/pagination";
+import { resolveGetLogAuditPageUseCase } from "@/application/composition/sistem";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { parsePageParam } from "@/shared/utils/pagination";
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@/presentation/components/ui/data-table-card";
+import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TablePagination } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 
@@ -53,28 +53,15 @@ export default async function LogAuditPage({
   const entity = typeof sp.entity === "string" ? sp.entity : undefined;
   const action = typeof sp.action === "string" ? sp.action : undefined;
 
-  const where: Prisma.AuditLogWhereInput = {};
-  if (entity) where.entity = entity;
-  if (action) where.action = action as Prisma.AuditLogWhereInput["action"];
-
-  const [rows, total] = await Promise.all([
-    prisma.auditLog.findMany({
-      where,
-      orderBy: { occurredAt: "desc" },
-      skip: getPageSkip(page, PAGE_SIZE),
-      take: PAGE_SIZE,
-    }),
-    prisma.auditLog.count({ where }),
-  ]);
-
-  const actorIds = [...new Set(rows.map((r) => r.actorId).filter(Boolean))] as string[];
-  const actors = actorIds.length
-    ? await prisma.user.findMany({
-        where: { id: { in: actorIds } },
-        select: { id: true, name: true },
-      })
-    : [];
-  const actorName = new Map(actors.map((a) => [a.id, a.name]));
+  const { rows, total, actorNames } = unwrap(
+    await resolveGetLogAuditPageUseCase().execute({
+      ...(entity && { entity }),
+      ...(action && { action }),
+      page,
+      pageSize: PAGE_SIZE,
+    })
+  );
+  const actorName = actorNames;
 
   return (
     <div className="space-y-6">
