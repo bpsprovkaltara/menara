@@ -222,6 +222,38 @@ const eslintConfig = defineConfig([
   },
 
   {
+    name: "ds/navigasi-lewat-adapter",
+    files: ["src/app/**/*.{ts,tsx}", "src/presentation/**/*.{ts,tsx}"],
+    ignores: ["src/presentation/lib/ds-link.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='RowDetailLink']",
+          message:
+            "Pakai RowDetail dari @/presentation/lib/ds-link (asChild + Next Link), bukan RowDetailLink href mentah.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='LinkButton']",
+          message:
+            "Pakai AppLinkButton dari @/presentation/lib/ds-link, bukan LinkButton href mentah.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='TablePagination']",
+          message:
+            "Pakai AppTablePagination dari @/presentation/lib/ds-link agar renderLink terpasang.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='FilterChips']:not(:has(JSXAttribute[name.name='renderLink']))",
+          message:
+            "FilterChips wajib renderLink={renderNavLink} supaya chip tidak menjadi <a> mentah.",
+        },
+      ],
+    },
+  },
+
+  {
     name: "arsitektur/batas-ukuran-file",
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/presentation/components/ui/**", "src/generated/**"],

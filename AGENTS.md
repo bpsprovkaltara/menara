@@ -84,6 +84,9 @@ Navigasi in-app memakai adapter `src/presentation/lib/ds-link.tsx`
 (`renderNavLink`, `AppLinkButton`, `RowDetail`, `AppTablePagination`). Jangan
 `href` mentah pada `RowDetailLink` / `LinkButton` / `FilterChips` /
 `TablePagination` dari paket — itu menjadi `<a>` dan me-reload dokumen.
+Konfirmasi destruktif memakai `ConfirmDialog`. Tab sibling route memakai
+`SectionTabs`. Jangan fork pola yang sudah ada di `@bpsprovkaltara/design-system`
+(`SectionCard`, overlay, pagination). Rujukan: DS `docs/consumer-chrome.md`.
 
 ### Route V2
 
