@@ -3,21 +3,14 @@ import { AppRole } from "@/generated/prisma/enums";
 import { resolveListPegawaiUseCase, resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { STATUS_LABELS } from "@/shared/constants";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { parsePageParam } from "@/shared/utils/pagination";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -64,7 +57,7 @@ export default async function KepalaPegawaiPage({
 
       <DataTableCard
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={total}

@@ -53,6 +53,7 @@ export function NotificationBell({ role }: { role: string }) {
       open={open}
       onOpenChange={setOpen}
       unreadCount={total}
+      triggerLabel={total > 0 ? `Notifikasi, ${total} belum dibaca` : "Notifikasi"}
       empty={
         <p className="px-4 py-8 text-center text-sm text-content-tertiary">
           Tidak ada notifikasi. Semua sudah beres untuk saat ini.

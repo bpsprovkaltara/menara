@@ -3,24 +3,17 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListPeriodeKenaikanPangkatUseCase } from "@/application/composition/periode-kp";
 import { AppRole } from "@/generated/prisma/enums";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import {
   buildPageHref,
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   TambahPeriodeDialog,
   EditPeriodeDialog,
@@ -70,7 +63,7 @@ export default async function PeriodeKenaikanPangkatPage({
       <DataTableCard
         title={`Daftar Periode (${total})`}
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={total}

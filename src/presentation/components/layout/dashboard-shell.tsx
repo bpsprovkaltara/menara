@@ -3,9 +3,9 @@
 import { useMemo } from "react";
 import { MotionConfig } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AppShell, usePersistedCollapsed } from "@bpsprovkaltara/design-system";
+import { renderNavLink } from "@/presentation/lib/ds-link";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
 import { GlobalSearch } from "./global-search";
@@ -62,7 +62,7 @@ export function DashboardShell({
           activeId={findActiveNavId(pathname, navItems)}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
-          renderLink={(item, content) => <Link href={item.href ?? "#"}>{content}</Link>}
+          renderLink={renderNavLink}
           logo={<MenaraLogo />}
           collapsedLogo={<MenaraLogo compact />}
           sidebarFooter={<SidebarFooter user={user} collapsed={collapsed} />}

@@ -21,7 +21,7 @@ export interface SatkerChipItem {
  * Deret chip filter Satuan Kerja yang dipakai bersama lintas halaman.
  *
  * Sebelumnya dashboard hero memakai `SatkerChip` lokal (chips besar, gelap) dan
- * halaman list memakai `SelectInput` dropdown di dalam `PageFilterBar`. Karena
+ * halaman list memakai `SelectInput` dropdown di dalam `FilterBar`. Karena
  * hanya ada 7 opsi (Seluruh Kaltara + 6 satker), chips cukup ringkas dan lebih
  * scannable: satu komponen ini menggantikan kedua pola itu.
  *

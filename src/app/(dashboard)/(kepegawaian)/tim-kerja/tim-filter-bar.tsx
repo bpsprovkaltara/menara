@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 import { SelectInput } from "@/presentation/components/forms/inputs";
-import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
 } from "@/presentation/components/ui/satker-filter-chips";
 import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "./tim-form-shared";
+import { FilterBar } from "@bpsprovkaltara/design-system";
 
 interface TimFilterBarProps {
   options: TimKerjaFormOptions;
@@ -32,7 +32,7 @@ export function TimFilterBar({ options, selectedSatkerId }: TimFilterBarProps) {
         selectedId={selectedSatkerId ?? null}
         onSelect={(id) => navigate({ unitKerjaId: id ?? "" })}
       />
-      <PageFilterBar
+      <FilterBar variant="surface"
         onReset={
           hasFilter("q", "fungsiTimId", "unitKerjaId", "jenisSatker")
             ? reset

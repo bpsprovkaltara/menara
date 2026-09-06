@@ -19,23 +19,16 @@ import {
   DeletePenugasanButton,
   TutupPenugasanButton,
 } from "./inline-buttons";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { AppTablePagination, AppLinkButton } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 10;
 
@@ -156,14 +149,14 @@ export default async function FormasiDetailPage({
         title="Kebutuhan per Tahun"
         description="Selisih aktual = kebutuhan − pegawai aktif efektif tahun itu."
         action={
-          <LinkButton
+          <AppLinkButton
             variant="outline"
             size="sm"
             iconLeft={<Plus className="h-4 w-4" />}
             href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
           >
             Set Kebutuhan
-          </LinkButton>
+          </AppLinkButton>
         }
         noPadding
       >
@@ -186,14 +179,14 @@ export default async function FormasiDetailPage({
                   title="Belum ada angka kebutuhan tahunan"
                   description="Tetapkan kebutuhan lewat tombol Set Kebutuhan di atas."
                   action={
-                    <LinkButton
+                    <AppLinkButton
                       size="sm"
                       variant="outline"
                       iconLeft={<Plus className="h-4 w-4" />}
                       href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
                     >
                       Set Kebutuhan
-                    </LinkButton>
+                    </AppLinkButton>
                   }
                 />
               )}
@@ -243,7 +236,7 @@ export default async function FormasiDetailPage({
             </TableBody>
           </Table>
         </div>
-        <TablePagination
+        <AppTablePagination
           hideWhenSinglePage
           page={kebutuhanPage}
           total={totalKebutuhan}
@@ -267,14 +260,14 @@ export default async function FormasiDetailPage({
         title="Penugasan Jabatan"
         description="Pegawai yang menempati formasi ini."
         action={
-          <LinkButton
+          <AppLinkButton
             variant="outline"
             size="sm"
             iconLeft={<Plus className="h-4 w-4" />}
             href={`/perencanaan/formasi/${formasi.id}/penugasan`}
           >
             Tambah Penugasan
-          </LinkButton>
+          </AppLinkButton>
         }
         noPadding
       >
@@ -296,14 +289,14 @@ export default async function FormasiDetailPage({
                   title="Belum ada penugasan"
                   description="Tambahkan penugasan lewat tombol di atas."
                   action={
-                    <LinkButton
+                    <AppLinkButton
                       size="sm"
                       variant="outline"
                       iconLeft={<Plus className="h-4 w-4" />}
                       href={`/perencanaan/formasi/${formasi.id}/penugasan`}
                     >
                       Tambah Penugasan
-                    </LinkButton>
+                    </AppLinkButton>
                   }
                 />
               )}
@@ -346,7 +339,7 @@ export default async function FormasiDetailPage({
             </TableBody>
           </Table>
         </div>
-        <TablePagination
+        <AppTablePagination
           hideWhenSinglePage
           page={penugasanPage}
           total={totalPenugasan}

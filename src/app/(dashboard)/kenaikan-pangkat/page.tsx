@@ -13,15 +13,7 @@ import {
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
@@ -31,7 +23,7 @@ import { FilterChips } from "@bpsprovkaltara/design-system";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import {
   buildPageHref,
@@ -40,6 +32,7 @@ import {
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { TermAbbr } from "@/presentation/components/ui/term-abbr";
+import { AppTablePagination, renderNavLink } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -100,7 +93,7 @@ export default async function PakPage({
         />
 
         <FilterChips
-          label="Tahun proyeksi"
+renderLink={renderNavLink}           label="Tahun proyeksi"
           showLabel
           items={pilihanTahun.map((t) => ({
             href: `/kenaikan-pangkat?tahun=${t}`,
@@ -198,7 +191,7 @@ export default async function PakPage({
         title={`Daftar Proyeksi Kenaikan Pangkat — ${tahun}`}
         description="Pegawai yang proyeksi PAK-nya mencapai batas atas golongan dalam tahun berjalan."
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={hasil.baris.length}

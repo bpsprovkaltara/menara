@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { SelectInput } from "@/presentation/components/forms/inputs";
-import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
 import type { PetaJabatanStatus } from "@/core/use-cases/abk/PetaJabatan";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
+import { FilterBar } from "@bpsprovkaltara/design-system";
 
 const STATUS_OPTIONS: Array<{ value: PetaJabatanStatus; label: string }> = [
   { value: "TERISI", label: "Terisi" },
@@ -27,7 +27,7 @@ export function PetaJabatanFilterBar({
   const [search, setSearch] = useState(sp.get("search") ?? "");
 
   return (
-    <PageFilterBar
+    <FilterBar variant="surface"
       columns={4}
       onReset={hasFilter("tahun", "search", "status", "jenisJabatan") ? reset : undefined}
       onSubmit={() => navigate({ search })}

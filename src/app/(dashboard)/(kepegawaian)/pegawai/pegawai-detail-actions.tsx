@@ -1,15 +1,15 @@
 import { Pencil } from "lucide-react";
-import { LinkButton } from "@bpsprovkaltara/design-system";
+import { AppLinkButton } from "@/presentation/lib/ds-link";
 
 export function PegawaiDetailActions({ pegawaiId }: { pegawaiId: string }) {
   return (
-    <LinkButton
+    <AppLinkButton
       href={`/pegawai/${pegawaiId}/edit`}
       variant="outline"
       size="sm"
       iconLeft={<Pencil className="h-4 w-4" />}
     >
       Edit
-    </LinkButton>
+    </AppLinkButton>
   );
 }

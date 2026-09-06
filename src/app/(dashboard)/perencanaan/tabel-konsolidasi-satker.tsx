@@ -1,16 +1,9 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { RowDetailLink } from "@bpsprovkaltara/design-system";
+
 import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
 import type { SatkerKonsolidasi } from "./abk-presenters";
+import { RowDetail } from "@/presentation/lib/ds-link";
 
 /**
  * Tabel konsolidasi Satker & Jabatan: satu baris per satuan kerja dengan
@@ -80,7 +73,7 @@ export function TabelKonsolidasiSatker({
                 <SelisihBadge selisih={row.selisihRiil} />
               </TableCell>
               <TableCell>
-                <RowDetailLink
+                <RowDetail
                   href={drillSatker(row.satkerId)}
                   label={`Buka Peta Jabatan ${row.satkerNama}`}
                 />

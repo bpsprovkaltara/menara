@@ -13,19 +13,9 @@ import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
-import {
-  cn,
-  EmptyState,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { cn, EmptyState, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { LinkButton } from "@bpsprovkaltara/design-system";
+
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { FilterChips } from "@bpsprovkaltara/design-system";
@@ -33,13 +23,14 @@ import { InsightBand } from "@/presentation/components/ui/insight-band";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { MODUL_OPTIONS, type Modul } from "./modul-options";
 import { TopSkorChart } from "./top-skor-chart";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import {
   buildPageHref,
   getPageSlice,
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { AppTablePagination, AppLinkButton, renderNavLink } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -104,7 +95,7 @@ function RankingTable({
       title={judul}
       description={keterangan}
       footer={
-        <TablePagination
+        <AppTablePagination
           hideWhenSinglePage
           page={page}
           total={hasil.baris.length}
@@ -199,12 +190,12 @@ export default async function MutasiPage({
             compact
           />
           <div className="flex justify-center pb-2">
-            <LinkButton size="sm"
+            <AppLinkButton size="sm"
               href="/mutasi/pegawai"
               iconLeft={<UserPlus className="h-4 w-4" />}
             >
               Isi Profil Pegawai
-            </LinkButton>
+            </AppLinkButton>
           </div>
         </SectionCard>
       </div>
@@ -269,7 +260,7 @@ export default async function MutasiPage({
         />
 
         <FilterChips
-          label="Modul"
+renderLink={renderNavLink}           label="Modul"
           showLabel
           items={MODUL_OPTIONS.map((opt) => ({
             href: `/mutasi?periode=${encodeURIComponent(periode)}&modul=${opt.value}`,
@@ -279,7 +270,7 @@ export default async function MutasiPage({
         />
 
         <FilterChips
-          label="Periode"
+renderLink={renderNavLink}           label="Periode"
           showLabel
           items={periodes.map((p) => ({
             href: `/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`,

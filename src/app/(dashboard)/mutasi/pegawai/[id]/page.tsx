@@ -20,16 +20,8 @@ import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 10;
 
@@ -163,7 +155,7 @@ export default async function MutasiPegawaiDetailPage({
               </TableBody>
           </Table>
           </div>
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={mutasiPage}
             total={totalMutasi}
@@ -215,7 +207,7 @@ export default async function MutasiPegawaiDetailPage({
               </TableBody>
           </Table>
           </div>
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={tbPage}
             total={totalTb}

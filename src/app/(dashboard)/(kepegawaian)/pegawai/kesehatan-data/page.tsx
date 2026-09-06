@@ -5,21 +5,14 @@ import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { type StatusKesehatanData } from "@/core/use-cases/pegawai/KesehatanDataPegawai";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { KesehatanDataFilterBar } from "./kesehatan-data-filter-bar";
 import { STATUS_OPTIONS } from "./kesehatan-data-options";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -100,7 +93,7 @@ export default async function StatusDataKepegawaianPage({
 
       <DataTableCard
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={result.pagination.page}
             total={result.pagination.total}

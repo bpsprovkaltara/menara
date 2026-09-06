@@ -40,11 +40,7 @@ import { Plus } from "lucide-react";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
-import {
-  EmptyState,
-  LinkButton,
-  PageHeader,
-} from "@bpsprovkaltara/design-system";
+import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { FilterChips } from "@bpsprovkaltara/design-system";
 import { InsightBand } from "@/presentation/components/ui/insight-band";
@@ -59,6 +55,7 @@ import {
 import { TabelKonsolidasiSatker } from "./tabel-konsolidasi-satker";
 import { hitungPemenuhan } from "@/shared/utils/pemenuhan";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { AppLinkButton, renderNavLink } from "@/presentation/lib/ds-link";
 
 export default async function PerencanaanPage({
   searchParams,
@@ -112,7 +109,7 @@ export default async function PerencanaanPage({
         {rekap.tahunTersedia.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <FilterChips
-              label="Tahun kebutuhan"
+renderLink={renderNavLink}               label="Tahun kebutuhan"
               showLabel
               items={rekap.tahunTersedia.map((t) => ({
                 href: `/perencanaan?tahun=${t}`,
@@ -136,13 +133,13 @@ export default async function PerencanaanPage({
             compact
           />
           <div className="flex flex-wrap justify-center gap-2 pb-2">
-            <LinkButton
+            <AppLinkButton
               size="sm"
               href="/perencanaan/peta-jabatan"
               iconLeft={<Plus className="h-4 w-4" />}
             >
               Kelola Formasi di Peta Jabatan
-            </LinkButton>
+            </AppLinkButton>
           </div>
         </SectionCard>
       ) : (

@@ -12,13 +12,7 @@ import {
 import { resolveGetRencanaPeriodePageDataUseCase } from "@/application/composition/perencanaan";
 import { resolveSaranPromosiUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import {
-  Button,
-  Card,
-  EmptyState,
-  PageHeader,
-  TablePagination,
-} from "@bpsprovkaltara/design-system";
+import { Button, Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { RencanaFilterBar } from "../rencana-filter-bar";
 import { RencanaFormSheet } from "../rencana-form-drawer";
@@ -31,6 +25,7 @@ import {
   type SaranPromosiEntry,
 } from "./rencana-pegawai-table";
 import { FinalisasiPeriodeButton } from "./finalisasi-periode-button";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -272,7 +267,7 @@ export default async function PeriodePerencanaanDetailPage({
 
       <DataTableCard
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={pegawaiTotal}

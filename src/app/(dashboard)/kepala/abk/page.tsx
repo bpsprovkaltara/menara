@@ -18,6 +18,7 @@ import { FilterChips } from "@bpsprovkaltara/design-system";
 import { InsightBand } from "@/presentation/components/ui/insight-band";
 import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
+import { renderNavLink } from "@/presentation/lib/ds-link";
 
 export default async function KepalaAbkPage({
   searchParams,
@@ -63,7 +64,7 @@ export default async function KepalaAbkPage({
 
         {rekap.tahunTersedia.length > 0 && (
           <FilterChips
-            label="Tahun kebutuhan"
+renderLink={renderNavLink}             label="Tahun kebutuhan"
             showLabel
             items={rekap.tahunTersedia.map((tahun) => ({
               href: `/kepala/abk?tahun=${tahun}`,

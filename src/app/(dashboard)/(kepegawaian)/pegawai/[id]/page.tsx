@@ -28,23 +28,19 @@ import {
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  StatusBadge,
-} from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription, Button, StatusBadge } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { KpiCard } from "@bpsprovkaltara/design-system";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { FormField } from "@/presentation/components/forms/FormField";
 import { Checkbox, TextInput } from "@/presentation/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
 import { HapusPegawai } from "./hapus-pegawai";
 import { RiwayatTimPanel } from "./riwayat-tim-panel";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   createPegawaiAccountAction,
   togglePegawaiAccountStatusAction,
@@ -375,7 +371,7 @@ export default async function PegawaiDetailPage({
                     );
                   })}
                 </ol>
-                <TablePagination
+                <AppTablePagination
                   hideWhenSinglePage
                   page={riwayatPage}
                   total={totalRiwayatJabatan}

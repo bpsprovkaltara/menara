@@ -3,9 +3,10 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { RowDetailLink } from "@bpsprovkaltara/design-system";
+
 import type { FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiEditDialog } from "./[id]/formasi-edit-form";
+import { RowDetail } from "@/presentation/lib/ds-link";
 
 const iconBtn =
   "flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary";
@@ -29,7 +30,7 @@ export function FormasiRowActions({
 
   return (
     <div className="flex items-center justify-end gap-1">
-      <RowDetailLink
+      <RowDetail
         href={`/perencanaan/formasi/${formasiId}`}
         label={`Lihat detail formasi ${namaJabatan}`}
       />

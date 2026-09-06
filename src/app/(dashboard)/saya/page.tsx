@@ -10,24 +10,11 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { BarChart3, TrendingUp, Award, CalendarCheck } from "lucide-react";
-import {
-  Alert,
-  AlertDescription,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription, Card, CardContent, CardHeader, CardTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { KpiCard } from "@bpsprovkaltara/design-system";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   statusUsulanLabel,
   statusUsulanVariant,
@@ -265,7 +252,7 @@ export default async function DataSayaPage({
                   ))}
                 </TableBody>
               </Table>
-              <TablePagination
+              <AppTablePagination
                 hideWhenSinglePage
                 page={riwayatPage}
                 total={totalRiwayatJabatan}
@@ -360,7 +347,7 @@ export default async function DataSayaPage({
                   ))}
                 </TableBody>
               </Table>
-              <TablePagination
+              <AppTablePagination
                 hideWhenSinglePage
                 page={penetapanPage}
                 total={totalPenetapan}

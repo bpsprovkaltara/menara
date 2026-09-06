@@ -103,7 +103,7 @@ export function SidebarFooter({ user, collapsed }: { user: SidebarUser; collapse
   return (
     <SidebarAccount
       name={user.name}
-      roleLabel={user.role}
+      roleLabel={ROLE_LABELS[user.role] ?? user.role}
       initials={user.name.charAt(0)}
       collapsed={collapsed}
       leading={<RoleSwitcher user={user} collapsed={collapsed} />}

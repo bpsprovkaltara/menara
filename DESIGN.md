@@ -11,7 +11,7 @@ Terakhir diperbarui: 2026-08-09, setelah harmonisasi layout halaman list/tabel.
 | Framework | Next.js `16.2.6` App Router, React `19.2.4`, TypeScript strict |
 | CSS | Tailwind CSS **v4** (`@import "tailwindcss"` di `globals.css:1`, termasuk Preflight) |
 | Komponen dasar | `@bpsprovkaltara/design-system` — bukan shadcn/ui lokal |
-| Token DS | `@bpsprovkaltara/design-system/tokens.css`, di-override di `:root` oleh `globals.css` |
+| Token DS | `@bpsprovkaltara/design-system/tokens.css`, di-override di `:root` oleh `globals.css`. Skala `--navy-*` / `--amber-*` sengaja ditimpa identitas Kinara — update palet paket tidak otomatis terlihat sampai keputusan produk meratakannya. |
 | Ikon | `lucide-react` |
 | Motion | `motion` (Framer Motion v11+), dibungkus `MotionConfig reducedMotion="user"` |
 | Chart | ECharts 6 lewat wrapper `src/components/charts/echart.tsx` |
@@ -206,11 +206,11 @@ Di `src/components/ui/`:
 | `SectionTabs` | Sub-nav route | Kotak, bukan pill — satu bahasa dengan komponen `Tabs` DS |
 | `PeriodeTabs` | Switcher periode perencanaan | Tab route bergaya `SectionTabs` tapi server component + data dinamis dari DB. Dipakai di detail `/perencanaan/rencana/{periodeId}` — `/perencanaan/rencana` kini redirect ke detail aktif (pola sama dengan `/perencanaan/formasi`). Dua jangkar: `periodeAktifId` (urutan — aktif selalu memimpin) vs `periodeTerpilihId` (highlight — periode yang dilihat). Diletakkan sebaris dengan chips satker di kanan via `headerRight` `RencanaFilterBar`; `flex-wrap` + `ml-auto` menjaganya rata kanan saat jatuh ke baris sendiri di viewport sempit. Sufiks `· Final` menandai periode terkunci (status bukan warna-saja) |
 | `InsightBand` | Pembuka modul | Card terang beraksen amber, sengaja berbeda dari gradient gelap `DashboardHero` |
-| `StatCard` | Metrik ringkas | Hanya arketipe Ringkasan |
-| `PageFilterBar` | Baris filter | Dipakai bersama hook `useFilterNavigation` |
-| `PageSkeleton` | Skeleton loading | Varian `table`, `cards`, `detail` |
-| `DetailHero` | Header halaman detail | Tanpa afordans kembali sendiri — itu tugas `AppBreadcrumb` |
-| `RowDetailLink` | Aksi baris tabel | Tombol aksi eksplisit, bukan klik baris atau stretched-link |
+| `KpiCard` | Metrik ringkas | Dari DS, aksen `brand`/`success`/… |
+| `FilterBar variant="surface"` | Baris filter | Dipakai bersama hook `useFilterNavigation` |
+| `PageSkeleton` | Skeleton loading | Varian `table`, `cards`, `detail` — impor DS |
+| `DetailHero` | Header halaman detail | Tanpa afordans kembali sendiri — itu tugas breadcrumb |
+| `RowDetail` (`ds-link`) | Aksi baris tabel | `asChild` + Next `Link`, bukan `<a href>` mentah |
 | `SelisihBadge` | Badge selisih ABK (kebutuhan − tersedia) | Tanda `+`/`−` selalu di teks; warna senada chart selisih (kekurangan `--chart-4`, kelebihan `--chart-3`), teks pakai token gelap ber-kontras tinggi. Satu bahasa warna untuk konsep selisih lintas `/perencanaan` dan `/kepala/abk` |
 | `FormDrawer`, `FormDialog`, `FormStepper` | Permukaan form | |
 | `BadgeTooltip`, `TermAbbr` | Anotasi istilah | |

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { JENIS_RENCANA_LABELS } from "@/shared/constants";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
+import { FilterBar } from "@bpsprovkaltara/design-system";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
@@ -54,7 +54,7 @@ export function RencanaFilterBar({
         />
         {headerRight && <div className="ml-auto min-w-0">{headerRight}</div>}
       </div>
-      <PageFilterBar
+      <FilterBar variant="surface"
         columns={3}
         onReset={filterActive ? reset : undefined}
         onSubmit={() => navigate({ search })}

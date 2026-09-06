@@ -11,19 +11,10 @@ import {
 import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
 import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import {
-  PageHeader,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
-import { TablePagination, TableEmpty } from "@bpsprovkaltara/design-system";
+import { PageHeader, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@bpsprovkaltara/design-system";
+
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { TimFilterBar } from "./tim-filter-bar";
 import { TimFormSheet } from "./tim-form-drawer";
@@ -33,6 +24,7 @@ import {
   type TimKerjaFormOptions,
 } from "./tim-form-shared";
 import { JENIS_SATKER_LABELS } from "@/shared/constants";
+import { RowDetail, AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 const JENIS_SATKER_VALUES = JENIS_SATKER_OPTIONS.map((o) => o.value);
@@ -134,7 +126,7 @@ export default async function TimKerjaPage({
 
       <DataTableCard
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={total}
@@ -203,7 +195,7 @@ export default async function TimKerjaPage({
                     {slotLabel || "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <RowDetailLink
+                    <RowDetail
                       href={`/tim-kerja/${tim.id}`}
                       label={`Lihat detail ${tim.nama}`}
                     />

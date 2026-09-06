@@ -8,25 +8,14 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { canWrite } from "@/shared/lib/roles";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription, AlertTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
-import { LinkButton } from "@bpsprovkaltara/design-system";
+
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { BarChart2 } from "lucide-react";
 import {
   BuatUsulanDialog,
@@ -44,6 +33,7 @@ import {
 import { DetailTabs } from "./detail-tabs";
 import { BadgeTooltip } from "@bpsprovkaltara/design-system";
 import { TermAbbr } from "@/presentation/components/ui/term-abbr";
+import { AppTablePagination, AppLinkButton } from "@/presentation/lib/ds-link";
 
 function fmtDate(d: Date | null): string {
   if (!d) return "-";
@@ -221,7 +211,7 @@ export default async function PakPegawaiDetailPage({
                       ))}
                     </TableBody>
                 </Table>
-                <TablePagination
+                <AppTablePagination
                   hideWhenSinglePage
                   page={penetapanPage}
                   total={totalPenetapan}
@@ -249,14 +239,14 @@ export default async function PakPegawaiDetailPage({
                 <div className="flex items-center gap-1.5">
                   <span className="mr-1 text-xs text-muted-foreground">Tahun:</span>
                   {pilihanTahun.map((t) => (
-                    <LinkButton
+                    <AppLinkButton
                       key={t}
                       size="xs"
                       variant={t === tahun ? "default" : "outline"}
                       href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
                     >
                       {t}
-                    </LinkButton>
+                    </AppLinkButton>
                   ))}
                 </div>
               }
@@ -266,22 +256,22 @@ export default async function PakPegawaiDetailPage({
                     Proyeksi cepat:
                   </span>
                   {predikatOptions.map((p) => (
-                    <LinkButton
+                    <AppLinkButton
                       key={p.id}
                       size="xs"
                       variant={asumsiPredikatId === p.id ? "default" : "outline"}
                       href={proyeksiHref({ asumsiPredikatId: p.id })}
                     >
                       {p.nama}
-                    </LinkButton>
+                    </AppLinkButton>
                   ))}
-                  <LinkButton
+                  <AppLinkButton
                     size="xs"
                     variant={asumsiPredikatId ? "outline" : "default"}
                     href={proyeksiHref({})}
                   >
                     Aktual + proyeksi
-                  </LinkButton>
+                  </AppLinkButton>
                 </div>
                 {!proyeksi.lengkap ? (
                   <Alert variant="warning">
@@ -420,14 +410,14 @@ export default async function PakPegawaiDetailPage({
             action={
               <div className="flex items-center gap-1.5">
                 {pilihanTahun.map((t) => (
-                  <LinkButton
+                  <AppLinkButton
                     key={t}
                     size="xs"
                     variant={t === tahun ? "default" : "outline"}
                     href={`/kenaikan-pangkat/pegawai/${pegawai.id}?tahun=${t}`}
                   >
                     {t}
-                  </LinkButton>
+                  </AppLinkButton>
                 ))}
                 {writable && (
                   <AkBulananDialog
@@ -688,14 +678,14 @@ export default async function PakPegawaiDetailPage({
             <SectionCard
               title="Simulasi Skenario"
               action={
-                <LinkButton
+                <AppLinkButton
                   href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
                   size="sm"
                   variant="outline"
                   iconLeft={<BarChart2 className="h-4 w-4" />}
                 >
                   Buka Simulasi
-                </LinkButton>
+                </AppLinkButton>
               }
             >
                 <p className="text-sm text-muted-foreground">

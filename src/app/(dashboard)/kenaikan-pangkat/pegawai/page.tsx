@@ -5,20 +5,13 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetPakPegawaiPageDataUseCase } from "@/application/composition/pak";
 import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { AppRole } from "@/generated/prisma/enums";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -86,7 +79,7 @@ export default async function PakPegawaiListPage({
       <DataTableCard
         summary={summary}
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={total}

@@ -17,6 +17,7 @@ import { buildCrumbs } from "@/presentation/components/layout/breadcrumb-config"
 import { useBreadcrumbOverrides } from "@/presentation/components/layout/breadcrumb-context";
 import { isSectionTabPath } from "@/presentation/components/layout/section-tab-config";
 import { NAV_ICONS, type NavIconKey, type NavItem } from "@/presentation/components/layout/nav-config";
+import { renderNavLink } from "@/presentation/lib/ds-link";
 
 /**
  * Nav standar tiap segmen top-level: breadcrumb DI ATAS tab bar + icon modul
@@ -91,7 +92,7 @@ export function ModuleNav({
             tabs={tabs}
             label={label}
             pathname={pathname}
-            renderLink={(tab, children) => <Link href={tab.href}>{children}</Link>}
+            renderLink={renderNavLink}
           />
         </div>
       )}

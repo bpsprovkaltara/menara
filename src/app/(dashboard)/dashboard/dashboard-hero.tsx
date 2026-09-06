@@ -11,7 +11,7 @@ import {
   CircleCheck,
   type LucideIcon,
 } from "lucide-react";
-import { LinkButton, cn } from "@bpsprovkaltara/design-system";
+import { cn } from "@bpsprovkaltara/design-system";
 import { SatkerFilterChips, type SatkerChipItem } from "@/presentation/components/ui/satker-filter-chips";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { STATUS_KEPEGAWAIAN_LABELS } from "@/shared/constants";
@@ -23,6 +23,7 @@ import {
   type SegmenPemenuhan,
 } from "./dashboard-presenters";
 import type { SatkerAgregat, SatkerInfo } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
+import { AppLinkButton } from "@/presentation/lib/ds-link";
 
 // Urutan tetap 2×2 (baris 1: PNS, CPNS — baris 2: PPPK, PNS TB), bukan urutan
 // kemunculan di data (Map bisa datang dalam urutan apa saja).
@@ -361,13 +362,13 @@ export function DashboardHero({
           >
             {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
               <motion.div key={href} variants={staggerItem} whileTap={tapScale}>
-                <LinkButton
+                <AppLinkButton
                   href={href}
                   iconLeft={<Icon className="h-4 w-4 shrink-0 text-[hsl(var(--warm-accent))]" />}
                   className="min-h-11 w-full justify-center whitespace-normal sm:w-auto sm:justify-start border border-[hsl(var(--warm-cream))]/15 bg-[hsl(var(--warm-cream))]/10 px-3 py-2 text-center leading-tight text-[hsl(var(--warm-fg))] transition-colors hover:border-[hsl(var(--warm-cream))]/25 hover:bg-[hsl(var(--warm-cream))]/20 focus-visible:ring-2 focus-visible:ring-[hsl(var(--warm-accent))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--warm-900))]"
                 >
                   {label}
-                </LinkButton>
+                </AppLinkButton>
               </motion.div>
             ))}
           </motion.div>

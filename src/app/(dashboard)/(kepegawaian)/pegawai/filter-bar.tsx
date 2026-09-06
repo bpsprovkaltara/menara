@@ -7,7 +7,7 @@ import {
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
+import { FilterBar } from "@bpsprovkaltara/design-system";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
@@ -44,7 +44,7 @@ export function PegawaiFilterBar({
         selectedId={satkerIdParam}
         onSelect={(id) => navigate({ unitKerjaId: id ?? "" })}
       />
-      <PageFilterBar columns={3} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+      <FilterBar variant="surface" columns={3} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
         { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
         { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
           value={sp.get("jenisJabatan") ?? ""}

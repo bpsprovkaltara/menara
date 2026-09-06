@@ -20,6 +20,7 @@ import { FilterChips } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { RekomendasiButton } from "./rekomendasi-button";
+import { renderNavLink } from "@/presentation/lib/ds-link";
 
 type Modul = "mutasi" | "tugas-belajar";
 
@@ -98,7 +99,7 @@ export default async function KepalaKandidatPage({
         />
 
         <FilterChips
-          label="Modul"
+renderLink={renderNavLink}           label="Modul"
           showLabel
           items={[
             { value: "mutasi", label: "Mutasi" },
@@ -111,7 +112,7 @@ export default async function KepalaKandidatPage({
         />
 
         <FilterChips
-          label="Periode"
+renderLink={renderNavLink}           label="Periode"
           showLabel
           items={periodes.map((p) => ({
             href: `/kepala/kandidat?modul=${modul}&periode=${p}`,

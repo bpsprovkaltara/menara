@@ -12,11 +12,7 @@ import {
 
 export type PegawaiSearchOption = { value: string; label: string };
 
-/**
- * Pencarian pegawai inline (bukan Combobox popover). Combobox DS memaksa
- * CommandInput h-11 di wrapper h-9 plus underline fokus inset 2px navy —
- * itu yang terlihat sebagai garis hitam. Pola ini mengikuti global-search.
- */
+/** Pencarian pegawai inline — `Command variant="inline"`, bukan Combobox popover. */
 export function PegawaiSearch({
   options,
   excludeIds = [],
@@ -42,14 +38,16 @@ export function PegawaiSearch({
   return (
     <Command
       shouldFilter={false}
+      variant="inline"
       label="Cari pegawai"
-      className="h-auto overflow-hidden rounded-md border border-border bg-background [&_[data-slot=command-input-wrapper]]:h-9 [&_[data-slot=command-input-wrapper]]:border-b-0"
+      className="overflow-hidden rounded-md border border-border bg-background"
     >
       <CommandInput
         value={query}
         onValueChange={setQuery}
         placeholder={placeholder}
-        className="h-9 py-0 focus-visible:shadow-none"
+        wrapperClassName="h-9 border-b-0"
+        className="h-9 py-0"
       />
       <CommandList className="max-h-52">
         <CommandEmpty>Tidak ada pegawai yang cocok.</CommandEmpty>

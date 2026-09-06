@@ -78,6 +78,13 @@ butuh permintaan eksplisit dan verifikasi `DATABASE_URL` lebih dulu.
 
 ## Invariant dan alur
 
+### Navigasi Design System
+
+Navigasi in-app memakai adapter `src/presentation/lib/ds-link.tsx`
+(`renderNavLink`, `AppLinkButton`, `RowDetail`, `AppTablePagination`). Jangan
+`href` mentah pada `RowDetailLink` / `LinkButton` / `FilterChips` /
+`TablePagination` dari paket — itu menjadi `<a>` dan me-reload dokumen.
+
 ### Route V2
 
 `proxy.ts` di root adalah coarse gate — **bukan** `middleware.ts`. Matcher saat

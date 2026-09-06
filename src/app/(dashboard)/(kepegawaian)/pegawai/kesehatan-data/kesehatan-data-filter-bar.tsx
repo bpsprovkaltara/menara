@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@bpsprovkaltara/design-system";
-import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
+import { Input, FilterBar } from "@bpsprovkaltara/design-system";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 import {
@@ -41,7 +40,7 @@ export function KesehatanDataFilterBar({
         selectedId={satkerIdParam}
         onSelect={(id) => navigate({ satkerId: id ?? "" })}
       />
-      <PageFilterBar onReset={hasFilter("search", "satkerId", "tahun", "status") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
+      <FilterBar variant="surface" onReset={hasFilter("search", "satkerId", "tahun", "status") ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
         { type: "search", id: "kesehatan-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama, NIP, atau jabatan" },
         { type: "custom", id: "kesehatan-tahun", label: "Tahun", content: <Input
           type="number"

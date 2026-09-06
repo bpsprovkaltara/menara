@@ -2,20 +2,12 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetUsulanPageDataUseCase } from "@/application/composition/usulan-kp";
 import { AppRole, StatusUsulan } from "@/generated/prisma/enums";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { FilterChips } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { SearchX } from "lucide-react";
 import {
   buildPageHref,
@@ -31,6 +23,7 @@ import {
   statusDokumenVariant,
   statusUjiKompetensiVariant,
 } from "./status-variants";
+import { AppTablePagination, renderNavLink } from "@/presentation/lib/ds-link";
 import {
   DeleteUsulanButton,
   EditUsulanDialog,
@@ -48,7 +41,6 @@ function fmtDate(d: Date): string {
     year: "numeric",
   }).format(d);
 }
-
 
 export default async function UsulanKenaikanPangkatPage({
   searchParams,
@@ -113,13 +105,13 @@ export default async function UsulanKenaikanPangkatPage({
           description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${total} usulan.`}
         />
 
-        <FilterChips label="Filter Status" showLabel items={statusChipItems} />
+        <FilterChips renderLink={renderNavLink} label="Filter Status" showLabel items={statusChipItems} />
       </div>
 
       <DataTableCard
         summary={summary}
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={total}

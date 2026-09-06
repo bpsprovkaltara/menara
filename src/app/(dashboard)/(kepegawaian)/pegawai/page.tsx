@@ -13,24 +13,17 @@ import {
 } from "@/generated/prisma/enums";
 import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
-import {
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@bpsprovkaltara/design-system";
+import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
-import { TablePagination } from "@bpsprovkaltara/design-system";
+
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SearchX } from "lucide-react";
-import { RowDetailLink } from "@bpsprovkaltara/design-system";
+
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";
+import { RowDetail, AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -129,7 +122,7 @@ export default async function PegawaiPage({
 
       <DataTableCard
         footer={
-          <TablePagination
+          <AppTablePagination
             hideWhenSinglePage
             page={page}
             total={total}
@@ -182,7 +175,7 @@ export default async function PegawaiPage({
                   </StatusBadge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <RowDetailLink
+                  <RowDetail
                     href={`/pegawai/${p.id}`}
                     label={`Lihat detail ${p.namaLengkap}`}
                   />

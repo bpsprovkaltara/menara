@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { PageFilterBar } from "@/presentation/components/ui/page-filter-bar";
+import { FilterBar } from "@bpsprovkaltara/design-system";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
@@ -32,7 +32,7 @@ export function PakPegawaiFilterBar({
         selectedId={satkerIdParam}
         onSelect={(id) => navigate({ satkerId: id ?? "" })}
       />
-      <PageFilterBar
+      <FilterBar variant="surface"
         onReset={filterActive ? reset : undefined}
         onSubmit={() => navigate({ search })}
         filters={[
