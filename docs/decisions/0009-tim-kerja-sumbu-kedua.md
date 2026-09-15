@@ -13,7 +13,7 @@ Menara memodelkan penempatan pegawai lewat satu sumbu: `Pegawai.unitKerjaId` +
 jabatan/formasi. Realita BPS punya sumbu kedua — **tim kerja** (sosial,
 produksi, nerwilis, IPDS, humas, dll) — yang belum terwakili. Pegawai bekerja
 di tim, pindah antar tim, dan ditarik ke satgas lintas satker sambil memegang
-tim utamanya. ADR `2026-08-23-dua-sumbu-periode.md` sudah menetapkan semangat
+tim utamanya. ADR `0007-dua-sumbu-periode.md` sudah menetapkan semangat
 "dua sumu dihubungkan lewat turunan, bukan dipaksa menyatu"; modul ini
  menerapkan semangat yang sama untuk penempatan.
 

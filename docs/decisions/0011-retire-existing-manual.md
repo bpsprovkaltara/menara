@@ -18,7 +18,7 @@ Tiga permukaan UI (Peta Jabatan, riwayat kebutuhan formasi, Ringkasan ABK)
 menampilkan keduanya berdampingan sebagai "manual vs aktual", dengan fitur
 `ValidasiExisting` khusus mendeteksi selisihnya sebagai "perlu validasi" — pola
 rekonsiliasi ala spreadsheet yang bertentangan dengan tujuan Menara
-menggantikan workbook (lihat `docs/decisions/2026-08-29-katalog-jabatan-kanonis.md`).
+menggantikan workbook (lihat `docs/decisions/0010-katalog-jabatan-kanonis.md`).
 
 ## Keputusan
 
@@ -31,7 +31,7 @@ kolom existing/selisih dari workbook sama sekali — bukan cuma berhenti
 menyimpannya.
 
 Ini **menggantikan** keputusan #8 di
-`docs/decisions/2026-08-03-perencanaan-abk-multi-tahun.md` ("Kolom `existing`
+`docs/decisions/0006-perencanaan-abk-multi-tahun.md` ("Kolom `existing`
 manual tetap di halaman rekap/validasi").
 
 ## Konsekuensi

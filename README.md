@@ -220,7 +220,7 @@ Domain `/api/v1/`: `pegawai`, `unit-kerja`, `riwayat-jabatan`,
 `dashboard/{statistik-sdm,rekap-abk,kenaikan-pangkat}`.
 
 Kontrak lengkap ada di [docs/api.md](docs/api.md); kontrak konsumen Sync API di
-[docs/SYNC-API.md](docs/SYNC-API.md).
+[docs/sync-api.md](docs/sync-api.md).
 
 ### Sync API
 
@@ -294,7 +294,8 @@ persis `menara_test`.
 - Error publik tidak boleh membocorkan stack, SQL, kredensial, atau PII. Jangan
   me-log API key, payload PII, atau NIP utuh.
 
-Pelaporan kerentanan: [SECURITY.md](SECURITY.md).
+Pelaporan kerentanan: langsung ke maintainer/pemilik repo (kanal resmi belum
+ditetapkan — diisi operator) — jangan dibuka sebagai issue publik.
 
 ## Dokumentasi
 
@@ -303,13 +304,11 @@ Pelaporan kerentanan: [SECURITY.md](SECURITY.md).
 | [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md) | Invariant, matriks test, Definition of Done |
 | [docs/architecture.md](docs/architecture.md) | Diagram dan keputusan desain |
 | [docs/api.md](docs/api.md) | Kontrak endpoint |
-| [docs/SYNC-API.md](docs/SYNC-API.md) | Kontrak konsumen Sync API |
-| [docs/data-model.md](docs/data-model.md), [docs/database.md](docs/database.md) | Model data dan basis data |
-| [docs/development.md](docs/development.md) | Setup lanjutan dan debugging |
-| [docs/deployment.md](docs/deployment.md), [docs/runbook.md](docs/runbook.md) | Deploy dan operasional |
-| [docs/roadmap.md](docs/roadmap.md), [docs/modules/](docs/modules/), [docs/decisions/](docs/decisions/) | Rencana, modul, ADR |
-| [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) | Proses kontribusi dan riwayat rilis |
-| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Konteks produk dan desain |
+| [docs/sync-api.md](docs/sync-api.md) | Kontrak konsumen Sync API |
+| [docs/database.md](docs/database.md) | Model data dan basis data |
+| [docs/design.md](docs/design.md) | Bahasa visual: token, tipografi, arketipe halaman, komponen |
+| [docs/operations.md](docs/operations.md) | Deploy, environment, playbook insiden, recovery |
+| [docs/glossary.md](docs/glossary.md), [docs/modules/](docs/modules/), [docs/decisions/](docs/decisions/) | Istilah, modul, ADR |
 
 Knowledge graph kode ada di `graphify-out/GRAPH_REPORT.md`.
 
@@ -321,7 +320,7 @@ Knowledge graph kode ada di `graphify-out/GRAPH_REPORT.md`.
 
 ## Kontribusi
 
-Baca [CONTRIBUTING.md](CONTRIBUTING.md). Ringkasnya:
+Ringkasnya (konvensi lengkap dan Definition of Done: `AGENTS.md`):
 
 - Terapkan perubahan minimum; jangan refactor, rename, atau reformat bagian yang
   tidak diperlukan.

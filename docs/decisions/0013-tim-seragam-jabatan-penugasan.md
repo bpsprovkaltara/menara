@@ -3,7 +3,7 @@
 - **Status:** Diterima
 - **Tanggal:** 2026-09-03
 - **Konteks:** Spec `docs/superpowers/specs/2026-08-30-tim-seragam-jabatan-penugasan-design.md`
-- **Mengamandemen:** `2026-08-24-tim-kerja-sumbu-kedua.md` keputusan #2 (PRIMARY/SECONDARY), instance-per-unit, dan #4 (`LUAR_SATKER`). Sumbu kedua (tim terpisah dari unit kerja) **tetap berlaku**.
+- **Mengamandemen:** `0009-tim-kerja-sumbu-kedua.md` keputusan #2 (PRIMARY/SECONDARY), instance-per-unit, dan #4 (`LUAR_SATKER`). Sumbu kedua (tim terpisah dari unit kerja) **tetap berlaku**.
 
 ## Konteks
 

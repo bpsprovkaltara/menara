@@ -37,7 +37,8 @@ tugasnya. Seluruh page dan server action di `src/app` non-API mengakses data
 hanya lewat resolver composition — **tidak ada lagi impor Prisma di delivery
 layer**, dan itu ditegakkan lint lewat `eslint.legacy-allowlist.mjs`
 (`APP_LAYER_ALLOWLIST` kosong, `APP_LAYER_MAX = 0`). Kontrak lengkap layer,
-alur baku, dan pengecualian ada di `docs/refactor/ARCHITECTURE.md`. Pipeline impor di `app/api/v1/import/*/_service.ts` dan route sync di
+alur baku, dan pengecualian ada di `docs/architecture.md` (bagian Kontrak
+lint). Pipeline impor di `app/api/v1/import/*/_service.ts` dan route sync di
 `app/api/sync/v1/` adalah orkestrasi khusus yang sudah ada — **jangan
 menjadikannya preseden** untuk route CRUD yang mengakses Prisma langsung.
 
@@ -50,7 +51,7 @@ Urutan saat sumber berbeda: (1) permintaan pengguna saat ini dan invariant
 keamanan di dokumen ini; (2) `package.json`, `pnpm-lock.yaml`, `next.config.ts`,
 `tsconfig.json`, `prisma.config.ts`, `prisma/schema.prisma`, migrasi,
 `vitest*.config.ts`; (3) implementasi dan test aktual di `src/` dan `tests/`;
-(4) `docs/README.md` dan ADR.
+(4) peta dokumentasi di `README.md` dan ADR.
 
 Dokumen lama bisa tertinggal. Contoh nyata: rujukan `middleware.ts` atau guard
 yang mengembalikan `NextResponse` **bukan** pola aplikasi saat ini. Ikuti
@@ -289,10 +290,10 @@ agent · laporan akhir menyebut file yang berubah dan bukti verifikasi aktual.
 
 ## Rujukan
 
-`docs/README.md` adalah indeks seluruh dokumentasi mendalam — arsitektur, model
-data, API, kontrak Sync API, glosarium domain, dokumen per modul, dan ADR.
-Kontrak sync lengkap ada di `docs/SYNC-API.md`, tetapi implementasi dan contract
-test tetap sumber keputusan akhir.
+Peta dokumentasi mendalam ada di `README.md` (bagian Dokumentasi):
+arsitektur, database, API, kontrak Sync API (`docs/sync-api.md`), glosarium
+domain, dokumen per modul, design, dan ADR. Implementasi dan contract test
+tetap sumber keputusan akhir.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills

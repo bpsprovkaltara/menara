@@ -20,7 +20,7 @@ Investigasi menemukan tiga hal:
    (`cariPeriodeUsulanTerdekat`, `src/shared/utils/pak.ts:281`). Semester
    justru memotong siklus itu: S1 memuat jendela Jan+Apr, S2 memuat Jul+Okt.
 2. **Menyemesterkan proyeksi mustahil memberi informasi baru.** ADR
-   `2026-08-03-perencanaan-abk-multi-tahun.md` sudah memutuskan
+   `0006-perencanaan-abk-multi-tahun.md` sudah memutuskan
    `existing tahun X` = snapshot 31 Des, dan menyatakan eksplisit "dua langkah
    di tahun yang sama tidak mengubah satu angka pun". Kolom S1 dan S2 akan
    identik. Sumber datanya pun tahunan: Kepka 182 xlsx berbentuk blok kolom
@@ -59,7 +59,7 @@ Konektor yang dibangun bersama keputusan ini:
 
 **(a) Jangan menyemesterkan `KebutuhanPegawai`/Proyeksi.** Data sumbernya
 (Kepka 182 xlsx) berbentuk blok kolom tahunan, dan ADR
-`2026-08-03-perencanaan-abk-multi-tahun.md` sudah menetapkan aturan snapshot
+`0006-perencanaan-abk-multi-tahun.md` sudah menetapkan aturan snapshot
 31-Des yang membuat dua langkah di tahun yang sama identik hasilnya —
 kolom semester akan selalu kembar, tidak pernah membawa informasi baru.
 
@@ -72,7 +72,7 @@ Lagipula hanya `JenisRencana.PROMOSI` yang punya kaitan konseptual ke KP —
 ke cadence KP salah sasaran untuk tiga dari empat jenis rencana.
 
 ADR ini menautkan balik ke
-[`2026-08-03-perencanaan-abk-multi-tahun.md`](./2026-08-03-perencanaan-abk-multi-tahun.md),
+[`0006-perencanaan-abk-multi-tahun.md`](./0006-perencanaan-abk-multi-tahun.md),
 yang menetapkan semantik snapshot 31-Des tapi tidak pernah menyebut kata
 "periode" sama sekali.
 

@@ -196,3 +196,77 @@ Entities use private constructors and return new instances on `update()` / `soft
 ### Why Indonesian domain terms?
 
 The BPS domain vocabulary is inherently Indonesian (pegawai, unit kerja, jabatan, golongan). Translating these into English would lose semantic precision and create mapping confusion between code and official documents.
+
+## Kontrak lint yang ditegakkan
+
+Pagar berikut ditegakkan `eslint.legacy-allowlist.mjs` (aturan
+`no-restricted-imports` + counter) — pelanggaran layer gagal `pnpm lint`,
+bukan sekadar ditertawakan review.
+
+**Status tegakan (September 2026):**
+
+- `APP_LAYER_ALLOWLIST` **kosong** (`APP_LAYER_MAX = 0`): seluruh `src/app`
+  non-API bebas impor `@/infrastructure/database/prisma/client`. Page dan
+  server action mengakses data **hanya** lewat resolver
+  `resolveXxxUseCase()` dari composition root.
+- `CORE_LAYER_ALLOWLIST` kosong: `src/core/` bebas impor infrastruktur.
+- `SIZE_ALLOWLIST` masih memuat 2 file (page detail pegawai 700+ baris dan
+  pipeline impor SKP) sebagai pengecualian `max-lines` — bukan pengecualian
+  layer.
+
+Kunci aturan gate:
+
+1. **Delivery dilarang mengimpor Prisma** kecuali path di
+   `APP_LAYER_ALLOWLIST` (kini nol). Route API v1 sync dan pipeline impor
+   adalah pengecualian **bernama**, bukan preseden — jangan menambah entri
+   baru tanpa ADR.
+2. **Core dilarang mengimpor infrastruktur/Next/React**.
+3. `APP_LAYER_MAX`/`CORE_LAYER_MAX` harus sama dengan panjang list — menambah
+   entri tanpa menaikkan max (atau sebaliknya) gagal lint.
+
+Saat menghapus entri, **edit list secara scoped** — entri `SIZE_ALLOWLIST`
+pernah ikut terhapus oleh filter prefix dan menutupi error `max-lines`.
+
+### Alur baku
+
+Route HTTP (V2):
+
+```
+proxy.ts → route handler → withErrorMapping
+  → requireSession/requireWrite/requireRole (typed error, lempar — bukan return response)
+  → schema.safeParse(...) → throw ValidationError
+  → unwrap(await resolveXxxUseCase().execute(input))
+  → ok(data, meta?) / created / noContent
+```
+
+Page / Server Action:
+
+```
+requirePageRole / requireRole → (scope KEPALA: resolveUnitScopeForSession)
+  → resolveXxxUseCase().execute(...) → unwrap
+  → revalidatePath / redirect (untuk action)
+```
+
+Page tidak membangun repository, tidak mengimpor `NextResponse`, dan tidak
+menyusun `where` Prisma. Query gabungan multi-tabel milik satu layar dibungkus
+satu use case page-data (`GetX...PageData`) supaya scope union dan filter
+terjadi di core, bukan di page.
+
+### Pengecualian menara (relatif terhadap kerangka Kinara/Suaraku)
+
+1. **Pipeline impor ABK/PAK** (`src/app/api/v1/import/*/_service.ts`) dan
+   **route sync** (`src/app/api/sync/v1/`) mengorkestrasi Prisma langsung —
+   orkestrasi khusus yang sudah ada, bukan pola umum; jangan ditiru untuk
+   route CRUD.
+2. **Transactional outbox** `src/core/services/pegawai-change-log.ts`:
+   mutasi pegawai + changelog wajib satu transaksi dengan advisory lock.
+3. **Proxy, bukan middleware**: coarse gate di `proxy.ts` dengan matcher
+   `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`;
+   authorization per-route tetap wajib, termasuk object-level scope.
+4. **Client Prisma digenerate** ke `src/generated/prisma`, diimpor sebagai
+   `@/generated/prisma/client` (adapter `@prisma/adapter-pg`).
+5. **`src/presentation/components/`** (bukan `src/components/`) memuat
+   composite UI lokal: `ui/`, `layout/`, `charts/` (wrapper ECharts),
+   `forms/`, `import/`.
+6. PII: entity `Pegawai` membawa data pribadi; jangan membawanya mentah ke
+   Client Component — gunakan port opsi/page query yang memilih kolom.

@@ -1,6 +1,6 @@
 # Menara — Design System
 
-Dokumen ini menjelaskan bahasa visual Menara **sebagaimana yang benar-benar berjalan di repositori ini**. Setiap klaim di bawah dapat diverifikasi ke `src/app/globals.css`, `src/app/layout.tsx`, dan `src/components/`. Karakter produk dan identitas merek didefinisikan di `PRODUCT.md`; dokumen ini menjelaskan cara identitas itu diwujudkan dalam kode.
+Dokumen ini menjelaskan bahasa visual Menara **sebagaimana yang benar-benar berjalan di repositori ini**. Setiap klaim di bawah dapat diverifikasi ke `src/app/globals.css`, `src/app/layout.tsx`, dan `src/presentation/components/`. Karakter produk dan identitas merek didefinisikan di `README.md (bagian Produk)`; dokumen ini menjelaskan cara identitas itu diwujudkan dalam kode.
 
 Terakhir diperbarui: 2026-08-09, setelah harmonisasi layout halaman list/tabel.
 
@@ -14,7 +14,7 @@ Terakhir diperbarui: 2026-08-09, setelah harmonisasi layout halaman list/tabel.
 | Token DS | `@bpsprovkaltara/design-system/tokens.css`, di-override di `:root` oleh `globals.css`. Skala `--navy-*` / `--amber-*` sengaja ditimpa identitas Kinara — update palet paket tidak otomatis terlihat sampai keputusan produk meratakannya. |
 | Ikon | `lucide-react` |
 | Motion | `motion` (Framer Motion v11+), dibungkus `MotionConfig reducedMotion="user"` |
-| Chart | ECharts 6 lewat wrapper `src/components/charts/echart.tsx` |
+| Chart | ECharts 6 lewat wrapper `src/presentation/components/charts/echart.tsx` |
 | Font | `next/font/google`: IBM Plex Sans, IBM Plex Mono, Fraunces |
 
 `@source "../../node_modules/@bpsprovkaltara/design-system/dist"` (`globals.css:10`) membuat Tailwind memindai bundel DS agar utility class yang dipakai komponennya ikut dihasilkan. `tokens.css` tidak membawa preflight sendiri, jadi tidak ada reset ganda.
@@ -106,7 +106,7 @@ AppShell (design system)
   Main — kanvas hangat, kelas .menara-main-scroll
 ```
 
-`DashboardShell` (`src/components/layout/dashboard-shell.tsx`) merakit sidebar, pencarian global, lonceng notifikasi, dan breadcrumb. Semua motion dibungkus `MotionConfig reducedMotion="user"`, jadi `prefers-reduced-motion` dihormati di seluruh aplikasi tanpa perlu penanganan per komponen.
+`DashboardShell` (`src/presentation/components/layout/dashboard-shell.tsx`) merakit sidebar, pencarian global, lonceng notifikasi, dan breadcrumb. Semua motion dibungkus `MotionConfig reducedMotion="user"`, jadi `prefers-reduced-motion` dihormati di seluruh aplikasi tanpa perlu penanganan per komponen.
 
 Warna scrollbar native diselaraskan ke kanvas (`globals.css:140`) supaya scrollbar Chrome klasik tidak tampak seperti celah putih di layout.
 
@@ -115,10 +115,10 @@ Warna scrollbar native diselaraskan ke kanvas (`globals.css:140`) supaya scrollb
 Tiga lapis, dengan aturan tegas agar tidak saling menduplikasi:
 
 1. **Sidebar** — navigasi utama antar modul.
-2. **SectionTabs** (`src/components/ui/section-tabs.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
+2. **SectionTabs** (`src/presentation/components/ui/section-tabs.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
 3. **AppBreadcrumb** — orientasi untuk halaman bersarang; crumb induk merangkap tombol kembali.
 
-Sumber kebenaran tab ada di `src/components/layout/section-tab-config.ts`: satu `SECTION_TAB_GROUPS` untuk keempat grup (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), lengkap dengan label dan filter peran.
+Sumber kebenaran tab ada di `src/presentation/components/layout/section-tab-config.ts`: satu `SECTION_TAB_GROUPS` untuk keempat grup (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), lengkap dengan label dan filter peran.
 
 **Breadcrumb mundur saat SectionTabs tampil.** `isSectionTabPath(pathname, role)` mengembalikan `true` hanya bila pathname persis sama dengan href tab yang lolos filter peran **dan** grupnya menyisakan lebih dari satu tab — mencerminkan syarat `tabs.length > 1` di tiap layout. Di halaman yang sudah jadi tab, strip tab sudah menyampaikan posisi yang sama; breadcrumb hanya akan menjadi baris kedua yang mengulang.
 
@@ -195,7 +195,7 @@ Kontrol dikelompokkan rapat, lalu jarak lebih lebar ke konten:
 
 ## Komponen bersama
 
-Di `src/components/ui/`:
+Di `src/presentation/components/ui/`:
 
 | Komponen | Tugas | Catatan penting |
 | --- | --- | --- |
@@ -237,7 +237,7 @@ Label harus menjelaskan angkanya. "Master siap 78%" bisa dibaca; "Master 78%" ti
 
 ## Chart
 
-Semua chart melewati `src/components/charts/echart.tsx`. Jangan mengimpor `echarts` langsung di halaman atau komponen fitur. Seri warna memakai `--chart-1` sampai `--chart-5`.
+Semua chart melewati `src/presentation/components/charts/echart.tsx`. Jangan mengimpor `echarts` langsung di halaman atau komponen fitur. Seri warna memakai `--chart-1` sampai `--chart-5`.
 
 ## Aksesibilitas
 
@@ -266,7 +266,7 @@ Baseline WCAG 2.2 Level AA.
 - Hero berukuran besar di halaman operasional.
 - Gradient dekoratif, blob, ilustrasi abstrak.
 - Teks yang menjelaskan UI, sementara kontrolnya sendiri sudah bisa bicara.
-- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/components/ui/`.
+- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/presentation/components/ui/`.
 
 ## Verifikasi
 

@@ -26,7 +26,7 @@ Once the data is in, positions and placements are maintained in the app: the
 job catalogue at `/perencanaan/jabatan`, seats at `/perencanaan/peta-jabatan`,
 placements at `/perencanaan/penempatan`, and the outstanding queue at
 `/perencanaan/antrean`. See
-`docs/decisions/2026-08-29-katalog-jabatan-kanonis.md`.
+`docs/decisions/0010-katalog-jabatan-kanonis.md`.
 
 `db:import` resolves each roster job title to the catalogue and writes a
 `PegawaiChangeLog` entry in the same transaction as the employee upsert, so the
@@ -69,7 +69,7 @@ an out-of-formasi status rather than being created as an ABK position.
   `penugasan_jabatan`, never stored. There is no manual "existing" figure
   anywhere in the schema — `PenugasanJabatan` aktual is the only source of
   "how many filled". See
-  `docs/decisions/2026-08-31-retire-existing-manual.md`.
+  `docs/decisions/0011-retire-existing-manual.md`.
 - `pegawaiTersedia` is the current snapshot of active PNS/CPNS/PPPK in the
   employee's authoritative satker. `PNS_TB` is excluded and shown separately.
   Unmapped/conflicting employees still count at satker level but do not fill a
