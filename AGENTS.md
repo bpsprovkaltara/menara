@@ -9,7 +9,7 @@ Architecture dijaga.
 ## Arsitektur
 
 Next.js `16.3.3` App Router + React `19.2.8`, TypeScript strict, Node >=20
-(image deployment Node 22), pnpm `10.30.0`. PostgreSQL lewat Prisma `7.8` +
+(image deployment Node 22), pnpm `12.6.0`. PostgreSQL lewat Prisma `7.8` +
 `@prisma/adapter-pg`; client digenerate ke `src/generated/prisma`, diimpor
 sebagai `@/generated/prisma/client`. Auth NextAuth v5 beta. UI
 `@bpsprovkaltara/design-system` + Tailwind v4 + `lucide-react` + `motion`.
@@ -48,7 +48,9 @@ Alur request normal:
 ## Sumber kebenaran
 
 Urutan saat sumber berbeda: (1) permintaan pengguna saat ini dan invariant
-keamanan di dokumen ini; (2) `package.json`, `pnpm-lock.yaml`, `next.config.ts`,
+keamanan di dokumen ini; (2) `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (override versi
+keamanan dan `allowBuilds` — sejak pnpm 12 tidak lagi di `package.json`),
+`next.config.ts`,
 `tsconfig.json`, `prisma.config.ts`, `prisma/schema.prisma`, migrasi,
 `vitest*.config.ts`; (3) implementasi dan test aktual di `src/` dan `tests/`;
 (4) peta dokumentasi di `README.md` dan ADR.
@@ -87,7 +89,8 @@ Navigasi in-app memakai adapter `src/presentation/lib/ds-link.tsx`
 `TablePagination` dari paket — itu menjadi `<a>` dan me-reload dokumen.
 Konfirmasi destruktif memakai `ConfirmDialog`. Tab sibling route memakai
 `SectionTabs`. Jangan fork pola yang sudah ada di `@bpsprovkaltara/design-system`
-(`SectionCard`, overlay, pagination). Rujukan: DS `docs/consumer-chrome.md`.
+(`SectionCard`, overlay, pagination). Rujukan: repo design-system
+(`bpskaltara-design-system`), `docs/consumer-chrome.md`.
 
 ### Route V2
 
@@ -129,9 +132,18 @@ jadi query tak terbatas dan jangan menampilkan tabel kosong tanpa penjelasan.
 diizinkan. Untuk rekomendasi dan usulan kenaikan pangkat, izin actor dan scope
 objek diperiksa **bersama**.
 
-`unit_kerja.kepala_id` hanya ditulis lewat `TetapkanKepalaSatker` (aksi admin
-tercatat audit). Kursi kepala yang divalidasi diturunkan dari
-`Jabatan.kepalaSatker` — lihat ADR `2026-08-30-kepala-satker-dari-katalog-jabatan.md`.
+`unit_kerja.kepala_id` hanya ditulis lewat `TetapkanKepalaUnit` (aksi admin
+tercatat audit). Syarat: pegawai aktif, terdaftar tepat di unit itu, dan
+jabatan resminya sama dengan `unit_kerja.jabatan_kepala_id`
+(`nilaiKelayakanKepala`). Pohon unit mengikuti Peraturan BPS 5/2023: BPS
+Kab/Kota di bawah BPS Provinsi, sehingga scope Kepala BPS Provinsi mencakup
+seluruh Kaltara. `pegawai.unitKerjaId` selalu satker dan merupakan
+satu-satunya alamat organisasi pegawai; scope KEPALA atas pegawai disaring
+langsung lewat kolom itu. Bagian/Subbagian Umum dimodelkan sebagai tim organik
+berketua pemangku jabatan struktural, dengan keanggotaan berwaktu di
+`KeanggotaanTim`, bukan sebagai unit atau alamat kedua pegawai. Ketua tim
+organik mendapat scope kosong yang sah sampai scope berbasis keanggotaan tim
+diimplementasikan — lihat ADR 0014.
 
 ### Sync API, transactional outbox, tombstone, dan PII
 
@@ -186,16 +198,15 @@ ketiganya dibaca lewat relasi, jadi setiap query yang menampilkan nama kursi
 wajib menyertakan `jabatan`. `Pegawai.jabatanId` nullable permanen karena
 sebagian roster hanya menuliskan "Staf ...".
 
-`Jabatan.kepalaSatker` menandai jabatan kepala satker ("Kepala BPS Provinsi",
-"Kepala BPS Kabupaten Kota"); kursi kepala tiap satker diturunkan dari flag itu
-(formasi di satker yang jabatannya berflag), bukan penanda per-satker.
+`Jabatan.pimpinanUnit` menandai empat jabatan kepala. Kursi kepala satker =
+formasi di satker yang `jabatanId === unit_kerja.jabatan_kepala_id`.
 
 Seluruh penurunan jenis/jenjang dan normalisasi ejaan ada di
 `src/shared/utils/jabatan.ts` — jangan membuat tabel ejaan baru di tempat lain.
 Nama sumber yang belum dikenal saat impor adalah **blocker**, bukan baris
 katalog baru; selesaikan dengan menambah alias lewat `/perencanaan/jabatan`.
 Penempatan pegawai **tidak pernah** diturunkan dari teks `Pegawai.jabatan`.
-Lihat `docs/decisions/2026-08-29-katalog-jabatan-kanonis.md`.
+Lihat `docs/decisions/0010-katalog-jabatan-kanonis.md`.
 
 ## Keamanan dan kontrak
 
