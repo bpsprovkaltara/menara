@@ -110,6 +110,7 @@ describe("Scope use case langsung (tanpa route mock)", () => {
       nama: "Tim Provinsi",
       deskripsi: null,
       kodeEksternal: null,
+      jabatanKetuaId: null,
       berlakuPadaJenisSatker: ["PROVINSI"],
       jabatanPenugasanIds: [],
       tglMulai: null,
@@ -151,6 +152,78 @@ describe("Scope use case langsung (tanpa route mock)", () => {
 
     const { NotFoundError: NF } = await import("../src/core/errors/domain-error");
     if (!(!result.ok && result.error instanceof NF)) throw new Error("harusnya NotFoundError");
+  });
+});
+
+describe("ListRiwayatTimPegawai scope (unitKerjaId)", () => {
+  function pegawaiScope(id: string, unitKerjaId: string) {
+    return {
+      id,
+      kinaraUserId: null,
+      unitKerjaId,
+      atasanId: null,
+      nip: `nip-${id}`,
+      nipBps: null,
+      namaLengkap: `Nama ${id}`,
+      email: `${id}@example.test`,
+      nomorHp: null,
+      username: null,
+      jabatan: "Staf",
+      jabatanPenugasan: null,
+      jenisJabatan: "PEMULA" as never,
+      jenjangJabatanId: null,
+      golongan: "III/a",
+      golonganId: null,
+      eselon: null,
+      role: "PEGAWAI" as never,
+      status: "AKTIF" as never,
+      statusKepegawaian: null,
+      tempatLahir: null,
+      tanggalLahir: null,
+      jenisKelamin: null,
+      agama: null,
+      alamatAsal: null,
+      pendidikanTerakhir: null,
+      tglIjazah: null,
+      tmtCpns: null,
+      tmtGolongan: null,
+      tmtJabatan: null,
+      tanggalMasuk: new Date("2020-01-01"),
+      foto: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    };
+  }
+  it("tolak: pegawai BPS Nunukan di luar scope satker aktor", async () => {
+    const { ListRiwayatTimPegawai } = await import(
+      "../src/core/use-cases/tim-kerja/ListRiwayatTimPegawai"
+    );
+    const { Pegawai } = await import("../src/core/entities/Pegawai");
+    const { NotFoundError } = await import("../src/core/errors/domain-error");
+
+    const pegawai = Pegawai.reconstitute(pegawaiScope("pegawai-nunukan", "nnk"));
+    const keanggotaanRepo = {
+      findAktifByPegawai: async () => [],
+      findAktifByPegawaiTimSatker: async () => null,
+      findByTim: async () => [],
+      findRiwayatByPegawai: async () => {
+        throw new Error("tidak boleh dipanggil — pegawai di luar scope harus ditolak lebih awal");
+      },
+      findRiwayatByTim: async () => [],
+      findAktifByTimDanJabatanPenugasan: async () => [],
+    };
+    const pegawaiRepo = { findById: async () => pegawai };
+
+    const hasil = await new ListRiwayatTimPegawai(
+      keanggotaanRepo as never,
+      pegawaiRepo as never,
+    ).execute({ pegawaiId: "pegawai-nunukan", unitKerjaIds: ["trk"] });
+
+    if (hasil.ok) throw new Error("harusnya ditolak — pegawai di luar scope satker");
+    if (!(hasil.error instanceof NotFoundError)) {
+      throw new Error("harusnya NotFoundError (object-level scope, bukan 403)");
+    }
   });
 });
 

@@ -196,18 +196,20 @@ export function deriveJenisJabatan(nama: string): JenisJabatan {
 }
 
 /**
- * Apakah nama jabatan ini adalah jabatan kepala satuan kerja BPS. Dipakai
- * untuk MENGISI flag `Jabatan.kepalaSatker` saat jabatan dibuat/di-seed —
- * bukan otoritas akhir, nilai di katalog bisa dikoreksi.
- *
- * Hanya dua jabatan yang benar: "Kepala BPS Provinsi" memimpin satker
- * provinsi, "Kepala BPS Kabupaten Kota" memimpin tiap satker kabupaten/kota.
- * "Kepala Bagian Umum" dan "Kepala Subbagian Umum" memimpin bagian DI DALAM
- * satker — bukan kepala satker, jadi tidak ditandai.
+ * Jabatan yang memimpin sebuah unit kerja — satker maupun Bagian/Subbagian.
+ * Dipakai Bagian 2 fondasi sebagai syarat penetapan kepala unit. Kursi kepala
+ * sebuah satker kini diturunkan dari `UnitKerja.jabatanKepalaId`, bukan dari
+ * flag katalog.
  */
-export function deriveKepalaSatker(nama: string): boolean {
-  const bersih = normalisasiEjaanJabatan(nama);
-  return bersih === "Kepala BPS Provinsi" || bersih === "Kepala BPS Kabupaten Kota";
+const NAMA_PIMPINAN_UNIT = new Set([
+  "Kepala BPS Provinsi",
+  "Kepala BPS Kabupaten Kota",
+  "Kepala Bagian Umum",
+  "Kepala Subbagian Umum",
+]);
+
+export function derivePimpinanUnit(nama: string): boolean {
+  return NAMA_PIMPINAN_UNIT.has(normalisasiEjaanJabatan(nama));
 }
 
 /**

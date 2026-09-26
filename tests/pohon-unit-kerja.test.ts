@@ -62,11 +62,23 @@ function formasi(
   };
 }
 
+type KepalaOverride = Partial<
+  Pick<
+    PetaSatker,
+    | "formasiKepalaId"
+    | "kepalaId"
+    | "namaKepala"
+    | "jabatanKepalaId"
+    | "namaJabatanKepala"
+    | "alasanDriftKepala"
+  >
+>;
+
 function satkerNode(
   satker: { id: string; nama: string; kode: string | null },
   formasi: PetaFormasi[],
   buckets: Partial<Pick<PetaSatker, "belumTerpetakan" | "konflik" | "tugasBelajar" | "statusTidakLengkap">> = {},
-  kepala: Partial<Pick<PetaSatker, "formasiKepalaId" | "kepalaId" | "namaKepala" | "kepalaOptions">> = {}
+  kepala: KepalaOverride = {}
 ): PetaSatker {
   return {
     id: satker.id,
@@ -75,7 +87,9 @@ function satkerNode(
     formasiKepalaId: kepala.formasiKepalaId ?? null,
     kepalaId: kepala.kepalaId ?? null,
     namaKepala: kepala.namaKepala ?? null,
-    kepalaOptions: kepala.kepalaOptions ?? [],
+    jabatanKepalaId: kepala.jabatanKepalaId ?? null,
+    namaJabatanKepala: kepala.namaJabatanKepala ?? null,
+    alasanDriftKepala: kepala.alasanDriftKepala ?? [],
     formasi,
     belumTerpetakan: buckets.belumTerpetakan ?? [],
     konflik: buckets.konflik ?? [],
@@ -196,9 +210,7 @@ async function jalankan(formasi: PetaFormasi[] = formasiA) {
   return unwrap(await useCase.execute({ tahun: 2025 }));
 }
 
-async function jalankanDenganKepala(
-  kepala: Partial<Pick<PetaSatker, "formasiKepalaId" | "kepalaId" | "namaKepala" | "kepalaOptions">>
-) {
+async function jalankanDenganKepala(kepala: KepalaOverride) {
   const useCase = new PohonUnitKerja(
     async () => ({
       ...petaJabatanPalsu(),
@@ -382,49 +394,41 @@ describe("pohon unit kerja", () => {
     assert.equal(hasil.satkerMeta[satkerC.id].kode, "6572");
   });
 
-  it("menandai drift saat kepala tercatat bukan pengisi slot kepala", async () => {
+  it("menandai drift saat PetaSatker melaporkan alasan drift kepala", async () => {
+    // PohonUnitKerja tidak menghitung ulang kelayakan — ia meneruskan
+    // `alasanDriftKepala` yang sudah dihitung `PetaJabatan` (nilaiKelayakanKepala).
     const hasil = await jalankanDenganKepala({
-      formasiKepalaId: "f-jpt",
+      namaJabatanKepala: "Kepala BPS Provinsi",
       kepalaId: "pegawai-andi",
       namaKepala: "Andi Saputra",
-      kepalaOptions: [
-        {
-          id: "f-jpt",
-          namaJabatan: "Kepala BPS Provinsi",
-          pengisi: [{ id: "pegawai-budi", namaLengkap: "Budi Hartono" }],
-        },
-      ],
+      alasanDriftKepala: ["JABATAN_BERBEDA"],
     });
 
     assert.equal(hasil.satkerMeta[satkerA.id].drift, true);
     assert.equal(hasil.satkerMeta[satkerA.id].namaSlot, "Kepala BPS Provinsi");
   });
 
-  it("tidak menandai drift saat kepala tercatat masih mengisi slot", async () => {
+  it("tidak menandai drift saat alasanDriftKepala kosong", async () => {
     const hasil = await jalankanDenganKepala({
-      formasiKepalaId: "f-jpt",
+      namaJabatanKepala: "Kepala BPS Provinsi",
       kepalaId: "pegawai-andi",
       namaKepala: "Andi Saputra",
-      kepalaOptions: [
-        {
-          id: "f-jpt",
-          namaJabatan: "Kepala BPS Provinsi",
-          pengisi: [{ id: "pegawai-andi", namaLengkap: "Andi Saputra" }],
-        },
-      ],
+      alasanDriftKepala: [],
     });
 
     assert.equal(hasil.satkerMeta[satkerA.id].drift, false);
   });
 
-  it("tidak menandai drift saat slot kepala belum ditandai", async () => {
+  it("namaSlot null saat jabatan kepala belum ditentukan", async () => {
     const hasil = await jalankanDenganKepala({
-      formasiKepalaId: null,
+      jabatanKepalaId: null,
+      namaJabatanKepala: null,
       kepalaId: "pegawai-andi",
       namaKepala: "Andi Saputra",
+      alasanDriftKepala: ["JABATAN_KEPALA_BELUM_DITENTUKAN"],
     });
 
-    assert.equal(hasil.satkerMeta[satkerA.id].drift, false);
+    assert.equal(hasil.satkerMeta[satkerA.id].drift, true);
     assert.equal(hasil.satkerMeta[satkerA.id].namaSlot, null);
   });
 

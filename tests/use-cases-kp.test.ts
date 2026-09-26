@@ -577,4 +577,66 @@ describe("UbahStatusUsulan", () => {
       assert.equal(result.error.code, "AUTHORIZATION_ERROR");
     }
   });
+
+  it("scope satker yang memuat unitKerjaId dapat memutuskan usulan pegawai", async () => {
+    const storedUsulan = UsulanKenaikanPangkat.reconstitute({
+      id: "u4b",
+      pegawaiId: "p4b",
+      periodeId: null,
+      golonganAwalId: "gol-a",
+      golonganTujuanId: null,
+      akSaatUsul: 90,
+      statusAk: false,
+      statusDokumen: "BELUM_LENGKAP",
+      statusUjiKompetensi: "TIDAK_PERLU",
+      statusUsulan: "SIAP_VERIFIKASI",
+      catatanVerifikator: null,
+      createdBy: null,
+      updatedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      pegawaiNipSnapshot: "198001012006041001",
+      pegawaiNamaSnapshot: "Ayu Pratama",
+      golonganAwalKodeSnapshot: "III/a",
+      golonganTujuanKodeSnapshot: null,
+      periodeNamaSnapshot: null,
+      periodeTanggalEfektifSnapshot: null,
+      akFormulaVersion: "AK_USULAN_V1",
+      computedAt: new Date(),
+    });
+
+    const fakeRepo = fakeUsulanRepo({
+      async findById() { return storedUsulan; },
+    });
+
+    const fakeStore = {
+      findUnitKerjaPegawai: async () => "nnk",
+      ubahStatusDenganRiwayatAudit: async () => {},
+    } as unknown as IUsulanKpStore;
+
+    const hanyaNnk = await new UbahStatusUsulan(fakeStore, fakeRepo).execute({
+      id: "u4b",
+      statusUsulan: "DITOLAK",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: ["nnk"],
+    });
+    assert.equal(hanyaNnk.ok, true, "scope [nnk] harus bisa memutuskan usulan pegawai unitKerjaId nnk");
+
+    const provDanNnk = await new UbahStatusUsulan(fakeStore, fakeRepo).execute({
+      id: "u4b",
+      statusUsulan: "DITOLAK",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: ["prov", "nnk"],
+    });
+    assert.equal(provDanNnk.ok, true, "scope [prov, nnk] juga memuat unitKerjaId");
+
+    const hanyaProv = await new UbahStatusUsulan(fakeStore, fakeRepo).execute({
+      id: "u4b",
+      statusUsulan: "DITOLAK",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: ["prov"],
+    });
+    assert.equal(hanyaProv.ok, false, "scope [prov] tidak memuat unitKerjaId nnk");
+    if (!hanyaProv.ok) assert.equal(hanyaProv.error.code, "AUTHORIZATION_ERROR");
+  });
 });

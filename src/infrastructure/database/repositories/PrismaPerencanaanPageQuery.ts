@@ -6,7 +6,7 @@
  * lama; perubahan urutan/where harus disengaja.
  */
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { StatusPegawai } from "@/generated/prisma/enums";
 import type {
   IPerencanaanPageQuery,
@@ -262,19 +262,19 @@ export class PrismaPerencanaanPageQuery implements IPerencanaanPageQuery {
   async findPegawaiRencanaPage(
     filter: PegawaiRencanaPageFilter
   ): Promise<{ rows: PegawaiRencanaRow[]; total: number }> {
-    const where = {
+    const where: Prisma.PegawaiWhereInput = {
       deletedAt: null,
       status: StatusPegawai.AKTIF,
-      ...(filter.satkerIds && { unitKerjaId: { in: filter.satkerIds } }),
-      ...(filter.jabatan && { jabatan: filter.jabatan }),
-      ...(filter.ids && { id: { in: filter.ids } }),
-      ...(filter.search && {
-        OR: [
-          { namaLengkap: { contains: filter.search, mode: "insensitive" as const } },
-          { nip: { contains: filter.search, mode: "insensitive" as const } },
-        ],
-      }),
     };
+    if (filter.satkerIds) where.unitKerjaId = { in: filter.satkerIds };
+    if (filter.jabatan) where.jabatan = filter.jabatan;
+    if (filter.ids) where.id = { in: filter.ids };
+    if (filter.search) {
+      where.OR = [
+        { namaLengkap: { contains: filter.search, mode: "insensitive" } },
+        { nip: { contains: filter.search, mode: "insensitive" } },
+      ];
+    }
     const [rows, total] = await Promise.all([
       this.prisma.pegawai.findMany({
         where,

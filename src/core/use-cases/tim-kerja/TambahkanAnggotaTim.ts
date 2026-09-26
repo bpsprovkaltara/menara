@@ -8,12 +8,13 @@
  * - tim/pegawai non-deleted; pegawai harus AKTIF;
  * - unitKerjaId harus satker (jenisSatker NOT NULL) dan ∈ cakupan tim;
  * - jabatanPenugasanId ∈ slot M2M;
- * - pegawai di subtree satker yang dipilih;
+ * - pegawai.unitKerjaId harus sama dengan satker yang dipilih;
  * - unique aktif (tim, satker, pegawai) — pre-check + P2002 → ConflictError.
  */
 
 import { StatusPegawai } from "@/generated/prisma/enums";
 import type { IKeanggotaanTimStore } from "@/core/repositories/IKeanggotaanTimStore";
+import type { IKeanggotaanTimRepository } from "@/core/repositories/IKeanggotaanTimRepository";
 import type { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
 import {
   ConflictError,
@@ -23,8 +24,8 @@ import {
 } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import type { LoadUnitSatkerGraph } from "@/core/use-cases/tim-kerja/GetTimKerja";
-import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
 import { naikkanKeSatker } from "@/shared/lib/satker-tim";
+import { nilaiKelayakanKetuaTim } from "@/core/services/kelayakan-ketua-tim";
 import { mapKeanggotaanToEntity } from "./keanggotaan-helpers";
 
 export interface TambahkanAnggotaTimInput {
@@ -40,7 +41,8 @@ export interface TambahkanAnggotaTimInput {
 export class TambahkanAnggotaTim {
   constructor(
     private readonly store: IKeanggotaanTimStore,
-    private readonly loadUnitGraph: LoadUnitSatkerGraph
+    private readonly loadUnitGraph: LoadUnitSatkerGraph,
+    private readonly keanggotaanRepo: IKeanggotaanTimRepository,
   ) {}
 
   async execute(
@@ -52,12 +54,6 @@ export class TambahkanAnggotaTim {
     const pegawai = await this.store.findPegawaiRingkas(input.pegawaiId);
     if (!pegawai) return err(new NotFoundError("Pegawai tidak ditemukan"));
 
-    if (pegawai.status !== StatusPegawai.AKTIF) {
-      return err(
-        new ValidationError("Hanya pegawai aktif yang dapat ditambahkan ke tim")
-      );
-    }
-
     const unit = await this.store.findUnitSatker(input.unitKerjaId);
     if (!unit || unit.jenisSatker === null) {
       return err(new ValidationError("unitKerjaId harus satker"));
@@ -66,8 +62,10 @@ export class TambahkanAnggotaTim {
       return err(new ValidationError("Satker di luar cakupan tim"));
     }
 
-    const slotIds = new Set(tim.slot.map((s) => s.jabatanPenugasanId));
-    if (!slotIds.has(input.jabatanPenugasanId)) {
+    const slot = tim.slot.find(
+      (item) => item.jabatanPenugasanId === input.jabatanPenugasanId,
+    );
+    if (!slot) {
       return err(new ValidationError("Jabatan penugasan bukan slot tim ini"));
     }
 
@@ -77,11 +75,36 @@ export class TambahkanAnggotaTim {
       return err(new ValidationError("unitKerjaId harus satker"));
     }
 
-    const subtree = new Set(kumpulkanSubtreeUnit(units, satker.id));
-    subtree.add(satker.id);
-    if (!subtree.has(pegawai.unitKerjaId)) {
+    const ketuaOrganik = tim.jabatanKetuaId !== null && slot.kode === "KETUA";
+    if (ketuaOrganik) {
+      const ketuaAktifLain = await this.keanggotaanRepo.findKetuaAktifPada(
+        input.timKerjaId,
+        input.unitKerjaId,
+        input.pegawaiId,
+        input.tanggalEfektif,
+      );
+      const alasan = nilaiKelayakanKetuaTim(
+        tim,
+        { unitKerjaId: input.unitKerjaId, peranKetua: true },
+        pegawai,
+        ketuaAktifLain !== null,
+      );
+      if (alasan.length > 0) {
+        const namaJabatan =
+          tim.jabatanKetuaNama ?? "jabatan ketua yang ditetapkan di katalog";
+        return err(
+          new ConflictError(
+            `Ketua tim organik harus pegawai aktif dari satker yang sama, menjabat ${namaJabatan}, dan belum ada ketua aktif lain`,
+          ),
+        );
+      }
+    } else if (pegawai.status !== StatusPegawai.AKTIF) {
       return err(
-        new ValidationError("Pegawai tidak berada di subtree satker yang dipilih")
+        new ValidationError("Hanya pegawai aktif yang dapat ditambahkan ke tim")
+      );
+    } else if (pegawai.unitKerjaId !== satker.id) {
+      return err(
+        new ValidationError("Pegawai tidak berada di satker yang dipilih")
       );
     }
 

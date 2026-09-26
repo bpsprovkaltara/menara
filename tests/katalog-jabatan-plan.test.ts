@@ -34,19 +34,19 @@ describe("rencana katalog jabatan", () => {
         rumpun: "Pengolah Data",
         jenisJabatan: "PELAKSANA",
         jenjangJabatanId: null,
-        kepalaSatker: false,
+        pimpinanUnit: false,
       },
       {
         nama: "Statistisi Ahli Pertama",
         rumpun: "Statistisi",
         jenisJabatan: "FUNGSIONAL",
         jenjangJabatanId: "j-pertama",
-        kepalaSatker: false,
+        pimpinanUnit: false,
       },
     ]);
   });
 
-  it("menandai jabatan kepala satker dari nama kanonisnya", () => {
+  it("menandai jabatan pimpinan unit dari nama kanonisnya", () => {
     const plan = buildKatalogJabatanPlan(
       input({
         namaKanonis: [
@@ -56,12 +56,12 @@ describe("rencana katalog jabatan", () => {
         ],
       })
     );
-    const byNama = new Map(
-      plan.jabatanBaru.map((row) => [row.nama, row.kepalaSatker])
+    const pimpinanUnitByNama = new Map(
+      plan.jabatanBaru.map((row) => [row.nama, row.pimpinanUnit])
     );
-    assert.equal(byNama.get("Kepala BPS Provinsi"), true);
-    assert.equal(byNama.get("Kepala BPS Kabupaten Kota"), true);
-    assert.equal(byNama.get("Statistisi Ahli Muda"), false);
+    assert.equal(pimpinanUnitByNama.get("Kepala BPS Provinsi"), true);
+    assert.equal(pimpinanUnitByNama.get("Kepala BPS Kabupaten Kota"), true);
+    assert.equal(pimpinanUnitByNama.get("Statistisi Ahli Muda"), false);
   });
 
   it("tidak membuat ulang nama yang sudah punya alias", () => {

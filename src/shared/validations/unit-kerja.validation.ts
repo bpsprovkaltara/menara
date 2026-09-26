@@ -1,14 +1,21 @@
 import { z } from "zod";
+import { JenisSatker } from "@/generated/prisma/enums";
 
-export const createUnitKerjaSchema = z.object({
-  code: z.string().min(1).max(20),
-  name: z.string().min(1).max(255),
-  level: z.number().int().min(1).max(10),
-  parentId: z.string().uuid().nullable().optional(),
-  kepalaId: z.string().uuid().nullable().optional(),
-  sortOrder: z.number().optional(),
-  createdById: z.string().uuid().nullable().optional(),
-});
+export const createUnitKerjaSchema = z
+  .object({
+    code: z.string().trim().min(1).max(20),
+    name: z.string().trim().min(1).max(255),
+    level: z.number().int().min(1).max(2),
+    parentId: z.string().uuid().nullable().optional(),
+    sortOrder: z.number().optional(),
+    kodeBps: z.string().trim().min(1).max(20),
+    kodeOrg: z.string().trim().min(1).max(20),
+    jenisSatker: z.nativeEnum(JenisSatker),
+    wilayah: z.string().trim().min(1).max(100),
+    jabatanKepalaId: z.string().uuid(),
+    createdById: z.string().uuid().nullable().optional(),
+  })
+  .strict();
 
 /**
  * `kepalaId` sengaja tidak ada di sini. Kolom itu menentukan scope data role
@@ -24,11 +31,13 @@ export const updateUnitKerjaSchema = z
     level: z.number().int().min(1).max(10).optional(),
     parentId: z.string().uuid().nullable().optional(),
     sortOrder: z.number().optional(),
+    wilayah: z.string().trim().min(1).max(100).optional(),
+    jabatanKepalaId: z.string().uuid().optional(),
   })
   .strict();
 
-/** Penetapan kepala satker — `null` mencabut kepala. */
-export const tetapkanKepalaSatkerSchema = z.object({
+/** Penetapan kepala unit — `null` mencabut kepala. */
+export const tetapkanKepalaUnitSchema = z.object({
   pegawaiId: z.string().uuid().nullable(),
 });
 
@@ -43,4 +52,4 @@ export const listUnitKerjaSchema = z.object({
 export type CreateUnitKerjaInput = z.infer<typeof createUnitKerjaSchema>;
 export type UpdateUnitKerjaInput = z.infer<typeof updateUnitKerjaSchema>;
 export type ListUnitKerjaInput = z.infer<typeof listUnitKerjaSchema>;
-export type TetapkanKepalaSatkerInput = z.infer<typeof tetapkanKepalaSatkerSchema>;
+export type TetapkanKepalaUnitInput = z.infer<typeof tetapkanKepalaUnitSchema>;

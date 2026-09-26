@@ -9,6 +9,12 @@ export interface DeleteRekomendasiKepalaInput {
   actorId?: string | null;
   /** Scope satker aktor. `null` = tanpa batas; `string[]` = dibatasi (KEPALA). */
   allowedUnitIds: string[] | null;
+  /**
+   * Pegawai id aktor yang menghapus. `null` = SUPER_ADMIN, boleh menghapus
+   * baris siapa pun dalam scope. `string` (KEPALA) hanya boleh menghapus
+   * baris rekomendasi miliknya sendiri.
+   */
+  pengusulId: string | null;
 }
 
 /**
@@ -43,6 +49,12 @@ export class DeleteRekomendasiKepala {
           )
         );
       }
+    }
+
+    if (input.pengusulId !== null && existing.pengusulId !== input.pengusulId) {
+      return err(
+        new AuthorizationError("Anda hanya dapat menarik rekomendasi yang Anda berikan sendiri.")
+      );
     }
 
     await this.store.deleteDenganAudit(input.id, {

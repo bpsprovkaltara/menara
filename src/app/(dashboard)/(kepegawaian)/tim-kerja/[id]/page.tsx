@@ -15,7 +15,6 @@ import { resolveListJabatanPenugasanUseCase } from "@/application/composition/ja
 import { resolveListUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { NotFoundError } from "@/core/errors/domain-error";
-import { kumpulkanSubtreeUnit } from "@/shared/lib/kepala-scope";
 import {
   PageHeader,
   StatusBadge,
@@ -130,9 +129,11 @@ export default async function TimKerjaDetailPage({
   }));
   const slotLabel = slotOptions.map((s) => s.nama).join(", ") || "—";
 
+  // Pegawai terdaftar di satker (unitKerjaId), jadi pilihan anggota per satker
+  // cukup satker itu sendiri.
   const subtreeBySatker: Record<string, string[]> = {};
   for (const s of satkerList) {
-    subtreeBySatker[s.id] = kumpulkanSubtreeUnit(allUnits, s.id);
+    subtreeBySatker[s.id] = [s.id];
   }
 
   const formOptions: TimKerjaFormOptions = {
@@ -146,7 +147,9 @@ export default async function TimKerjaDetailPage({
   };
 
   const riwayatScoped = Array.isArray(unitKerjaIds)
-    ? riwayatRows.filter((r) => unitKerjaIds.includes(r.keanggotaan.unitKerjaId))
+    ? riwayatRows.filter((r) =>
+        unitKerjaIds.includes(r.keanggotaan.unitKerjaId)
+      )
     : riwayatRows;
 
   function AnggotaRow({ a }: { a: AnggotaTimDetail }) {

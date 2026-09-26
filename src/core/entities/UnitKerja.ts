@@ -8,10 +8,12 @@ export interface UnitKerjaProps {
   parentId: string | null;
   kepalaId: string | null;
   sortOrder: number;
-  // Atribut satker, terisi pada baris level-1 yang mewakili satu satuan kerja.
+  // Atribut satker (kodeBps, jenisSatker) dan kunci SIMPEG (kodeOrg, wilayah).
   kodeBps: string | null;
   kodeOrg: string | null;
   jenisSatker: JenisSatker | null;
+  wilayah: string | null;
+  jabatanKepalaId: string | null;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -63,6 +65,14 @@ export class UnitKerja {
 
   get jenisSatker(): JenisSatker | null {
     return this.props.jenisSatker;
+  }
+
+  get wilayah(): string | null {
+    return this.props.wilayah;
+  }
+
+  get jabatanKepalaId(): string | null {
+    return this.props.jabatanKepalaId;
   }
 
   get createdById(): string | null {

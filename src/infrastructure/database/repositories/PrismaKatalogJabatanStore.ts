@@ -32,9 +32,10 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
         nama: true,
         rumpun: true,
         jenisJabatan: true,
-        kepalaSatker: true,
+        pimpinanUnit: true,
         aktif: true,
         jenjangJabatan: { select: { nama: true } },
+        digantikanOleh: { select: { id: true, nama: true } },
         alias: {
           select: { id: true, alias: true, sumber: true },
           orderBy: { alias: "asc" },
@@ -52,7 +53,8 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
       rumpun: row.rumpun,
       jenisJabatan: row.jenisJabatan,
       jenjangJabatan: row.jenjangJabatan?.nama ?? null,
-      kepalaSatker: row.kepalaSatker,
+      pimpinanUnit: row.pimpinanUnit,
+      digantikanOleh: row.digantikanOleh,
       aktif: row.aktif,
       jumlahFormasi: row._count.formasiJabatan,
       jumlahPegawai: row._count.pegawai,
@@ -85,7 +87,7 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
           rumpun: input.rumpun,
           jenisJabatan: input.jenisJabatan,
           jenjangJabatanId: input.jenjangJabatanId,
-          kepalaSatker: input.kepalaSatker,
+          pimpinanUnit: input.pimpinanUnit,
         },
         select: { id: true },
       });
@@ -167,5 +169,20 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
 
   async deleteAliasById(aliasId: string): Promise<void> {
     await this.prisma.jabatanAlias.delete({ where: { id: aliasId } });
+  }
+
+  findJabatanUntukPengganti(id: string) {
+    return this.prisma.jabatan.findUnique({
+      where: { id },
+      select: { id: true, nama: true, aktif: true, digantikanOlehId: true },
+    });
+  }
+
+  setPenggantiJabatan(id: string, penggantiId: string | null) {
+    return this.prisma.jabatan.update({
+      where: { id },
+      data: { digantikanOlehId: penggantiId },
+      select: { id: true, digantikanOlehId: true },
+    });
   }
 }

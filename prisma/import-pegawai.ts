@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import {
   PrismaClient,
   ChangeAction,
+  JenisGolongan,
   JenisKelamin,
   OrganizationRole,
   StatusKepegawaian,
@@ -96,8 +97,12 @@ async function main() {
     throw new Error("Satker belum tersedia. Jalankan `npm run db:seed` lebih dulu.");
   }
 
+  // Bagian 1 menjaga perilaku lama: roster impor Fase 1 belum menautkan
+  // PPPK ke golongan. Pembukaannya terjadi di Bagian 3, saat referensi
+  // golongan pegawai menjadi wajib untuk PPPK juga.
   const golByKode = new Map<string, string>();
-  for (const g of await prisma.golongan.findMany()) golByKode.set(g.kode, g.id);
+  for (const g of await prisma.golongan.findMany({ where: { jenis: JenisGolongan.PNS } }))
+    golByKode.set(g.kode, g.id);
 
   const jenjangByNama = new Map<string, string>();
   for (const j of await prisma.jenjangJabatan.findMany())

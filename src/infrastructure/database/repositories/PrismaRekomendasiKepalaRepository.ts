@@ -53,10 +53,14 @@ export class PrismaRekomendasiKepalaRepository
   async findOne(
     pegawaiId: string,
     periode: string,
-    modul: ModulPoin
+    modul: ModulPoin,
+    pengusulId: string
   ): Promise<RekomendasiKepala | null> {
-    const raw = await this.prisma.rekomendasiKepala.findFirst({
-      where: { pegawaiId, periode, modul, deletedAt: null },
+    const raw = await this.prisma.rekomendasiKepala.findUnique({
+      where: {
+        pegawaiId_periode_modul_pengusulId: { pegawaiId, periode, modul, pengusulId },
+        deletedAt: null,
+      },
       include,
     });
     return raw ? mapToEntity(raw) : null;

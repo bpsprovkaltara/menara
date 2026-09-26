@@ -19,7 +19,7 @@ import type {
 import {
   deriveJenisJabatan,
   deriveJenjang,
-  deriveKepalaSatker,
+  derivePimpinanUnit,
   deriveRumpunJabatan,
   kandidatNamaJabatan,
   normalisasiAlias,
@@ -43,7 +43,7 @@ export interface BuatJabatanInput {
   /** Kosongkan untuk diturunkan dari nama; isi untuk mengoreksi turunannya. */
   jenisJabatan?: JenisJabatan;
   /** Kosongkan untuk diturunkan dari nama; isi untuk mengoreksi turunannya. */
-  kepalaSatker?: boolean;
+  pimpinanUnit?: boolean;
 }
 
 export class BuatJabatan {
@@ -74,7 +74,7 @@ export class BuatJabatan {
       rumpun: deriveRumpunJabatan(nama),
       jenisJabatan: input.jenisJabatan ?? deriveJenisJabatan(nama),
       jenjangJabatanId: jenjang?.id ?? null,
-      kepalaSatker: input.kepalaSatker ?? deriveKepalaSatker(nama),
+      pimpinanUnit: input.pimpinanUnit ?? derivePimpinanUnit(nama),
       aliasKanonis: normalisasiAlias(nama),
     });
 
@@ -157,5 +157,66 @@ export class HapusAliasJabatan {
 
     await this.store.deleteAliasById(aliasId);
     return ok(null);
+  }
+}
+
+/**
+ * Menautkan jabatan lama ke nomenklatur penggantinya. Tidak mengubah data
+ * lain: formasi dan riwayat lama tetap menunjuk nama lama, karena SK dan Kepka
+ * memang menyebut nama itu.
+ */
+export class TetapkanPenggantiJabatan {
+  constructor(private readonly store: IKatalogJabatanStore) {}
+
+  async execute(
+    id: string,
+    penggantiId: string | null
+  ): Promise<Result<{ id: string; digantikanOlehId: string | null }, DomainError>> {
+    const jabatan = await this.store.findJabatanUntukPengganti(id);
+    if (!jabatan) {
+      return err(new NotFoundError(`Jabatan "${id}" tidak ditemukan.`));
+    }
+
+    if (penggantiId === null) {
+      return ok(await this.store.setPenggantiJabatan(id, null));
+    }
+
+    if (penggantiId === id) {
+      return err(
+        new ValidationError("Jabatan tidak bisa digantikan oleh dirinya sendiri.")
+      );
+    }
+
+    const pengganti = await this.store.findJabatanUntukPengganti(penggantiId);
+    if (!pengganti) {
+      return err(new NotFoundError(`Jabatan "${penggantiId}" tidak ditemukan.`));
+    }
+    if (!pengganti.aktif) {
+      return err(
+        new ValidationError(
+          `"${pengganti.nama}" sudah nonaktif — pengganti harus jabatan yang masih aktif.`
+        )
+      );
+    }
+
+    // Telusuri rantai pengganti. Bila kembali ke jabatan ini, tautannya
+    // melingkar dan tidak ada nomenklatur akhir yang bisa ditunjuk.
+    const dikunjungi = new Set<string>([id, pengganti.id]);
+    let kursor = pengganti.digantikanOlehId;
+    while (kursor) {
+      if (kursor === id) {
+        return err(
+          new ConflictError(
+            "Rantai pengganti tidak boleh melingkar — pilih nomenklatur terakhir."
+          )
+        );
+      }
+      if (dikunjungi.has(kursor)) break;
+      dikunjungi.add(kursor);
+      const berikutnya = await this.store.findJabatanUntukPengganti(kursor);
+      kursor = berikutnya?.digantikanOlehId ?? null;
+    }
+
+    return ok(await this.store.setPenggantiJabatan(id, penggantiId));
   }
 }

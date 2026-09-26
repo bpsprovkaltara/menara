@@ -70,6 +70,11 @@ enum StatusKepegawaian {
   PNS_TB
 }
 
+enum JenisGolongan {
+  PNS
+  PPPK
+}
+
 enum KategoriJenjang {
   KETERAMPILAN
   KEAHLIAN
@@ -200,10 +205,14 @@ model UnitKerja {
   parentId        String?      @map("parent_id")
   kepalaId        String?      @map("kepala_id")
   sortOrder       Float        @default(65535) @map("sort_order")
-  // Atribut satker (diisi pada baris level-1 yang mewakili satu satuan kerja BPS)
+  // Atribut satker (kodeBps, jenisSatker) dan kunci SIMPEG (kodeOrg, wilayah).
   kodeBps         String?      @unique(where: { deletedAt: null }) @map("kode_bps")
   kodeOrg         String?      @map("kode_org")
   jenisSatker     JenisSatker? @map("jenis_satker")
+  /// Teks kolom Wilayah SIMPEG, mis. "Kab. Nunukan". Bersama kodeOrg menjadi kunci impor.
+  wilayah         String?      @map("wilayah")
+  /// Jabatan resmi kepala unit ini (flag pimpinanUnit). Syarat penetapan kepala.
+  jabatanKepalaId String?      @map("jabatan_kepala_id")
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
   deletedAt       DateTime?    @map("deleted_at")
@@ -212,6 +221,7 @@ model UnitKerja {
   parent         UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
   children       UnitKerja[]      @relation("UnitKerjaHierarchy")
   kepala         Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  jabatanKepala  Jabatan?         @relation("UnitKerjaJabatanKepala", fields: [jabatanKepalaId], references: [id], onDelete: Restrict)
   createdBy      User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
   pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
   riwayat        RiwayatJabatan[]
@@ -219,26 +229,34 @@ model UnitKerja {
   keanggotaanTim KeanggotaanTim[]
 
   @@unique([code], where: { deletedAt: null })
+  @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
+  @@index([jabatanKepalaId])
   @@map("unit_kerja")
 }
 
 // ─── Data Referensi (regulasi — dapat diubah admin) ──────────────────────────
 
 model Golongan {
-  id            String   @id @default(uuid())
-  kode          String   @unique // "III/a" … "IV/e"
-  jabatanNormal String?  @map("jabatan_normal")
-  batasBawah    Float    @map("batas_bawah")
-  batasAtas     Float    @map("batas_atas")
-  nilaiDasar    Float    @map("nilai_dasar")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id            String        @id @default(uuid())
+  kode          String // PNS: "III/a" … "IV/e"; PPPK: "V", "VII", "IX"
+  /// Golongan PNS dan PPPK hidup di satu tabel karena keduanya adalah
+  /// "golongan pegawai"; yang berbeda hanya apakah angka kredit berlaku.
+  jenis         JenisGolongan @default(PNS)
+  jabatanNormal String?       @map("jabatan_normal")
+  /// Ambang angka kredit hanya bermakna bagi golongan PNS. PPPK dibiarkan
+  /// kosong — kenaikan pangkatnya tidak memakai mekanisme ini.
+  batasBawah    Float?        @map("batas_bawah")
+  batasAtas     Float?        @map("batas_atas")
+  nilaiDasar    Float?        @map("nilai_dasar")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
 
   pegawai      Pegawai[]
   penetapanPak PenetapanPak[]
   usulanAwal   UsulanKenaikanPangkat[] @relation("UsulanGolonganAwal")
   usulanTujuan UsulanKenaikanPangkat[] @relation("UsulanGolonganTujuan")
 
+  @@unique([jenis, kode])
   @@map("golongan")
 }
 
@@ -260,11 +278,17 @@ model Jabatan {
   jenjangJabatanId String?      @map("jenjang_jabatan_id")
   /// Nonaktif berarti tidak boleh dipakai formasi baru; baris lama tetap sah.
   aktif            Boolean      @default(true)
-  /// Jabatan kepala satuan kerja. Kursi kepala sebuah satker diturunkan dari
-  /// flag ini (formasi di satker itu yang jabatannya `kepalaSatker`), bukan
-  /// dari penanda per-satker. Diisi turunan `deriveKepalaSatker` saat dibuat,
-  /// dapat dikoreksi. Lihat ADR 2026-08-30-kepala-satker-dari-katalog-jabatan.
-  kepalaSatker     Boolean      @default(false) @map("kepala_satker")
+  /// Jabatan yang memimpin sebuah unit kerja (satker maupun Bagian/Subbagian
+  /// Umum). Dipakai sebagai syarat penetapan kepala unit. Kursi kepala sebuah
+  /// satker diturunkan dari `UnitKerja.jabatanKepalaId`, bukan dari flag di
+  /// sini. Lihat ADR 2026-08-30-kepala-satker-dari-katalog-jabatan.
+  pimpinanUnit     Boolean      @default(false) @map("pimpinan_unit")
+  /// Nomenklatur pengganti setelah regulasi berganti (mis. "Pengolah Data"
+  /// digantikan "Pengolah Data dan Informasi"). Berbeda dari alias: alias
+  /// berarti ejaan lain untuk benda yang sama, tautan ini berarti nama lama
+  /// berhenti dipakai sejak tanggal tertentu. Formasi dan riwayat lama tetap
+  /// menunjuk jabatan lama.
+  digantikanOlehId String?      @map("digantikan_oleh_id")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
@@ -272,9 +296,14 @@ model Jabatan {
   alias          JabatanAlias[]
   formasiJabatan FormasiJabatan[]
   pegawai        Pegawai[]
+  digantikanOleh Jabatan?         @relation("JabatanPengganti", fields: [digantikanOlehId], references: [id], onDelete: Restrict)
+  menggantikan   Jabatan[]        @relation("JabatanPengganti")
+  unitDipimpin   UnitKerja[]      @relation("UnitKerjaJabatanKepala")
+  timDiketuai    TimKerja[]       @relation("TimKerjaJabatanKetua")
 
   @@index([jenisJabatan])
   @@index([rumpun])
+  @@index([digantikanOlehId])
   @@map("jabatan")
 }
 
@@ -513,6 +542,7 @@ model FormasiJabatan {
   penugasan        PenugasanJabatan[]
   rencanaPenugasan RencanaPenugasan[]
 
+  @@unique([satkerId, jabatanId], where: { deletedAt: null }, map: "formasi_jabatan_aktif_satker_jabatan_key")
   @@index([satkerId])
   @@index([jabatanId])
   @@map("formasi_jabatan")
@@ -946,7 +976,7 @@ model RekomendasiKepala {
   pegawai  Pegawai @relation("RekomendasiPegawai", fields: [pegawaiId], references: [id], onDelete: Restrict)
   pengusul Pegawai @relation("RekomendasiPengusul", fields: [pengusulId], references: [id], onDelete: Restrict)
 
-  @@unique([pegawaiId, periode, modul])
+  @@unique([pegawaiId, periode, modul, pengusulId])
   @@index([periode, modul])
   @@map("rekomendasi_kepala")
 }
@@ -988,6 +1018,9 @@ model JabatanPenugasan {
 model TimKerja {
   id                     String        @id @default(uuid())
   fungsiTimId            String?       @map("fungsi_tim_id")
+  /// Jabatan struktural yang wajib dipegang ketua tim organik (flag pimpinanUnit).
+  /// Null untuk tim teknis, yang ketuanya ditunjuk bebas.
+  jabatanKetuaId         String?       @map("jabatan_ketua_id")
   nama                   String
   deskripsi              String?
   kodeEksternal          String?       @map("kode_eksternal")
@@ -998,11 +1031,13 @@ model TimKerja {
   updatedAt              DateTime      @updatedAt @map("updated_at")
   deletedAt              DateTime?     @map("deleted_at")
 
-  fungsi      FungsiTim?             @relation(fields: [fungsiTimId], references: [id])
-  slot        TimJabatanPenugasan[]
-  keanggotaan KeanggotaanTim[]
+  fungsi       FungsiTim?             @relation(fields: [fungsiTimId], references: [id])
+  jabatanKetua Jabatan?               @relation("TimKerjaJabatanKetua", fields: [jabatanKetuaId], references: [id], onDelete: Restrict)
+  slot         TimJabatanPenugasan[]
+  keanggotaan  KeanggotaanTim[]
 
   @@index([fungsiTimId])
+  @@index([jabatanKetuaId])
   @@map("tim_kerja")
 }
 

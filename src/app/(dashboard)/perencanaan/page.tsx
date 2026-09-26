@@ -109,7 +109,8 @@ export default async function PerencanaanPage({
         {rekap.tahunTersedia.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <FilterChips
-renderLink={renderNavLink}               label="Tahun kebutuhan"
+              renderLink={renderNavLink}
+              label="Tahun kebutuhan"
               showLabel
               items={rekap.tahunTersedia.map((t) => ({
                 href: `/perencanaan?tahun=${t}`,

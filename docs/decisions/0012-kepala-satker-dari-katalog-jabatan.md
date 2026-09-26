@@ -4,7 +4,16 @@ Date: 2026-08-30
 
 ## Status
 
-Accepted. Menggantikan `2026-08-23-penetapan-kepala-satker.md`.
+Digantikan oleh 0014 (2026-09-22). Menggantikan `2026-08-23-penetapan-kepala-satker.md`.
+
+ADR 0014 (`0014-kepala-unit-dari-jabatan-resmi.md`) memindahkan anchor
+penetapan kepala dari kursi formasi (`Jabatan.kepalaSatker`, diturunkan per
+satker lewat `FormasiJabatan`) ke jabatan resmi pegawai
+(`Jabatan.pimpinanUnit` + `unit_kerja.jabatan_kepala_id`), dan memperluas
+cakupannya dari satker saja menjadi seluruh 12 unit dalam pohon Pasal 8
+(termasuk Bagian/Subbagian). `TetapkanKepalaSatker` berganti nama menjadi
+`TetapkanKepalaUnit`; flag `jabatan.kepala_satker` dicabut. Keputusan di
+bawah ini tidak lagi berlaku — baca ADR 0014.
 
 ## Context
 

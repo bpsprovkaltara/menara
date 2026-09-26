@@ -8,7 +8,7 @@ export const buatJabatanSchema = z.object({
   /** Opsional: kosong berarti diturunkan dari nama. */
   jenisJabatan: z.nativeEnum(JenisJabatan).optional(),
   /** Opsional: kosong berarti diturunkan dari nama. */
-  kepalaSatker: z.boolean().optional(),
+  pimpinanUnit: z.boolean().optional(),
 });
 
 export const ubahAktifJabatanSchema = z.object({
@@ -23,5 +23,13 @@ export const listKatalogJabatanSchema = z.object({
   search: z.string().optional(),
 });
 
+export const tetapkanPenggantiJabatanSchema = z.object({
+  /** `null` melepas tautan pengganti. */
+  digantikanOlehId: z.string().uuid().nullable(),
+});
+
 export type BuatJabatanInput = z.infer<typeof buatJabatanSchema>;
 export type TambahAliasInput = z.infer<typeof tambahAliasSchema>;
+export type TetapkanPenggantiJabatanInput = z.infer<
+  typeof tetapkanPenggantiJabatanSchema
+>;

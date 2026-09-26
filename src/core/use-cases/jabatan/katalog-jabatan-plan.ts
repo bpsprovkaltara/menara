@@ -14,7 +14,7 @@
 import {
   deriveJenisJabatan,
   deriveJenjang,
-  deriveKepalaSatker,
+  derivePimpinanUnit,
   deriveRumpunJabatan,
   kandidatNamaJabatan,
   normalisasiAlias,
@@ -39,7 +39,7 @@ export interface JabatanBaru {
   rumpun: string;
   jenisJabatan: JenisJabatan;
   jenjangJabatanId: string | null;
-  kepalaSatker: boolean;
+  pimpinanUnit: boolean;
 }
 
 export interface AliasBaru {
@@ -110,7 +110,7 @@ export function buildKatalogJabatanPlan(
       rumpun: deriveRumpunJabatan(nama),
       jenisJabatan: deriveJenisJabatan(nama),
       jenjangJabatanId: jenjang ? (jenjangByNama.get(jenjang) ?? null) : null,
-      kepalaSatker: deriveKepalaSatker(nama),
+      pimpinanUnit: derivePimpinanUnit(nama),
     });
     namaKatalog.add(nama);
   }

@@ -26,6 +26,10 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
         id,
         actorId: session.user.id,
         allowedUnitIds,
+        pengusulId:
+          session.user.role === AppRole.SUPER_ADMIN
+            ? null
+            : (session.user.pegawaiId ?? ""),
       })
     );
 

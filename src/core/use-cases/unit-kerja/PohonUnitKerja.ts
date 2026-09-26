@@ -249,30 +249,18 @@ function bangunSatker(
   return { node, totalFormasi, totalLuarFormasi };
 }
 
-/**
- * Kepala satker dibaca dari `PetaSatker` — satu sumber kebenaran bersama
- * Peta Jabatan, bukan dari loader unit kerja. Drift dihitung dengan definisi
- * yang sama seperti `ringkasKepemimpinanUnit`: kepala tercatat bukan pengisi
- * kursi jabatan kepala saat ini. Tanpa kursi jabatan kepala di satker itu tidak
- * ada pembanding, jadi bukan drift — itu keadaan "belum disiapkan".
- */
+/** Kepala satker dari `PetaSatker` — drift memakai aturan kelayakan yang sama dengan penetapan. */
 function ringkasKepalaSatker(satker: PetaSatker): {
   kepalaId: string | null;
   kepalaNama: string | null;
   namaSlot: string | null;
   drift: boolean;
 } {
-  const slot = satker.kepalaOptions.find(
-    (option) => option.id === satker.formasiKepalaId
-  );
   return {
     kepalaId: satker.kepalaId,
     kepalaNama: satker.namaKepala,
-    namaSlot: slot?.namaJabatan ?? null,
-    drift:
-      satker.kepalaId !== null &&
-      satker.formasiKepalaId !== null &&
-      !(slot?.pengisi ?? []).some((p) => p.id === satker.kepalaId),
+    namaSlot: satker.namaJabatanKepala,
+    drift: satker.alasanDriftKepala.length > 0,
   };
 }
 

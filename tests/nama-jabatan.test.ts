@@ -4,7 +4,7 @@ import {
   deriveJenisJabatan,
   deriveRumpunJabatan,
   deriveJenjang,
-  deriveKepalaSatker,
+  derivePimpinanUnit,
   kandidatNamaJabatan,
   normalisasiAlias,
   normalisasiEjaanJabatan,
@@ -177,29 +177,6 @@ describe("jenis jabatan dari nama kanonis", () => {
   });
 });
 
-describe("kepala satker dari nama kanonis", () => {
-  it("menandai dua jabatan kepala BPS", () => {
-    assert.equal(deriveKepalaSatker("Kepala BPS Provinsi"), true);
-    assert.equal(deriveKepalaSatker("Kepala BPS Kabupaten Kota"), true);
-  });
-
-  it("menerima ejaan dengan garis miring lewat normalisasi", () => {
-    assert.equal(deriveKepalaSatker("Kepala BPS Kabupaten/Kota"), true);
-    assert.equal(deriveKepalaSatker("  Kepala  BPS  Provinsi  "), true);
-  });
-
-  it("tidak menandai kepala bagian di dalam satker", () => {
-    assert.equal(deriveKepalaSatker("Kepala Bagian Umum"), false);
-    assert.equal(deriveKepalaSatker("Kepala Subbagian Umum"), false);
-  });
-
-  it("tidak menandai jabatan non-kepala", () => {
-    assert.equal(deriveKepalaSatker("Statistisi Ahli Muda"), false);
-    assert.equal(deriveKepalaSatker("Pranata Komputer Terampil"), false);
-    assert.equal(deriveKepalaSatker("Pengolah Data"), false);
-  });
-});
-
 describe("jenjang dari nama kanonis", () => {
   it("mengenali jenjang fungsional", () => {
     assert.equal(deriveJenjang("Statistisi Ahli Pertama"), "Ahli Pertama");
@@ -291,5 +268,25 @@ describe("terhadap data nyata", () => {
       "Pengelola Pengadaan Barang dan Jasa Ahli Muda",
       "Pengelola Pengadaan Barang dan Jasa Ahli Pertama",
     ]));
+  });
+});
+
+describe("penurunan penanda pimpinan unit", () => {
+  it("menandai empat jabatan pimpinan unit", () => {
+    assert.equal(derivePimpinanUnit("Kepala BPS Provinsi"), true);
+    assert.equal(derivePimpinanUnit("Kepala BPS Kabupaten Kota"), true);
+    assert.equal(derivePimpinanUnit("Kepala Bagian Umum"), true);
+    assert.equal(derivePimpinanUnit("Kepala Subbagian Umum"), true);
+  });
+
+  it("menerima ejaan dengan garis miring dan spasi berlebih", () => {
+    assert.equal(derivePimpinanUnit("Kepala BPS Kabupaten/Kota"), true);
+    assert.equal(derivePimpinanUnit("  Kepala  Subbagian  Umum  "), true);
+  });
+
+  it("tidak menandai jabatan lain", () => {
+    assert.equal(derivePimpinanUnit("Statistisi Ahli Madya"), false);
+    assert.equal(derivePimpinanUnit("Kepala Seksi Statistik Sosial"), false);
+    assert.equal(derivePimpinanUnit("Pranata Komputer Terampil"), false);
   });
 });
