@@ -1,0 +1,657 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-26",
+  "title": "Design System: Menara",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Kanvas hangat",
+        "canonical": "hsl(30 33% 97%)",
+        "tonalRamp": [
+          "hsl(21 92% 14%)",
+          "hsl(22 78% 26%)",
+          "hsl(15 79% 34%)",
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 93%)",
+          "hsl(30 29% 94%)",
+          "hsl(30 33% 97%)",
+          "hsl(0 0% 100%)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Kartu putih",
+        "canonical": "hsl(0 0% 100%)",
+        "tonalRamp": [
+          "hsl(210 54% 10%)",
+          "hsl(210 40% 18%)",
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 15% 75%)",
+          "hsl(30 20% 88%)",
+          "hsl(30 33% 97%)",
+          "hsl(0 0% 100%)"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Sunken",
+        "canonical": "hsl(30 29% 94%)",
+        "tonalRamp": [
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 93%)",
+          "hsl(30 20% 93%)",
+          "hsl(30 29% 94%)",
+          "hsl(30 29% 94%)",
+          "hsl(30 33% 97%)",
+          "hsl(0 0% 100%)"
+        ]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Sekunder hangat",
+        "canonical": "hsl(30 20% 93%)",
+        "tonalRamp": [
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 93%)",
+          "hsl(30 20% 93%)",
+          "hsl(30 29% 94%)",
+          "hsl(30 29% 94%)",
+          "hsl(30 33% 97%)",
+          "hsl(0 0% 100%)"
+        ]
+      },
+      "inverse": {
+        "role": "primary",
+        "displayName": "Bidang gelap",
+        "canonical": "hsl(210 54% 10%)",
+        "tonalRamp": [
+          "hsl(213 64% 11%)",
+          "hsl(212 63% 17%)",
+          "hsl(211 58% 24%)",
+          "hsl(211 32% 30%)",
+          "hsl(211 28% 39%)",
+          "hsl(210 22% 49%)",
+          "hsl(210 28% 72%)",
+          "hsl(210 47% 97%)"
+        ]
+      },
+      "content-primary": {
+        "role": "neutral",
+        "displayName": "Teks utama",
+        "canonical": "hsl(210 50% 10%)",
+        "tonalRamp": [
+          "hsl(210 50% 10%)",
+          "hsl(210 54% 10%)",
+          "hsl(211 58% 24%)",
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 15% 75%)",
+          "hsl(210 20% 92%)",
+          "hsl(210 40% 98%)"
+        ]
+      },
+      "content-secondary": {
+        "role": "neutral",
+        "displayName": "Teks sekunder",
+        "canonical": "hsl(210 15% 45%)",
+        "tonalRamp": [
+          "hsl(210 50% 10%)",
+          "hsl(210 40% 18%)",
+          "hsl(211 32% 30%)",
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 15% 75%)",
+          "hsl(210 20% 92%)",
+          "hsl(210 47% 97%)"
+        ]
+      },
+      "content-tertiary": {
+        "role": "neutral",
+        "displayName": "Teks tersier",
+        "canonical": "hsl(210 15% 55%)",
+        "tonalRamp": [
+          "hsl(210 50% 10%)",
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 18% 62%)",
+          "hsl(210 15% 75%)",
+          "hsl(210 22% 60%)",
+          "hsl(210 36% 81%)",
+          "hsl(210 47% 97%)"
+        ]
+      },
+      "brand-primary": {
+        "role": "primary",
+        "displayName": "Navy aksi",
+        "canonical": "hsl(211 58% 24%)",
+        "tonalRamp": [
+          "hsl(213 64% 11%)",
+          "hsl(212 63% 17%)",
+          "hsl(211 58% 24%)",
+          "hsl(211 32% 30%)",
+          "hsl(211 28% 39%)",
+          "hsl(210 22% 49%)",
+          "hsl(210 28% 72%)",
+          "hsl(210 47% 97%)"
+        ]
+      },
+      "brand-primary-wash": {
+        "role": "primary",
+        "displayName": "Navy encer",
+        "canonical": "hsl(211 58% 24% / 0.1)",
+        "tonalRamp": [
+          "hsl(211 58% 24% / 0.9)",
+          "hsl(211 58% 24% / 0.72)",
+          "hsl(211 58% 24% / 0.55)",
+          "hsl(211 58% 24% / 0.38)",
+          "hsl(211 58% 24% / 0.24)",
+          "hsl(211 58% 24% / 0.15)",
+          "hsl(211 58% 24% / 0.1)",
+          "hsl(211 58% 24% / 0.06)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "Teks di atas navy",
+        "canonical": "hsl(210 40% 98%)",
+        "tonalRamp": [
+          "hsl(210 54% 10%)",
+          "hsl(211 58% 24%)",
+          "hsl(210 22% 49%)",
+          "hsl(210 22% 60%)",
+          "hsl(210 28% 72%)",
+          "hsl(210 36% 81%)",
+          "hsl(210 38% 90%)",
+          "hsl(210 40% 98%)"
+        ]
+      },
+      "brand-primary-fg": {
+        "role": "neutral",
+        "displayName": "Putih merek",
+        "canonical": "hsl(0 0% 100%)",
+        "tonalRamp": [
+          "hsl(210 54% 10%)",
+          "hsl(211 58% 24%)",
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 15% 75%)",
+          "hsl(210 20% 92%)",
+          "hsl(210 40% 98%)",
+          "hsl(0 0% 100%)"
+        ]
+      },
+      "brand-accent": {
+        "role": "secondary",
+        "displayName": "Amber aktif",
+        "canonical": "hsl(38 92% 50%)",
+        "tonalRamp": [
+          "hsl(22 78% 26%)",
+          "hsl(23 83% 31%)",
+          "hsl(26 90% 37%)",
+          "hsl(32 95% 44%)",
+          "hsl(38 92% 50%)",
+          "hsl(43 96% 56%)",
+          "hsl(48 97% 77%)",
+          "hsl(48 100% 96%)"
+        ]
+      },
+      "brand-accent-fg": {
+        "role": "secondary",
+        "displayName": "Teks aksen",
+        "canonical": "hsl(211 58% 10%)",
+        "tonalRamp": [
+          "hsl(211 58% 10%)",
+          "hsl(213 64% 11%)",
+          "hsl(212 63% 17%)",
+          "hsl(211 58% 24%)",
+          "hsl(211 32% 30%)",
+          "hsl(210 22% 49%)",
+          "hsl(210 36% 81%)",
+          "hsl(210 47% 97%)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border halus",
+        "canonical": "hsl(30 20% 88%)",
+        "tonalRamp": [
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 15% 75%)",
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 88%)",
+          "hsl(30 20% 93%)",
+          "hsl(30 29% 94%)",
+          "hsl(30 33% 97%)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Border tegas",
+        "canonical": "hsl(210 15% 75%)",
+        "tonalRamp": [
+          "hsl(210 50% 10%)",
+          "hsl(210 15% 45%)",
+          "hsl(210 15% 55%)",
+          "hsl(210 18% 62%)",
+          "hsl(210 15% 75%)",
+          "hsl(210 22% 60%)",
+          "hsl(210 36% 81%)",
+          "hsl(210 38% 90%)"
+        ]
+      },
+      "destructive": {
+        "role": "danger",
+        "displayName": "Merusak",
+        "canonical": "hsl(0 84% 60%)",
+        "tonalRamp": [
+          "oklch(22.0% 0.208 25.4)",
+          "oklch(32.0% 0.208 25.4)",
+          "oklch(42.0% 0.208 25.4)",
+          "oklch(52.0% 0.208 25.4)",
+          "oklch(62.0% 0.208 25.4)",
+          "oklch(74.0% 0.208 25.4)",
+          "oklch(86.0% 0.208 25.4)",
+          "oklch(95.0% 0.208 25.4)"
+        ]
+      },
+      "sidebar-foreground": {
+        "role": "neutral",
+        "displayName": "Teks sidebar",
+        "canonical": "hsl(210 20% 92%)",
+        "tonalRamp": [
+          "hsl(210 54% 10%)",
+          "hsl(210 40% 18%)",
+          "hsl(210 18% 62%)",
+          "hsl(210 22% 60%)",
+          "hsl(210 28% 72%)",
+          "hsl(210 36% 81%)",
+          "hsl(210 20% 92%)",
+          "hsl(210 40% 98%)"
+        ]
+      },
+      "sidebar-muted": {
+        "role": "neutral",
+        "displayName": "Teks sidebar senyap",
+        "canonical": "hsl(210 18% 62%)",
+        "tonalRamp": [
+          "hsl(210 54% 10%)",
+          "hsl(210 40% 18%)",
+          "hsl(211 32% 30%)",
+          "hsl(210 22% 49%)",
+          "hsl(210 18% 62%)",
+          "hsl(210 22% 60%)",
+          "hsl(210 28% 72%)",
+          "hsl(210 20% 92%)"
+        ]
+      },
+      "sidebar-hover": {
+        "role": "primary",
+        "displayName": "Hover sidebar",
+        "canonical": "hsl(210 40% 18%)",
+        "tonalRamp": [
+          "hsl(213 64% 11%)",
+          "hsl(210 54% 10%)",
+          "hsl(210 40% 18%)",
+          "hsl(211 58% 24%)",
+          "hsl(211 32% 30%)",
+          "hsl(211 28% 39%)",
+          "hsl(210 22% 49%)",
+          "hsl(210 47% 97%)"
+        ]
+      },
+      "chart-3": {
+        "role": "tertiary",
+        "displayName": "Teal data",
+        "canonical": "hsl(173 58% 39%)",
+        "tonalRamp": [
+          "oklch(22.0% 0.101 183.5)",
+          "oklch(32.0% 0.101 183.5)",
+          "oklch(42.0% 0.101 183.5)",
+          "oklch(52.0% 0.101 183.5)",
+          "oklch(62.0% 0.101 183.5)",
+          "oklch(74.0% 0.101 183.5)",
+          "oklch(86.0% 0.101 183.5)",
+          "oklch(95.0% 0.101 183.5)"
+        ]
+      },
+      "chart-4": {
+        "role": "tertiary",
+        "displayName": "Koral data",
+        "canonical": "hsl(12 76% 61%)",
+        "tonalRamp": [
+          "oklch(22.0% 0.157 35.2)",
+          "oklch(32.0% 0.157 35.2)",
+          "oklch(42.0% 0.157 35.2)",
+          "oklch(52.0% 0.157 35.2)",
+          "oklch(62.0% 0.157 35.2)",
+          "oklch(74.0% 0.157 35.2)",
+          "oklch(86.0% 0.157 35.2)",
+          "oklch(95.0% 0.157 35.2)"
+        ]
+      },
+      "chart-5": {
+        "role": "tertiary",
+        "displayName": "Slate data",
+        "canonical": "hsl(197 37% 24%)",
+        "tonalRamp": [
+          "oklch(22.0% 0.044 225.5)",
+          "oklch(32.0% 0.044 225.5)",
+          "oklch(42.0% 0.044 225.5)",
+          "oklch(52.0% 0.044 225.5)",
+          "oklch(62.0% 0.044 225.5)",
+          "oklch(74.0% 0.044 225.5)",
+          "oklch(86.0% 0.044 225.5)",
+          "oklch(95.0% 0.044 225.5)"
+        ]
+      },
+      "warm-950": {
+        "role": "neutral",
+        "displayName": "Espresso hero",
+        "canonical": "hsl(21 92% 14%)",
+        "tonalRamp": [
+          "hsl(21 92% 14%)",
+          "hsl(22 78% 26%)",
+          "hsl(15 79% 34%)",
+          "hsl(26 90% 37%)",
+          "hsl(38 92% 50%)",
+          "hsl(43 96% 56%)",
+          "hsl(48 97% 77%)",
+          "hsl(48 100% 96%)"
+        ]
+      },
+      "warm-900": {
+        "role": "neutral",
+        "displayName": "Russet hero",
+        "canonical": "hsl(22 78% 26%)",
+        "tonalRamp": [
+          "hsl(21 92% 14%)",
+          "hsl(22 78% 26%)",
+          "hsl(15 79% 34%)",
+          "hsl(26 90% 37%)",
+          "hsl(32 95% 44%)",
+          "hsl(43 96% 56%)",
+          "hsl(48 97% 77%)",
+          "hsl(33 100% 96%)"
+        ]
+      },
+      "warm-800": {
+        "role": "neutral",
+        "displayName": "Terracotta hero",
+        "canonical": "hsl(15 79% 34%)",
+        "tonalRamp": [
+          "hsl(21 92% 14%)",
+          "hsl(22 78% 26%)",
+          "hsl(15 79% 34%)",
+          "hsl(26 90% 37%)",
+          "hsl(32 95% 44%)",
+          "hsl(43 96% 56%)",
+          "hsl(48 97% 77%)",
+          "hsl(48 100% 96%)"
+        ]
+      },
+      "warm-accent": {
+        "role": "secondary",
+        "displayName": "Amber hero",
+        "canonical": "hsl(43 96% 56%)",
+        "tonalRamp": [
+          "hsl(22 78% 26%)",
+          "hsl(23 83% 31%)",
+          "hsl(26 90% 37%)",
+          "hsl(32 95% 44%)",
+          "hsl(38 92% 50%)",
+          "hsl(43 96% 56%)",
+          "hsl(48 97% 77%)",
+          "hsl(48 100% 96%)"
+        ]
+      },
+      "warm-fg": {
+        "role": "neutral",
+        "displayName": "Krim hero",
+        "canonical": "hsl(48 100% 96%)",
+        "tonalRamp": [
+          "hsl(22 78% 26%)",
+          "hsl(26 90% 37%)",
+          "hsl(32 95% 44%)",
+          "hsl(38 92% 50%)",
+          "hsl(43 96% 56%)",
+          "hsl(46 97% 65%)",
+          "hsl(48 97% 77%)",
+          "hsl(48 100% 96%)"
+        ]
+      },
+      "warm-fg-muted": {
+        "role": "neutral",
+        "displayName": "Krim sekunder",
+        "canonical": "hsl(48 97% 77%)",
+        "tonalRamp": [
+          "hsl(22 78% 26%)",
+          "hsl(26 90% 37%)",
+          "hsl(32 95% 44%)",
+          "hsl(38 92% 50%)",
+          "hsl(43 96% 56%)",
+          "hsl(46 97% 65%)",
+          "hsl(48 97% 77%)",
+          "hsl(48 100% 96%)"
+        ]
+      },
+      "warm-cream": {
+        "role": "neutral",
+        "displayName": "Krim donat",
+        "canonical": "hsl(33 100% 96%)",
+        "tonalRamp": [
+          "hsl(21 92% 14%)",
+          "hsl(22 78% 26%)",
+          "hsl(15 79% 34%)",
+          "hsl(32 95% 44%)",
+          "hsl(43 96% 56%)",
+          "hsl(48 97% 77%)",
+          "hsl(33 100% 96%)",
+          "hsl(48 100% 96%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Angka besar editorial lewat .font-display saja, bukan judul halaman."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Judul halaman PageHeader, IBM Plex Sans, utilitas h2."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prosa dan teks aplikasi."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Tombol, input, dan chip pada ukuran text-body-sm."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Kepala tabel .table-polished, huruf besar."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Angka, ID, dan nilai teknis."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elevation-1",
+        "value": "0 1px 2px 0 rgba(8, 28, 52, 0.06)",
+        "purpose": "Kartu diam."
+      },
+      {
+        "name": "elevation-2",
+        "value": "0 2px 4px 0 rgba(8, 28, 52, 0.06), 0 1px 2px 0 rgba(8, 28, 52, 0.04)",
+        "purpose": "Tombol utama saat diam."
+      },
+      {
+        "name": "elevation-3",
+        "value": "0 8px 16px -2px rgba(8, 28, 52, 0.08), 0 2px 4px 0 rgba(8, 28, 52, 0.04)",
+        "purpose": "Hover tombol utama."
+      },
+      {
+        "name": "elevation-4",
+        "value": "0 16px 32px -4px rgba(8, 28, 52, 0.12), 0 4px 8px -2px rgba(8, 28, 52, 0.06)",
+        "purpose": "Overlay di atas kartu."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Easing --motion-ease-out yang dipakai transisi kontrol dan masuk halaman login."
+      },
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "Durasi hover tombol."
+      },
+      {
+        "name": "table-row",
+        "value": "background-color 150ms ease",
+        "purpose": "Hover baris .table-polished."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion",
+        "purpose": "MotionConfig reducedMotion user; animasi login dimatikan bila pengguna meminta gerakan dikurangi."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "48rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Aksi utama navy, tinggi default, elevation tipis.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Simpan</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 2.25rem; padding: 0 1rem; border: none; border-radius: 0.375rem; background: hsl(211 58% 24%); color: hsl(210 40% 98%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; box-shadow: 0 2px 4px 0 rgba(8, 28, 52, 0.06), 0 1px 2px 0 rgba(8, 28, 52, 0.04); cursor: pointer; transition: background 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: hsl(211 58% 24% / 0.9); box-shadow: 0 8px 16px -2px rgba(8, 28, 52, 0.08), 0 2px 4px 0 rgba(8, 28, 52, 0.04); transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(0); box-shadow: 0 1px 2px 0 rgba(8, 28, 52, 0.06); }"
+    },
+    {
+      "name": "Tertiary Button",
+      "kind": "button",
+      "refersTo": "button-tertiary",
+      "description": "Aksi sekunder di permukaan putih dengan border halus.",
+      "html": "<button class=\"ds-btn-tertiary\" type=\"button\">Batal</button>",
+      "css": ".ds-btn-tertiary { display: inline-flex; align-items: center; justify-content: center; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(30 20% 88%); border-radius: 0.375rem; background: hsl(0 0% 100%); color: hsl(210 50% 10%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; cursor: pointer; } .ds-btn-tertiary:hover { background: hsl(30 29% 94%); border-color: hsl(210 15% 75%); } .ds-btn-tertiary:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Field tinggi kontrol dengan border hangat dan cincin fokus navy.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Cari pegawai\" />",
+      "css": ".ds-input { display: block; width: 16rem; height: 2.25rem; padding: 0.25rem 0.75rem; border: 1px solid hsl(30 20% 88%); border-radius: 0.375rem; background: transparent; color: hsl(210 50% 10%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; box-shadow: 0 1px 2px 0 rgba(8, 28, 52, 0.06); } .ds-input::placeholder { color: hsl(210 15% 55%); font-weight: 400; } .ds-input:hover { border-color: hsl(30 20% 88%); } .ds-input:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: 2px; }"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Kartu konten putih, sudut 1rem, border halus, elevation-1.",
+      "html": "<article class=\"ds-card\"><h2 class=\"ds-card-title\">Formasi</h2><p class=\"ds-card-copy\">Ringkasan satuan kerja tampil di badan kartu, bukan di kartu lain di dalamnya.</p></article>",
+      "css": ".ds-card { background: hsl(0 0% 100%); color: hsl(210 50% 10%); border: 1px solid hsl(30 20% 88%); border-radius: 1rem; box-shadow: 0 1px 2px 0 rgba(8, 28, 52, 0.06); padding: 1.5rem; max-width: 28rem; } .ds-card-title { margin: 0; font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 600; line-height: 1.3; } .ds-card-copy { margin: 0.5rem 0 0; font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.75rem; font-weight: 500; line-height: 1.4; color: hsl(210 15% 55%); } .ds-card:hover { border-color: hsl(30 20% 88%); box-shadow: 0 1px 2px 0 rgba(8, 28, 52, 0.06); } .ds-card:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: 2px; }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Item sidebar navy; aktif ditandai bilah amber, bukan bidang amber.",
+      "html": "<div class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#pegawai\">Pegawai</a><a class=\"ds-nav-item\" href=\"#formasi\" aria-current=\"page\"><span class=\"ds-nav-mark\"></span>Formasi</a></div>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 0.25rem; width: 15rem; padding: 0.75rem; background: hsl(210 54% 10%); border-radius: 0.5rem; } .ds-nav-item { position: relative; display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.625rem 0.75rem; border-radius: 0.5rem; color: hsl(210 18% 62%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; text-decoration: none; } .ds-nav-mark { position: absolute; left: 0; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 0 2px 2px 0; background: hsl(38 92% 50%); } .ds-nav-item:hover { background: hsl(0 0% 100% / 0.06); color: hsl(210 20% 92%); } .ds-nav-item:focus-visible { outline: 2px solid hsl(38 92% 50%); outline-offset: 2px; } .ds-nav-item[aria-current=\"page\"] { background: hsl(0 0% 100% / 0.1); color: hsl(0 0% 100%); }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Chip filter ukuran sm. Aktif memakai wash navy dan aria-current.",
+      "html": "<div class=\"ds-chips\"><a class=\"ds-chip\" href=\"#semua\">Semua</a><a class=\"ds-chip\" href=\"#aktif\" aria-current=\"page\">Aktif</a></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; } .ds-chip { display: inline-flex; align-items: center; height: 2rem; padding: 0 0.75rem; border: 1px solid hsl(30 20% 88%); border-radius: 0.375rem; background: transparent; color: hsl(210 50% 10%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; text-decoration: none; } .ds-chip:hover { background: hsl(30 29% 94%); border-color: hsl(210 15% 75%); } .ds-chip:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: 2px; } .ds-chip[aria-current=\"page\"] { border-color: transparent; background: hsl(211 58% 24% / 0.1); color: hsl(211 58% 24%); box-shadow: 0 0 0 1px hsl(211 58% 24% / 0.15); } .ds-chip[aria-current=\"page\"]:hover { background: hsl(211 58% 24% / 0.15); }"
+    },
+    {
+      "name": "Polished Table",
+      "kind": "custom",
+      "refersTo": "card-surface",
+      "description": "Tabel opt-in .table-polished: kepala sunken, angka tabular, hover sunken.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Satker</th><th>Pemenuhan</th></tr></thead><tbody><tr><td>Bulungan</td><td class=\"ds-num\">78%</td></tr><tr><td>Tarakan</td><td class=\"ds-num\">64%</td></tr></tbody></table>",
+      "css": ".ds-table { width: 100%; border-collapse: collapse; background: hsl(0 0% 100%); color: hsl(210 50% 10%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; } .ds-table th { height: 2.75rem; padding: 0 1rem; background: hsl(30 29% 94%); color: hsl(210 15% 55%); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; } .ds-table td { padding: 0.75rem 1rem; border-top: 1px solid hsl(30 20% 88%); font-variant-numeric: tabular-nums; } .ds-num { font-family: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace; font-weight: 500; } .ds-table tbody tr { transition: background-color 150ms ease; } .ds-table tbody tr:hover { background: hsl(30 29% 94% / 0.55); } .ds-table tbody tr:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: -2px; }"
+    },
+    {
+      "name": "Insight Band",
+      "kind": "custom",
+      "refersTo": "insight-band",
+      "description": "Pembuka arketipe ringkasan: kartu putih, bilah amber, angka Fraunces.",
+      "html": "<section class=\"ds-insight\"><span class=\"ds-insight-bar\"></span><p class=\"ds-insight-kicker\">Pemenuhan formasi</p><p class=\"ds-insight-value\">78<span class=\"ds-insight-suffix\">%</span></p><p class=\"ds-insight-copy\">Arah dan satker dengan gap terbesar, bukan parafrase tabel.</p></section>",
+      "css": ".ds-insight { position: relative; max-width: 36rem; overflow: hidden; padding: 1.5rem; background: hsl(0 0% 100%); color: hsl(210 50% 10%); border: 1px solid hsl(30 20% 88%); border-radius: 1rem; box-shadow: 0 1px 2px 0 rgba(8, 28, 52, 0.06); } .ds-insight-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: hsl(38 92% 50%); } .ds-insight-kicker { margin: 0; color: hsl(210 15% 55%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.025em; text-transform: uppercase; } .ds-insight-value { margin: 0.25rem 0 0; font-family: Fraunces, Georgia, \"Times New Roman\", serif; font-size: 3rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; font-feature-settings: \"ss01\" 1, \"onum\" 1; } .ds-insight-suffix { margin-left: 0.375rem; color: hsl(210 15% 55%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 1.125rem; font-weight: 500; } .ds-insight-copy { margin: 0.5rem 0 0; max-width: 65ch; color: hsl(210 15% 45%); font-family: \"IBM Plex Sans\", system-ui, -apple-system, sans-serif; font-size: 0.875rem; font-weight: 400; line-height: 1.5; } .ds-insight:hover { box-shadow: 0 1px 2px 0 rgba(8, 28, 52, 0.06); } .ds-insight:focus-visible { outline: 2px solid hsl(211 58% 24%); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Antarmuka operasional Menara",
+    "overview": "Sistem ini adalah antarmuka operasional Menara yang dijelaskan di docs/design.md: lembaga, padat, dan hangat. Kanvasnya off-white hangat, kartunya putih, navigasinya navy, dan aksen aktifnya amber. Ini permukaan kerja kepegawaian, bukan tata letak pemasaran.\n\nKepadatan mengikuti tugas. Kontrol yang satu kelompok duduk rapat, lalu jarak melebar ke konten. Halaman tidak disusun sebagai deretan kartu yang sama. Tiga arketipe — list, ringkasan, dan kanvas — tetap terpisah supaya urutan strata bisa ditebak dan tabel tidak terdorong keluar viewport.\n\nTiap keluarga huruf punya satu tugas. IBM Plex Sans membawa UI, tabel, prosa, dan judul halaman. IBM Plex Mono membawa angka dan identitas teknis. Fraunces hanya tampil lewat `.font-display` pada headline editorial. Kedalaman tetap tipis: border dan kontras permukaan lebih penting daripada bayangan.",
+    "keyCharacteristics": [
+      "Kanvas hangat, kartu putih, navigasi navy, aksen amber.",
+      "IBM Plex Sans untuk UI, IBM Plex Mono untuk angka, Fraunces hanya editorial.",
+      "Tiga arketipe halaman tetap terpisah: list, ringkasan, kanvas.",
+      "Elevasi tipis; hierarki dari border, permukaan, dan jarak.",
+      "Skala rem tetap, angka kolom rata dengan tabular figures."
+    ],
+    "rules": [
+      {
+        "name": "The Amber Mark Rule",
+        "body": "Amber menandai keadaan aktif dan aksen. Amber tidak menjadi warna isi kanvas, dan tidak menggantikan navy pada aksi utama.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fraunces Rule",
+        "body": "Fraunces hanya lewat `.font-display` untuk headline editorial. PageHeader dan judul operasional lain tetap IBM Plex Sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fixed Rem Rule",
+        "body": "Skala huruf tetap dalam rem, bukan `clamp()` dan bukan skala berbasis viewport.",
+        "section": "typography"
+      },
+      {
+        "name": "The Archetype Rule",
+        "body": "List, ringkasan, dan kanvas tetap tiga anatomi. Jangan menjadikan grid kartu pemasaran sebagai kerangka default, dan jangan memasang InsightBand di halaman list.",
+        "section": "layout"
+      },
+      {
+        "name": "The Thin Elevation Rule",
+        "body": "Kartu diam tinggal di elevation-1. Naikkan bayangan untuk overlay atau untuk hover tombol utama, bukan untuk menghias permukaan.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pertahankan kanvas `hsl(30 33% 97%)`, kartu putih, border `hsl(30 20% 88%)`, dan elevation-1 pada kartu diam.",
+      "Do pakai IBM Plex Sans untuk judul halaman dan IBM Plex Mono atau tabular figures untuk angka.",
+      "Do simpan Fraunces pada `.font-display` saja.",
+      "Do tandai item navigasi aktif dengan bilah amber di atas navy, bukan dengan bidang amber penuh.",
+      "Do pilih satu arketipe — list, ringkasan, atau kanvas — dan ikuti urutan stratanya.",
+      "Do kelompokkan kontrol pada 0.75rem dan beri 1.5rem sebelum konten.",
+      "Do jaga `--sidebar-muted` lebih redup daripada teks sidebar utama."
+    ],
+    "donts": [
+      "Don't susun halaman sebagai grid kartu yang identik.",
+      "Don't menaruh kartu di dalam kartu.",
+      "Don't memakai gradient dekoratif, blob, atau ilustrasi abstrak pada permukaan operasional.",
+      "Don't memasang hero besar atau InsightBand pada halaman list.",
+      "Don't memakai Fraunces untuk PageHeader atau judul operasional.",
+      "Don't menyampaikan status hanya lewat warna.",
+      "Don't mengulang eyebrow huruf besar ber-tracking di atas setiap bagian."
+    ]
+  }
+}
