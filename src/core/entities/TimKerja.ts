@@ -6,6 +6,7 @@ export interface TimKerjaProps {
   nama: string;
   deskripsi: string | null;
   kodeEksternal: string | null;
+  jabatanKetuaId: string | null;
   berlakuPadaJenisSatker: JenisSatker[];
   jabatanPenugasanIds: string[];
   tglMulai: Date | null;
@@ -36,6 +37,9 @@ export class TimKerja {
   }
   get kodeEksternal(): string | null {
     return this.props.kodeEksternal;
+  }
+  get jabatanKetuaId(): string | null {
+    return this.props.jabatanKetuaId;
   }
   get berlakuPadaJenisSatker(): JenisSatker[] {
     return this.props.berlakuPadaJenisSatker;

@@ -27,13 +27,9 @@ export default async function KepalaPersetujuanPage() {
   const session = await requirePageRole([AppRole.KEPALA]);
   const unitKerjaIds = await resolveUnitScopeForSession(session);
 
-  if (unitKerjaIds === null) {
-    // Guard tak seharusnya tercapai (requirePageRole membatasi ke KEPALA),
-    // tapi jaga-jaga bila resolveUnitScopeForSession berubah di masa depan.
-    return null;
-  }
-
-  if (unitKerjaIds.length === 0) {
+  // `null` = bukan KEPALA (tak seharusnya tercapai di balik requirePageRole);
+  // `[]` = KEPALA tanpa unit. Keduanya tampilkan empty-state, bukan layar kosong.
+  if (unitKerjaIds === null || unitKerjaIds.length === 0) {
     return (
       <div className="space-y-6">
         <PageHeader

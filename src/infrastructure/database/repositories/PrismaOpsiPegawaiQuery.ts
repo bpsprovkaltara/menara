@@ -42,6 +42,10 @@ export class PrismaOpsiPegawaiQuery implements IOpsiPegawaiQuery {
 
   async findGolongan() {
     const rows = await this.prisma.golongan.findMany({
+      // Bagian 1 menjaga perilaku lama: form pegawai belum menawarkan golongan
+      // PPPK. Pembukaannya terjadi di Bagian 3, saat referensi golongan pegawai
+      // menjadi wajib.
+      where: { jenis: "PNS" },
       select: { id: true, kode: true },
       orderBy: { batasAtas: "asc" },
     });

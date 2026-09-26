@@ -98,13 +98,20 @@ export function resolveDeleteTimKerjaUseCase() {
 
 // Keanggotaan
 export function resolveTambahkanAnggotaTimUseCase() {
-  return new TambahkanAnggotaTim(buildKeanggotaanTimStore(), loadUnitSatkerGraph);
+  return new TambahkanAnggotaTim(
+    buildKeanggotaanTimStore(),
+    loadUnitSatkerGraph,
+    buildKeanggotaanTimRepository(),
+  );
 }
 export function resolveKeluarkanPegawaiDariTimUseCase() {
   return new KeluarkanPegawaiDariTim(buildKeanggotaanTimStore());
 }
 export function resolveUbahJabatanPenugasanAnggotaUseCase() {
-  return new UbahJabatanPenugasanAnggota(buildKeanggotaanTimStore());
+  return new UbahJabatanPenugasanAnggota(
+    buildKeanggotaanTimStore(),
+    buildKeanggotaanTimRepository(),
+  );
 }
 export function resolveListRiwayatTimPegawaiUseCase() {
   return new ListRiwayatTimPegawai(

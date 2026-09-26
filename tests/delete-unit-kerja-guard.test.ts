@@ -27,6 +27,8 @@ function unitEntity(): UnitKerja {
     kodeBps: "6504",
     kodeOrg: "92800",
     jenisSatker: "KABUPATEN",
+    wilayah: null,
+    jabatanKepalaId: null,
     createdById: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
@@ -58,6 +60,9 @@ function fakeRepo(opts: {
     delete: deleteSpy,
     async findActiveDependents() {
       return opts.dependents ?? { hasChildUnit: false, hasPegawai: false };
+    },
+    async findJabatanUntukKepalaUnit() {
+      return null;
     },
     deleteSpy,
   };

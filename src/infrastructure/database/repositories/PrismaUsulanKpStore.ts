@@ -58,6 +58,7 @@ export class PrismaUsulanKpStore implements IUsulanKpStore {
     return (
       (await this.prisma.golongan.findFirst({
         where: {
+          jenis: "PNS",
           batasBawah: { gte: batasAtasGte },
           id: { not: notId },
         },

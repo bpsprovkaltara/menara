@@ -305,10 +305,9 @@ export function PetaJabatanSatker({
         <KepalaSatkerPanel
           satkerId={satker.id}
           satkerNama={satker.nama}
-          formasiKepalaId={satker.formasiKepalaId}
-          kepalaId={satker.kepalaId}
           namaKepala={satker.namaKepala}
-          formasiOptions={satker.kepalaOptions}
+          namaJabatanKepala={satker.namaJabatanKepala}
+          alasanDriftKepala={satker.alasanDriftKepala}
         />
       </div>
       <FormasiTable

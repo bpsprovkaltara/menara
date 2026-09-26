@@ -38,10 +38,11 @@ export class PrismaRekomendasiKepalaStore implements IRekomendasiKepalaStore {
       this.prisma.$transaction(async (tx) => {
         await tx.rekomendasiKepala.upsert({
           where: {
-            pegawaiId_periode_modul: {
+            pegawaiId_periode_modul_pengusulId: {
               pegawaiId: data.pegawaiId,
               periode: data.periode,
               modul: data.modul,
+              pengusulId: data.pengusulId,
             },
           },
           create: {

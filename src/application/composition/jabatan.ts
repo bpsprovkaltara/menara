@@ -10,6 +10,7 @@ import {
   HapusAliasJabatan,
   ListKatalogJabatan,
   TambahAliasJabatan,
+  TetapkanPenggantiJabatan,
   UbahAktifJabatan,
 } from "@/core/use-cases/jabatan/KatalogJabatan";
 
@@ -33,4 +34,8 @@ export function resolveTambahAliasJabatanUseCase() {
 
 export function resolveHapusAliasJabatanUseCase() {
   return new HapusAliasJabatan(store);
+}
+
+export function resolveTetapkanPenggantiJabatanUseCase() {
+  return new TetapkanPenggantiJabatan(store);
 }

@@ -31,7 +31,9 @@ const petaJabatan: PetaJabatanResult = {
       formasiKepalaId: null,
       kepalaId: null,
       namaKepala: null,
-      kepalaOptions: [],
+      jabatanKepalaId: null,
+      namaJabatanKepala: null,
+      alasanDriftKepala: [],
       formasi: [
         {
           id: "formasi-1",

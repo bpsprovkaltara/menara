@@ -54,7 +54,7 @@ export class BuatUsulan {
     // Auto-compute akSaatUsul + statusAk — admin override respected
     let akSaatUsul: number;
     let statusAk: boolean;
-    let golonganAwalMeta: { id: string; kode: string; batasAtas: number } | null = null;
+    let golonganAwalMeta: { id: string; kode: string; batasAtas: number | null } | null = null;
 
     if (input.akSaatUsul != null) {
       akSaatUsul = input.akSaatUsul;
@@ -82,7 +82,11 @@ export class BuatUsulan {
     // Auto-compute golonganTujuanId (next golongan by batasBawah ordering)
     let golonganTujuanId = input.golonganTujuanId ?? null;
     let golonganTujuanKode: string | null = null;
-    if (golonganTujuanId == null && golonganAwalMeta != null) {
+    if (
+      golonganTujuanId == null &&
+      golonganAwalMeta != null &&
+      golonganAwalMeta.batasAtas != null
+    ) {
       const next = await this.store.findNextGolongan(
         golonganAwalMeta.batasAtas,
         golonganAwalMeta.id

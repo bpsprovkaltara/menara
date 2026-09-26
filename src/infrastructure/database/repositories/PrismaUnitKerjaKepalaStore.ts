@@ -19,33 +19,14 @@ export class PrismaUnitKerjaKepalaStore implements IUnitKerjaKepalaStore {
   findUnitKerjaAktif(unitKerjaId: string) {
     return this.prisma.unitKerja.findFirst({
       where: { id: unitKerjaId, deletedAt: null },
-      select: { id: true, kepalaId: true },
-    });
-  }
-
-  findKursiKepalaSatker(unitKerjaId: string) {
-    return this.prisma.formasiJabatan.findFirst({
-      where: {
-        satkerId: unitKerjaId,
-        deletedAt: null,
-        jabatan: { kepalaSatker: true },
-      },
-      orderBy: { id: "asc" },
-      select: { id: true },
+      select: { id: true, kepalaId: true, jabatanKepalaId: true },
     });
   }
 
   findPegawai(pegawaiId: string) {
     return this.prisma.pegawai.findFirst({
       where: { id: pegawaiId, deletedAt: null },
-      select: { id: true, namaLengkap: true, status: true },
-    });
-  }
-
-  findPenugasanKursi(formasiJabatanId: string) {
-    return this.prisma.penugasanJabatan.findMany({
-      where: { formasiJabatanId },
-      select: { pegawaiId: true, tglMulai: true, tglSelesai: true },
+      select: { id: true, namaLengkap: true, status: true, unitKerjaId: true, jabatanId: true },
     });
   }
 

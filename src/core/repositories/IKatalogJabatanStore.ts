@@ -7,11 +7,20 @@ export interface KatalogJabatanRow {
   rumpun: string;
   jenisJabatan: JenisJabatan;
   jenjangJabatan: string | null;
-  kepalaSatker: boolean;
+  pimpinanUnit: boolean;
+  digantikanOleh: { id: string; nama: string } | null;
   aktif: boolean;
   jumlahFormasi: number;
   jumlahPegawai: number;
   alias: Array<{ id: string; alias: string; sumber: string }>;
+}
+
+/** Baris ringkas untuk memeriksa aturan penggantian nomenklatur. */
+export interface JabatanPenggantiRow {
+  id: string;
+  nama: string;
+  aktif: boolean;
+  digantikanOlehId: string | null;
 }
 
 /** Data lengkap untuk membuat jabatan beserta alias kanonisnya secara atomik. */
@@ -20,7 +29,7 @@ export interface JabatanBaruInput {
   rumpun: string;
   jenisJabatan: JenisJabatan;
   jenjangJabatanId: string | null;
-  kepalaSatker: boolean;
+  pimpinanUnit: boolean;
   /** Nama kanonis yang sudah dinormalkan — selalu jadi alias pertama. */
   aliasKanonis: string;
 }
@@ -61,4 +70,9 @@ export interface IKatalogJabatanStore {
     aliasId: string
   ): Promise<{ alias: string; jabatan: { nama: string } } | null>;
   deleteAliasById(aliasId: string): Promise<void>;
+  findJabatanUntukPengganti(id: string): Promise<JabatanPenggantiRow | null>;
+  setPenggantiJabatan(
+    id: string,
+    penggantiId: string | null
+  ): Promise<{ id: string; digantikanOlehId: string | null }>;
 }

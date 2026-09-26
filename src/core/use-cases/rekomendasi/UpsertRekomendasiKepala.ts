@@ -59,7 +59,8 @@ export class UpsertRekomendasiKepala {
     const before = await this.repo.findOne(
       input.pegawaiId,
       input.periode,
-      input.modul
+      input.modul,
+      input.pengusulId
     );
 
     const id = before?.id ?? randomUUID();

@@ -27,7 +27,23 @@ export function resolveUpsertRekomendasiKepalaUseCase() {
 }
 
 export function resolveListRekomendasiKepalaUseCase() {
-  return new ListRekomendasiKepala(buildRepository());
+  return new ListRekomendasiKepala(
+    buildRepository(),
+    () =>
+      prisma.unitKerja.findMany({
+        where: { deletedAt: null },
+        select: { id: true, parentId: true, kepalaId: true },
+      }),
+    async (pegawaiIds) => {
+      const rows = await prisma.pegawai.findMany({
+        where: { id: { in: pegawaiIds } },
+        select: { id: true, unitKerjaId: true },
+      });
+      return new Map(
+        rows.map((r) => [r.id, { unitKerjaId: r.unitKerjaId }])
+      );
+    }
+  );
 }
 
 export function resolveDeleteRekomendasiKepalaUseCase() {

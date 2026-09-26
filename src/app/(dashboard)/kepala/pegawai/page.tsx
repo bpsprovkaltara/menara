@@ -24,9 +24,9 @@ export default async function KepalaPegawaiPage({
   const sp = await searchParams;
   const page = parsePageParam(sp.page);
 
-  if (unitKerjaIds === null) return null;
-
-  if (unitKerjaIds.length === 0) {
+  // `null` = bukan KEPALA (tak seharusnya tercapai di balik requirePageRole);
+  // `[]` = KEPALA tanpa unit. Keduanya tampilkan empty-state, bukan layar kosong.
+  if (unitKerjaIds === null || unitKerjaIds.length === 0) {
     return (
       <div className="space-y-6">
         <PageHeader

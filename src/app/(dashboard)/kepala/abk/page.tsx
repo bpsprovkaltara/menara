@@ -29,9 +29,9 @@ export default async function KepalaAbkPage({
   const unitKerjaIds = await resolveUnitScopeForSession(session);
   const sp = await searchParams;
 
-  if (unitKerjaIds === null) return null;
-
-  if (unitKerjaIds.length === 0) {
+  // `null` = bukan KEPALA (tak seharusnya tercapai di balik requirePageRole);
+  // `[]` = KEPALA tanpa unit. Keduanya tampilkan empty-state, bukan layar kosong.
+  if (unitKerjaIds === null || unitKerjaIds.length === 0) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -64,7 +64,8 @@ export default async function KepalaAbkPage({
 
         {rekap.tahunTersedia.length > 0 && (
           <FilterChips
-renderLink={renderNavLink}             label="Tahun kebutuhan"
+            renderLink={renderNavLink}
+            label="Tahun kebutuhan"
             showLabel
             items={rekap.tahunTersedia.map((tahun) => ({
               href: `/kepala/abk?tahun=${tahun}`,

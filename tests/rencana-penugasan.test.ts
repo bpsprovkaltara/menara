@@ -564,6 +564,21 @@ describe("PrismaRencanaPenugasanRepository.findAll — aturan satu ujung", () =>
     });
   });
 
+  it("satkerIds kosong tetap menghasilkan filter in: [] pada kedua ujung", async () => {
+    const captured: { where?: unknown } = {};
+    const repo = new PrismaRencanaPenugasanRepository(fakePrisma(captured));
+    await repo.findAll({ satkerIds: [] });
+
+    assert.deepEqual(captured.where, {
+      deletedAt: null,
+      OR: [
+        { formasiJabatan: { satkerId: { in: [] } } },
+        { pegawai: { unitKerjaId: { in: [] } } },
+      ],
+    });
+  });
+
+
   it("tanpa satkerIds tidak menambahkan klausa OR (tanpa batas)", async () => {
     const captured: { where?: unknown } = {};
     const repo = new PrismaRencanaPenugasanRepository(fakePrisma(captured));

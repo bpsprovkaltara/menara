@@ -19,6 +19,7 @@ import { GetTimKerja } from "../src/core/use-cases/tim-kerja/GetTimKerja";
 import { CreateTimKerja } from "../src/core/use-cases/tim-kerja/CreateTimKerja";
 import { UpdateTimKerja } from "../src/core/use-cases/tim-kerja/UpdateTimKerja";
 import { DeleteTimKerja } from "../src/core/use-cases/tim-kerja/DeleteTimKerja";
+import { TambahkanAnggotaTim } from "../src/core/use-cases/tim-kerja/TambahkanAnggotaTim";
 import type { UpdateTimKerjaInput } from "../src/core/use-cases/tim-kerja/UpdateTimKerja";
 import { CreateFungsiTim } from "../src/core/use-cases/tim-kerja/CreateFungsiTim";
 import { UpdateFungsiTim } from "../src/core/use-cases/tim-kerja/UpdateFungsiTim";
@@ -27,6 +28,7 @@ import type { ITimKerjaRepository } from "../src/core/repositories/ITimKerjaRepo
 import type { IFungsiTimRepository } from "../src/core/repositories/IFungsiTimRepository";
 import type { IJabatanPenugasanRepository } from "../src/core/repositories/IJabatanPenugasanRepository";
 import type { IKeanggotaanTimRepository } from "../src/core/repositories/IKeanggotaanTimRepository";
+import type { IKeanggotaanTimStore } from "../src/core/repositories/IKeanggotaanTimStore";
 import type { IPegawaiRepository } from "../src/core/repositories/IPegawaiRepository";
 import { TimKerja } from "../src/core/entities/TimKerja";
 import { FungsiTim } from "../src/core/entities/FungsiTim";
@@ -44,6 +46,8 @@ import {
   jenisSatkerDariUnitIds,
   naikkanKeSatker,
 } from "../src/shared/lib/satker-tim";
+import { PrismaKeanggotaanTimRepository } from "../src/infrastructure/database/repositories/PrismaKeanggotaanTimRepository";
+import type { PrismaClient } from "../src/generated/prisma/client";
 
 const NOW = new Date("2026-08-24T00:00:00.000Z");
 
@@ -54,6 +58,7 @@ function timEntity(overrides: Partial<Parameters<typeof TimKerja.reconstitute>[0
     nama: "Tim Statistik",
     deskripsi: null,
     kodeEksternal: null,
+    jabatanKetuaId: null,
     berlakuPadaJenisSatker: ["PROVINSI"],
     jabatanPenugasanIds: ["jp-ketua", "jp-anggota"],
     tglMulai: null,
@@ -107,6 +112,8 @@ function unitEntity(overrides: Partial<Parameters<typeof UnitKerja.reconstitute>
     kodeBps: "6500",
     kodeOrg: "92000",
     jenisSatker: "KABUPATEN",
+    wilayah: null,
+    jabatanKepalaId: null,
     createdById: null,
     createdAt: NOW,
     updatedAt: NOW,
@@ -271,6 +278,7 @@ function buatFakes() {
         nama: dto.nama,
         deskripsi: dto.deskripsi ?? null,
         kodeEksternal: null,
+        jabatanKetuaId: null,
         berlakuPadaJenisSatker: dto.berlakuPadaJenisSatker,
         jabatanPenugasanIds: dto.jabatanPenugasanIds,
         tglMulai: dto.tglMulai ?? null,
@@ -457,6 +465,23 @@ function buatFakes() {
           k.timKerjaId === timKerjaId &&
           k.jabatanPenugasanId === jabatanPenugasanId &&
           k.aktif,
+      );
+    },
+    async findKetuaAktifPada(
+      timKerjaId,
+      unitKerjaId,
+      kecualiPegawaiId,
+      pada,
+    ) {
+      return (
+        keanggotaanRows.find(
+          (row) =>
+            row.timKerjaId === timKerjaId &&
+            row.unitKerjaId === unitKerjaId &&
+            row.pegawaiId !== kecualiPegawaiId &&
+            row.jabatanPenugasanId === "jp-ketua" &&
+            row.berlakuPada(pada),
+        ) ?? null
       );
     },
   };
@@ -908,5 +933,337 @@ describe("UpdateFungsiTim (carry-over)", () => {
 
     assert.equal(hasil.ok, false);
     assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
+  });
+});
+
+function buatDepsTambahAnggotaOrganik(overrides: {
+  jabatanKetuaId?: string | null;
+  jabatanKetuaNama?: string | null;
+  kodePeran?: string;
+  pegawaiStatus?: StatusPegawai;
+  pegawaiUnitKerjaId?: string;
+  pegawaiJabatanId?: string | null;
+  ketuaAktifPada?: (tanggal: Date) => boolean;
+} = {}) {
+  const created: Array<{ pegawaiId: string }> = [];
+  let pencarianKetua = 0;
+  const store = {
+    async findTimUntukKeanggotaan() {
+      return {
+        id: "tim-organik",
+        jabatanKetuaId:
+          overrides.jabatanKetuaId === undefined
+            ? "jabatan-kasubbag"
+            : overrides.jabatanKetuaId,
+        jabatanKetuaNama:
+          overrides.jabatanKetuaNama === undefined
+            ? "Kepala Subbagian Umum"
+            : overrides.jabatanKetuaNama,
+        berlakuPadaJenisSatker: ["KABUPATEN"],
+        slot: [
+          {
+            jabatanPenugasanId: "jp-dipilih",
+            kode: overrides.kodePeran ?? "KETUA",
+          },
+        ],
+      };
+    },
+    async findPegawaiRingkas() {
+      return {
+        id: "pegawai-calon",
+        unitKerjaId: overrides.pegawaiUnitKerjaId ?? "unit-tarakan",
+        status: overrides.pegawaiStatus ?? StatusPegawai.AKTIF,
+        jabatanId:
+          overrides.pegawaiJabatanId === undefined
+            ? "jabatan-kasubbag"
+            : overrides.pegawaiJabatanId,
+      };
+    },
+    async findUnitSatker() {
+      return { id: "unit-tarakan", jenisSatker: "KABUPATEN" };
+    },
+    async findKeanggotaanAktif() {
+      return null;
+    },
+    async createDenganAudit(data: { pegawaiId: string }) {
+      created.push(data);
+      return {
+        id: "keanggotaan-baru",
+        timKerjaId: "tim-organik",
+        unitKerjaId: "unit-tarakan",
+        pegawaiId: data.pegawaiId,
+        jabatanPenugasanId: "jp-dipilih",
+        sumber: "MANUAL",
+        tglMulai: NOW,
+        tglSelesai: null,
+        keterangan: null,
+        createdAt: NOW,
+        updatedAt: NOW,
+      };
+    },
+  } as unknown as IKeanggotaanTimStore;
+
+  const keanggotaanRepo = {
+    async findKetuaAktifPada(
+      _timKerjaId: string,
+      _unitKerjaId: string,
+      _kecualiPegawaiId: string,
+      tanggal: Date,
+    ) {
+      pencarianKetua += 1;
+      return overrides.ketuaAktifPada?.(tanggal)
+        ? keanggotaanEntity({
+            id: "ketua-lama",
+            timKerjaId: "tim-organik",
+            unitKerjaId: "unit-tarakan",
+            pegawaiId: "pegawai-lain",
+            jabatanPenugasanId: "jp-ketua",
+          })
+        : null;
+    },
+  } as unknown as IKeanggotaanTimRepository;
+
+  return {
+    store,
+    keanggotaanRepo,
+    created,
+    get pencarianKetua() {
+      return pencarianKetua;
+    },
+    loadUnitGraph: async () => [
+      {
+        id: "unit-tarakan",
+        parentId: null,
+        jenisSatker: "KABUPATEN" as const,
+      },
+    ],
+  };
+}
+
+describe("TambahkanAnggotaTim — ketua tim organik", () => {
+  it("menerima KETUA aktif dengan satker dan jabatan resmi yang disyaratkan", async () => {
+    const d = buatDepsTambahAnggotaOrganik();
+
+    const hasil = await new TambahkanAnggotaTim(
+      d.store,
+      d.loadUnitGraph,
+      d.keanggotaanRepo,
+    ).execute({
+      timKerjaId: "tim-organik",
+      pegawaiId: "pegawai-calon",
+      unitKerjaId: "unit-tarakan",
+      jabatanPenugasanId: "jp-dipilih",
+      tanggalEfektif: NOW,
+    });
+
+    assert.ok(hasil.ok);
+    assert.equal(d.created.length, 1);
+    assert.equal(d.pencarianKetua, 1);
+  });
+
+  it("menolak KETUA organik yang tidak aktif dengan ConflictError bernama jabatan", async () => {
+    const d = buatDepsTambahAnggotaOrganik({
+      pegawaiStatus: StatusPegawai.NON_AKTIF,
+    });
+
+    const hasil = await new TambahkanAnggotaTim(
+      d.store,
+      d.loadUnitGraph,
+      d.keanggotaanRepo,
+    ).execute({
+      timKerjaId: "tim-organik",
+      pegawaiId: "pegawai-calon",
+      unitKerjaId: "unit-tarakan",
+      jabatanPenugasanId: "jp-dipilih",
+      tanggalEfektif: NOW,
+    });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.match(!hasil.ok ? hasil.error.message : "", /Kepala Subbagian Umum/);
+    assert.doesNotMatch(!hasil.ok ? hasil.error.message : "", /TIDAK_AKTIF/);
+    assert.equal(d.created.length, 0);
+  });
+
+  it("menolak KETUA organik dari satker lain atau jabatan resmi lain", async () => {
+    const d = buatDepsTambahAnggotaOrganik({
+      pegawaiUnitKerjaId: "unit-nunukan",
+      pegawaiJabatanId: "jabatan-statistisi",
+    });
+
+    const hasil = await new TambahkanAnggotaTim(
+      d.store,
+      d.loadUnitGraph,
+      d.keanggotaanRepo,
+    ).execute({
+      timKerjaId: "tim-organik",
+      pegawaiId: "pegawai-calon",
+      unitKerjaId: "unit-tarakan",
+      jabatanPenugasanId: "jp-dipilih",
+      tanggalEfektif: NOW,
+    });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.match(!hasil.ok ? hasil.error.message : "", /Kepala Subbagian Umum/);
+    assert.doesNotMatch(
+      !hasil.ok ? hasil.error.message : "",
+      /SATKER_BERBEDA|JABATAN_BERBEDA/,
+    );
+  });
+
+  it("aturan katalog tidak berlaku pada tim teknis maupun peran non-KETUA", async () => {
+    const teknis = buatDepsTambahAnggotaOrganik({
+      jabatanKetuaId: null,
+      jabatanKetuaNama: null,
+      pegawaiJabatanId: "jabatan-lain",
+    });
+    const nonKetua = buatDepsTambahAnggotaOrganik({
+      kodePeran: "ANGGOTA",
+      pegawaiJabatanId: "jabatan-lain",
+    });
+
+    for (const d of [teknis, nonKetua]) {
+      const hasil = await new TambahkanAnggotaTim(
+        d.store,
+        d.loadUnitGraph,
+        d.keanggotaanRepo,
+      ).execute({
+        timKerjaId: "tim-organik",
+        pegawaiId: "pegawai-calon",
+        unitKerjaId: "unit-tarakan",
+        jabatanPenugasanId: "jp-dipilih",
+        tanggalEfektif: NOW,
+      });
+
+      assert.ok(hasil.ok);
+      assert.equal(d.pencarianKetua, 0);
+    }
+  });
+
+  it("ketua lain memblokir bila aktif pada tanggal efektif, termasuk tepat di tanggal akhir", async () => {
+    const tanggalEfektif = new Date("2026-08-24T00:00:00.000Z");
+    const tanggalAkhirKetuaLama = new Date("2026-08-24T23:59:59.000Z");
+    const d = buatDepsTambahAnggotaOrganik({
+      ketuaAktifPada: (tanggal) => tanggal <= tanggalAkhirKetuaLama,
+    });
+
+    const hasil = await new TambahkanAnggotaTim(
+      d.store,
+      d.loadUnitGraph,
+      d.keanggotaanRepo,
+    ).execute({
+      timKerjaId: "tim-organik",
+      pegawaiId: "pegawai-calon",
+      unitKerjaId: "unit-tarakan",
+      jabatanPenugasanId: "jp-dipilih",
+      tanggalEfektif,
+    });
+
+    assert.equal(hasil.ok, false);
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.match(!hasil.ok ? hasil.error.message : "", /Kepala Subbagian Umum/);
+  });
+
+  it("ketua yang baru mulai setelah tanggal efektif tidak memblokir", async () => {
+    const tanggalEfektif = new Date("2026-08-24T00:00:00.000Z");
+    const tanggalMulaiKetuaLain = new Date("2026-08-25T00:00:00.000Z");
+    const d = buatDepsTambahAnggotaOrganik({
+      ketuaAktifPada: (tanggal) => tanggal >= tanggalMulaiKetuaLain,
+    });
+
+    const hasil = await new TambahkanAnggotaTim(
+      d.store,
+      d.loadUnitGraph,
+      d.keanggotaanRepo,
+    ).execute({
+      timKerjaId: "tim-organik",
+      pegawaiId: "pegawai-calon",
+      unitKerjaId: "unit-tarakan",
+      jabatanPenugasanId: "jp-dipilih",
+      tanggalEfektif,
+    });
+
+    assert.ok(hasil.ok);
+  });
+});
+
+describe("PrismaKeanggotaanTimRepository.findKetuaAktifPada", () => {
+  const rowKetua = (overrides: Partial<{
+    id: string;
+    pegawaiId: string;
+    tglMulai: Date;
+    tglSelesai: Date | null;
+  }> = {}) => ({
+    id: "ketua-lama",
+    timKerjaId: "tim-organik",
+    unitKerjaId: "unit-tarakan",
+    pegawaiId: "pegawai-lain",
+    jabatanPenugasanId: "jp-ketua",
+    sumber: "MANUAL" as const,
+    tglMulai: new Date("2026-01-01T00:00:00.000Z"),
+    tglSelesai: null,
+    keterangan: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  });
+
+  it("memakai peran KETUA, mengecualikan calon, dan menganggap tanggal akhir inklusif", async () => {
+    let where: unknown;
+    const prisma = {
+      keanggotaanTim: {
+        async findMany(args: { where: unknown }) {
+          where = args.where;
+          return [
+            rowKetua({
+              tglSelesai: new Date("2026-08-24T00:00:00.000Z"),
+            }),
+          ];
+        },
+      },
+    } as unknown as PrismaClient;
+
+    const hasil = await new PrismaKeanggotaanTimRepository(
+      prisma,
+    ).findKetuaAktifPada(
+      "tim-organik",
+      "unit-tarakan",
+      "pegawai-calon",
+      new Date("2026-08-24T12:00:00.000Z"),
+    );
+
+    assert.equal(hasil?.id, "ketua-lama");
+    assert.deepEqual(where, {
+      timKerjaId: "tim-organik",
+      unitKerjaId: "unit-tarakan",
+      pegawaiId: { not: "pegawai-calon" },
+      jabatanPenugasan: { kode: "KETUA", deletedAt: null },
+    });
+  });
+
+  it("tidak menganggap ketua yang baru mulai esok hari sebagai aktif", async () => {
+    const prisma = {
+      keanggotaanTim: {
+        async findMany() {
+          return [
+            rowKetua({
+              tglMulai: new Date("2026-08-25T00:00:00.000Z"),
+            }),
+          ];
+        },
+      },
+    } as unknown as PrismaClient;
+
+    const hasil = await new PrismaKeanggotaanTimRepository(
+      prisma,
+    ).findKetuaAktifPada(
+      "tim-organik",
+      "unit-tarakan",
+      "pegawai-calon",
+      new Date("2026-08-24T12:00:00.000Z"),
+    );
+
+    assert.equal(hasil, null);
   });
 });

@@ -1,6 +1,7 @@
 [
   {
     "kode": "II/a",
+    "jenis": "PNS",
     "jabatanNormal": "Pemula",
     "batasBawah": 25.0,
     "batasAtas": 40.0,
@@ -8,6 +9,7 @@
   },
   {
     "kode": "II/b",
+    "jenis": "PNS",
     "jabatanNormal": "Terampil",
     "batasBawah": 40.0,
     "batasAtas": 60.0,
@@ -15,6 +17,7 @@
   },
   {
     "kode": "II/c",
+    "jenis": "PNS",
     "jabatanNormal": "Terampil",
     "batasBawah": 60.0,
     "batasAtas": 80.0,
@@ -22,6 +25,7 @@
   },
   {
     "kode": "II/d",
+    "jenis": "PNS",
     "jabatanNormal": "Terampil",
     "batasBawah": 80.0,
     "batasAtas": 100.0,
@@ -29,6 +33,7 @@
   },
   {
     "kode": "III/a",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Pertama",
     "batasBawah": 100.0,
     "batasAtas": 150.0,
@@ -36,6 +41,7 @@
   },
   {
     "kode": "III/b",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Pertama",
     "batasBawah": 150.0,
     "batasAtas": 200.0,
@@ -43,6 +49,7 @@
   },
   {
     "kode": "III/c",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Muda",
     "batasBawah": 200.0,
     "batasAtas": 300.0,
@@ -50,6 +57,7 @@
   },
   {
     "kode": "III/d",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Muda",
     "batasBawah": 300.0,
     "batasAtas": 400.0,
@@ -57,6 +65,7 @@
   },
   {
     "kode": "IV/a",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Madya",
     "batasBawah": 400.0,
     "batasAtas": 550.0,
@@ -64,6 +73,7 @@
   },
   {
     "kode": "IV/b",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Madya",
     "batasBawah": 550.0,
     "batasAtas": 700.0,
@@ -71,6 +81,7 @@
   },
   {
     "kode": "IV/c",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Madya",
     "batasBawah": 700.0,
     "batasAtas": 850.0,
@@ -78,6 +89,7 @@
   },
   {
     "kode": "IV/d",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Utama",
     "batasBawah": 850.0,
     "batasAtas": 1050.0,
@@ -85,9 +97,34 @@
   },
   {
     "kode": "IV/e",
+    "jenis": "PNS",
     "jabatanNormal": "Ahli Utama",
     "batasBawah": 1050.0,
     "batasAtas": 9999.0,
     "nilaiDasar": 850.0
+  },
+  {
+    "kode": "V",
+    "jenis": "PPPK",
+    "jabatanNormal": null,
+    "batasBawah": null,
+    "batasAtas": null,
+    "nilaiDasar": null
+  },
+  {
+    "kode": "VII",
+    "jenis": "PPPK",
+    "jabatanNormal": null,
+    "batasBawah": null,
+    "batasAtas": null,
+    "nilaiDasar": null
+  },
+  {
+    "kode": "IX",
+    "jenis": "PPPK",
+    "jabatanNormal": null,
+    "batasBawah": null,
+    "batasAtas": null,
+    "nilaiDasar": null
   }
 ]

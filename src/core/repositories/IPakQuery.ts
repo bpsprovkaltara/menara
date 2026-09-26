@@ -19,7 +19,7 @@ export interface PakPegawaiAnchorRow {
   jabatan: string;
   jenisJabatan: JenisJabatan;
   jenjangJabatan: { nama: string; koefisienTahunan: number } | null;
-  golonganRef: { kode: string; batasAtas: number } | null;
+  golonganRef: { kode: string; batasAtas: number | null } | null;
 }
 
 /** Baris penetapan PAK — field jangkar + proyeksi golongan. */
@@ -31,7 +31,7 @@ export interface PakPenetapanRow extends PakAnchorLike {
   sumberData: SumberDataPak;
   sourceRow: number | null;
   bahanDinilai: string | null;
-  golongan: { kode: string; batasAtas: number } | null;
+  golongan: { kode: string; batasAtas: number | null } | null;
 }
 
 export interface PakAkBulananRingkasRow {
@@ -70,7 +70,7 @@ export interface PakDaftarPegawaiRow extends PakPegawaiAnchorRow {
 export interface PakRingkasanPegawaiRow {
   id: string;
   jenjangJabatan: { koefisienTahunan: number } | null;
-  golonganRef: { batasAtas: number } | null;
+  golonganRef: { batasAtas: number | null } | null;
   penetapanPak: Array<
     Pick<PakAnchorLike,
       | "nilaiAkKumulatif"
@@ -78,7 +78,7 @@ export interface PakRingkasanPegawaiRow {
       | "nilaiAkIntegrasi"
       | "targetAkSnapshot"
       | "koefisienTahunanSnapshot"
-    > & { golongan: { batasAtas: number } | null }
+    > & { golongan: { batasAtas: number | null } | null }
   >;
   akBulanan: PakAkBulananRingkasRow[];
   usulanKenaikanPangkat: Array<{

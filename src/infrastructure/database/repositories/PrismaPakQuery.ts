@@ -222,6 +222,7 @@ export class PrismaPakQuery implements IPakQuery {
 
   listGolonganOptions() {
     return this.prisma.golongan.findMany({
+      where: { jenis: "PNS" },
       select: { id: true, kode: true },
       orderBy: { batasAtas: "asc" },
     });
