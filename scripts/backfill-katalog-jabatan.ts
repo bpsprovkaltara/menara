@@ -161,7 +161,7 @@ async function main(): Promise<void> {
           update: {
             jenisJabatan: row.jenisJabatan,
             jenjangJabatanId: row.jenjangJabatanId,
-            kepalaSatker: row.kepalaSatker,
+            pimpinanUnit: row.pimpinanUnit,
           },
         });
       }

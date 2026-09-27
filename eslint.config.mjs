@@ -225,6 +225,9 @@ const eslintConfig = defineConfig([
     name: "ds/navigasi-lewat-adapter",
     files: ["src/app/**/*.{ts,tsx}", "src/presentation/**/*.{ts,tsx}"],
     ignores: ["src/presentation/lib/ds-link.tsx"],
+    // Selector cocok berdasarkan nama elemen JSX polos. Impor ber-alias
+    // (`import { SectionTabs as X }`) tidak tertangkap — keterbatasan yang
+    // diterima; mengejar alias butuh pelacakan impor yang jauh lebih berat.
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -248,6 +251,12 @@ const eslintConfig = defineConfig([
             "JSXOpeningElement[name.name='FilterChips']:not(:has(JSXAttribute[name.name='renderLink']))",
           message:
             "FilterChips wajib renderLink={renderNavLink} supaya chip tidak menjadi <a> mentah.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='SectionTabs']:not(:has(JSXAttribute[name.name='renderLink']))",
+          message:
+            "SectionTabs wajib renderLink={renderNavLink} dari @/presentation/lib/ds-link supaya tab tidak menjadi <a> mentah yang me-reload dokumen.",
         },
       ],
     },

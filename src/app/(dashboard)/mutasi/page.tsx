@@ -222,7 +222,9 @@ export default async function MutasiPage({
       modul: modulPoin,
     })
   );
-  const direkomendasikanIds = new Set(rekomendasi.map((r) => r.pegawaiId));
+  const direkomendasikanIds = new Set(
+    rekomendasi.filter((r) => r.status.status === "BERLAKU").map((r) => r.pegawaiId)
+  );
 
   const pageHref = (target: number) =>
     buildPageHref(
@@ -260,7 +262,8 @@ export default async function MutasiPage({
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Modul"
+          renderLink={renderNavLink}
+          label="Modul"
           showLabel
           items={MODUL_OPTIONS.map((opt) => ({
             href: `/mutasi?periode=${encodeURIComponent(periode)}&modul=${opt.value}`,
@@ -270,7 +273,8 @@ renderLink={renderNavLink}           label="Modul"
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Periode"
+          renderLink={renderNavLink}
+          label="Periode"
           showLabel
           items={periodes.map((p) => ({
             href: `/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`,

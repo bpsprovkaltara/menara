@@ -33,6 +33,7 @@ function mapToEntity(raw: TimKerjaRow): TimKerja {
     nama: raw.nama,
     deskripsi: raw.deskripsi,
     kodeEksternal: raw.kodeEksternal,
+    jabatanKetuaId: raw.jabatanKetuaId,
     berlakuPadaJenisSatker: raw.berlakuPadaJenisSatker,
     jabatanPenugasanIds: raw.slot.map((s) => s.jabatanPenugasanId),
     tglMulai: raw.tglMulai,

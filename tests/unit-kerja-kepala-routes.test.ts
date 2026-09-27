@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   updateExecute: vi.fn(),
   getExecute: vi.fn(),
   deleteExecute: vi.fn(),
+  createExecute: vi.fn(),
   tetapkanKepalaExecute: vi.fn(),
 }));
 
@@ -30,15 +31,17 @@ vi.mock("@/shared/lib/authz", () => ({
 }));
 
 vi.mock("@/application/composition/unit-kerja", () => ({
+  resolveCreateUnitKerjaUseCase: () => ({ execute: mocks.createExecute }),
   resolveGetUnitKerjaUseCase: () => ({ execute: mocks.getExecute }),
   resolveUpdateUnitKerjaUseCase: () => ({ execute: mocks.updateExecute }),
   resolveDeleteUnitKerjaUseCase: () => ({ execute: mocks.deleteExecute }),
-  resolveTetapkanKepalaSatkerUseCase: () => ({
+  resolveTetapkanKepalaUnitUseCase: () => ({
     execute: mocks.tetapkanKepalaExecute,
   }),
 }));
 
 import { PATCH } from "../src/app/api/v1/unit-kerja/[id]/route";
+import { POST } from "../src/app/api/v1/unit-kerja/route";
 import { PUT as PUT_KEPALA } from "../src/app/api/v1/unit-kerja/[id]/kepala/route";
 
 const UNIT_ID = "11111111-1111-4111-8111-111111111111";
@@ -81,9 +84,59 @@ beforeEach(() => {
     ok: true,
     value: { toJSON: () => unitJson },
   });
+  mocks.createExecute.mockResolvedValue({
+    ok: true,
+    value: { toJSON: () => unitJson },
+  });
   mocks.tetapkanKepalaExecute.mockResolvedValue({
     ok: true,
     value: { toJSON: () => unitJson },
+  });
+});
+
+describe("POST /api/v1/unit-kerja", () => {
+  it("400 — menolak unit tanpa metadata satker lengkap", async () => {
+    const res = await POST(
+      new NextRequest("http://test/api/v1/unit-kerja", {
+        method: "POST",
+        body: JSON.stringify({ code: "6500", name: "BPS Provinsi", level: 1 }),
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mocks.createExecute).not.toHaveBeenCalled();
+  });
+
+  it("201 — meneruskan satker lengkap dan aktor ke use case", async () => {
+    const jabatanKepalaId = "44444444-4444-4444-8444-444444444444";
+    const res = await POST(
+      new NextRequest("http://test/api/v1/unit-kerja", {
+        method: "POST",
+        body: JSON.stringify({
+          code: "6500",
+          name: "BPS Provinsi Kalimantan Utara",
+          level: 1,
+          parentId: null,
+          kodeBps: "6500",
+          kodeOrg: "92000",
+          jenisSatker: "PROVINSI",
+          wilayah: "Prov. Kalimantan Utara",
+          jabatanKepalaId,
+        }),
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mocks.createExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kodeBps: "6500",
+        jenisSatker: "PROVINSI",
+        jabatanKepalaId,
+        createdById: "user-1",
+      }),
+    );
   });
 });
 

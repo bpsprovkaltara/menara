@@ -93,7 +93,8 @@ export default async function PakPage({
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Tahun proyeksi"
+          renderLink={renderNavLink}
+          label="Tahun proyeksi"
           showLabel
           items={pilihanTahun.map((t) => ({
             href: `/kenaikan-pangkat?tahun=${t}`,

@@ -1,6 +1,7 @@
 import type {
   JenisJabatan,
   StatusKepegawaian,
+  StatusPegawai,
   StatusPengisian,
 } from "@/generated/prisma/enums";
 
@@ -9,11 +10,21 @@ export interface PetaJabatanSatkerSnapshot {
   kode: string | null;
   nama: string;
   /**
-   * Kepala satker tercatat saat ini — penentu scope data role KEPALA. Dibawa
-   * ke sini supaya view bisa menandai ketimpangan antara kepala tercatat dan
-   * pengisi kursi kepala yang sebenarnya.
+   * Kepala satker tercatat saat ini — penentu scope data role KEPALA. Data
+   * lengkapnya ada di `kepala` di bawah, dipakai untuk menghitung drift
+   * lewat `nilaiKelayakanKepala` — aturan yang sama dengan penetapan.
    */
   kepalaId: string | null;
+  /** Jabatan resmi kepala satker ini (katalog). */
+  jabatanKepalaId: string | null;
+  /** Kepala tercatat — untuk menghitung drift dengan aturan penetapan. */
+  kepala: {
+    id: string;
+    namaLengkap: string;
+    status: StatusPegawai;
+    unitKerjaId: string;
+    jabatanId: string | null;
+  } | null;
 }
 
 export interface PetaJabatanPenugasanSnapshot {
@@ -34,8 +45,6 @@ export interface PetaJabatanFormasiSnapshot {
   /** Id mentah `JenjangJabatan` — dibutuhkan form edit formasi; nama ada di `jenjangJabatan`. */
   jenjangJabatanId: string | null;
   jenjangJabatan: string | null;
-  /** Jabatan kursi ini adalah jabatan kepala satker (flag katalog). */
-  kepalaSatker: boolean;
   kebutuhan: number;
   penugasan: PetaJabatanPenugasanSnapshot[];
   /**

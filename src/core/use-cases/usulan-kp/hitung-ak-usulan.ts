@@ -5,7 +5,7 @@ export interface HitungAkUsulanResult {
   akSaatUsul: number;
   statusAk: boolean;
   /** Golongan awal yang dipakai untuk perhitungan statusAk; null bila id tidak diset. */
-  golonganAwal: { id: string; kode: string; batasAtas: number } | null;
+  golonganAwal: { id: string; kode: string; batasAtas: number | null } | null;
 }
 
 /**

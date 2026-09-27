@@ -2,6 +2,8 @@ import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz"
 import { AppRole, ModulPoin } from "@/generated/prisma/enums";
 import { resolveRankingKelayakanUseCase, resolveListPeriodePenilaianUseCase } from "@/application/composition/kelayakan";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
+import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
+import type { StatusRekomendasi } from "@/core/services/status-rekomendasi";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
   EmptyState,
@@ -24,6 +26,25 @@ import { renderNavLink } from "@/presentation/lib/ds-link";
 
 type Modul = "mutasi" | "tugas-belajar";
 
+/** Badge status jalur kepala untuk satu kandidat — lihat `StatusRekomendasi`. */
+function StatusJalurBadge({
+  status,
+  namaUnitById,
+}: {
+  status: StatusRekomendasi | undefined;
+  namaUnitById: Map<string, string>;
+}) {
+  if (!status || status.status === "TIDAK_ADA") return null;
+  if (status.status === "BERLAKU") {
+    return <StatusBadge variant="approved">Berlaku</StatusBadge>;
+  }
+  // Berisi nama UNIT, bukan nama orang: yang ditunggu adalah kursi kepalanya.
+  const namaUnitMenunggu = status.menunggu
+    .map((m) => namaUnitById.get(m.unitId) ?? m.unitId)
+    .join(", ");
+  return <StatusBadge variant="outline">Menunggu kepala {namaUnitMenunggu}</StatusBadge>;
+}
+
 export default async function KepalaKandidatPage({
   searchParams,
 }: {
@@ -33,9 +54,9 @@ export default async function KepalaKandidatPage({
   const unitKerjaIds = await resolveUnitScopeForSession(session);
   const sp = await searchParams;
 
-  if (unitKerjaIds === null) return null;
-
-  if (unitKerjaIds.length === 0) {
+  // `null` = bukan KEPALA (tak seharusnya tercapai di balik requirePageRole);
+  // `[]` = KEPALA tanpa unit. Keduanya tampilkan empty-state, bukan layar kosong.
+  if (unitKerjaIds === null || unitKerjaIds.length === 0) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -88,7 +109,27 @@ export default async function KepalaKandidatPage({
       unitKerjaIds,
     })
   );
-  const direkomendasikanIds = new Set(rekomendasi.map((r) => r.pegawaiId));
+  const statusById = new Map(rekomendasi.map((r) => [r.pegawaiId, r.status]));
+  const sayaSudahMemberi = new Set(
+    rekomendasi
+      .filter((r) => r.pemberi.some((p) => p.pengusulId === session.user.pegawaiId))
+      .map((r) => r.pegawaiId)
+  );
+
+  const menungguUnitIds = [
+    ...new Set(
+      rekomendasi.flatMap((r) =>
+        r.status.status === "MENUNGGU" ? r.status.menunggu.map((m) => m.unitId) : []
+      )
+    ),
+  ];
+  const namaUnitById = new Map(
+    menungguUnitIds.length > 0
+      ? unwrap(await resolveOpsiSatkerUseCase().execute(menungguUnitIds)).satker.map(
+          (s) => [s.id, s.nama] as const
+        )
+      : []
+  );
 
   return (
     <div className="space-y-6">
@@ -99,7 +140,8 @@ export default async function KepalaKandidatPage({
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Modul"
+          renderLink={renderNavLink}
+          label="Modul"
           showLabel
           items={[
             { value: "mutasi", label: "Mutasi" },
@@ -112,7 +154,8 @@ renderLink={renderNavLink}           label="Modul"
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Periode"
+          renderLink={renderNavLink}
+          label="Periode"
           showLabel
           items={periodes.map((p) => ({
             href: `/kepala/kandidat?modul=${modul}&periode=${p}`,
@@ -163,12 +206,18 @@ renderLink={renderNavLink}           label="Periode"
                   <StatusBadge variant="secondary">{b.totalPoin}</StatusBadge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <RekomendasiButton
-                    pegawaiId={b.pegawaiId}
-                    periode={periode}
-                    modul={modulPoin}
-                    sudahDirekomendasikan={direkomendasikanIds.has(b.pegawaiId)}
-                  />
+                  <div className="flex flex-col items-end gap-1">
+                    <StatusJalurBadge
+                      status={statusById.get(b.pegawaiId)}
+                      namaUnitById={namaUnitById}
+                    />
+                    <RekomendasiButton
+                      pegawaiId={b.pegawaiId}
+                      periode={periode}
+                      modul={modulPoin}
+                      sudahDirekomendasikan={sayaSudahMemberi.has(b.pegawaiId)}
+                    />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

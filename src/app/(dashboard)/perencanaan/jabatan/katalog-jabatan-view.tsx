@@ -266,10 +266,15 @@ export function KatalogJabatanView({
                   <div className="text-xs text-content-secondary">
                     rumpun {jabatan.rumpun}
                   </div>
-                  {(jabatan.kepalaSatker || !jabatan.aktif) && (
+                  {jabatan.digantikanOleh && (
+                    <div className="text-xs text-content-secondary">
+                      digantikan oleh {jabatan.digantikanOleh.nama}
+                    </div>
+                  )}
+                  {(jabatan.pimpinanUnit || !jabatan.aktif) && (
                     <div className="mt-1 flex flex-wrap gap-1">
-                      {jabatan.kepalaSatker && (
-                        <StatusBadge variant="secondary">Kepala satker</StatusBadge>
+                      {jabatan.pimpinanUnit && (
+                        <StatusBadge variant="secondary">Pimpinan unit</StatusBadge>
                       )}
                       {!jabatan.aktif && (
                         <StatusBadge variant="outline">nonaktif</StatusBadge>

@@ -1,0 +1,16 @@
+[
+  {
+    "kodeEksternal": "92100",
+    "nama": "Bagian Umum",
+    "fungsiTim": "UMUM",
+    "berlakuPadaJenisSatker": ["PROVINSI"],
+    "jabatanKetua": "Kepala Bagian Umum"
+  },
+  {
+    "kodeEksternal": "92810",
+    "nama": "Subbagian Umum",
+    "fungsiTim": "UMUM",
+    "berlakuPadaJenisSatker": ["KABUPATEN", "KOTA"],
+    "jabatanKetua": "Kepala Subbagian Umum"
+  }
+]

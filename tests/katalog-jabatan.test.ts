@@ -4,6 +4,7 @@ import {
   BuatJabatan,
   HapusAliasJabatan,
   TambahAliasJabatan,
+  TetapkanPenggantiJabatan,
   UbahAktifJabatan,
 } from "../src/core/use-cases/jabatan/KatalogJabatan";
 import type { IKatalogJabatanStore } from "../src/core/repositories/IKatalogJabatanStore";
@@ -52,12 +53,12 @@ describe("buat jabatan", () => {
       rumpun: "Statistisi",
       jenisJabatan: "FUNGSIONAL",
       jenjangJabatanId: "jenjang-pertama",
-      kepalaSatker: false,
+      pimpinanUnit: false,
       aliasKanonis: "statistisi ahli pertama",
     });
   });
 
-  it("menandai kepalaSatker turunan untuk jabatan kepala BPS", async () => {
+  it("menurunkan pimpinanUnit untuk kepala Bagian/Subbagian", async () => {
     const dibuat: Array<Record<string, unknown>> = [];
     const useCase = new BuatJabatan(
       asStore({
@@ -65,18 +66,17 @@ describe("buat jabatan", () => {
         findJenjangIdByNama: async () => null,
         insertJabatanDenganAlias: async (input: Record<string, unknown>) => {
           dibuat.push(input);
-          return { id: "j-kepala" };
+          return { id: "j-baru" };
         },
       })
     );
 
-    const hasil = await useCase.execute({ nama: "Kepala BPS Kabupaten/Kota" });
+    const hasil = await useCase.execute({ nama: "Kepala Subbagian Umum" });
     assert.equal(hasil.ok, true);
-    assert.equal(dibuat[0].nama, "Kepala BPS Kabupaten Kota");
-    assert.equal(dibuat[0].kepalaSatker, true);
+    assert.equal(dibuat[0].pimpinanUnit, true);
   });
 
-  it("menghormati override kepalaSatker eksplisit", async () => {
+  it("menghormati koreksi manual atas pimpinanUnit", async () => {
     const dibuat: Array<Record<string, unknown>> = [];
     const useCase = new BuatJabatan(
       asStore({
@@ -84,17 +84,17 @@ describe("buat jabatan", () => {
         findJenjangIdByNama: async () => null,
         insertJabatanDenganAlias: async (input: Record<string, unknown>) => {
           dibuat.push(input);
-          return { id: "j-x" };
+          return { id: "j-baru" };
         },
       })
     );
 
     const hasil = await useCase.execute({
-      nama: "Kepala BPS Provinsi",
-      kepalaSatker: false,
+      nama: "Kepala Bagian Umum",
+      pimpinanUnit: false,
     });
     assert.equal(hasil.ok, true);
-    assert.equal(dibuat[0].kepalaSatker, false);
+    assert.equal(dibuat[0].pimpinanUnit, false);
   });
 });
 
@@ -221,5 +221,89 @@ describe("alias jabatan", () => {
     const hasil = await useCase.execute("a1");
     assert.equal(hasil.ok, true);
     assert.equal(terhapus, "a1");
+  });
+});
+
+describe("tetapkan pengganti jabatan", () => {
+  const katalog: Record<string, { id: string; nama: string; aktif: boolean; digantikanOlehId: string | null }> = {
+    lama: { id: "lama", nama: "Pengolah Data", aktif: false, digantikanOlehId: null },
+    baru: { id: "baru", nama: "Pengolah Data dan Informasi", aktif: true, digantikanOlehId: null },
+    nonaktif: { id: "nonaktif", nama: "Pengadministrasi Data", aktif: false, digantikanOlehId: null },
+  };
+
+  const storeKatalog = (tersimpan: Array<[string, string | null]>) =>
+    asStore({
+      findJabatanUntukPengganti: async (id: string) => katalog[id] ?? null,
+      setPenggantiJabatan: async (id: string, penggantiId: string | null) => {
+        tersimpan.push([id, penggantiId]);
+        return { id, digantikanOlehId: penggantiId };
+      },
+    });
+
+  it("menolak jabatan yang menunjuk dirinya sendiri", async () => {
+    const hasil = await new TetapkanPenggantiJabatan(storeKatalog([])).execute(
+      "lama",
+      "lama"
+    );
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /dirinya sendiri/i);
+  });
+
+  it("menolak pengganti yang sudah nonaktif", async () => {
+    const hasil = await new TetapkanPenggantiJabatan(storeKatalog([])).execute(
+      "lama",
+      "nonaktif"
+    );
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /masih aktif/i);
+  });
+
+  it("menolak rantai yang melingkar", async () => {
+    const melingkar = asStore({
+      findJabatanUntukPengganti: async (id: string) =>
+        ({
+          a: { id: "a", nama: "A", aktif: true, digantikanOlehId: "b" },
+          b: { id: "b", nama: "B", aktif: true, digantikanOlehId: "a" },
+        })[id] ?? null,
+      setPenggantiJabatan: async () => ({ id: "a", digantikanOlehId: "b" }),
+    });
+
+    const hasil = await new TetapkanPenggantiJabatan(melingkar).execute("a", "b");
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /melingkar/i);
+  });
+
+  it("menerima peleburan: dua jabatan lama menunjuk satu pengganti", async () => {
+    const tersimpan: Array<[string, string | null]> = [];
+    const store = storeKatalog(tersimpan);
+    assert.equal((await new TetapkanPenggantiJabatan(store).execute("lama", "baru")).ok, true);
+    assert.equal((await new TetapkanPenggantiJabatan(store).execute("nonaktif", "baru")).ok, true);
+    assert.deepEqual(tersimpan, [
+      ["lama", "baru"],
+      ["nonaktif", "baru"],
+    ]);
+  });
+
+  it("melepas tautan bila pengganti dikosongkan", async () => {
+    const tersimpan: Array<[string, string | null]> = [];
+    const hasil = await new TetapkanPenggantiJabatan(storeKatalog(tersimpan)).execute(
+      "lama",
+      null
+    );
+    assert.equal(hasil.ok, true);
+    assert.deepEqual(tersimpan, [["lama", null]]);
+  });
+
+  it("menolak jabatan yang tidak ada", async () => {
+    const hasil = await new TetapkanPenggantiJabatan(storeKatalog([])).execute(
+      "entah",
+      "baru"
+    );
+    assert.equal(hasil.ok, false);
+    if (hasil.ok) return;
+    assert.match(hasil.error.message, /tidak ditemukan/i);
   });
 });

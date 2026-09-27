@@ -119,4 +119,22 @@ export class PrismaKeanggotaanTimRepository implements IKeanggotaanTimRepository
     });
     return rows.map(mapToEntity);
   }
+
+  async findKetuaAktifPada(
+    timKerjaId: string,
+    unitKerjaId: string,
+    kecualiPegawaiId: string,
+    pada: Date,
+  ) {
+    const rows = await this.prisma.keanggotaanTim.findMany({
+      where: {
+        timKerjaId,
+        unitKerjaId,
+        pegawaiId: { not: kecualiPegawaiId },
+        jabatanPenugasan: { kode: "KETUA", deletedAt: null },
+      },
+      orderBy: [{ tglMulai: "desc" }],
+    });
+    return rows.map(mapToEntity).find((row) => row.berlakuPada(pada)) ?? null;
+  }
 }

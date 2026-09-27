@@ -63,7 +63,7 @@ export class PrismaRencanaPenugasanRepository
     // pegawai.unitKerjaId ada di scope. Baris tanpa salah satu relasi
     // (mis. PEGAWAI_BARU tanpa pegawai) otomatis gugur dari sisi itu karena
     // filter relasi Prisma memakai semantik EXISTS.
-    if (satkerIds && satkerIds.length > 0) {
+    if (satkerIds) {
       where.OR = [
         { formasiJabatan: { satkerId: { in: satkerIds } } },
         { pegawai: { unitKerjaId: { in: satkerIds } } },

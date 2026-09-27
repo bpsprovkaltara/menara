@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import * as XLSX from "@e965/xlsx";
 import {
   buildPegawaiSyncPlan,
   computePegawaiSyncPlanDigest,
   normalizeRosterRow,
   parseRosterDate,
+  previewPegawaiSync,
   PegawaiSyncValidationError,
   type ExistingPegawaiSnapshot,
+  type PegawaiSyncDb,
   type PegawaiSyncReferences,
+  type PegawaiSyncStore,
 } from "../src/core/use-cases/pegawai/SyncPegawaiFromExcel";
 import {
   JenisJabatan,
@@ -280,6 +284,106 @@ describe("pegawai Excel sync", () => {
         ...common,
         baselineVersions: baseline("2026-01-02T00:00:00.000Z"),
       })
+    );
+  });
+});
+
+/** Menyusun buffer workbook `.xlsx` minimal dengan satu baris pegawai. */
+function makePegawaiWorkbookBuffer(row: Record<string, string>): Buffer {
+  const headers = [
+    "NIP",
+    "Nama",
+    "Jabatan",
+    "Wilayah",
+    "Gol.Akhir",
+    "TMT CPNS",
+  ];
+  const sheet = XLSX.utils.aoa_to_sheet([
+    headers,
+    headers.map((header) => row[header] ?? ""),
+  ]);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, "Pegawai");
+  return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer;
+}
+
+/**
+ * Store palsu yang meniru perilaku Prisma sungguhan: `golongan.findMany`
+ * HANYA mengembalikan baris yang cocok dengan `where.jenis` yang dikirim
+ * pemanggil. Kalau use case lupa mengirim filter itu, baris PPPK ikut
+ * terkembalikan dan bug I-1 muncul kembali.
+ */
+function makeFakeSyncStore(
+  golongan: Array<{ id: string; kode: string; jenis: "PNS" | "PPPK" }>
+): PegawaiSyncStore {
+  const belumDipakai = (nama: string) => async (): Promise<never> => {
+    throw new Error(`${nama} tidak dipakai pada tes preview ini.`);
+  };
+
+  const db: PegawaiSyncDb = {
+    $executeRaw: async () => 0,
+    unitKerja: {
+      findUniqueOrThrow: belumDipakai("unitKerja.findUniqueOrThrow"),
+      findMany: async () => [
+        { id: "unit-1", code: "BPS-65", kodeBps: "6500", name: "Provinsi" },
+      ],
+    },
+    pegawaiChangeLog: {
+      create: belumDipakai("pegawaiChangeLog.create"),
+      createMany: belumDipakai("pegawaiChangeLog.createMany"),
+    },
+    golongan: {
+      findMany: async (args) => {
+        const jenis = (args as { where?: { jenis?: string } }).where?.jenis;
+        return golongan
+          .filter((row) => !jenis || row.jenis === jenis)
+          .map(({ id, kode }) => ({ id, kode }));
+      },
+    },
+    jenjangJabatan: { findMany: async () => [] },
+    pegawai: {
+      findMany: async () => [],
+      create: belumDipakai("pegawai.create"),
+      update: belumDipakai("pegawai.update"),
+      updateMany: belumDipakai("pegawai.updateMany"),
+    },
+    user: { update: belumDipakai("user.update") },
+    auditLog: { create: belumDipakai("auditLog.create") },
+  };
+
+  return {
+    reader: () => db,
+    runInSerializableTransaction: async (fn) => fn(db),
+  };
+}
+
+describe("pegawai Excel sync — resolusi golongan PPPK (I-1)", () => {
+  it("tidak menautkan golongan PPPK ke pegawai lewat sync workbook", async () => {
+    const store = makeFakeSyncStore([
+      { id: "gol-iiia", kode: "III/a", jenis: "PNS" },
+      { id: "gol-ix", kode: "IX", jenis: "PPPK" },
+    ]);
+    const buffer = makePegawaiWorkbookBuffer({
+      NIP: "199001012020011001",
+      Nama: "Pegawai PPPK Uji",
+      Jabatan: "Fungsional Umum",
+      Wilayah: "Prov. Kalimantan Utara",
+      "Gol.Akhir": "IX",
+      "TMT CPNS": "01-01-2020",
+    });
+
+    const { plan } = await previewPegawaiSync(store, {
+      buffer,
+      fileName: "roster.xlsx",
+      fileSha256: "0".repeat(64),
+      mode: "SAFE_MERGE",
+    });
+
+    assert.equal(plan.records.length, 1);
+    assert.equal(plan.records[0].action, "create");
+    assert.equal(
+      (plan.records[0].data as Record<string, unknown>).golonganId,
+      null
     );
   });
 });

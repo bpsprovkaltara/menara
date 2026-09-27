@@ -7,6 +7,7 @@
  */
 
 import type { IKeanggotaanTimStore } from "@/core/repositories/IKeanggotaanTimStore";
+import type { IKeanggotaanTimRepository } from "@/core/repositories/IKeanggotaanTimRepository";
 import type { KeanggotaanTim } from "@/core/entities/KeanggotaanTim";
 import {
   ConflictError,
@@ -16,6 +17,7 @@ import {
 } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { mapKeanggotaanToEntity, tambahHari } from "./keanggotaan-helpers";
+import { nilaiKelayakanKetuaTim } from "@/core/services/kelayakan-ketua-tim";
 
 export interface UbahJabatanPenugasanAnggotaInput {
   keanggotaanId: string;
@@ -27,7 +29,10 @@ export interface UbahJabatanPenugasanAnggotaInput {
 }
 
 export class UbahJabatanPenugasanAnggota {
-  constructor(private readonly store: IKeanggotaanTimStore) {}
+  constructor(
+    private readonly store: IKeanggotaanTimStore,
+    private readonly keanggotaanRepo: IKeanggotaanTimRepository,
+  ) {}
 
   async execute(
     input: UbahJabatanPenugasanAnggotaInput
@@ -56,9 +61,38 @@ export class UbahJabatanPenugasanAnggota {
     const tim = await this.store.findTimUntukKeanggotaan(baris.timKerjaId);
     if (!tim) return err(new NotFoundError("Tim tidak ditemukan"));
 
-    const slotIds = new Set(tim.slot.map((s) => s.jabatanPenugasanId));
-    if (!slotIds.has(input.jabatanPenugasanId)) {
+    const slot = tim.slot.find(
+      (item) => item.jabatanPenugasanId === input.jabatanPenugasanId,
+    );
+    if (!slot) {
       return err(new ValidationError("Jabatan penugasan bukan slot tim ini"));
+    }
+
+    if (tim.jabatanKetuaId !== null && slot.kode === "KETUA") {
+      const pegawai = await this.store.findPegawaiRingkas(baris.pegawaiId);
+      if (!pegawai) return err(new NotFoundError("Pegawai tidak ditemukan"));
+
+      const ketuaAktifLain = await this.keanggotaanRepo.findKetuaAktifPada(
+        baris.timKerjaId,
+        baris.unitKerjaId,
+        baris.pegawaiId,
+        input.tanggalEfektif,
+      );
+      const alasan = nilaiKelayakanKetuaTim(
+        tim,
+        { unitKerjaId: baris.unitKerjaId, peranKetua: true },
+        pegawai,
+        ketuaAktifLain !== null,
+      );
+      if (alasan.length > 0) {
+        const namaJabatan =
+          tim.jabatanKetuaNama ?? "jabatan ketua yang ditetapkan di katalog";
+        return err(
+          new ConflictError(
+            `Ketua tim organik harus pegawai aktif dari satker yang sama, menjabat ${namaJabatan}, dan belum ada ketua aktif lain`,
+          ),
+        );
+      }
     }
 
     const tglTutup = tambahHari(input.tanggalEfektif, -1);

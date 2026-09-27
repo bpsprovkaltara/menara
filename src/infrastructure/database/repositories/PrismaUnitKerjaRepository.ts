@@ -22,6 +22,8 @@ function mapToEntity(raw: {
   kodeBps: string | null;
   kodeOrg: string | null;
   jenisSatker: JenisSatker | null;
+  wilayah: string | null;
+  jabatanKepalaId: string | null;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -38,6 +40,8 @@ function mapToEntity(raw: {
     kodeBps: raw.kodeBps,
     kodeOrg: raw.kodeOrg,
     jenisSatker: raw.jenisSatker,
+    wilayah: raw.wilayah,
+    jabatanKepalaId: raw.jabatanKepalaId,
     createdById: raw.createdById,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -110,8 +114,12 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
           name: dto.name,
           level: dto.level,
           parentId: dto.parentId ?? null,
-          kepalaId: dto.kepalaId ?? null,
           sortOrder: dto.sortOrder ?? 65535,
+          kodeBps: dto.kodeBps,
+          kodeOrg: dto.kodeOrg,
+          jenisSatker: dto.jenisSatker,
+          wilayah: dto.wilayah,
+          jabatanKepalaId: dto.jabatanKepalaId,
           createdById: dto.createdById ?? null,
         },
       })
@@ -128,6 +136,8 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
         ...(dto.level !== undefined && { level: dto.level }),
         ...(dto.parentId !== undefined && { parentId: dto.parentId }),
         ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+        ...(dto.wilayah !== undefined && { wilayah: dto.wilayah }),
+        ...(dto.jabatanKepalaId !== undefined && { jabatanKepalaId: dto.jabatanKepalaId }),
       },
     });
     return mapToEntity(raw);
@@ -152,5 +162,12 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       }),
     ]);
     return { hasChildUnit: childUnit !== null, hasPegawai: pegawai !== null };
+  }
+
+  findJabatanUntukKepalaUnit(id: string) {
+    return this.prisma.jabatan.findUnique({
+      where: { id },
+      select: { id: true, aktif: true, pimpinanUnit: true },
+    });
   }
 }
