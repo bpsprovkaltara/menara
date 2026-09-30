@@ -8,7 +8,9 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json pnpm-lock.yaml .npmrc ./
 RUN --mount=type=secret,id=GITHUB_TOKEN \
-  GITHUB_TOKEN=$(cat /run/secrets/GITHUB_TOKEN) pnpm install --frozen-lockfile
+  pnpm config set //npm.pkg.github.com/:_authToken "$(cat /run/secrets/GITHUB_TOKEN)" \
+  && pnpm install --frozen-lockfile \
+  && pnpm config delete //npm.pkg.github.com/:_authToken
 
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules

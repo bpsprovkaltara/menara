@@ -90,10 +90,13 @@ database dan menolak pengguna nonaktif atau ter-soft-delete.
 
 ## Prasyarat
 
-- Node.js ≥20 dan pnpm 10.30.
+- Node.js ≥20 dan pnpm 12 (versi pasti di `packageManager`, `package.json`).
 - PostgreSQL di host, dengan database pengembangan dan pengujian terpisah.
-- `GITHUB_TOKEN` untuk mengambil paket `@bpsprovkaltara/design-system` dari
-  GitHub Packages (lihat `.npmrc`).
+- Token GitHub (scope `read:packages`) untuk mengambil paket
+  `@bpsprovkaltara/design-system` dari GitHub Packages. pnpm ≥11.5.3 tidak
+  membaca `${VAR}` dari `.npmrc` proyek, jadi simpan token di auth tingkat
+  user sekali saja:
+  `pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"`.
 
 `docker-compose.yml` hanya untuk staging dan produksi.
 

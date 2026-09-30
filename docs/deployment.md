@@ -49,7 +49,7 @@ docker compose up -d --build
 
 Catatan:
 
-- Build butuh `GITHUB_TOKEN` di `.env` (dipakai sebagai Docker secret `GITHUB_TOKEN`) — token ini yang mengautentikasi `pnpm install` ke GitHub Packages untuk paket privat `@bpsprovkaltara/design-system`. Tanpa token, `pnpm install` gagal dengan 401.
+- Build butuh `GITHUB_TOKEN` di `.env` (dipakai sebagai Docker secret `GITHUB_TOKEN`) — token ini yang mengautentikasi `pnpm install` ke GitHub Packages untuk paket privat `@bpsprovkaltara/design-system`. Tanpa token, `pnpm install` gagal dengan 401. Dockerfile menulis token ke auth pnpm tingkat user lalu menghapusnya dalam satu `RUN`, karena pnpm ≥11.5.3 mengabaikan `${GITHUB_TOKEN}` di `.npmrc` proyek. CI memakai `secrets.GITHUB_TOKEN` dengan `permissions: packages: read`; paket `design-system` harus memberi repo `menara` akses Actions (Package settings → Manage Actions access).
 - Saat container `app` start, `docker-entrypoint.sh` otomatis menjalankan `prisma migrate deploy` sebelum `node server.js` — jadi tidak perlu migrate manual di deploy biasa.
 - Service `db` (Postgres 17) punya volume persisten `db-data`; `app` menunggu `db` sehat (`service_healthy`) sebelum start.
 

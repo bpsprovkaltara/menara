@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -36,6 +40,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+
+      # pnpm >= 11.5.3 tidak mengekspansi ${VAR} di .npmrc proyek; token
+      # harus ditulis ke auth file tingkat user.
+      - name: Authenticate GitHub Packages
+        run: pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
