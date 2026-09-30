@@ -51,6 +51,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # src/generated tidak di-commit; lint dan type-check butuh client-nya.
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
       - name: Lint
         run: pnpm lint
 
@@ -59,9 +63,6 @@ jobs:
 
       - name: Apply migrations to test database
         run: pnpm exec prisma migrate deploy
-
-      - name: Generate Prisma client
-        run: pnpm db:generate
 
       - name: Unit tests
         run: pnpm test
