@@ -18,3 +18,4 @@ graphify-out
 docs/*.xlsx
 docs/*.xls
 .DS_Store
+docs/resources
