@@ -42,6 +42,8 @@ import {
   petakanSlotTimOrganik,
   petakanTimOrganik,
   putuskanUpsertTimOrganik,
+  rencanakanSeedTimSdm,
+  type TimSdmSeedRow,
   type TimOrganikSeedRow,
 } from "./seed-tim-organik";
 
@@ -1355,6 +1357,47 @@ async function main() {
   }
   console.log(`  ✓ tim_organik: ${timOrganik.length}`);
 
+  // 8d'. Tim SDM — tim fungsi provinsi tanpa jabatan ketua. Dasar: tidak diatur.
+  const timSdmSeed = load<TimSdmSeedRow>("tim-sdm.json");
+  const fungsiTimSdm = await prisma.fungsiTim.findMany({
+    where: { kode: timSdmSeed.fungsiTim, deletedAt: null },
+    select: { id: true, kode: true },
+  });
+  const timSdmSeedId = stableUuid("tim-kerja", timSdmSeed.kodeEksternal);
+  const [timSdmAktif, timSdmDeterministik] = await Promise.all([
+    prisma.timKerja.findFirst({
+      where: { kodeEksternal: timSdmSeed.kodeEksternal, deletedAt: null },
+      select: { id: true },
+    }),
+    prisma.timKerja.findUnique({
+      where: { id: timSdmSeedId },
+      select: { id: true },
+    }),
+  ]);
+  const rencanaTimSdm = rencanakanSeedTimSdm({
+    seedId: timSdmSeedId,
+    row: timSdmSeed,
+    fungsiTim: fungsiTimSdm,
+    activeRow: timSdmAktif,
+    deterministicRow: timSdmDeterministik,
+    timOrganik: timOrganikTersimpan,
+  });
+  const timSdmData = {
+    ...rencanaTimSdm.data,
+    deletedAt: null,
+  };
+  if (rencanaTimSdm.upsert.action === "update") {
+    await prisma.timKerja.update({
+      where: { id: rencanaTimSdm.upsert.id },
+      data: timSdmData,
+    });
+  } else {
+    await prisma.timKerja.create({
+      data: { id: rencanaTimSdm.upsert.id, ...timSdmData },
+    });
+  }
+  console.log("  ✓ tim_sdm: 1");
+
   // 8e. Katalog jabatan penugasan — idempotent by kode (partial unique).
   const jabatanPenugasanRows = load<JabatanPenugasanRow[]>("jabatan-penugasan.json");
   for (const row of jabatanPenugasanRows) {
@@ -1380,7 +1423,7 @@ async function main() {
   console.log(`  ✓ jabatan_penugasan: ${jabatanPenugasanRows.length}`);
 
   const slotTimOrganik = petakanSlotTimOrganik(
-    timOrganikTersimpan,
+    rencanaTimSdm.timUntukSlot,
     await prisma.jabatanPenugasan.findMany({
       where: { kode: { in: ["KETUA", "ANGGOTA"] }, deletedAt: null },
       select: { id: true, kode: true },

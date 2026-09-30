@@ -19,6 +19,21 @@ export type TimOrganikMappedRow = {
   jabatanKetuaId: string;
 };
 
+export type TimSdmSeedRow = {
+  kodeEksternal: string;
+  nama: string;
+  fungsiTim: string;
+  berlakuPadaJenisSatker: JenisSatker[];
+};
+
+export type TimSdmMappedRow = {
+  kodeEksternal: string;
+  nama: string;
+  fungsiTimId: string;
+  berlakuPadaJenisSatker: JenisSatker[];
+  jabatanKetuaId: null;
+};
+
 type TimOrganikIdentity = { id: string };
 type JabatanPenugasanRef = { id: string; kode: string };
 
@@ -54,6 +69,44 @@ export function putuskanUpsertTimOrganik(input: {
   return target
     ? { action: "update", id: target.id }
     : { action: "create", id: input.seedId };
+}
+
+export function rencanakanSeedTimSdm(input: {
+  seedId: string;
+  row: TimSdmSeedRow;
+  fungsiTim: readonly FungsiTimRef[];
+  activeRow: TimOrganikIdentity | null;
+  deterministicRow: TimOrganikIdentity | null;
+  timOrganik: readonly TimOrganikIdentity[];
+}): {
+  data: TimSdmMappedRow;
+  upsert: { action: "update" | "create"; id: string };
+  timUntukSlot: TimOrganikIdentity[];
+} {
+  const fungsiTimId = input.fungsiTim.find(
+    (fungsi) => fungsi.kode === input.row.fungsiTim,
+  )?.id;
+  if (!fungsiTimId) {
+    throw new Error(`Fungsi tim "${input.row.fungsiTim}" tidak ditemukan.`);
+  }
+
+  const upsert = putuskanUpsertTimOrganik({
+    seedId: input.seedId,
+    activeRow: input.activeRow,
+    deterministicRow: input.deterministicRow,
+  });
+
+  return {
+    data: {
+      kodeEksternal: input.row.kodeEksternal,
+      nama: input.row.nama,
+      fungsiTimId,
+      berlakuPadaJenisSatker: [...input.row.berlakuPadaJenisSatker],
+      jabatanKetuaId: null,
+    },
+    upsert,
+    timUntukSlot: [...input.timOrganik, { id: upsert.id }],
+  };
 }
 
 export function petakanTimOrganik(
