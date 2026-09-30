@@ -7,9 +7,15 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# Token dari build secret bila ada; kalau tidak, dari build arg (Coolify
+# "Standard build arguments"). ARG hanya ada di stage deps, yang tidak
+# ikut ke image runner, jadi tidak tercatat di metadata image akhir.
+ARG GITHUB_TOKEN
 RUN --mount=type=secret,id=GITHUB_TOKEN \
-  { test -s /run/secrets/GITHUB_TOKEN || { echo "Build secret GITHUB_TOKEN tidak ada. Di Coolify aktifkan 'Use Docker Build Secrets'." >&2; exit 1; }; } \
-  && pnpm config set //npm.pkg.github.com/:_authToken "$(cat /run/secrets/GITHUB_TOKEN)" \
+  TOKEN="$(cat /run/secrets/GITHUB_TOKEN 2>/dev/null || true)"; \
+  TOKEN="${TOKEN:-$GITHUB_TOKEN}"; \
+  { test -n "$TOKEN" || { echo "GITHUB_TOKEN tidak ada: isi sebagai build secret atau build arg." >&2; exit 1; }; } \
+  && pnpm config set //npm.pkg.github.com/:_authToken "$TOKEN" \
   && pnpm install --frozen-lockfile \
   && pnpm config delete //npm.pkg.github.com/:_authToken
 
