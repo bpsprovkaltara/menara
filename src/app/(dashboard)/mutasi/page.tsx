@@ -180,7 +180,7 @@ export default async function MutasiPage({
       <div className="space-y-6">
         <PageHeader
           title="Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+          description="Peringkat kelayakan mutasi dan tugas belajar. Angka skor adalah tabel kerja kantor (tidak diatur)."
         />
         <SectionCard>
           <EmptyState
@@ -258,7 +258,7 @@ export default async function MutasiPage({
       <div className="space-y-3">
         <PageHeader
           title="Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+          description="Peringkat kelayakan mutasi dan tugas belajar. Angka skor adalah tabel kerja kantor (tidak diatur)."
         />
 
         <FilterChips
