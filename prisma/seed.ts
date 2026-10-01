@@ -1102,6 +1102,9 @@ async function main() {
   console.log("Seeding Menara — data referensi dan contoh modul...");
 
   // Override kredensial admin dari env untuk produksi; fallback ke nilai dev.
+  if (process.env.NODE_ENV === "production" && !process.env.SEED_ADMIN_PASSWORD) {
+    throw new Error("SEED_ADMIN_PASSWORD wajib diisi saat NODE_ENV=production.");
+  }
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@menara.dev";
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin123!";
 

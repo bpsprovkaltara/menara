@@ -70,6 +70,8 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     // Git worktree lain bukan sumber aplikasi — jangan di-lint.
     ".claude/worktrees/**",
+    // Bundel skrip seed (pnpm db:bundle-scripts), bukan sumber.
+    "prisma/*.mjs",
   ]),
 
   // ---- Pagar arsitektur -------------------------------------------------

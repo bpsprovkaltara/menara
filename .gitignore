@@ -60,3 +60,6 @@ next-env.d.ts
 
 # Dokumen pegawai (PII) — jangan di-commit
 docs/resources/*.pdf
+
+# Bundel skrip seed untuk container runner (pnpm db:bundle-scripts)
+/prisma/*.mjs

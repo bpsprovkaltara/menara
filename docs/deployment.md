@@ -73,17 +73,14 @@ Buildpack: **Dockerfile** (bukan Docker Compose) — database dipisah ke resourc
    | `GITHUB_TOKEN` | PAT scope `read:packages` | tandai **Build Variable**, aktifkan **Use Docker Build Secrets** |
 
 4. **Domain:** `https://menara.kaltarastats.id`, aktifkan Let's Encrypt.
-5. **Seed sekali** dari mesin lokal (image `runner` tidak punya `tsx`/devDependencies) setelah akses DB dibuka sementara:
+5. **Seed sekali** dari terminal container aplikasi di Coolify (tab *Terminal*, pilih container menara). `DATABASE_URL` dan `NODE_ENV=production` sudah ada di environment container:
 
-   ```bash
-   NODE_ENV=production \
-   SEED_ADMIN_EMAIL="<email-admin-asli>" \
-   SEED_ADMIN_PASSWORD="<password-kuat>" \
-   DATABASE_URL="<connection-string>" \
-   pnpm db:seed
+   ```sh
+   SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' node prisma/seed.mjs
+   node prisma/import-pegawai.mjs
    ```
 
-   Tutup kembali akses publik DB setelah selesai.
+   `prisma/*.mjs` adalah bundel mandiri hasil `pnpm db:bundle-scripts` di stage `builder`, jadi tidak butuh `tsx` atau `src/`. Saat `NODE_ENV=production`, seed menolak berjalan tanpa `SEED_ADMIN_PASSWORD`.
 
 ## Database deployment
 
@@ -102,10 +99,11 @@ npm run db:seed
 
 ### Seed di deployment Docker
 
-Image `runner` tidak menyertakan `tsx`/devDependencies, jadi `db:seed` tidak bisa dijalankan di dalam container. Service `db` sudah mem-publish port ke host khusus loopback (`127.0.0.1:5434:5432` di `docker-compose.yml`) — tidak bisa diakses dari luar mesin. Jalankan seed dari host:
+Image `runner` menyertakan bundel `prisma/seed.mjs` dan `prisma/import-pegawai.mjs`, jadi seed dijalankan di dalam container:
 
 ```bash
-DATABASE_URL="postgresql://menara:menara@localhost:5434/menara?schema=public" npm run db:seed
+docker compose exec -e SEED_ADMIN_EMAIL=... -e SEED_ADMIN_PASSWORD=... app node prisma/seed.mjs
+docker compose exec app node prisma/import-pegawai.mjs
 ```
 
 ### Schema changes

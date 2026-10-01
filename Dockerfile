@@ -23,6 +23,9 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm prisma generate
+# Seed dan impor pegawai dibundel ke prisma/*.mjs; ikut ke runner lewat
+# COPY prisma di bawah, dijalankan manual dari terminal container.
+RUN pnpm db:bundle-scripts
 # DATABASE_URL dummy: prisma client eager-init saat next build collect page data;
 # tidak ada koneksi nyata yang dibuka saat build.
 RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" pnpm build
