@@ -6,6 +6,21 @@
 
 web
 
+## Stack
+
+| Teknologi | Versi terkunci / sumber |
+|---|---|
+| Next.js / React | 16.3.3 / 19.2.8 |
+| Prisma / adapter-pg | 7.8.0 / 7.8.0 |
+| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Tailwind / TypeScript | 4.3.0 / 5.9.3 |
+| NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
+| ECharts / Zod | 6.1.0 / 4.4.3 |
+| pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
+| Runtime / PostgreSQL | Docker Node 22 / Postgres 17; CI Node 22 / Postgres 16 |
+
+Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
+
 ## Users
 
 Admin, operator, dan Kepala BPS Provinsi Kalimantan Utara. Admin/operator
@@ -73,8 +88,8 @@ InsightBand). IBM Plex Mono atau angka tabular untuk data numerik.
 - Data pegawai asli terpakai di development (lihat Operating Context).
 - Sistem visual berjalan terdokumentasi di `DESIGN.md` (token, tipografi,
   arketipe halaman, komponen bersama) — tiap klaim dapat diverifikasi ke
-  `src/app/globals.css` dan `src/components/`.
-- Kontrak sync API terdokumentasi di `docs/SYNC-API.md`.
+  `src/app/globals.css` dan `src/presentation/components/`.
+- Kontrak sync API terdokumentasi di `docs/sync-api.md`.
 - Belum ada feedback pengguna production yang tercatat — jangan mengarang
   testimoni, kutipan, atau angka adopsi.
 
@@ -94,3 +109,5 @@ InsightBand). IBM Plex Mono atau angka tabular untuk data numerik.
 WCAG 2.2 Level AA baseline: kontras, target sentuh minimum 44 piksel,
 penggunaan keyboard, nama aksesibel, dukungan `prefers-reduced-motion`.
 Status tidak disampaikan lewat warna saja.
+
+Keputusan fondasi dan layanan yang belum menjadi perilaku aktif dicatat di [fondasi](docs/fondasi-kepegawaian.md) dan [layanan](docs/layanan-kepegawaian.md). Menara mencatat data organisasi; sistem kinerja Kinara memiliki pekerjaan/kinerja. Sync tim lintas sistem serta pembuatan konsep SK masih arah pengembangan, tidak diiklankan sebagai fitur aktif.

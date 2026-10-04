@@ -1,0 +1,113 @@
+# Operasional Menara
+
+## Environment
+
+| Lingkungan | URL / port | Database / runtime |
+|---|---|---|
+| Lokal | http://localhost:3002 | PostgreSQL host-local menara_dev |
+| Test CI | tanpa deployment | Node22, PostgreSQL16, menara_test |
+| Compose deployment | http://localhost:3001 bila tanpa proxy | Node22, PostgreSQL17, service db |
+| Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
+
+Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL staging, pemilik host, dan SLA belum dipelihara — diisi operator. Compose adalah surface staging/production, bukan DB lokal/test. Host mapping DB Compose 127.0.0.1:5434 → db:5432, volume db-data persisten.
+
+## Environment variables
+
+| Variabel | Kebutuhan |
+|---|---|
+| DATABASE_URL | Wajib; PostgreSQL + schema=public. Compose override host ke db; Coolify memakai hostname internal resource |
+| NEXTAUTH_SECRET | Wajib secret stabil; generate openssl rand -base64 32 |
+| NEXTAUTH_URL | URL publik; dev 3002, start/image 3001, produksi domain HTTPS |
+| AUTH_TRUST_HOST | true untuk reverse proxy produksi |
+| INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
+| GITHUB_TOKEN | Build dependency privat DS, read:packages; secret build |
+| NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
+| POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
+| SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
+
+Jangan mencetak environment/URL bercredential. Token paket bukan API key sync. NEXTAUTH_DEBUG bukan variabel kontrak yang dibuktikan source. Source: .env.example, auth config, Dockerfile, Compose, seed.
+
+## Build dan image
+
+Dockerfile tahap deps → builder → runner, Node22-slim. deps mengambil GITHUB_TOKEN Build Secret (fallback ARG), memasang pnpm frozen lock, lalu menghapus auth user dalam RUN sama. builder generate Prisma, bundle scripts seed/import, Next standalone. Build DATABASE_URL dummy hanya untuk eager initialization, tidak membuka DB nyata. Runner non-root nextjs, global Prisma7.8.0, generated client dan prisma/*.mjs, EXPOSE3001. Health tiap30s, timeout5s, grace20s, retry3.
+
+## Deploy procedure
+
+```mermaid
+flowchart LR
+    Source[Source + frozen lock] --> Build[Build image dengan secret paket]
+    Build --> Backup[Backup DB dan catat revision]
+    Backup --> Start[Start app]
+    Start --> Migration[entrypoint: prisma migrate deploy]
+    Migration --> Server[node server.js]
+    Server --> Verify[health, login, role/scope]
+```
+
+Operator memastikan backup dan target DB benar sebelum deploy:
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl --fail http://localhost:3001/api/health
+```
+
+Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server. Kegagalan migration menggagalkan startup. Jangan db:push pada produksi. Untuk deployment non-image gunakan pnpm install --frozen-lockfile, pnpm db:generate, pnpm build, lalu pnpm start setelah migrate deploy dengan environment yang tepat.
+
+### Coolify
+
+Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. Resource PostgreSQL terpisah, DATABASE_URL internal, domain produksi dan Let's Encrypt, AUTH_TRUST_HOST=true. GITHUB_TOKEN ditandai Build Variable + Use Docker Build Secrets. Bootstrap sekali setelah pemeriksaan operator, via terminal container:
+
+```sh
+SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' node prisma/seed.mjs
+node prisma/import-pegawai.mjs
+```
+
+Bundel ada dari db:bundle-scripts, tidak perlu tsx/source di runner. Bootstrap memakai data instansi dan mengubah DB; hindari seed ulang tanpa meninjau dampak. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
+
+## Scheduled tasks
+
+Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
+
+## Health check dan monitoring
+
+GET /api/health publik, query SELECT1: 200 {"status":"ok","version":"0.1.0"} dari package.json, atau 503 {"status":"degraded"} bila DB gagal. Ini bukan envelope success/error domain. Dockerfile/Compose memakai endpoint yang sama. curl --fail menangkap503; jangan menganggap /login200 membuktikan DB sehat.
+
+Setelah deploy: /api/health, /login, dashboard dengan akun sah, API terautentikasi, empty-scope KEPALA, dan log startup tanpa PII. Dashboard monitoring, alert dan kanal eskalasi belum dipelihara — diisi operator. Periksa docker compose logs app dengan akses privat dan tanpa menyalin secret/PII.
+
+## Backup dan restore
+
+Dump konsisten memakai pg_dump; pilih nama/user sesuai POSTGRES_* aktual, simpan file berizin terbatas di luar repo:
+
+```bash
+docker compose exec -T db pg_dump -U menara menara > backup.sql
+```
+
+Sebelum restore: tentukan titik pemulihan, hentikan writer, simpan backup kondisi sekarang, verifikasi hash/ukuran dump dan target DB. Uji restore lebih dulu pada DB terisolasi. Restore dump SQL hanya ke target kosong yang disiapkan operator:
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U menara menara < backup.sql
+```
+
+Dump default tidak membersihkan DB terisi; jangan menganggap restore menimpa/undo migration otomatis. Rekonsiliasi outbox/cursor konsumen bila DB dipulihkan ke titik lama; verifikasi login, jumlah dan relasi, health sebelum membuka writer. Retensi dan bukti restore drill belum dipelihara — diisi operator.
+
+## Rollback
+
+Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas schema dan health. Jangan reset/revert working tree pihak lain. Prisma tidak menyediakan rollback otomatis migration: pilih forward-fix atau restore backup/PITR dengan operator. Jangan SQL korektif ad hoc tanpa tinjauan integrity/audit. Downgrade image tidak memulihkan data.
+
+## Playbook insiden
+
+| Gejala | Diagnosis dan tindakan |
+|---|---|
+| P1 layanan mati/5xx | docker compose ps/logs; cek health, migration startup, DB/network, disk/memori host; restart service terarah; rollback image sehat bila perlu |
+| P2 login/401 | secret stabil, URL/domain, AUTH_TRUST_HOST, akun aktif dan role DB; jangan membuka akses untuk mengatasi401 |
+| P3 sync/internal401 | client aktif/scopes/revocation, Bearer valid; untuk legacy key kedua sistem sesuai secara privat. Jangan log/cetak key atau NIP nyata |
+| P4 DB503/timeout | pg_isready, koneksi/pool, resource DB/disk, target DATABASE_URL; generated client sesuai schema; restart pool setelah akar masalah diperbaiki |
+| Latensi tinggi | periksa indeks filter, N+1, query plan dan koneksi; diagnostik tanpa payload PII |
+| Impor gagal/blocker | preview laporan masking; cocokkan alias/anchor/canonical drift; apply ulang hanya setelah blocker selesai |
+| Scope KEPALA kosong | state sah; tampilkan alasan dan verifikasi penetapan kepala, jangan ubah [] menjadi query tanpa batas |
+
+L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 administrator infrastruktur untuk DB/network/host adalah rancangan eskalasi historis; nama, kontak dan target waktunya belum dipelihara — diisi operator.
+
+## Recovery
+
+Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui pnpm db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.

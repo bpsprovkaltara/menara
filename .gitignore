@@ -63,3 +63,11 @@ docs/resources/*.pdf
 
 # Bundel skrip seed untuk container runner (pnpm db:bundle-scripts)
 /prisma/*.mjs
+
+# Artefak sesi agent; fakta durabel tinggal di dokumentasi standar.
+/docs/superpowers/
+/plans/
+/docs/audits/
+/docs/refactor/
+/.impeccable/
+/specs/

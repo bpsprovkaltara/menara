@@ -1,403 +1,133 @@
-# API reference
+# API Menara
 
-Base URL: `http://localhost:3001`
+## Ringkasan
 
-V1 endpoints require a NextAuth session cookie. Internal endpoints require `X-Internal-Api-Key` header.
+Development http://localhost:3002; start/image port3001; production tercatat https://menara.kaltarastats.id. Resource domain di /api/v1, sync konsumen di /api/sync/v1. Tidak ada jaminan semua endpoint memiliki auth/shape identik; source route dan contract test adalah sumber kebenaran.
 
-## Response format
+Response adapter sukses200 `{"success":true,"data":[],"total":42}`, created201 `{"success":true,"data":{...}}`, delete204 tanpa body. Error terketik memakai error/code dan details validasi bila ada. Error400 validasi,401 sesi/key tak sah,403 izin/scope,404 tidak ditemukan,409 konflik,500 tak dikenal; jangan mengembalikan stack/SQL/PII.
 
+Contoh list tanpa data:
 ```json
-{ "success": true, "data": { ... }, "total": 42 }
-{ "error": "Message", "details": [ ... ] }
+{"success":true,"data":[],"total":0}
 ```
+Data domain contoh memakai identifier/nama sintetis; serialisasi entity toJSON dan metadata lewat argumen kedua ok.
 
-## Pegawai (employees)
+## Autentikasi
 
-### `GET /api/v1/pegawai`
+/api/v1 memakai cookie session NextAuth, refresh akun aktif/activeRole DB. requireWrite = SUPER_ADMIN/ADMIN; requireRole daftar eksplisit. KEPALA mendapat permukaan pimpinan yang berizin, PEGAWAI area /saya; keduanya bukan izin CRUD HR implisit. GET /api/v1/pegawai hanya SUPER_ADMIN/ADMIN.
 
-List employees. **Auth**: session (any role).
+Sync memakai Authorization: Bearer key client aktif dengan scope pegawai:read. Internal lookup memilih Bearer bila header Authorization ada; tanpa itu mendukung X-Internal-Api-Key legacy. Key mentah tidak dilog/disimpan; ApiClient menggunakan hash. Proxy coarse gate tidak mengganti route/object authorization. Actor dan scope sumber daya harus diperiksa bersama.
 
-| Param | Type | Default | Description |
-|---|---|---|---|
-| `search` | string | — | Search name/NIP/email |
-| `unitKerjaId` | uuid | — | Filter by unit |
-| `atasanId` | uuid | — | Filter by supervisor |
-| `status` | enum | — | `AKTIF` `CUTI` `PENSIUN` `PINDAH` `NON_AKTIF` |
-| `jenisJabatan` | enum | — | `JPT` `ADMINISTRATOR` `PENGAWAS` `PELAKSANA` `FUNGSIONAL` |
-| `role` | enum | — | `PPK` `ADMIN_HR` `ATASAN` `PEGAWAI` `AUDITOR` |
-| `page` | int | 1 | Page number (min 1) |
-| `limit` | int | 20 | Per page (max 100) |
+## Health dan observability
 
-### `POST /api/v1/pegawai`
+GET /api/health publik, dynamic, query SELECT1. DB sehat200 `{"status":"ok","version":"0.1.0"}`; DB gagal503 `{"status":"degraded"}`. Endpoint infra ini di luar envelope domain. Docker/Compose health menggunakan r.ok; tidak ada /livez,/readyz,/metrics yang terdefinisi di repo. Audit/notifikasi domain tercantum di inventory; dashboard/alert operator di [operations](operations.md).
 
-Create employee. **Auth**: session.
+## Pegawai dan sinkronisasi roster
 
-Required fields: `kinaraUserId`, `unitKerjaId`, `nip`, `namaLengkap`, `email`, `jabatan`, `jenisJabatan`, `golongan`, `tanggalMasuk`.
+GET /api/v1/pegawai memakai search, unitKerjaId, atasanId, status, jenisJabatan, jenjangJabatanId, statusKepegawaian, jenisKelamin, role, page>=1, limit1–100 (default20). POST wajib unitKerjaId, nip (1–30 karakter sesuai schema aktif), namaLengkap, email, jabatan, jenisJabatan, golongan, tanggalMasuk; kinaraUserId opsional/nullable. Jangan mengklaim NIP18digit sebagai validasi aktif.
 
-**Errors**: `400` validation, `422` duplicate NIP/kinaraUserId.
+POST preview/apply /api/v1/pegawai/sync memakai multipart file .xls/.xlsx maksimal8MB; mode SAFE_MERGE (default) atau FULL_SNAPSHOT. Preview memberi planDigest, counts, warnings, canApply. Apply membangun ulang plan dalam transaksi serializable dan menolak digest stale409; FULL_SNAPSHOT yang menonaktifkan pegawai memerlukan confirmFullSnapshot=true.
 
-### `POST /api/v1/pegawai/sync/preview`
+SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional kosong tidak menghapus nilai lokal; email, nomorHp, atasan, foto, alamat, account linkage dilindungi. PENSIUN/PINDAH/CUTI dipertahankan; NON_AKTIF cocok direaktivasi. FULL_SNAPSHOT menonaktifkan AKTIF/CUTI yang hilang beserta akun aktif dalam transaksi dan audit; bukan hard delete. Legacy POST /api/v1/pegawai/sync tetap SAFE_MERGE. Template GET /pegawai/template-sinkronisasi.xlsx terautentikasi, sheet Pegawai/Petunjuk dengan contoh fiktif.
 
-Validate a roster and return its change plan without writing to the database. **Auth**: role with write access.
+API roster dan CRUD ini masih aktif; keputusan menjadikan impor bulanan satu-satunya jalur ada di [fondasi](fondasi-kepegawaian.md) dan tidak boleh diklaim sudah selesai.
 
-Request body: `multipart/form-data` with `file` (`.xls` or `.xlsx`, max 8 MB) and `mode` (`SAFE_MERGE`, the default, or `FULL_SNAPSHOT`). The response contains `planDigest`, counts for create/update/reactivation/deactivation, warnings, and `canApply`.
+## Impor ABK dan PAK
 
-### `POST /api/v1/pegawai/sync/apply`
+POST /api/v1/import/{abk,pak}/preview dan /apply, hanya SUPER_ADMIN/ADMIN, runtime Node. Multipart file .xls/.xlsx maksimal20MB. Preview sebelum apply; apply membangun ulang plan, blocker menggagalkan mutasi. ABK mencocokkan nama normalized secara unik pada satker atau override yang direview; fuzzy tidak menulis. Nama katalog asing, unmatched/konflik satker menjadi blocker. Formasi/kebutuhan/detail/pengisian diterapkan atomik.
 
-Revalidates the workbook and applies exactly the previewed plan in a serializable database transaction. **Auth**: role with write access.
+PAK memvalidasi anchor, referensi jabatan/golongan/AK, rejected rows, konflik/canonical drift. SHA-256 identitas batch; batch APPLIED sama mengembalikan alreadyApplied. Update referensi, PenetapanPak, audit dan batch satu transaksi. Semua preview/report masking NIP/PII.
 
-Request body: the same `file` and `mode`, plus the `planDigest` returned by preview. `FULL_SNAPSHOT` also requires `confirmFullSnapshot=true` when employees would be deactivated. If database/reference state changes after preview, apply returns a conflict and the user must preview again.
+## Sync dan lookup internal
 
-Behavior:
-- `SAFE_MERGE` updates or creates rows present in Excel and never deactivates missing employees.
-- Blank optional cells do not erase values maintained locally, and locally owned fields such as email, phone, supervisor, photo, address, and account linkage are protected.
-- Existing `PENSIUN`, `PINDAH`, and `CUTI` lifecycle statuses are preserved. A matching `NON_AKTIF` employee is reactivated.
-- `FULL_SNAPSHOT` marks missing `AKTIF`/`CUTI` employees as `NON_AKTIF` and atomically deactivates their linked active login accounts. Records are not hard-deleted.
-- Employee/account changes and the sync batch are audit logged.
+GET /api/sync/v1/pegawai/snapshot keyset, snapshotCursor halaman pertama tetap sama sampai semua halaman selesai. GET changes?since=cursor memakai cursor desimal monotonik, cursor di depan high-water mark400. Snapshot state bukan diff: upsert idempoten → commit lokal → simpan nextCursor. Tombstone DELETE/deleted:true dinonaktifkan, tidak hard delete.
 
-The authenticated template is available from `GET /pegawai/template-sinkronisasi.xlsx`. It contains `Pegawai` and `Petunjuk` sheets with fictional examples.
+GET /api/internal/pegawai?nip=… atau ?ids=id1,id2,… lookup minimized; tanpa parameter400. Payload sama dengan sync, mengecualikan alamat, tanggal lahir, agama, role, kinaraUserId; nomorHp terbatas. Kontrak lengkap field/cursor di [sync-api](sync-api.md).
 
-### `POST /api/v1/pegawai/sync` (compatibility)
+## Inventaris endpoint
 
-Legacy endpoint retained as a non-breaking compatibility path. It now always applies `SAFE_MERGE`; new UI and integrations should use the preview/apply endpoints.
+Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang digunakan pada file itu; izin tiap method, schema request dan serialisasi tepat dibaca pada route serta test, terutama bila GET/write berbeda. Segmen :id berarti parameter App Router. Endpoint auth NextAuth dikelola export handler.
 
-Response:
-
-```json
-{
-  "success": true,
-  "data": {
-    "processedRows": 193,
-    "created": 0,
-    "updated": 190,
-    "unchanged": 3,
-    "reactivated": 0,
-    "deactivated": 0,
-    "accountDeactivations": 0,
-    "warnings": []
-  }
-}
-```
-
-**Errors**: `400` invalid upload/workbook, `403` forbidden, `409` preview plan stale.
-
-### `GET /api/v1/pegawai/:id`
-
-Get by ID. **Auth**: session. **Errors**: `404`.
-
-### `PATCH /api/v1/pegawai/:id`
-
-Partial update. **Auth**: `SUPER_ADMIN` or `HR_ADMIN`. **Errors**: `403`, `404`, `422`.
-
-### `DELETE /api/v1/pegawai/:id`
-
-Soft delete. **Auth**: `SUPER_ADMIN` or `HR_ADMIN`. **Errors**: `403`, `404`.
-
----
-
-## Unit kerja (organizational units)
-
-### `GET /api/v1/unit-kerja`
-
-List units. **Auth**: session.
-
-| Param | Type | Default |
+| Method | Path | Guard pada file |
 |---|---|---|
-| `search` | string | — |
-| `parentId` | uuid | — |
-| `level` | int | — |
-| `page` | int | 1 |
-| `limit` | int | 20 |
-
-### `POST /api/v1/unit-kerja`
-
-Create unit. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`. `createdById` auto-set from session.
-
-Required: `code`, `name`, `level`.
-
-### `GET /api/v1/unit-kerja/:id`
-
-**Auth**: session.
-
-### `PATCH /api/v1/unit-kerja/:id`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-### `DELETE /api/v1/unit-kerja/:id`
-
-**Auth**: `SUPER_ADMIN` only.
-
----
-
-## Riwayat jabatan (position history)
-
-### `GET /api/v1/riwayat-jabatan`
-
-**Auth**: session. Filters: `pegawaiId`, `unitKerjaId`, `page`, `limit`.
-
-### `POST /api/v1/riwayat-jabatan`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `pegawaiId`, `unitKerjaId`, `jabatan`, `tglMulai`.
-
-### `GET /api/v1/riwayat-jabatan/:id`
-
-**Auth**: session.
-
-### `PATCH /api/v1/riwayat-jabatan/:id`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-### `DELETE /api/v1/riwayat-jabatan/:id`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
----
-
-## Dokumen kepegawaian (personnel documents)
-
-### `GET /api/v1/dokumen-kepegawaian`
-
-**Auth**: session. Filters: `pegawaiId`, `jenis` (enum: `SK_PENGANGKATAN` `SK_MUTASI` `SK_PENSIUN` `IJAZAH` `SERTIFIKAT` `KONTRAK` `LAINNYA`), `page`, `limit`.
-
-### `POST /api/v1/dokumen-kepegawaian`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. `uploadedById` defaults to session user.
-
-Required: `pegawaiId`, `jenis`, `nama`, `fileUrl`.
-
-### `GET /api/v1/dokumen-kepegawaian/:id`
-
-**Auth**: session.
-
-### `PATCH /api/v1/dokumen-kepegawaian/:id`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-### `DELETE /api/v1/dokumen-kepegawaian/:id`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
----
-
-## Dashboard & aggregations
-
-### `GET /api/v1/dashboard/statistik-sdm`
-
-Aggregate counts: total pegawai, breakdown per satker, gender, status, jenis jabatan, age group. **Auth**: session. No params.
-
-### `GET /api/v1/dashboard/rekap-abk?tahun=YYYY[&satkerId=<uuid>]`
-
-ABK gap matrix. Response shape: `{ rekap }`. `existingAktual` is computed live
-from active `penugasan_jabatan` assignments (via `classifyWorkforceSnapshot`)
-— it is the only "terisi" figure; there is no stored manual counterpart to
-reconcile against. Fields include `tahunDipilih`, `tanggalAcuan`,
-`pegawaiTersedia`, `terpetakanFormasi`, mapping-quality buckets, `selisihRiil`
-(`kebutuhan − pegawaiTersedia`, satker-level, excludes `PNS_TB`),
-`selisihAktual` (`kebutuhan − existingAktual`, per-formasi audit figure), and
-gross shortage/surplus totals. The current year is selected by default when
-available, otherwise the latest year. **Auth**: session.
-
-### `GET /api/v1/dashboard/kenaikan-pangkat?tahun=YYYY`
-
-Promotion-eligibility list for the given year (defaults to current year). Items missing PAK anchor data return `lengkap: false`. **Auth**: session.
-
----
-
-## Formasi jabatan (positions)
-
-### `GET /api/v1/formasi-jabatan`
-
-**Auth**: session. Filters: `satkerId`, `jenisJabatan`, `jenjangJabatanId`, `page`, `limit`.
-
-### `POST /api/v1/formasi-jabatan`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `satkerId`, `namaJabatan`, `jenisJabatan`.
-
-### `GET|PATCH|DELETE /api/v1/formasi-jabatan/:id`
-
-Standard CRUD. **Auth**: read = session, write = `SUPER_ADMIN`/`HR_ADMIN`.
-
----
-
-## Kebutuhan pegawai (workforce needs)
-
-### `GET /api/v1/kebutuhan-pegawai?formasiJabatanId=<uuid>&tahun=YYYY`
-
-List rows in long format (one row per `formasi × tahun`). **Auth**: session.
-
-### `POST /api/v1/kebutuhan-pegawai`
-
-**Upsert** by `(formasiJabatanId, tahun)`. Re-posting with the same key overwrites the row. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-Required: `formasiJabatanId`, `tahun`, `kebutuhan`. Optional `detail[]` of `{ jenjangJabatanId, jumlah }` mapped onto `kebutuhan_pegawai_detail`.
-
----
-
-## Penugasan jabatan (position assignments)
-
-### `GET /api/v1/penugasan-jabatan`
-
-**Auth**: session. Filters: `pegawaiId`, `formasiJabatanId`, `statusPengisian`, `page`, `limit`.
-
-### `POST /api/v1/penugasan-jabatan`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `formasiJabatanId`, `pegawaiId`, `statusPengisian` (`DEFINITIF` | `PENUGASAN` | `PLT`).
-
-### `GET|PATCH|DELETE /api/v1/penugasan-jabatan/:id`
-
-Standard CRUD.
-
----
-
-## Penetapan PAK & SKP
-
-### `GET /api/v1/penetapan-pak?pegawaiId=<uuid>`
-
-PAK history per employee, descending by `tanggalPak`. **Auth**: session.
-
-### `POST /api/v1/penetapan-pak`
-
-**Auth**: `SUPER_ADMIN`/`HR_ADMIN`. Required: `pegawaiId`, `tanggalPak`, `nilaiPakLama`. Optional: `golonganId`, `nilaiAkIntegrasi`, `bahanDinilai`.
-
-### `GET|PATCH|DELETE /api/v1/penetapan-pak/:id`
-
-Standard CRUD.
-
-### `GET /api/v1/skp-tahunan?pegawaiId=<uuid>`
-
-**Auth**: session.
-
-### `POST /api/v1/skp-tahunan`
-
-**Upsert** by `(pegawaiId, tahun)`. Required: `pegawaiId`, `tahun`, `predikatSkpId`. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-### `GET /api/v1/pegawai/:id/proyeksi-pak?tahun=YYYY`
-
-Computed monthly PAK projection for one employee. Returns `lengkap: false` when anchor data (TMT golongan, golonganId, jenjang) is incomplete. **Auth**: session.
-
----
-
-## Profil pengembangan, mutasi & tugas belajar
-
-### `GET /api/v1/profil-pengembangan?pegawaiId=<uuid>`
-
-Returns one row (`null` if absent). **Auth**: session.
-
-### `POST /api/v1/profil-pengembangan`
-
-**Upsert** by `pegawaiId`. Body matches the `profil_pengembangan` fields. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-### `GET /api/v1/penilaian-mutasi?periode=<str>[&pegawaiId=<uuid>]`
-
-**Auth**: session.
-
-### `POST /api/v1/penilaian-mutasi`
-
-Computes and **upserts** the score for `(pegawaiId, periode)`. Persists only the total — the per-criterion breakdown is returned in the response but not stored. **Auth**: `SUPER_ADMIN`/`HR_ADMIN`.
-
-Required: `pegawaiId`, `periode` (e.g. `"2026-S1"`). Optional: `jenisMutasi`, `pengajuanMutasi`.
-
-### `GET|POST /api/v1/penilaian-tugas-belajar`
-
-Same shape as `penilaian-mutasi`; upserts on `(pegawaiId, periode)`. Optional body field: `jenjangTujuan`.
-
-### `GET /api/v1/ranking?modul=<MUTASI|TBIB>&periode=<str>`
-
-Ordered eligibility ranking joining `penilaian_*` with pegawai data. **Auth**: session.
-
----
-
-## Internal API (Kinara → Menara)
-
-Auth: `X-Internal-Api-Key` header validated in middleware.
-
-### `GET /api/internal/pegawai?nip=<nip>`
-
-Fetch by NIP.
-
-### `GET /api/internal/pegawai?ids=<id1>,<id2>`
-
-Bulk fetch by comma-separated UUIDs.
-
-### `GET /api/internal/pegawai/:id`
-
-Fetch by ID.
-
----
-
-## Error codes
-
-| Status | Meaning |
-|---|---|
-| `200` | OK |
-| `201` | Created |
-| `400` | Validation error |
-| `401` | Unauthenticated |
-| `403` | Insufficient permissions |
-| `404` | Not found |
-| `422` | Business rule violation |
-| `500` | Server error |
-
----
-
-## Tim Kerja
-
-Modul sumbu kedua penempatan pegawai. GET: `requireScoped` (SUPER_ADMIN,
-ADMIN, KEPALA) + scope KEPALA lewat `{ scope }` hasil gerbang. Mutasi:
-`requireWrite` (SUPER_ADMIN, ADMIN). Scope `[]` (KEPALA tanpa unit) → state
-kosong sah, bukan query tak terbatas. Tim di luar scope → 404, bukan 403.
-
-### `GET /api/v1/fungsi-tim?q=`
-
-Daftar fungsi tim (referensi global, tanpa scope).
-
-### `POST /api/v1/fungsi-tim` · `PATCH /api/v1/fungsi-tim/:id` · `DELETE /api/v1/fungsi-tim/:id`
-
-CRUD master fungsi. `kode` tidak dapat diubah. Hapus ditolak 409 bila masih
-dipakai tim aktif.
-
-### `GET /api/v1/jabatan-penugasan?q=`
-
-Daftar katalog jabatan penugasan (referensi global, tanpa scope).
-
-### `POST /api/v1/jabatan-penugasan` · `PATCH /api/v1/jabatan-penugasan/:id` · `DELETE /api/v1/jabatan-penugasan/:id`
-
-CRUD katalog. Body create: `{ kode, nama, deskripsi?, sortOrder? }`. `kode`
-tidak dapat diubah. Hapus ditolak 409 bila masih dipakai slot atau keanggotaan
-aktif.
-
-### `GET /api/v1/tim-kerja?unitKerjaId=&jenisSatker=&fungsiTimId=&q=&page=`
-
-Daftar definisi org-wide + ringkasan `{ anggotaTotal, slot: [{ id }] }`. Filter
-`unitKerjaId` / `jenisSatker` hanya menampilkan tim yang cakupannya memuat
-jenis satker itu.
-
-### `POST /api/v1/tim-kerja` · `GET/PATCH/DELETE /api/v1/tim-kerja/:id`
-
-CRUD definisi. Body create: `{ nama, fungsiTimId?, berlakuPadaJenisSatker,
-jabatanPenugasanIds, tglMulai?, tglSelesai?, deskripsi? }`. Cakupan dan slot
-wajib ≥1. `fungsiTimId` immutable (ditolak PATCH). `pada=YYYY-MM-DD` di GET
-detail: acuan keberlakuan keanggotaan + anomali. Hapus ditolak 409 bila masih
-ada anggota aktif.
-
-### `POST /api/v1/tim-kerja/:id/anggota`
-
-Tambah anggota. Body: `{ pegawaiId, unitKerjaId, jabatanPenugasanId,
-tanggalEfektif, keterangan? }`. Satker harus ∈ cakupan; slot harus ∈ M2M tim;
-pegawai di subtree satker. Tidak menutup keanggotaan tim lain (tidak ada
-pindah-tim). Duplikat aktif `(tim, satker, pegawai)` → 409.
-
-### `PATCH /api/v1/tim-kerja/:id/anggota/:keanggotaanId`
-
-Ubah jabatan penugasan (tutup lama di `tanggalEfektif − 1`, buka baru). Body:
-`{ jabatanPenugasanId, tanggalEfektif }`. Slot baru harus ∈ M2M tim.
-
-### `DELETE /api/v1/tim-kerja/:id/anggota/:keanggotaanId`
-
-Keluarkan anggota (`tglSelesai = tanggalEfektif`, tanpa baris baru). Body wajib
-`tanggalEfektif`. Baris sudah tertutup → 409.
-
-### `GET /api/v1/pegawai/:id/riwayat-tim`
-
-Riwayat keanggotaan tim pegawai urut `tglMulai desc`, + nama tim/fungsi.
-Pegawai di luar scope → 404.
+| GET | `/api/health` | lihat source route |
+| GET | `/api/internal/pegawai/:id` | lihat source route |
+| GET | `/api/internal/pegawai` | `requireApiClient`, `validateInternalApiKey` |
+| GET | `/api/sync/v1/pegawai/changes` | `requireApiClient` |
+| GET | `/api/sync/v1/pegawai/snapshot` | `requireApiClient` |
+| DELETE | `/api/v1/ak-bulanan/:id` | `requireWrite` |
+| GET, POST | `/api/v1/ak-bulanan` | `requireHrRead`, `requireWrite` |
+| POST | `/api/v1/api-clients/:id/rotate` | `requireRole` |
+| DELETE | `/api/v1/api-clients/:id` | `requireRole` |
+| GET, POST | `/api/v1/api-clients` | `requireRole` |
+| GET | `/api/v1/audit` | `requireRole`, `requireHrRead`, `requireRole` |
+| GET | `/api/v1/dashboard/kenaikan-pangkat/ringkasan` | `requireDashboardRead` |
+| GET | `/api/v1/dashboard/kenaikan-pangkat` | `requireDashboardRead` |
+| GET | `/api/v1/dashboard/rekap-abk` | `requireRole` |
+| GET | `/api/v1/dashboard/statistik-sdm` | `requireRole` |
+| GET, PATCH, DELETE | `/api/v1/dokumen-kepegawaian/:id` | `requireHrRead`, `requireWrite` |
+| GET, POST | `/api/v1/dokumen-kepegawaian` | `requireHrRead`, `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/formasi-jabatan/:id` | `requireHrRead`, `requireWrite` |
+| GET, POST | `/api/v1/formasi-jabatan` | `requireRole`, `requireWrite` |
+| PATCH, DELETE | `/api/v1/fungsi-tim/:id` | `requireWrite` |
+| GET, POST | `/api/v1/fungsi-tim` | `requireDashboardRead`, `requireWrite` |
+| POST | `/api/v1/import/abk/apply` | `requireWrite` |
+| POST | `/api/v1/import/abk/preview` | `requireRole` |
+| POST | `/api/v1/import/pak/apply` | `requireWrite` |
+| POST | `/api/v1/import/pak/preview` | `requireRole` |
+| DELETE | `/api/v1/jabatan/:id/alias/:aliasId` | `requireWrite` |
+| POST | `/api/v1/jabatan/:id/alias` | `requireWrite` |
+| PUT | `/api/v1/jabatan/:id/pengganti` | `requireWrite` |
+| PATCH | `/api/v1/jabatan/:id` | `requireWrite` |
+| GET, POST | `/api/v1/jabatan` | `requireDashboardRead`, `requireWrite` |
+| PATCH, DELETE | `/api/v1/jabatan-penugasan/:id` | `requireWrite` |
+| GET, POST | `/api/v1/jabatan-penugasan` | `requireDashboardRead`, `requireWrite` |
+| GET, POST | `/api/v1/kebutuhan-pegawai` | `requireRole`, `requireWrite` |
+| GET | `/api/v1/notifikasi` | `requireDashboardRead` |
+| GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
+| GET | `/api/v1/pegawai/:id/riwayat-tim` | `requireDashboardRead` |
+| GET, PATCH, DELETE | `/api/v1/pegawai/:id` | `requireRole`, `requireWrite` |
+| GET, POST | `/api/v1/pegawai` | `requireRole`, `requireWrite` |
+| POST | `/api/v1/pegawai/sync/apply` | `requireWrite` |
+| POST | `/api/v1/pegawai/sync/preview` | `requireWrite` |
+| POST | `/api/v1/pegawai/sync` | `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/penetapan-pak/:id` | `requireHrRead`, `requireWrite` |
+| GET, POST | `/api/v1/penetapan-pak` | `requireRole`, `requireWrite` |
+| DELETE | `/api/v1/penilaian-mutasi/:id` | `requireWrite` |
+| POST | `/api/v1/penilaian-mutasi/rescore-batch` | `requireWrite` |
+| GET, POST | `/api/v1/penilaian-mutasi` | `requireRole`, `requireWrite` |
+| DELETE | `/api/v1/penilaian-tugas-belajar/:id` | `requireWrite` |
+| POST | `/api/v1/penilaian-tugas-belajar/rescore-batch` | `requireWrite` |
+| GET, POST | `/api/v1/penilaian-tugas-belajar` | `requireRole`, `requireWrite` |
+| PATCH, DELETE | `/api/v1/penugasan-jabatan/:id` | `requireWrite` |
+| POST | `/api/v1/penugasan-jabatan/batch` | `requireWrite` |
+| GET, POST | `/api/v1/penugasan-jabatan` | `requireHrRead`, `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/periode-kenaikan-pangkat/:id` | `requireHrRead`, `requireWrite` |
+| GET, POST | `/api/v1/periode-kenaikan-pangkat` | `requireHrRead`, `requireWrite` |
+| POST | `/api/v1/periode-perencanaan/:id/finalisasi` | `requireWrite` |
+| GET | `/api/v1/periode-perencanaan/:id` | `requireRole` |
+| GET, POST | `/api/v1/profil-pengembangan` | `requireHrRead`, `requireWrite` |
+| GET | `/api/v1/ranking` | `requireRole` |
+| DELETE | `/api/v1/rekomendasi/:id` | `requireRole` |
+| GET, POST | `/api/v1/rekomendasi` | `requireRole`, `requireRole` |
+| POST | `/api/v1/rencana-penugasan/:id/realisasi` | `requireWrite` |
+| PATCH, DELETE | `/api/v1/rencana-penugasan/:id` | `requireWrite` |
+| GET, POST | `/api/v1/rencana-penugasan` | `requireRole`, `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/riwayat-jabatan/:id` | `requireHrRead`, `requireWrite` |
+| GET, POST | `/api/v1/riwayat-jabatan` | `requireHrRead`, `requireWrite` |
+| GET | `/api/v1/saran-promosi` | `requireRole` |
+| GET, DELETE | `/api/v1/skenario-proyeksi/:id` | `requireHrRead`, `requireWrite` |
+| GET, POST | `/api/v1/skenario-proyeksi` | `requireHrRead`, `requireWrite` |
+| PATCH, DELETE | `/api/v1/tim-kerja/:id/anggota/:keanggotaanId` | `requireWrite` |
+| POST | `/api/v1/tim-kerja/:id/anggota` | `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/tim-kerja/:id` | `requireDashboardRead`, `requireWrite` |
+| GET, POST | `/api/v1/tim-kerja` | `requireDashboardRead`, `requireWrite` |
+| PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/unit-kerja/:id` | `requireHrRead`, `requireWrite`, `requireRole` |
+| GET, POST | `/api/v1/unit-kerja` | `requireHrRead`, `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireRole`, `requireWrite` |
+| GET, POST | `/api/v1/usulan-kenaikan-pangkat` | `requireHrRead`, `requireWrite` |
+
+## Referensi
+
+[Database](database.md), [arsitektur](architecture.md), [development](development.md), [operations](operations.md), [glosarium](glossary.md). Source: `src/app/api/`, `src/shared/validations/`, `src/shared/lib/authz.ts`, `src/interface-adapters/http/`; test `tests/pegawai-routes.test.ts`, `tests/pegawai-sync-routes.test.ts`, `tests/pegawai-sync-contract.test.ts`, `tests/internal-pegawai-route.test.ts`, dan test domain terkait.

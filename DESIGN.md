@@ -1,20 +1,53 @@
+---
+name: Menara
+description: Antarmuka operasional kepegawaian BPS Kalimantan Utara, navy dan amber pada kanvas hangat.
+colors:
+  primary: "hsl(211 58% 24%)"
+  primary-fg: "hsl(210 40% 98%)"
+  accent: "hsl(38 92% 50%)"
+  background: "hsl(30 33% 97%)"
+  surface: "hsl(0 0% 100%)"
+typography:
+  body:
+    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
+    fontWeight: 400
+  display:
+    fontFamily: "Fraunces, Georgia, serif"
+  mono:
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+rounded:
+  default: "0.5rem"
+spacing:
+  table-cell-x: "1rem"
+  table-cell-y: "0.75rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-fg}"
+    height: "2.25rem"
+    padding: "0 1rem"
+  table-surface:
+    backgroundColor: "{colors.surface}"
+---
 # Menara — Design System
 
-Dokumen ini menjelaskan bahasa visual Menara **sebagaimana yang benar-benar berjalan di repositori ini**. Setiap klaim di bawah dapat diverifikasi ke `src/app/globals.css`, `src/app/layout.tsx`, dan `src/components/`. Karakter produk dan identitas merek didefinisikan di `PRODUCT.md`; dokumen ini menjelaskan cara identitas itu diwujudkan dalam kode.
+## Identitas dan karakter
 
-Terakhir diperbarui: 2026-08-09, setelah harmonisasi layout halaman list/tabel.
+Dokumen ini menjelaskan bahasa visual Menara **sebagaimana yang benar-benar berjalan di repositori ini**. Setiap klaim di bawah dapat diverifikasi ke `src/app/globals.css`, `src/app/layout.tsx`, dan `src/presentation/components/`. Karakter produk dan identitas merek didefinisikan di `PRODUCT.md`; dokumen ini menjelaskan cara identitas itu diwujudkan dalam kode.
 
-## Stack yang dipakai
+Terakhir diperbarui: 2026-10-04; mempertahankan visual incumbent dari source saat ini.
+
+## Stack visual
 
 | Aspek | Pilihan aktual |
 | --- | --- |
-| Framework | Next.js `16.2.6` App Router, React `19.2.4`, TypeScript strict |
+| Framework | Next.js `16.3.3` App Router, React `19.2.8`, TypeScript strict |
 | CSS | Tailwind CSS **v4** (`@import "tailwindcss"` di `globals.css:1`, termasuk Preflight) |
 | Komponen dasar | `@bpsprovkaltara/design-system` — bukan shadcn/ui lokal |
 | Token DS | `@bpsprovkaltara/design-system/tokens.css`, di-override di `:root` oleh `globals.css`. Skala `--navy-*` / `--amber-*` sengaja ditimpa identitas Kinara — update palet paket tidak otomatis terlihat sampai keputusan produk meratakannya. |
 | Ikon | `lucide-react` |
 | Motion | `motion` (Framer Motion v11+), dibungkus `MotionConfig reducedMotion="user"` |
-| Chart | ECharts 6 lewat wrapper `src/components/charts/echart.tsx` |
+| Chart | ECharts 6 lewat wrapper `src/presentation/components/charts/echart.tsx` |
 | Font | `next/font/google`: IBM Plex Sans, IBM Plex Mono, Fraunces |
 
 `@source "../../node_modules/@bpsprovkaltara/design-system/dist"` (`globals.css:10`) membuat Tailwind memindai bundel DS agar utility class yang dipakai komponennya ikut dihasilkan. `tokens.css` tidak membawa preflight sendiri, jadi tidak ada reset ganda.
@@ -66,6 +99,8 @@ Sidebar punya tokennya sendiri (`--sidebar-bg` `210 54% 10%`, `--sidebar-active`
 
 `--radius: 0.5rem`.
 
+Frontmatter memakai nilai HSL source untuk tooling dan normatif bagi ringkasan token; tabel berikut memetakan token runtime lengkap. Bila ada drift, sinkronkan dokumentasi terhadap `globals.css` tanpa mengubah visual. `--warm-50/100/200` adalah alias `hsl(var(--warm-*-hsl))`, bukan channel mentah; jangan membungkus alias ini dengan `hsl()` lagi.
+
 ## Tipografi
 
 Tiga keluarga, masing-masing punya tugas tunggal (`src/app/layout.tsx:2`):
@@ -84,7 +119,9 @@ Aturan yang berlaku:
 - `tabular-nums` untuk persentase, hitungan, dan nilai bertumpuk di kolom.
 - Angka besar hanya di `InsightBand` (`text-5xl`) dan hero dashboard. Halaman list tidak punya angka heroik.
 
-## Bentuk dan elevasi
+## Layout
+
+### Bentuk dan elevasi
 
 | Elemen | Nilai |
 | --- | --- |
@@ -97,7 +134,7 @@ Tinggi kontrol dari `buttonVariants` DS: `xs` `h-6`, `sm` `h-8`, `default` `h-9`
 
 Elevasi tetap tipis: `shadow-elevation-1` untuk kartu diam, tingkat lebih tinggi hanya untuk overlay. Tidak ada bayangan berwarna, tidak ada efek kaca dekoratif. Border plus kontras latar lebih diutamakan daripada bayangan.
 
-## Shell aplikasi
+### Shell aplikasi
 
 ```
 AppShell (design system)
@@ -106,29 +143,29 @@ AppShell (design system)
   Main — kanvas hangat, kelas .menara-main-scroll
 ```
 
-`DashboardShell` (`src/components/layout/dashboard-shell.tsx`) merakit sidebar, pencarian global, lonceng notifikasi, dan breadcrumb. Semua motion dibungkus `MotionConfig reducedMotion="user"`, jadi `prefers-reduced-motion` dihormati di seluruh aplikasi tanpa perlu penanganan per komponen.
+`DashboardShell` (`src/presentation/components/layout/dashboard-shell.tsx`) merakit sidebar, pencarian global, lonceng notifikasi, dan breadcrumb. Semua motion dibungkus `MotionConfig reducedMotion="user"`, jadi `prefers-reduced-motion` dihormati untuk motion di subtree dashboard; animasi CSS login memiliki media query sendiri.
 
 Warna scrollbar native diselaraskan ke kanvas (`globals.css:140`) supaya scrollbar Chrome klasik tidak tampak seperti celah putih di layout.
 
-## Navigasi
+### Navigasi
 
 Tiga lapis, dengan aturan tegas agar tidak saling menduplikasi:
 
 1. **Sidebar** — navigasi utama antar modul.
-2. **SectionTabs** (`src/components/ui/section-tabs.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
+2. **SectionTabs** (paket `@bpsprovkaltara/design-system`, adapter link dari `src/presentation/lib/ds-link.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
 3. **AppBreadcrumb** — orientasi untuk halaman bersarang; crumb induk merangkap tombol kembali.
 
-Sumber kebenaran tab ada di `src/components/layout/section-tab-config.ts`: satu `SECTION_TAB_GROUPS` untuk keempat grup (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), lengkap dengan label dan filter peran.
+Sumber kebenaran tab ada di `src/presentation/components/layout/section-tab-config.ts`: satu `SECTION_TAB_GROUPS` untuk keempat grup (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), lengkap dengan label dan filter peran.
 
 **Breadcrumb mundur saat SectionTabs tampil.** `isSectionTabPath(pathname, role)` mengembalikan `true` hanya bila pathname persis sama dengan href tab yang lolos filter peran **dan** grupnya menyisakan lebih dari satu tab — mencerminkan syarat `tabs.length > 1` di tiap layout. Di halaman yang sudah jadi tab, strip tab sudah menyampaikan posisi yang sama; breadcrumb hanya akan menjadi baris kedua yang mengulang.
 
 Filter peran pada tab murni presentasi. Otorisasi sesungguhnya tetap `requirePageRole()` di tiap halaman.
 
-## Tiga arketipe halaman
+### Tiga arketipe halaman
 
 Setiap halaman dashboard mengikuti salah satu dari tiga anatomi. Tujuannya harmoni, bukan keseragaman kaku: modul boleh berbeda isi, tapi urutan strata dapat ditebak dan tabel tidak terdorong jauh ke bawah.
 
-### List
+#### List
 
 ```
 PageHeader
@@ -139,7 +176,7 @@ DataTableCard
 
 Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableCard`, bukan grid `StatCard` setinggi ~130px yang mendorong tabel keluar viewport.
 
-### Ringkasan
+#### Ringkasan
 
 ```
 PageHeader
@@ -165,7 +202,7 @@ Tabel di arketipe ini bisa flat maupun hierarkis: `/perencanaan` melebur pasanga
 
 Chart **tidak wajib** di arketipe ini. Prop `chips` `InsightBand` juga opsional — buang kalau angkanya sudah diulang di strata bawah. Masukkan chart hanya kalau ia menyampaikan sesuatu yang hero dan tabel tidak: di ringkasan ABK tidak ada (7 satker cukup dibaca di tabel; lintas-tahun ada di `/perencanaan/proyeksi`), jadi halaman itu nol chart. Aturan yang sama berlaku untuk hero: chart maupun kartu yang hanya mengulang tabel di bawahnya adalah keramaian, bukan ringkasan.
 
-### Kanvas
+#### Kanvas
 
 ```
 PageHeader
@@ -176,7 +213,7 @@ SectionCard berisi visual
 
 Untuk matriks proyeksi, peta jabatan, dan permukaan visual lain. Angka ringkasan masuk ke `headerExtra` `SectionCard`.
 
-### Ritme spasi
+#### Ritme spasi
 
 Kontrol dikelompokkan rapat, lalu jarak lebih lebar ke konten:
 
@@ -193,15 +230,22 @@ Kontrol dikelompokkan rapat, lalu jarak lebih lebar ke konten:
 
 `space-y-6` datar untuk semua strata menghasilkan halaman tanpa pengelompokan visual — setiap elemen terlihat sama pentingnya. Jarak adalah materi desain di sini, bukan sisa.
 
-## Komponen bersama
+### Responsif
 
-Di `src/components/ui/`:
+- Sidebar tetap di `md` ke atas; di bawah itu jadi drawer.
+- Tabel scroll horizontal **di dalam wadahnya** (`overflow-x-auto` milik `DataTableCard`), bukan menggeser body halaman.
+- Strip `summary` dan `FilterChips` wrap alami; tidak ada yang terpotong di 390px.
+- Tidak ada penskalaan font berbasis viewport.
+
+## Komponen
+
+Primitif/pattern bersama berasal dari paket DS; composite lokal di `src/presentation/components/ui/`:
 
 | Komponen | Tugas | Catatan penting |
 | --- | --- | --- |
 | `SectionCard` | Wadah konten standar | `title`, `description`, `icon`, `action`, `headerExtra`, `noPadding`. `description` **di-truncate satu baris** — jangan alirkan kalimat panjang atau angka ke sana |
-| `DataTableCard` | Wadah tabel | `title`, `description`, `summary`, `action`, `footer`. Membungkus `SectionCard noPadding`; `description` dan `summary` dirender lewat `headerExtra` agar tidak terpotong |
-| `FilterChips` | Deret chip filter berbasis link | `label`, `items`, `showLabel`. `LinkButton size="sm"`, `aria-current` pada item aktif; `showLabel` menampilkan label kasat mata dan menghubungkannya lewat `aria-labelledby` |
+| `DataTableCard` | Wadah tabel | `title`, `description`, `summary`, `action`, `footer`. Membungkus `SectionCard noPadding`; `summary` dirender lewat `headerExtra`; `description` tetap mengikuti truncation SectionCard |
+| `FilterChips` | Deret chip filter berbasis link | `label`, `items`, `showLabel`. `LinkButton size="sm"`, `aria-current` pada item aktif; `showLabel` menampilkan label kasat mata; wadah `role="group"` memakai `aria-label` |
 | `SatkerFilterChips` / `SatkerFilterChipsNav` | Deret chip filter Satuan Kerja | `items`, `selectedId`, `onSelect`, `variant`. Varian `hero` (pill besar, token warm, dipakai di `DashboardHero`) dan `page` (Button `size="sm"`, dipakai di halaman list). `SatkerFilterChipsNav` = varian URL-driven (`basePath`, memakai `useFilterNavigation`) untuk halaman Server Component (peta jabatan, proyeksi). Menggantikan dropdown `SelectInput` satker pada filter bar dan `PetaJabatanSatkerRail` lama; 7 opsi cukup ringkas untuk chips. Label via `labelSingkatSatker` |
 | `SectionTabs` | Sub-nav route | Kotak, bukan pill — satu bahasa dengan komponen `Tabs` DS |
 | `PeriodeTabs` | Switcher periode perencanaan | Tab route bergaya `SectionTabs` tapi server component + data dinamis dari DB. Dipakai di detail `/perencanaan/rencana/{periodeId}` — `/perencanaan/rencana` kini redirect ke detail aktif (pola sama dengan `/perencanaan/formasi`). Dua jangkar: `periodeAktifId` (urutan — aktif selalu memimpin) vs `periodeTerpilihId` (highlight — periode yang dilihat). Diletakkan sebaris dengan chips satker di kanan via `headerRight` `RencanaFilterBar`; `flex-wrap` + `ml-auto` menjaganya rata kanan saat jatuh ke baris sendiri di viewport sempit. Sufiks `· Final` menandai periode terkunci (status bukan warna-saja) |
@@ -215,7 +259,7 @@ Di `src/components/ui/`:
 | `FormDrawer`, `FormDialog`, `FormStepper` | Permukaan form | |
 | `BadgeTooltip`, `TermAbbr` | Anotasi istilah | |
 
-`DataTableCard` merender judulnya sebagai `<h2>` eksplisit karena `CardTitle` DS menghasilkan `<div>`. Preflight Tailwind v4 mereset ukuran dan bobot font heading menjadi `inherit`, jadi `<h2>` mewarisi gaya `CardTitle` tanpa kelas tambahan, sementara urutan heading di bawah `PageHeader` (`h1`) tetap valid.
+Paket DS 4.8.1 merender judul SectionCard/DataTableCard melalui CardTitle berbentuk `<div>`. Semantik heading layar harus dijaga oleh PageHeader (`h1`) dan heading konteks yang eksplisit bila dibutuhkan; jangan mengklaim judul kartu sudah menjadi `<h2>`.
 
 ### Pola `summary`
 
@@ -235,9 +279,13 @@ Dirender sebagai `<dl>` yang wrap alami: `<dt>` `text-xs text-content-tertiary`,
 
 Label harus menjelaskan angkanya. "Master siap 78%" bisa dibaca; "Master 78%" tidak memberi tahu 78% dari apa.
 
-## Chart
+### Chart
 
-Semua chart melewati `src/components/charts/echart.tsx`. Jangan mengimpor `echarts` langsung di halaman atau komponen fitur. Seri warna memakai `--chart-1` sampai `--chart-5`.
+Semua chart melewati `src/presentation/components/charts/echart.tsx`. Jangan mengimpor `echarts` langsung di halaman atau komponen fitur. Seri warna memakai `--chart-1` sampai `--chart-5`.
+
+## Motion
+
+DashboardShell memakai MotionConfig `reducedMotion="user"`; provider root hanya TooltipProvider/Toaster. Animasi login dihentikan lewat `prefers-reduced-motion: reduce`; pola motion ada di `src/shared/lib/motion.ts`. Transisi hover tabel berjalan 150ms; tidak boleh menjadi satu-satunya penanda perubahan status.
 
 ## Aksesibilitas
 
@@ -251,14 +299,7 @@ Baseline WCAG 2.2 Level AA.
 - Urutan heading berjenjang: `PageHeader` `h1` → judul kartu `h2`.
 - Tombol berikon saja wajib punya nama aksesibel.
 
-## Responsif
-
-- Sidebar tetap di `md` ke atas; di bawah itu jadi drawer.
-- Tabel scroll horizontal **di dalam wadahnya** (`overflow-x-auto` milik `DataTableCard`), bukan menggeser body halaman.
-- Strip `summary` dan `FilterChips` wrap alami; tidak ada yang terpotong di 390px.
-- Tidak ada penskalaan font berbasis viewport.
-
-## Yang dihindari
+## Anti-referensi
 
 - Grid kartu identik yang diulang sebagai kerangka default.
 - Kartu di dalam kartu. Kalau isinya sudah berupa kartu (mis. grid tile di `/sistem/kesehatan`), jangan dibungkus `SectionCard` lagi.
@@ -266,9 +307,11 @@ Baseline WCAG 2.2 Level AA.
 - Hero berukuran besar di halaman operasional.
 - Gradient dekoratif, blob, ilustrasi abstrak.
 - Teks yang menjelaskan UI, sementara kontrolnya sendiri sudah bisa bicara.
-- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/components/ui/`.
+- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/presentation/components/ui/`.
 
-## Verifikasi
+## Catatan pemakaian
+
+### Verifikasi visual
 
 Sebuah layar sesuai bahasa visual Menara bila:
 
@@ -280,3 +323,6 @@ Sebuah layar sesuai bahasa visual Menara bila:
 - tidak ada scroll horizontal pada body di 390px;
 - setiap wadah tabel adalah `DataTableCard`, setiap deret chip adalah `FilterChips` atau `SatkerFilterChips`;
 - empty state, skeleton loading, dan error state ada semua.
+
+
+Komponen dasar seperti SectionCard, DataTableCard, FilterChips, SectionTabs, PageSkeleton, KpiCard, overlay dan pagination berasal dari paket DS. Composite spesifik Menara ada di `src/presentation/components/{ui,layout,charts,forms,import}`; adapter navigasi Next ada di `src/presentation/lib/ds-link.tsx`. Jangan mengira semua baris tabel komponen adalah implementasi lokal.

@@ -1,195 +1,110 @@
-# Development guide
+# Pengembangan Menara
 
-## Prerequisites
+## Prasyarat
 
-| Tool | Version | Install |
-|---|---|---|
-| Node.js | 20+ | [nodejs.org](https://nodejs.org/) or `nvm install 20` |
-| PostgreSQL | 15+ | Host-local installation, e.g. `brew install postgresql@15` |
-| npm | ships with Node | |
+Node 22 mengikuti Docker/CI, pnpm 12.6.0 mengikuti packageManager, PostgreSQL host-local untuk menara_dev dan menara_test. Docker dipakai deployment. Versi PostgreSQL deployment 17 dan CI 16; kesetaraan versi lokal diperiksa operator. Verifikasi dengan `node --version`, `pnpm --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages.
 
-## Initial setup
+## Setup lokal
 
 ```bash
-# Clone the repository
 git clone https://github.com/bpsprovkaltara/menara.git
 cd menara
-
-# Install dependencies
-npm install
-
-# Copy environment file
 cp .env.example .env
-# Edit .env — at minimum set DATABASE_URL
-
-# Create separate host-local development and test databases
+# Isi DATABASE_URL lokal, secret, NEXTAUTH_URL=http://localhost:3002
+# GITHUB_TOKEN sudah diekspor privat ke environment
+pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
+pnpm install --frozen-lockfile
 createdb menara_dev
 createdb menara_test
-
-# Generate Prisma client (outputs to src/generated/prisma/)
-npm run db:generate
-
-# Create database tables
-npm run db:push
-
-# Seed sample data
-npm run db:seed
-
-# Start development server
-npm run dev
+pnpm db:generate
+pnpm exec prisma migrate deploy
+pnpm db:seed
+pnpm dev
 ```
 
-The app starts at **http://localhost:3001** (port configured in `package.json` scripts).
+Development berjalan http://localhost:3002; `pnpm start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
 
-Default credentials: `admin@menara.dev` / `Admin123!`
+## Environment
 
-## Host-local database setup
+Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah `postgresql://localhost:5432/menara_dev?schema=public`. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev harus port 3002 meskipun template deployment port 3001. .env.test.example disalin ke .env.test untuk integrasi; nama database persis menara_test dan host localhost/127.0.0.1. Lihat [operations](operations.md) untuk environment deployment.
 
-Development and tests use PostgreSQL installed directly on the host. Docker is
-reserved for staging/production deployment and is not a development dependency.
+## Scripts
+
+| Script | Perintah verbatim |
+|---|---|
+| `pnpm dev` | `next dev -p 3002` |
+| `pnpm build` | `next build` |
+| `pnpm start` | `next start -p 3001` |
+| `pnpm lint` | `eslint` |
+| `pnpm type-check` | `tsc --noEmit` |
+| `pnpm db:generate` | `prisma generate` |
+| `pnpm db:push` | `prisma db push` |
+| `pnpm db:migrate` | `prisma migrate dev` |
+| `pnpm db:seed` | `tsx prisma/seed.ts` |
+| `pnpm db:import` | `tsx prisma/import-pegawai.ts` |
+| `pnpm db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
+| `pnpm db:import-abk` | `tsx scripts/import-abk.ts` |
+| `pnpm db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
+| `pnpm db:import-pak` | `tsx scripts/import-pak.ts` |
+| `pnpm db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
+| `pnpm db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
+| `pnpm api-client:create` | `tsx prisma/create-api-client.ts` |
+| `pnpm db:studio` | `prisma studio` |
+| `pnpm test` | `vitest run` |
+| `pnpm test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
+| `pnpm test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
+| `pnpm test:watch` | `vitest` |
+
+dev/build/start menjalankan Next; type-check/lint memeriksa source; test/test:watch Vitest; sync:coverage gate 80% hanya tiga file sync; sync:concurrency memakai database uji nyata. generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
+
+## Branching dan commit
+
+Gunakan Conventional Commits: `type(scope): subject`, type feat/fix/refactor/chore/docs/test/perf/ci. Scope domain pegawai, unit-kerja, riwayat, dokumen, auth, db, infra. Strategi develop/main/proteksi dan target PR belum dipelihara — diisi operator; dokumen kontribusi lama mengusulkan develop, bukan bukti pengaturan branch aktif. Agent tidak commit/push/merge tanpa perintah eksplisit.
+
+## Alur menambah fitur
+
+1. Baca working tree, schema/route/test dan invariant; klasifikasikan risiko.
+2. Bila perlu domain baru: entity immutable dan port, lalu test gagal use case/helper.
+3. Adapter Prisma + mapper; perubahan schema memiliki SQL migration dan tinjauan integritas.
+4. Schema Zod di shared/validations untuk input eksternal.
+5. Resolver composition memasangkan use case dan adapter.
+6. Route V2: guard → parse/validate → execute → unwrap → response helper.
+7. UI dari DS/presentation; pilih kolom dan scope di server sebelum Client Component.
+8. Perbarui seed bila referensi baru, API/database bila kontrak berubah, ADR baru bila keputusan berubah.
+
+## Konvensi kode
+
+Domain memakai istilah Indonesia; teknis boleh Inggris. Alias @/* ke src/*. Entity bebas framework; repository port di core/repositories, implementasi di infrastructure/database/repositories. Error bisnis memakai Result/DomainError, boundary Zod; tidak menelan error. Model deletedAt wajib soft delete. Form dan route memakai schema bersama bila kontraknya sama. Composite UI/nav mengikuti [DESIGN](../DESIGN.md), chart selalu wrapper presentation/components/charts/echart.tsx.
+
+## Testing
 
 ```bash
-# macOS
-brew install postgresql@15
-brew services start postgresql@15
-createdb menara_dev
-createdb menara_test
+pnpm test
+pnpm type-check
+pnpm lint
+pnpm test:sync:coverage
 ```
+
+Untuk test DB pilih file nyata dan muat environment dedicated:
 
 ```bash
 cp .env.test.example .env.test
-```
-
-Set `DATABASE_URL=postgresql://localhost:5432/menara_dev?schema=public` in
-`.env`. Database-backed tests must load `.env.test` and fail closed unless the
-parsed PostgreSQL database name is exactly `menara_test`. Never reuse
-`menara_dev`, a staging database, or a production database for tests that
-truncate, migrate, or exercise concurrent transactions.
-
-Load the dedicated test environment explicitly for database integration tests:
-
-```bash
 set -a
 source .env.test
 set +a
-pnpm exec vitest run tests/<database-integration-test>.test.ts
-```
-
-The test itself must still inspect `new URL(process.env.DATABASE_URL).pathname`
-and refuse all database writes unless it equals `/menara_test`; the shell file
-alone is not a safety boundary.
-
-Outbox commit-order concurrency dapat diverifikasi dengan dua koneksi nyata:
-
-```bash
-set -a; source .env.test; set +a
 pnpm test:sync:concurrency
 ```
 
-## Available scripts
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start Next.js dev server with hot reload (port 3001) |
-| `npm run build` | Production build |
-| `npm run start` | Start production server (port 3001) |
-| `npm run lint` | Run ESLint |
-| `npm run type-check` | TypeScript type checking without emitting |
-| `npm run db:generate` | Regenerate Prisma client after schema changes |
-| `npm run db:push` | Push schema to database (dev only, no migration) |
-| `npm run db:migrate` | Create and apply a Prisma migration |
-| `npm run db:seed` | Run `prisma/seed.ts` via tsx |
-| `npm run db:studio` | Open Prisma Studio at http://localhost:5555 |
-
-## Project structure conventions
-
-### Where to put things
-
-| What | Where |
-|---|---|
-| New domain entity | `src/core/entities/` |
-| Repository interface | `src/core/repositories/` |
-| Use case | `src/core/use-cases/<resource>/` |
-| Zod validation schema | `src/shared/validations/` |
-| Prisma repository impl | `src/infrastructure/database/repositories/` |
-| API route handler | `src/app/api/v1/<resource>/` |
-| Dashboard page | `src/app/(dashboard)/<name>/` |
-| Shared utility | `src/shared/utils/` |
-| Constants/labels | `src/shared/constants/` |
-
-### Import aliases
-
-`@/*` maps to `./src/*`. Use it everywhere:
-
-```typescript
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { Pegawai } from "@/core/entities/Pegawai";
-```
+Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau pathname bukan /menara_test. Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; target coverage kode berubah bukan gate global. CI memakai Node22/Postgres16 dan menjalankan generate, lint, type-check, migrate deploy ke menara_test, unit, concurrency, sync coverage, build.
 
 ## Debugging
 
-### Prisma query logging
+- DB tidak terhubung: pg_isready, periksa host/nama DATABASE_URL secara privat, pastikan menara_dev tersedia.
+- Client generated hilang/drift: pnpm db:generate; restart dev setelah perubahan generated.
+- Port dev 3002 sibuk: identifikasi proses dengan lsof -i :3002; hentikan proses milik sendiri secara tertib.
+- Login/session: secret konsisten, URL sesuai port/domain; reverse proxy produksi memerlukan AUTH_TRUST_HOST=true. Akun nonaktif/soft-deleted dan role tidak diizinkan tetap ditolak.
+- Validasi API: periksa error/code/details; gunakan data sintetis. Logging SQL/auth dapat memuat PII; jangan mengaktifkan dump payload atau secret pada lingkungan berdata asli.
 
-Add logging to the Prisma client in `src/infrastructure/database/prisma/client.ts`:
+## Kontribusi
 
-```typescript
-const prisma = new PrismaClient({
-  adapter,
-  log: ["query", "info", "warn", "error"],
-});
-```
-
-### NextAuth debugging
-
-Set `NEXTAUTH_DEBUG=true` in `.env` to enable verbose auth logging.
-
-### API route debugging
-
-All API routes return structured JSON errors. Check the `details` array for Zod validation issues:
-
-```json
-{
-  "error": "Validation failed",
-  "details": [
-    { "code": "invalid_type", "path": ["nip"], "message": "Required" }
-  ]
-}
-```
-
-## Common issues
-
-### `PrismaClientInitializationError: Can't reach database server`
-
-- Check PostgreSQL is running: `pg_isready`
-- Verify `DATABASE_URL` in `.env`
-- Ensure the databases exist: `psql -l | grep -E 'menara_(dev|test)'`
-
-### `Module not found: @/generated/prisma/client`
-
-Run `npm run db:generate` — the Prisma client is gitignored and must be generated locally.
-
-### Port 3001 already in use
-
-```bash
-lsof -i :3001
-kill -9 <PID>
-```
-
-Or change the port in `package.json` scripts.
-
-### Auth session not persisting
-
-- Ensure `NEXTAUTH_SECRET` is set and consistent across restarts
-- Check `NEXTAUTH_URL` matches the URL you're accessing
-- Clear cookies and try again
-
-### Schema changes not reflected
-
-After editing `prisma/schema.prisma`:
-
-```bash
-npm run db:generate  # regenerate client
-npm run db:push      # push to database (dev)
-```
-
-Restart the dev server — hot reload does not pick up generated file changes.
+PR menjelaskan masalah/perilaku, scope, risiko data, dan hasil command yang benar-benar dijalankan. Checklist: type-check/lint dan test proporsional; schema create/update/list; actor/object scope; domain/port tetap murni; migration/seed bila relevan; env example/dokumentasi; preview/apply, atomisitas, masking bila impor/sync. Minta review anggota tim, tangani request_changes, verifikasi ulang lalu pengelola mengintegrasikan sesuai aturan branch yang ditetapkan. Screenshot UI hanya memakai data sintetis. Perubahan minimum; tidak mengadopsi react-query yang belum dipakai tanpa keputusan eksplisit.

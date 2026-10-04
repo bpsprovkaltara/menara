@@ -1,54 +1,32 @@
-# Module: Credit-Point Projection (PAK)
+# Modul: Proyeksi PAK
 
-**Phase 4.** Projects monthly credit points (Angka Kredit) for functional
-officers and detects the month each becomes eligible for promotion.
+Menghitung akumulasi Angka Kredit fungsional dan bulan perkiraan mencapai ambang kenaikan pangkat. Sumber analisis historis Proyeksi PAK.xlsx: Data Pegawai,Nilai PAK,AK2024,PAK2025/2026 dan sheet referensi. Mesin murni di src/shared/utils/pak.ts; anchor dan AK aktual disimpan, hasil proyeksi dihitung.
 
-Source: `Proyeksi PAK.xlsx` (sheets `Data Pegawai`, `Nilai PAK`, `AK 2024`,
-`PAK 2025`, `PAK 2026`, and the reference sheets seeded in Phase 1).
+## Model dan cakupan
 
-## Scope
+PenetapanPak menyimpan anchor/konvensional/integrasi dan tanggal. AkBulanan menyimpan input/final AK serta sumber MANUAL/SKP per bulan; skp_tahunan sudah dihapus. Referensi golongan,jenjang_jabatan,predikat_skp,ak_fungsional. SkenarioProyeksi/DetailSkenarioProyeksi menyimpan asumsi, bukan mengganti anchor historis. PNS/PPPK dibedakan; tidak menganggap PPPK memiliki ambang kenaikan pangkat PNS.
 
-- Record the anchor PAK figure per employee (`penetapan_pak`).
-- Record the yearly performance rating (`skp_tahunan`).
-- Compute the monthly PAK projection and the projected promotion month.
+## Rumus dan batas
 
-## Tables
-
-`penetapan_pak`, `skp_tahunan` (new); references `pegawai`, `golongan`,
-`jenjang_jabatan`, `predikat_skp`. No table stores monthly figures.
-
-## Calculation logic
-
-The spreadsheet hides these as cell formulas; here they are a use-case
-(`HitungProyeksiPAK`):
-
-```
-AK 1 Tahun  = jenjang_jabatan.koefisien_tahunan × predikat_skp.pengali
-AK 1 Bulan  = AK 1 Tahun / 12
-PAK bulan-n = nilai_pak_lama + nilai_ak_integrasi + (AK 1 Bulan × n)
+```text
+AK tahunan = koefisienTahunan × pengali
+AK bulanan = AK tahunan / 12
+PAK bulan n = nilaiPakAwal + AK bulanan × n
+nilaiPakAwal = nilaiPakLama + nilaiAkIntegrasi
 ```
 
-Promotion month = the first month where the running PAK reaches
-`golongan.batas_atas` of the current grade.
+Contoh Ahli Madya37.5 × Sangat Baik1.5 =56.25/tahun,4.6875/bulan. hitungProyeksiPak membulatkan4desimal dan memberi12bulan,PAK akhir tahun,bulan pertama mencapai batasAtas. Ambang null atau belum tercapai menghasilkan bulanKenaikanPangkat null. hitungProyeksiBulanan mengakumulasi AK aktual per bulan; input manual mengalahkan turunan SKP melalui hitungAkFinal.
 
-Example: an *Ahli Madya* (koefisien 37.5) rated *Sangat Baik* (pengali 1.5)
-earns `37.5 × 1.5 = 56.25` per year → `4.6875` per month.
+Mode skenario: FIXED_PREDIKAT,CUSTOM_BULANAN,MANUAL_AK,AKTUAL_PLUS_PROYEKSI. Proyeksi multi-tahun memakai callback AK per bulan dan batas horizon; asumsi masa depan harus terlihat sebagai proyeksi, bukan kepastian promosi. Pemilihan anchor/tanggal dan kelayakan lain ada pada use case/contract test.
 
-## Why computed, not stored
+## Mengapa dihitung
 
-The source sheet `AK 2024` already contains broken `#REF!` cells — the classic
-failure mode of formula-in-cell projections. Storing only the anchor data
-(`penetapan_pak`, `skp_tahunan`) and deriving the rest removes that fragility.
-See [ADR 0004](../decisions/0004-computed-projections.md).
+Sheet AK2024 historis memiliki #REF!; formula dalam sel rentan drift. Menyimpan anchor dan input aktual serta menghitung hasil lewat fungsi yang diuji menjaga keterlacakan. [ADR0004](../decisions/0004-computed-projections.md) menjelaskan keputusan awal; evolusi input ada pada migration/schema.
 
-## Use-cases (planned)
+## API dan layar
 
-- `Create/UpdatePenetapanPak`, `SetSkpTahunan(pegawaiId, tahun, predikat)`.
-- `HitungProyeksiPAK(pegawaiId, tahun)` — returns 12 monthly figures + promotion month.
-- `DaftarKenaikanPangkat(tahun)` — employees projected to be promotion-eligible.
+CRUD /api/v1/penetapan-pak, /api/v1/ak-bulanan; GET /api/v1/pegawai/:id/proyeksi-pak, route skenario-proyeksi dan usulan/rekomendasi sesuai [inventaris API](../api.md). /api/v1/skp-tahunan bukan endpoint aktif. UI berada di /kenaikan-pangkat dan detail pegawainya, bukan rancangan lama /pak. Input invalid/actor/scope dan anchor boundary ditest pada pak-engine,pak-anchor,pak-projection-use-cases.
 
-## API & UI (planned)
+## Impor dan integritas
 
-- `GET/POST /api/v1/penetapan-pak`, `GET/POST /api/v1/skp-tahunan`.
-- `GET /api/v1/pegawai/:id/proyeksi-pak?tahun=YYYY`.
-- `/(dashboard)/pak` — projection table + promotion-eligibility list.
+Workbook .xls/.xlsx20MB, ADMIN/SUPER_ADMIN, preview sebelum apply. Blocker anchor/referensi/golongan/jabatan/canonical drift harus selesai. SHA-256 identitas batch; APPLIED mengembalikan alreadyApplied. Referensi,anchor,audit,status batch atomik; preview/laporan mask NIP/PII. [Database](../database.md), [API](../api.md), [operations](../operations.md).

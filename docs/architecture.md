@@ -1,198 +1,122 @@
-# Architecture
+# Arsitektur Menara
+
+Kontrak arsitektur merujuk source saat ini, termasuk WIP; ADR menyimpan keputusan historis tanpa mengubah isinya.
+
+## Prinsip
+
+- Domain bebas framework; port repository menghadap domain, adapter mengimplementasikan port.
+- Composition root memasangkan use case dan adapter; delivery meminta hasil, bukan membuat repository.
+- Kegagalan bisnis memakai `Result<T, DomainError>`; typed error dibuka di boundary HTTP.
+- Entity immutable: factory `create/reconstitute`, perubahan menghasilkan instance baru.
+- Query scope dilakukan sebelum data masuk Client Component; PII tidak dibawa mentah.
+
+## Tech stack
+
+| Teknologi | Versi terkunci / sumber |
+|---|---|
+| Next.js / React | 16.3.3 / 19.2.8 |
+| Prisma / adapter-pg | 7.8.0 / 7.8.0 |
+| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Tailwind / TypeScript | 4.3.0 / 5.9.3 |
+| NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
+| ECharts / Zod | 6.1.0 / 4.4.3 |
+| pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
+| Runtime / PostgreSQL | Docker Node 22 / Postgres 17; CI Node 22 / Postgres 16 |
+
+Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
 ## System context
 
-Menara is the HR administration backend for BPS Kalimantan Utara. It sits alongside **Kinara** (the employee self-service app) and a shared **PostgreSQL** database.
-
 ```mermaid
-C4Context
-    title System context — Menara HR
-
-    Person(admin, "HR Admin", "Manages employee data, org structure, and documents")
-    Person(pegawai, "Pegawai", "Views own profile and submits requests via Kinara")
-
-    System(menara, "Menara HR", "Next.js backend — admin dashboard and REST API for HR data management")
-    System(kinara, "Kinara", "Employee-facing app — self-service portal")
-    SystemDb(postgres, "PostgreSQL", "Shared database for HR data")
-
-    Rel(admin, menara, "Uses", "Browser / HTTPS")
-    Rel(pegawai, kinara, "Uses", "Browser / Mobile")
-    Rel(kinara, menara, "Calls internal API", "HTTPS + X-Internal-Api-Key")
-    Rel(menara, postgres, "Reads/writes", "TCP/5432")
+flowchart LR
+    Pengguna[Admin, Kepala, Pegawai] --> Menara[Menara HR]
+    Menara --> DB[(PostgreSQL)]
+    Workbook[Workbook SIMPEG, ABK, PAK] --> Menara
+    Menara -->|snapshot dan changes pegawai| Kinara[Kinara dan konsumen API]
 ```
 
-## Container diagram
+Menara memiliki fakta kepegawaian/organisasi; Kinara memiliki pekerjaan dan kinerja. Login keduanya terpisah. Integrasi sync tim adalah arah produk historis, belum kontrak endpoint aktif.
 
-```mermaid
-C4Container
-    title Container diagram — Menara HR
+## Struktur dan lapisan
 
-    Person(admin, "HR Admin")
+| Lapisan | Lokasi | Invariant |
+|---|---|---|
+| Domain | `src/core/` | Entity, use case, port repository, domain error, service domain. Bebas framework: tidak mengimpor Next.js, React, HTTP, maupun Prisma client. |
+| Shared kernel | `src/shared-kernel/` | `Result<T, DomainError>` murni tanpa dependensi. |
+| Application | `src/application/composition/<domain>.ts` | Composition root — satu-satunya tempat use case dipasangkan dengan adapter Prisma. Boleh mengimpor domain + infrastruktur; itu tugasnya. |
+| HTTP adapter | `src/interface-adapters/http/` | `withErrorMapping`, `mapErrorToHttp`, `unwrap`, `ok`/`created`/`noContent`. |
+| Infrastructure | `src/infrastructure/` | Implementasi port (Prisma repository/query), mapper record → entity, auth, pipeline workbook. |
+| Delivery | `src/app/`, `src/presentation/components/`, `src/shared/`, `src/types/` | Route, page, server action, komponen, schema Zod, helper presentasi. **Tidak boleh mengimpor Prisma** — lihat gate di bawah. |
 
-    Container_Boundary(menara, "Menara HR (Next.js 16)") {
-        Component(dashboard, "Dashboard UI", "React Server Components", "Admin interface with stats and navigation")
-        Component(authPages, "Auth pages", "React Client Components", "Login form with credentials")
-        Component(v1Api, "V1 REST API", "Next.js Route Handlers", "CRUD endpoints for pegawai, unit-kerja, riwayat-jabatan, dokumen")
-        Component(internalApi, "Internal API", "Next.js Route Handlers", "Service-to-service endpoints for Kinara")
-        Component(proxy, "Coarse Gate (proxy.ts)", "Next.js Proxy", "Session + API key validation for guarded path patterns")
-        Component(core, "Core Domain", "TypeScript", "Entities, repositories, use cases")
-        Component(infra, "Infrastructure", "Prisma + NextAuth", "Database access and auth adapters")
-    }
+Arah dependensi selalu ke dalam. Eksekusi boleh melintasi layer keluar
+(route memanggil use case), tetapi impor tidak boleh menembus ke dalam dari
+luar batasnya.
 
-    SystemDb(postgres, "PostgreSQL")
-    System_Ext(kinara, "Kinara App")
+UI berada di `src/presentation/components/{ui,layout,charts,forms,import}`; hook/lib/provider di `src/presentation/`. Validasi Zod di `src/shared/validations`, helper lintas fitur di `src/shared`, Result di `src/shared-kernel`. Client Prisma generated di `src/generated/prisma`, diimpor `@/generated/prisma/client`.
 
-    Rel(admin, dashboard, "Views", "HTTPS")
-    Rel(admin, authPages, "Authenticates", "HTTPS")
-    Rel(admin, v1Api, "Calls", "HTTPS + JWT session")
-    Rel(kinara, internalApi, "Calls", "HTTPS + API key")
-    Rel(proxy, v1Api, "Guards")
-    Rel(proxy, internalApi, "Guards")
-    Rel(v1Api, core, "Uses")
-    Rel(internalApi, core, "Uses")
-    Rel(core, infra, "Depends on (via interfaces)")
-    Rel(infra, postgres, "Queries", "Prisma + pg adapter")
-```
-
-## Layered architecture
-
-The codebase follows Clean Architecture with strict dependency rules:
-
-```mermaid
-graph TB
-    subgraph "App Layer (src/app)"
-        routes["API Route Handlers"]
-        pages["Pages & Layouts"]
-        proxy["proxy.ts (coarse gate)"]
-    end
-
-    subgraph "Delivery components (src/presentation)"
-        ui["Composite UI / charts / layout"]
-    end
-
-    subgraph "Composition root (src/application/composition)"
-        resolvers["resolveXxxUseCase()"]
-    end
-
-    subgraph "Infrastructure Layer (src/infrastructure)"
-        prismaRepos["Prisma Repositories"]
-        authConfig["NextAuth Config"]
-        prismaClient["Prisma Client"]
-    end
-
-    subgraph "Core Layer (src/core)"
-        useCases["Use Cases"]
-        entities["Domain Entities"]
-        repoInterfaces["Repository Interfaces"]
-    end
-
-    subgraph "Shared (src/shared)"
-        validations["Zod Validations"]
-        utils["Utilities"]
-        constants["Constants"]
-    end
-
-    subgraph "Shared Kernel (src/shared-kernel)"
-        result["Result<T, DomainError>"]
-    end
-
-    routes --> resolvers
-    routes --> validations
-    routes --> result
-    routes --> authConfig
-    pages --> resolvers
-    pages --> ui
-    proxy --> authConfig
-
-    resolvers --> useCases
-    resolvers --> prismaRepos
-
-    prismaRepos --> repoInterfaces
-    prismaRepos --> entities
-    prismaRepos --> prismaClient
-
-    useCases --> repoInterfaces
-    useCases --> entities
-    useCases --> result
-
-    style entities fill:#e1f5fe
-    style repoInterfaces fill:#e1f5fe
-    style useCases fill:#e1f5fe
-```
-
-**Dependency rule**: arrows point inward. `core` never imports from `infrastructure` or `app`. Repository interfaces (ports) live in `core`; implementations (adapters) live in `infrastructure`.
-
-## Composition root, resolvers & error mapping
-
-Route handlers, pages, and server actions never instantiate repositories directly. Wiring lives in **`src/application/composition/<domain>.ts`** (the composition root), which exports `resolveXxxUseCase()` factory functions ("resolvers") that construct use cases with their Prisma repository implementations. This mirrors the pattern used in Kinara and Suaraku.
-
-Errors are typed and mapped centrally:
-
-- **`src/core/errors/domain-error.ts`** — `DomainError` hierarchy with a stable `.code`: `ValidationError` (400), `AuthorizationError` (403), `NotFoundError` (404), `ConflictError` (409).
-- **`src/shared-kernel/result.ts`** — framework-free `Result<T, DomainError>` primitives. Use cases return `Promise<Result<T, DomainError>>` and do not throw for expected business failures.
-- **`src/application/errors/`** — re-exports the core errors as `AppError` for the application layer.
-- **`src/interface-adapters/http/`** — `withErrorMapping(handler)` wraps every route handler in try/catch and delegates to `mapErrorToHttp()` (`.code` → HTTP status); `unwrap.ts` opens use-case `Result` values and throws `DomainError` at the HTTP boundary; `api-response.ts` provides `ok(data, meta?)` / `created(data)` / `noContent()` success helpers (`{ success: true, data, ...meta }`).
-
-A V2 route handler therefore reduces to: `withErrorMapping` → auth guard → Zod parse (throw `ValidationError` on failure) → `unwrap(await resolveXxxUseCase().execute(...))` → `ok`/`created`.
-
-## Request flow
-
-A typical authenticated API request follows this sequence:
+## Aliran request
 
 ```mermaid
 sequenceDiagram
-    participant Client
+    actor Pemakai
     participant Proxy as proxy.ts
-    participant Route as Route Handler
-    participant Validation as Zod Schema
-    participant UseCase as Use Case
-    Participant Repo as Prisma Repository
+    participant Route as Route V2
+    participant Auth as Guard dan scope
+    participant Root as Composition
+    participant UseCase as Use case
+    participant Repo as Port / Prisma adapter
     participant DB as PostgreSQL
-
-    Client->>Proxy: HTTP request
-    Proxy->>Proxy: Check auth (session or API key)
-    alt Unauthorized
-        Proxy-->>Client: 401 Unauthorized
-    end
-    Proxy->>Route: Forward request
-
-    Route->>Route: Verify session (belt-and-suspenders)
-    Route->>Validation: Parse & validate input
-    alt Invalid input
-        Route-->>Client: 400 Validation failed
-    end
-    Route->>UseCase: Execute(validated input)
-    UseCase->>Repo: Repository method
-    Repo->>DB: Prisma query
-    DB-->>Repo: Result
-    Repo-->>UseCase: Domain entity
-    UseCase-->>Route: Result<Domain entity, DomainError>
-    Route->>Route: unwrap Result
-    Route-->>Client: JSON response
+    Pemakai->>Proxy: Request
+    Proxy->>Route: Coarse gate
+    Route->>Auth: Session aktif, role, izin objek
+    Route->>Route: Zod safeParse
+    Route->>Root: resolveXxxUseCase
+    Root->>UseCase: execute(input)
+    UseCase->>Repo: Akses lewat port
+    Repo->>DB: Query / transaksi
+    DB-->>Repo: Record
+    Repo-->>UseCase: Entity / DTO
+    UseCase-->>Route: Result
+    Route-->>Pemakai: unwrap + ok/created/noContent
 ```
+
+Guard `requireSession/requireWrite/requireRole` melempar typed error, bukan `NextResponse`. Page memakai `requirePageRole` untuk redirect. `withErrorMapping` memetakan error 400/401/403/404/409 dan exception tak dikenal menjadi 500. Page/server action memakai resolver composition; action melakukan revalidate/redirect sesudah mutasi.
+
+Mutasi pegawai dan PegawaiChangeLog satu transaksi dengan advisory transaction lock. Impor ABK/PAK selalu preview → plan tanpa blocker → apply atomik; PAK memakai SHA-256 batch dan `alreadyApplied`. Konsumen snapshot menyimpan satu snapshotCursor; konsumen changes commit upsert lokal sebelum nextCursor.
+
+## Model keamanan
+
+Role aplikasi: SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI. Session JWT dari NextAuth tetap diverifikasi terhadap akun aktif dan activeRole database. WRITE_ROLES hanya SUPER_ADMIN/ADMIN. KEPALA memakai subtree unit yang dipimpin; `[]` scope sah dan empty state eksplisit, `null` tanpa batas untuk role non-KEPALA yang berizin. Actor dan scope objek harus diperiksa bersama.
+
+Proxy matcher: `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; setiap route tetap mengotorisasi sendiri. Sync memakai Bearer API key hash dengan scope pegawai:read. Internal lookup mendukung Bearer serta header legacy X-Internal-Api-Key; payload keduanya memakai minimisasi sync. Tidak mengekspos alamat, tanggal lahir, agama, role, kinaraUserId; nomorHp terbatas. Jangan log payload, NIP utuh, atau credential.
+
+## Integrasi eksternal
+
+- GitHub Packages menyediakan DS privat; build gagal 401 bila credential/read:packages tidak tersedia. Auth pnpm user mengikuti CI, bukan ekspansi token .npmrc proyek yang diabaikan pnpm baru.
+- Workbook gagal parsing, referensi tidak dikenal, konflik, atau canonical drift menjadi laporan/blocker sebelum apply.
+- Sync memakai snapshot state idempoten dan tombstone, bukan diff atau hard-delete; jangan advance cursor ketika transaksi replika gagal.
+- Database gagal memberi GET /api/health 503 degraded; endpoint publik ini tidak memakai envelope domain.
+
+## Kontrak lint
+
+Source: `eslint.config.mjs`, `eslint.legacy-allowlist.mjs`. CORE_LAYER_ALLOWLIST dan APP_LAYER_ALLOWLIST kosong, MAX 0. API_ORCHESTRATION_ALLOWLIST memuat 11 path bernama; SIZE_ALLOWLIST memuat 2 path. List/MAX harus konsisten dan pengecualian legacy hanya menyusut; pengecualian orkestrasi permanen tidak boleh bertambah tanpa keputusan.
+
+Pagar memakai no-restricted-imports dan counter. `(group)`/`[param]` harus di-escape untuk minimatch. Edit entri scoped; jangan menghapus SIZE_ALLOWLIST ketika membersihkan pengecualian layer.
 
 ## Design decisions
 
-### Why Clean Architecture?
+- Clean Architecture menjaga domain SDM dapat diuji tanpa DB/Next.js.
+- Credentials + bcrypt/JWT menyediakan login mandiri; session tetap refresh role/status dari DB.
+- pg adapter memberi koneksi PostgreSQL lewat Prisma 7; client generated tidak ditrack.
+- Referensi numerik/regulasi ditabelkan; proyeksi/selisih dihitung, data tahunan disimpan long format.
+- Kosakata domain Indonesia menjaga kecocokan dengan nomenklatur kantor.
+- Katalog jabatan/alias kanonis membedakan ejaan dari pergantian nomenklatur. Jabatan resmi pegawai dan kursi formasi bisa sah berbeda.
+- Tim adalah definisi org-wide dengan slot katalog dan keanggotaan berwaktu; Bagian/Subbagian adalah tim organik, bukan alamat unit kedua.
 
-The HR domain has complex business rules (role hierarchies, organizational units, position history tracking) that benefit from isolation from framework concerns. Separating entities and use cases from Prisma makes them testable without database setup.
+Detail historis: [ADR](decisions/); keputusan aktif kepala unit: [ADR 0014](decisions/0014-kepala-unit-dari-jabatan-resmi.md); arah fondasi berikutnya: [fondasi](fondasi-kepegawaian.md).
 
-### Why NextAuth v5 with credentials?
+## Pengecualian
 
-BPS operates in a government environment where SSO/OAuth integration may not be available. Credentials auth with bcrypt provides a self-contained solution. The JWT strategy avoids additional database session tables.
+Pengecualian orkestrasi bernama di lint meliputi health, internal pegawai, sync snapshot/changes, audit, dashboard statistik SDM, pipeline ABK/PAK, dan roster pegawai sync/preview/apply. Ini bukan preseden CRUD baru. `src/core/services/pegawai-change-log.ts` adalah layanan transactional outbox yang harus tetap atomik/advisory-locked. Query gabungan layar dibungkus use case page-data agar filter/scope tidak pindah ke page.
 
-### Why `@prisma/adapter-pg` instead of default Prisma driver?
-
-The `pg` adapter gives direct PostgreSQL connection control, useful for environments where Prisma's binary engine is problematic (e.g., some container runtimes).
-
-### Why service-to-service API key auth?
-
-Kinara and Menara are sibling services. A shared API key is simpler than full OAuth2 client credentials for internal calls. The key is validated in the coarse gate (proxy), keeping route handlers clean.
-
-### Why immutable domain entities?
-
-Entities use private constructors and return new instances on `update()` / `softDelete()`. This makes state changes explicit and prevents accidental mutation — critical for auditability in an HR system.
-
-### Why Indonesian domain terms?
-
-The BPS domain vocabulary is inherently Indonesian (pegawai, unit kerja, jabatan, golongan). Translating these into English would lose semantic precision and create mapping confusion between code and official documents.
+Kontrak visual/nav ada di [DESIGN](../DESIGN.md); kontrak API di [api](api.md) dan [sync-api](sync-api.md).

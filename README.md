@@ -26,24 +26,34 @@ database.
   aliran perubahan berbasis cursor, dengan transactional outbox dan tombstone.
 - **RBAC empat peran** dengan pembatasan subtree unit kerja untuk peran KEPALA.
 
+### Peran dan akses
+
+| Peran | Akses |
+|---|---|
+| `SUPER_ADMIN` | Administrasi dan tulis penuh, termasuk aksi khusus superadmin |
+| `ADMIN` | Baca/tulis HR; dapat mengelola peran KEPALA dan PEGAWAI |
+| `KEPALA` | Dashboard dan alur kerja pimpinan yang eksplisit. **Bukan** peran tulis umum |
+| `PEGAWAI` | Area employee-facing, terutama `/saya` |
+
+Untuk KEPALA, cakupan unit dibaca lewat `resolveUnitScopeForSession()`. Nilai
+`[]` berarti cakupan kosong dan harus menghasilkan empty state eksplisit — jangan
+pernah diubah menjadi query tanpa batas. Guard membaca ulang `activeRole` dari
+database dan menolak pengguna nonaktif atau ter-soft-delete.
+
 ## Teknologi
 
-| Area | Pilihan |
+| Teknologi | Versi terkunci / sumber |
 |---|---|
-| Framework | Next.js 16.2.6 (App Router) + React 19.2.4 |
-| Bahasa | TypeScript strict |
-| Runtime | Node.js ≥20; image deployment memakai Node 22 |
-| Paket | pnpm 10.30 |
-| Basis data | PostgreSQL, Prisma 7.8 + `@prisma/adapter-pg` |
-| Prisma Client | Digenerate ke `src/generated/prisma`, diimpor via `@/generated/prisma/client` |
-| Auth | NextAuth v5 beta, bcryptjs |
-| UI | `@bpsprovkaltara/design-system` 4.6, Tailwind CSS v4, `lucide-react`, `motion` |
-| Grafik | ECharts 6, selalu lewat `src/components/charts/echart.tsx` |
-| Form | React Hook Form + Zod 4 |
-| Workbook | `@e965/xlsx` untuk impor ABK dan PAK |
-| Uji | Vitest 4, environment Node |
+| Next.js / React | 16.3.3 / 19.2.8 |
+| Prisma / adapter-pg | 7.8.0 / 7.8.0 |
+| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Tailwind / TypeScript | 4.3.0 / 5.9.3 |
+| NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
+| ECharts / Zod | 6.1.0 / 4.4.3 |
+| pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
+| Runtime / PostgreSQL | Docker Node 22 / Postgres 17; CI Node 22 / Postgres 16 |
 
-Alias `@/*` menunjuk `src/*`.
+Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
 ### Arsitektur
 
@@ -57,7 +67,7 @@ UI, HTTP, maupun repository Prisma konkret.
 | Application | `src/application/composition/<domain>.ts` — composition root |
 | Adapter HTTP | `src/interface-adapters/http/` — error mapping, `unwrap`, response helper |
 | Infrastructure | `src/infrastructure/` — implementasi Prisma, auth, pipeline impor |
-| Delivery/UI | `src/app/`, `src/components/`, `src/shared/` |
+| Delivery/UI | `src/app/`, `src/presentation/components/`, `src/shared/` |
 
 Alur request:
 
@@ -74,24 +84,11 @@ Kegagalan bisnis yang terduga dikembalikan sebagai `Result`, bukan exception.
 Route handler tidak mengimpor `NextResponse`; ia memakai `ok()`, `created()`,
 atau `noContent()` di dalam `withErrorMapping()`.
 
-## Peran dan akses
+## Mulai cepat
 
-| Peran | Akses |
-|---|---|
-| `SUPER_ADMIN` | Administrasi dan tulis penuh, termasuk aksi khusus superadmin |
-| `ADMIN` | Baca/tulis HR; dapat mengelola peran KEPALA dan PEGAWAI |
-| `KEPALA` | Dashboard dan alur kerja pimpinan yang eksplisit. **Bukan** peran tulis umum |
-| `PEGAWAI` | Area employee-facing, terutama `/saya` |
+### Prasyarat
 
-Untuk KEPALA, cakupan unit dibaca lewat `requireScoped()` / `requireScopedPage()`
-(`{ session, scope }`). Nilai
-`[]` berarti cakupan kosong dan harus menghasilkan empty state eksplisit — jangan
-pernah diubah menjadi query tanpa batas. Guard membaca ulang `activeRole` dari
-database dan menolak pengguna nonaktif atau ter-soft-delete.
-
-## Prasyarat
-
-- Node.js ≥20 dan pnpm 12 (versi pasti di `packageManager`, `package.json`).
+- Node.js 22 dan pnpm 12.6.0 (versi pasti di `packageManager`, `package.json`).
 - PostgreSQL di host, dengan database pengembangan dan pengujian terpisah.
 - Token GitHub (scope `read:packages`) untuk mengambil paket
   `@bpsprovkaltara/design-system` dari GitHub Packages. pnpm ≥11.5.3 tidak
@@ -101,36 +98,24 @@ database dan menolak pengguna nonaktif atau ter-soft-delete.
 
 `docker-compose.yml` hanya untuk staging dan produksi.
 
-## Mulai cepat
-
 ```bash
-# 1. Pasang dependency
-pnpm install
-
-# 2. Siapkan environment
-cp .env.example .env        # lalu isi nilai sebenarnya
-
-# 3. Buat database lokal
+cp .env.example .env
+# Isi DATABASE_URL=postgresql://localhost:5432/menara_dev?schema=public
+# Isi NEXTAUTH_SECRET, INTERNAL_API_KEY, NEXTAUTH_URL=http://localhost:3002
+# Ekspor GITHUB_TOKEN privat terlebih dahulu:
+pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
+pnpm install --frozen-lockfile
 createdb menara_dev
 createdb menara_test
-
-# 4. Prisma client dan skema
 pnpm db:generate
-pnpm db:push                # atau pnpm db:migrate
-
-# 5. Data awal
+pnpm exec prisma migrate deploy
 pnpm db:seed
-
-# 6. Jalankan
 pnpm dev
 ```
 
-Dev server berjalan di **http://localhost:3002**; build produksi (`pnpm start`)
-berjalan di port **3001**.
+Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001**. Buat secret melalui `openssl rand -base64 32` / `openssl rand -hex 32`. Setup/seed ini hanya ke DB lokal milik sendiri. Login awal seed dev `admin@menara.dev` / `Admin123!`; ganti melalui SEED_ADMIN_EMAIL/PASSWORD, yang wajib pada production. Detail setup dan script lengkap: [development](docs/development.md).
 
-Login awal hasil seed: `admin@menara.dev` / `Admin123!`
-
-## Variabel lingkungan
+### Variabel lingkungan
 
 | Variabel | Wajib | Default | Keterangan |
 |---|---|---|---|
@@ -150,7 +135,7 @@ databasenya harus tetap persis `menara_test`.
 Secret hanya boleh datang dari environment — jangan di-hardcode, ditampilkan,
 di-log, atau di-commit.
 
-## Perintah
+### Perintah
 
 | Perintah | Kegunaan |
 |---|---|
@@ -174,7 +159,7 @@ di-log, atau di-commit.
 > Perintah database dan `api-client:create` **mengubah state**. Verifikasi target
 > database sebelum menjalankannya.
 
-## Struktur direktori
+### Struktur direktori
 
 ```text
 menara/
@@ -194,7 +179,7 @@ menara/
 │   ├── application/           # composition/ — perangkaian use case ke adapter
 │   ├── interface-adapters/    # http/ — error mapping, unwrap, response helper
 │   ├── infrastructure/        # database/ (Prisma), auth/, pipeline impor
-│   ├── components/            # ui/, layout/, charts/echart.tsx
+│   ├── presentation/          # components/{ui,layout,charts,forms,import}, hooks/, lib/, providers/
 │   ├── shared/                # constants/, lib/, utils/, validations/ (Zod)
 │   ├── shared-kernel/         # result.ts
 │   ├── types/                 # Augmentasi tipe NextAuth
@@ -205,7 +190,7 @@ menara/
 └── vitest.config.ts, vitest.sync.config.ts
 ```
 
-## API
+### API
 
 Tiga permukaan dengan trust boundary berbeda:
 
@@ -224,9 +209,9 @@ Domain `/api/v1/`: `pegawai`, `unit-kerja`, `riwayat-jabatan`,
 `dashboard/{statistik-sdm,rekap-abk,kenaikan-pangkat}`.
 
 Kontrak lengkap ada di [docs/api.md](docs/api.md); kontrak konsumen Sync API di
-[docs/SYNC-API.md](docs/SYNC-API.md).
+[docs/sync-api.md](docs/sync-api.md).
 
-### Sync API
+#### Sync API
 
 - Snapshot awal lewat `/api/sync/v1/pegawai/snapshot` dengan keyset pagination.
   `snapshotCursor` dari halaman pertama harus dipertahankan sampai selesai.
@@ -242,7 +227,7 @@ Kontrak lengkap ada di [docs/api.md](docs/api.md); kontrak konsumen Sync API di
   identifier internal yang tidak dibutuhkan tidak ikut dikirim. `nomorHp`
   tergolong data terbatas.
 
-## Impor ABK dan PAK
+### Impor ABK dan PAK
 
 Unggahan memakai multipart field `file`, ekstensi `.xls`/`.xlsx`, batas 20 MB,
 runtime Node, dan hanya untuk `SUPER_ADMIN`/`ADMIN`. Alurnya selalu `preview`
@@ -257,7 +242,7 @@ lalu `apply`; tahap apply membangun ulang rencana dan menolak bila ada blocker.
 
 NIP dan PII dimasking pada preview maupun laporan tersimpan.
 
-## Pengujian
+### Pengujian
 
 ```bash
 pnpm test
@@ -285,6 +270,23 @@ berlaku untuk kode baru atau berubah, tapi jangan mengklaim ada gate global.
 Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
 persis `menara_test`.
 
+## Deployment
+
+Dockerfile standalone menjalankan Node 22 di port 3001; Compose menyediakan PostgreSQL 17. Production yang tercatat memakai Coolify dan domain `https://menara.kaltarastats.id`. Rincian, migrasi saat startup, health, backup, dan rollback: [operations](docs/operations.md).
+
+## Kontribusi
+
+Baca [docs/development.md](docs/development.md). Ringkasnya:
+
+- Terapkan perubahan minimum; jangan refactor, rename, atau reformat bagian yang
+  tidak diperlukan.
+- Untuk bug dan logika baru, mulai dari uji gagal yang membuktikan kebutuhan.
+- Bangun UI dari design system; semua chart lewat wrapper
+  `src/presentation/components/charts/echart.tsx`, jangan mengimpor `echarts` langsung.
+- Jangan mengadopsi `@tanstack/react-query` di `src/` tanpa keputusan eksplisit —
+  paketnya terpasang tapi belum dipakai.
+- Perbarui dokumentasi atau ADR bila kontrak dan keputusan berubah.
+
 ## Keamanan
 
 - Secret hanya dari environment. Jangan hardcode, tampilkan, log, atau commit
@@ -298,45 +300,36 @@ persis `menara_test`.
 - Error publik tidak boleh membocorkan stack, SQL, kredensial, atau PII. Jangan
   me-log API key, payload PII, atau NIP utuh.
 
-Pelaporan kerentanan: [SECURITY.md](SECURITY.md).
+Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi belum dipelihara — diisi operator. Sertakan reproduksi dengan data sintetis, dampak, dan environment tanpa secret. Jangan membuka issue publik untuk kerentanan.
 
 ## Dokumentasi
 
-| Berkas | Isi |
+| Dokumen | Isi |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md) | Invariant, matriks test, Definition of Done |
-| [docs/architecture.md](docs/architecture.md) | Diagram dan keputusan desain |
-| [docs/api.md](docs/api.md) | Kontrak endpoint |
-| [docs/SYNC-API.md](docs/SYNC-API.md) | Kontrak konsumen Sync API |
-| [docs/data-model.md](docs/data-model.md), [docs/database.md](docs/database.md) | Model data dan basis data |
-| [docs/development.md](docs/development.md) | Setup lanjutan dan debugging |
-| [docs/deployment.md](docs/deployment.md), [docs/runbook.md](docs/runbook.md) | Deploy dan operasional |
-| [docs/roadmap.md](docs/roadmap.md), [docs/modules/](docs/modules/), [docs/decisions/](docs/decisions/) | Rencana, modul, ADR |
-| [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) | Proses kontribusi dan riwayat rilis |
-| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Konteks produk dan desain |
+| [AGENTS](AGENTS.md), [CLAUDE](CLAUDE.md) | Invariant dan workflow agent; CLAUDE adalah symlink |
+| [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md) | Fakta produk dan bahasa visual/token |
+| [Arsitektur](docs/architecture.md) | Lapisan, request, integrasi, kontrak lint |
+| [API](docs/api.md), [Sync API](docs/sync-api.md) | Endpoint dan protokol konsumen |
+| [Database](docs/database.md) | Model, relasi, indeks, migrasi, akses data |
+| [Development](docs/development.md), [Operations](docs/operations.md) | Setup/kontribusi dan deploy/insiden |
+| [Glosarium](docs/glossary.md) | Istilah domain |
+| [Profil SDM](docs/modules/profil-sdm.md) | Model dan alur profil/statistik |
+| [Perencanaan ABK](docs/modules/perencanaan-abk.md) | Formasi, kebutuhan, pengisian, periode |
+| [Proyeksi PAK](docs/modules/proyeksi-pak.md) | Anchor, angka kredit, kelayakan |
+| [Mutasi/tugas belajar](docs/modules/mutasi-tugas-belajar.md) | Input dan skor analisis |
+| [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) | Kepemilikan fakta dan keputusan produk; status implementasi dipisahkan |
+| [Layanan kepegawaian](docs/layanan-kepegawaian.md) | Kontrak produk antrean/konsultasi/permintaan/pustaka |
+| [Keputusan arsitektur](docs/decisions/) | ADR 0001–0014; isi immutable |
 
-Knowledge graph kode ada di `graphify-out/GRAPH_REPORT.md`.
+Artefak sesi historis disimpan di [arsip standardisasi](../../00-notes/arsip/menara/2026-10-04-standardisasi/), dengan struktur dan byte asli. Tidak ada roadmap tersendiri; keputusan produk durabel ada di dua dokumen fondasi/layanan di atas.
 
-## Proyek terkait
+### Proyek terkait
 
 - [Kinara](../kinara) — aplikasi kinerja pegawai yang mengonsumsi Sync API Menara.
 - [`@bpsprovkaltara/design-system`](../bpskaltara-design-system) — komponen UI
   bersama.
 
-## Kontribusi
-
-Baca [CONTRIBUTING.md](CONTRIBUTING.md). Ringkasnya:
-
-- Terapkan perubahan minimum; jangan refactor, rename, atau reformat bagian yang
-  tidak diperlukan.
-- Untuk bug dan logika baru, mulai dari uji gagal yang membuktikan kebutuhan.
-- Bangun UI dari design system; semua chart lewat wrapper
-  `src/components/charts/echart.tsx`, jangan mengimpor `echarts` langsung.
-- Jangan mengadopsi `@tanstack/react-query` di `src/` tanpa keputusan eksplisit —
-  paketnya terpasang tapi belum dipakai.
-- Perbarui dokumentasi atau ADR bila kontrak dan keputusan berubah.
-
-## Lisensi
+### Lisensi
 
 Privat — penggunaan internal BPS Provinsi Kalimantan Utara. Tidak ada lisensi
 publik yang diberikan.

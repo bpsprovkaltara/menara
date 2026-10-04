@@ -1,255 +1,429 @@
-# Database
+# Basis data Menara
 
 ## Overview
 
-PostgreSQL database managed via Prisma ORM v7 with the `@prisma/adapter-pg` driver adapter. Schema defined in `prisma/schema.prisma`, Prisma client output to `src/generated/prisma/`.
-
-> **Current data model:** the domain schema has been expanded (Phase 1) to ~17
-> tables covering the Profil SDM, Workforce Planning (ABK), Credit-Point
-> Projection (PAK), and Transfer & Study Leave modules. See
-> [`data-model.md`](./data-model.md) for the full, up-to-date model and
-> [`roadmap.md`](./roadmap.md) for the phased plan. The ERD below documents the
-> **original scaffold schema** only.
+PostgreSQL17 di Compose, PostgreSQL16 di CI; Prisma7.8.0 dengan adapter-pg7.8.0. Schema otoritatif `prisma/schema.prisma`, config `prisma.config.ts`, client generated `src/generated/prisma`. Terdapat 39 model Prisma dan 39 direktori migration saat standardisasi; hitungan bukan janji tetap. Dokumen ini menggabungkan konsep domain lama dengan schema aktif; artefak lama diarsipkan, termasuk istilah historis skp_tahunan/existing/kepalaSatker yang tidak lagi aktif.
 
 ## Entity relationship diagram
 
 ```mermaid
 erDiagram
-    users {
-        uuid id PK
-        varchar email UK
-        varchar password
-        varchar name
-        enum role "SUPER_ADMIN | HR_ADMIN | HR_VIEWER"
-        boolean is_active
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at "nullable"
-    }
-
-    unit_kerja {
-        uuid id PK
-        varchar code
-        varchar name
-        int level
-        uuid parent_id FK "nullable, self-ref"
-        uuid kepala_id FK "nullable → pegawai"
-        float sort_order
-        uuid created_by_id FK "nullable → users"
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at "nullable"
-    }
-
-    pegawai {
-        uuid id PK
-        uuid kinara_user_id UK
-        uuid unit_kerja_id FK
-        uuid atasan_id FK "nullable, self-ref"
-        varchar nip UK
-        varchar nip_bps UK "nullable"
-        varchar nama_lengkap
-        varchar email UK
-        varchar nomor_hp "nullable"
-        varchar jabatan
-        enum jenis_jabatan "JPT | ADMINISTRATOR | PENGAWAS | PELAKSANA | FUNGSIONAL"
-        varchar golongan
-        varchar eselon "nullable"
-        enum role "PPK | ADMIN_HR | ATASAN | PEGAWAI | AUDITOR"
-        enum status "AKTIF | CUTI | PENSIUN | PINDAH | NON_AKTIF"
-        date tanggal_masuk
-        varchar foto "nullable"
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at "nullable"
-    }
-
-    riwayat_jabatan {
-        uuid id PK
-        uuid pegawai_id FK
-        uuid unit_kerja_id FK
-        varchar jabatan
-        varchar golongan "nullable"
-        date tgl_mulai
-        date tgl_selesai "nullable"
-        varchar keterangan "nullable"
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    dokumen_kepegawaian {
-        uuid id PK
-        uuid pegawai_id FK
-        uuid uploaded_by_id FK "nullable → users"
-        enum jenis "SK_PENGANGKATAN | SK_MUTASI | SK_PENSIUN | IJAZAH | SERTIFIKAT | KONTRAK | LAINNYA"
-        varchar nama
-        varchar file_url
-        int file_size "nullable"
-        varchar mime_type "nullable"
-        varchar keterangan "nullable"
-        timestamp uploaded_at
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at "nullable"
-    }
-
-    users ||--o{ unit_kerja : "created"
-    users ||--o{ dokumen_kepegawaian : "uploaded"
-    unit_kerja ||--o| unit_kerja : "parent"
-    unit_kerja ||--o{ pegawai : "belongs to"
-    unit_kerja ||--o{ riwayat_jabatan : "assigned to"
-    pegawai ||--o| unit_kerja : "heads"
-    pegawai ||--o| pegawai : "reports to"
-    pegawai ||--o{ riwayat_jabatan : "has history"
-    pegawai ||--o{ dokumen_kepegawaian : "has documents"
+  User ||--o{ UserRole : memiliki
+  Pegawai o|--o| User : akun
+  UnitKerja ||--o{ Pegawai : alamat
+  UnitKerja o|--o{ UnitKerja : parent
+  Jabatan ||--o{ JabatanAlias : ejaan
+  Jabatan ||--o{ FormasiJabatan : kanonis
+  UnitKerja ||--o{ FormasiJabatan : kursi
+  FormasiJabatan ||--o{ KebutuhanPegawai : tahunan
+  KebutuhanPegawai ||--o{ KebutuhanPegawaiDetail : jenjang
+  FormasiJabatan ||--o{ PenugasanJabatan : pengisian
+  Pegawai ||--o{ PenugasanJabatan : pengisi
+  Pegawai ||--o| ProfilPengembangan : input_skor
+  Pegawai ||--o{ PenetapanPak : anchor
+  Pegawai ||--o{ AkBulanan : ak
+  Pegawai ||--o{ UsulanKenaikanPangkat : usulan
+  FungsiTim o|--o{ TimKerja : fungsi
+  TimKerja ||--o{ TimJabatanPenugasan : slot
+  JabatanPenugasan ||--o{ TimJabatanPenugasan : katalog
+  TimKerja ||--o{ KeanggotaanTim : sejarah
+  UnitKerja ||--o{ KeanggotaanTim : satker
+  Pegawai ||--o{ KeanggotaanTim : anggota
 ```
+
+ERD meringkas relasi utama; semua FK, onDelete dan nullability tetap dibaca di schema, bukan diasumsikan dari gambar.
 
 ## Tables
 
-### `users`
+### `users` — `User`
 
-Admin accounts for the Menara dashboard. Not employee records — those are in `pegawai`.
+Akun login, activeRole, legacyRole, tautan pegawai, status aktif dan soft delete.
 
-| Column | Type | Constraints | Notes |
-|---|---|---|---|
-| `id` | uuid | PK, default `uuid()` | |
-| `email` | varchar | unique | Login identifier |
-| `password` | varchar | | bcrypt hash (12 rounds) |
-| `name` | varchar | | Display name |
-| `role` | enum `AdminRole` | default `HR_VIEWER` | `SUPER_ADMIN`, `HR_ADMIN`, `HR_VIEWER` |
-| `is_active` | boolean | default `true` | Disabled accounts cannot log in |
-| `created_at` | timestamp | default `now()` | |
-| `updated_at` | timestamp | auto-update | |
-| `deleted_at` | timestamp | nullable | Soft delete marker |
+PK/unique field: `id         String    @id @default(uuid())`; `email      String    @unique(where: { deletedAt: null })`; `pegawaiId  String?   @unique(where: { deletedAt: null }) @map("pegawai_id")`.
 
-### `unit_kerja`
 
-Organizational unit hierarchy. Self-referential tree via `parent_id`.
+### `user_roles` — `UserRole`
 
-| Column | Type | Constraints | Notes |
-|---|---|---|---|
-| `id` | uuid | PK | |
-| `code` | varchar | unique with `deleted_at` | e.g., `BPS-PUSAT`, `BPS-SDM` |
-| `name` | varchar | | Full unit name |
-| `level` | int | default 1 | Hierarchy depth (1 = root) |
-| `parent_id` | uuid | FK → `unit_kerja.id`, nullable | |
-| `kepala_id` | uuid | FK → `pegawai.id`, nullable | Unit head — penentu scope data role KEPALA. Ditulis hanya lewat `PUT /api/v1/unit-kerja/:id/kepala`; PATCH generik menolaknya |
-| `sort_order` | float | default 65535 | Display ordering |
-| `created_by_id` | uuid | FK → `users.id`, nullable | |
-| `created_at` | timestamp | | |
-| `updated_at` | timestamp | | |
-| `deleted_at` | timestamp | nullable | |
+Role yang dimiliki akun; pasangan user/role unik, terpisah dari activeRole.
 
-**Unique constraint**: `@@unique([code, deletedAt])` — allows reuse of codes after soft deletion.
+PK/unique field: `id        String   @id @default(uuid())`.
 
-### `pegawai`
+Constraint/index eksplisit: `@@unique([userId, role])`.
 
-Employee records. Linked to Kinara user accounts via `kinara_user_id`.
+### `unit_kerja` — `UnitKerja`
 
-| Column | Type | Constraints | Notes |
-|---|---|---|---|
-| `id` | uuid | PK | |
-| `kinara_user_id` | uuid | unique | Links to Kinara user |
-| `unit_kerja_id` | uuid | FK → `unit_kerja.id` | Current assignment |
-| `atasan_id` | uuid | FK → `pegawai.id`, nullable | Self-ref supervisor |
-| `nip` | varchar | unique | National employee ID |
-| `nip_bps` | varchar | unique, nullable | BPS-specific ID |
-| `nama_lengkap` | varchar | | Full name with titles |
-| `email` | varchar | unique | Work email |
-| `nomor_hp` | varchar | nullable | Phone number |
-| `jabatan` | varchar | | Current position title |
-| `jenis_jabatan` | enum | | Position category |
-| `golongan` | varchar | | Civil service grade (e.g., `IV/b`) |
-| `eselon` | varchar | nullable | Echelon level |
-| `role` | enum | default `PEGAWAI` | Organization role |
-| `status` | enum | default `AKTIF` | Employment status |
-| `tanggal_masuk` | date | | Start date |
-| `foto` | varchar | nullable | Profile photo URL |
-| `created_at` | timestamp | | |
-| `updated_at` | timestamp | | |
-| `deleted_at` | timestamp | nullable | |
+Pohon enam satker, wilayah, jabatan resmi kepala dan penetapan kepalaId.
 
-### `riwayat_jabatan`
+PK/unique field: `id              String       @id @default(uuid())`; `kodeBps         String?      @unique(where: { deletedAt: null }) @map("kode_bps")`.
 
-Position history — tracks every role change for audit trail.
+Constraint/index eksplisit: `@@unique([code], where: { deletedAt: null })`; `@@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")`; `@@index([jabatanKepalaId])`.
 
-| Column | Type | Constraints | Notes |
-|---|---|---|---|
-| `id` | uuid | PK | |
-| `pegawai_id` | uuid | FK → `pegawai.id`, cascade delete | |
-| `unit_kerja_id` | uuid | FK → `unit_kerja.id` | |
-| `jabatan` | varchar | | Position title at that time |
-| `golongan` | varchar | nullable | Grade at that time |
-| `tgl_mulai` | date | | Start date |
-| `tgl_selesai` | date | nullable | End date (null = current) |
-| `keterangan` | varchar | nullable | Notes |
-| `created_at` | timestamp | | |
-| `updated_at` | timestamp | | |
+### `golongan` — `Golongan`
 
-**Note**: no `deleted_at` — position history records are hard-deleted.
+Referensi golongan PNS/PPPK; ambang AK PNS opsional untuk PPPK.
 
-### `dokumen_kepegawaian`
+PK/unique field: `id            String        @id @default(uuid())`.
 
-Personnel documents attached to employees.
+Constraint/index eksplisit: `@@unique([jenis, kode])`.
 
-| Column | Type | Constraints | Notes |
-|---|---|---|---|
-| `id` | uuid | PK | |
-| `pegawai_id` | uuid | FK → `pegawai.id`, cascade delete | |
-| `uploaded_by_id` | uuid | FK → `users.id`, nullable | Admin who uploaded |
-| `jenis` | enum | | Document category |
-| `nama` | varchar | | Display name |
-| `file_url` | varchar | | Storage location |
-| `file_size` | int | nullable | Bytes |
-| `mime_type` | varchar | nullable | e.g., `application/pdf` |
-| `keterangan` | varchar | nullable | |
-| `uploaded_at` | timestamp | default `now()` | |
-| `created_at` | timestamp | | |
-| `updated_at` | timestamp | | |
-| `deleted_at` | timestamp | nullable | |
+### `jabatan` — `Jabatan`
+
+Katalog jabatan kanonis, rumpun, jenis, jenjang, pimpinanUnit, digantikanOleh.
+
+PK/unique field: `id               String       @id @default(uuid())`; `nama             String       @unique`.
+
+Constraint/index eksplisit: `@@index([jenisJabatan])`; `@@index([rumpun])`; `@@index([digantikanOlehId])`.
+
+### `jabatan_alias` — `JabatanAlias`
+
+Ejaan alternatif ternormalisasi bagi satu jabatan; berbeda dari pergantian nomenklatur.
+
+PK/unique field: `id        String   @id @default(uuid())`; `alias     String   @unique`.
+
+Constraint/index eksplisit: `@@index([jabatanId])`.
+
+### `jenjang_jabatan` — `JenjangJabatan`
+
+Kategori keterampilan/keahlian dan koefisien tahunan bersama ABK/PAK.
+
+PK/unique field: `id               String          @id @default(uuid())`; `nama             String          @unique // "Ahli Madya", "Terampil"`.
+
+
+### `predikat_skp` — `PredikatSkp`
+
+Nilai/pengali predikat kinerja.
+
+PK/unique field: `id        String   @id @default(uuid())`; `nama      String   @unique // "Sangat Baik" … "Sangat Kurang"`.
+
+
+### `ak_fungsional` — `AkFungsional`
+
+Tabel lookup ambang/AK per kombinasi kategori, jenjang, golongan.
+
+PK/unique field: `id             String   @id @default(uuid())`; `gabungan       String   @unique // "Pemula II/a"`.
+
+
+### `parameter_poin` — `ParameterPoin`
+
+Kriteria/rentang/bobot skor MUTASI/TBIB; status regulasi tidak diatur.
+
+PK/unique field: `id        String    @id @default(uuid())`.
+
+
+### `pegawai` — `Pegawai`
+
+Master identitas, kontak, unit satker, atasan, jabatan, golongan, pendidikan dan TMT. kinaraUserId/jabatanId nullable; PII sensitif.
+
+PK/unique field: `id                 String             @id @default(uuid())`; `kinaraUserId       String?            @unique(where: { deletedAt: null }) @map("kinara_user_id")`; `nip                String             @unique(where: { deletedAt: null })`; `nipBps             String?            @unique(where: { deletedAt: null }) @map("nip_bps")`; `email              String             @unique(where: { deletedAt: null })`; `username           String?            @unique(where: { deletedAt: null })`.
+
+Constraint/index eksplisit: `@@index([unitKerjaId])`; `@@index([status])`; `@@index([jenisJabatan])`; `@@index([jabatanId])`.
+
+### `profil_pengembangan` — `ProfilPengembangan`
+
+Input keluarga, pengalaman, peran dan status tugas belajar untuk skor; 1:1 pegawai.
+
+PK/unique field: `id                 String   @id @default(uuid())`; `pegawaiId          String   @unique @map("pegawai_id")`.
+
+
+### `riwayat_jabatan` — `RiwayatJabatan`
+
+Riwayat jabatan/unit/golongan per rentang tanggal; tanpa deletedAt.
+
+PK/unique field: `id          String    @id @default(uuid())`.
+
+
+### `dokumen_kepegawaian` — `DokumenKepegawaian`
+
+Metadata berkas pegawai: jenis, fileUrl, ukuran/MIME, uploader; soft delete.
+
+PK/unique field: `id           String       @id @default(uuid())`.
+
+
+### `formasi_jabatan` — `FormasiJabatan`
+
+Kursi ABK per satker dan jabatanId wajib. Nama/jenis/jenjang dari relasi jabatan.
+
+PK/unique field: `id        String    @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([satkerId, jabatanId], where: { deletedAt: null }, map: "formasi_jabatan_aktif_satker_jabatan_key")`; `@@index([satkerId])`; `@@index([jabatanId])`.
+
+### `kebutuhan_pegawai` — `KebutuhanPegawai`
+
+Kebutuhan tahunan per kursi; unique formasi/tahun. existing manual sudah dihapus.
+
+PK/unique field: `id               String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([formasiJabatanId, tahun])`.
+
+### `kebutuhan_pegawai_detail` — `KebutuhanPegawaiDetail`
+
+Detail jumlah per jenjang kebutuhan; tidak melebihi kebutuhan induk.
+
+PK/unique field: `id                 String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([kebutuhanPegawaiId, jenjangJabatanId])`.
+
+### `penugasan_jabatan` — `PenugasanJabatan`
+
+Pengisian kursi oleh pegawai berperiode, status DEFINITIF/PENUGASAN/PLT.
+
+PK/unique field: `id               String          @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([formasiJabatanId])`.
+
+### `rencana_penugasan` — `RencanaPenugasan`
+
+Rencana multi-tahun promosi/mutasi/pensiun; terpisah realisasi dan periode penguncian.
+
+PK/unique field: `id                   String       @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([tahun])`; `@@index([formasiJabatanId])`; `@@index([pegawaiId])`; `@@index([periodeId])`.
+
+### `periode_perencanaan` — `PeriodePerencanaan`
+
+Periode perencanaan berurutan/terkunci; berbeda dari tahun target.
+
+PK/unique field: `id               String    @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([tahun, semester])`; `@@index([finalisasiPada])`.
+
+### `penetapan_pak` — `PenetapanPak`
+
+Anchor penetapan AK (konvensional/integrasi) per pegawai/golongan dan tanggal.
+
+PK/unique field: `id                           String           @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([importBatchId, sourceSheet, sourceRow], map: "penetapan_pak_import_source_key")`; `@@index([pegawaiId])`; `@@index([pegawaiId, periodeAkhir])`; `@@index([jenjangJabatanId])`; `@@index([akFungsionalId])`; `@@index([importBatchId])`.
+
+### `pak_import_batch` — `PakImportBatch`
+
+Batch workbook SHA-256, status, laporan dimasking; idempotensi APPLIED.
+
+PK/unique field: `id           String    @id @default(uuid())`; `fileSha256   String    @unique @map("file_sha256")`.
+
+Constraint/index eksplisit: `@@index([status, createdAt])`.
+
+### `ak_bulanan` — `AkBulanan`
+
+AK per pegawai/tahun/bulan dan sumber; pengganti skp_tahunan.
+
+PK/unique field: `id            String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([pegawaiId, tahun, bulan])`; `@@index([pegawaiId])`.
+
+### `skenario_proyeksi` — `SkenarioProyeksi`
+
+Skenario predikat/AK untuk simulasi; tidak menimpa anchor historis.
+
+PK/unique field: `id               String        @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`.
+
+### `detail_skenario_proyeksi` — `DetailSkenarioProyeksi`
+
+Rincian per pegawai dari skenario.
+
+PK/unique field: `id            String  @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([skenarioId, tahun, bulan])`.
+
+### `periode_kenaikan_pangkat` — `PeriodeKenaikanPangkat`
+
+Periode usulan kenaikan pangkat, batas dan status.
+
+PK/unique field: `id             String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([tahun, tanggalEfektif])`; `@@index([tanggalEfektif])`.
+
+### `usulan_kenaikan_pangkat` — `UsulanKenaikanPangkat`
+
+Usulan pegawai per periode, golongan tujuan, status/dokumen/uji kompetensi.
+
+PK/unique field: `id                            String              @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([statusUsulan])`.
+
+### `usulan_status_history` — `UsulanStatusHistory`
+
+Riwayat transisi status dan actor usulan.
+
+PK/unique field: `id         String       @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([usulanId, occurredAt])`.
+
+### `penilaian_mutasi` — `PenilaianMutasi`
+
+Hasil total skor mutasi per pegawai/periode; rincian dihitung.
+
+PK/unique field: `id              String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([pegawaiId, periode])`.
+
+### `penilaian_tugas_belajar` — `PenilaianTugasBelajar`
+
+Hasil total skor tugas belajar per pegawai/periode; rincian dihitung.
+
+PK/unique field: `id            String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([pegawaiId, periode])`.
+
+### `audit_log` — `AuditLog`
+
+Aksi, entitas, actor dan metadata audit mutasi.
+
+PK/unique field: `id         String      @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([entity, entityId])`.
+
+### `pegawai_change_log` — `PegawaiChangeLog`
+
+Outbox cursor monotonik dan snapshot state/tombstone pegawai.
+
+PK/unique field: `id         BigInt       @id @default(autoincrement())`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`.
+
+### `api_clients` — `ApiClient`
+
+Identitas konsumen, hash key, scope, revocation dan lastUsedAt; key mentah tidak disimpan.
+
+PK/unique field: `id          String    @id @default(uuid())`; `name        String    @unique // mis. "suaraku", "kinara", "capaian-kinerja"`; `keyHash     String    @unique @map("key_hash") // SHA-256 hex dari API key`.
+
+Constraint/index eksplisit: `@@index([revokedAt])`.
+
+### `rekomendasi_kepala` — `RekomendasiKepala`
+
+Rekomendasi pegawai per periode/pengusul; actor dan object scope dicek bersama.
+
+PK/unique field: `id         String    @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([pegawaiId, periode, modul, pengusulId])`; `@@index([periode, modul])`.
+
+### `fungsi_tim` — `FungsiTim`
+
+Katalog fungsi tim lintas satker, kode unik hanya baris aktif.
+
+PK/unique field: `id        String    @id @default(uuid())`.
+
+
+### `jabatan_penugasan` — `JabatanPenugasan`
+
+Katalog slot tim seperti Ketua/Anggota/PPK, kode immutable.
+
+PK/unique field: `id        String    @id @default(uuid())`.
+
+
+### `tim_kerja` — `TimKerja`
+
+Definisi org-wide, cakupan jenis satker dan masa aktif; jabatanKetuaId untuk tim organik.
+
+PK/unique field: `id                     String        @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([fungsiTimId])`; `@@index([jabatanKetuaId])`.
+
+### `tim_jabatan_penugasan` — `TimJabatanPenugasan`
+
+Subset slot katalog yang boleh dipakai tiap definisi tim.
+
+PK/unique field: .
+
+
+### `keanggotaan_tim` — `KeanggotaanTim`
+
+Riwayat pegawai/tim/satker/slot berwaktu, append-only tanpa deletedAt; tidak ada PRIMARY/SECONDARY.
+
+PK/unique field: `id                 String            @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([timKerjaId])`; `@@index([unitKerjaId])`.
+
+### Konsep lintas modul
+
+Referensi numerik/regulasi berada pada tabel, bukan konstanta kode. Data tahunan long format: menambah tahun menambah baris, bukan kolom. Nama pegawai/jabatan workbook menjadi FK; jabatan asing menjadi blocker, bukan katalog baru otomatis.
+
+Master pegawai menyimpan kolom sumber roster dan kolom milik Menara. kinaraUserId nullable menjaga Menara mandiri. Jabatan resmi pegawai dapat berbeda dari kursi formasinya; jangan menyamakan lewat teks. Golongan raw tetap membantu toleransi sumber; referensi jenis PNS/PPPK menjaga modul kenaikan pangkat menyaring PNS.
+
+Sumber referensi historis: Proyeksi PAK.xlsx (Golongan, Jafung, Nilai SKP, AK_Fungsional); Database Pegawai…Revisi.xlsx (Keterangan Mutasi/TBIB); ABK Kepka182 per satker. Workbook analisis bukan pengganti roster resmi SIMPEG.
+
+Unit kerja, kursi ABK, dan penugasan tim adalah sumbu terpisah. Bagian/Subbagian Umum memakai tim organik berketua jabatan struktural; alamat organisasi hanya pegawai.unitKerjaId satker. Rencana memiliki periode perencanaan dan tahun target terpisah; finalisasi periode membekukan perubahan. Tersedia/pengisian aktual dan selisih dihitung, bukan existing manual.
+
+Proyeksi PAK bulanan dihitung dari anchor + AK, tidak menyimpan tabel hasil proyeksi; AkBulanan menyimpan input AK aktual. Skor mutasi/TBIB berasal dari profil_pengembangan, masa kerja, parameter_poin; hasil total disimpan, rincian dihitung. Jabatan penugasan teks legacy tetap schema/sync fase1, form tidak menulisnya.
 
 ## Enums
 
-| Enum | Values |
-|---|---|
-| `AdminRole` | `SUPER_ADMIN`, `HR_ADMIN`, `HR_VIEWER` |
-| `OrganizationRole` | `PPK`, `ADMIN_HR`, `ATASAN`, `PEGAWAI`, `AUDITOR` |
-| `JenisJabatan` | `JPT`, `ADMINISTRATOR`, `PENGAWAS`, `PELAKSANA`, `FUNGSIONAL` |
-| `StatusPegawai` | `AKTIF`, `CUTI`, `PENSIUN`, `PINDAH`, `NON_AKTIF` |
-| `JenisDokumen` | `SK_PENGANGKATAN`, `SK_MUTASI`, `SK_PENSIUN`, `IJAZAH`, `SERTIFIKAT`, `KONTRAK`, `LAINNYA` |
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
 
 ## Indexing strategy
 
-Prisma auto-creates indexes for:
-- All `@id` primary keys
-- All `@unique` fields (`email`, `nip`, `nip_bps`, `kinara_user_id`)
-- All `@relation` foreign keys
+PK dan unique eksplisit berasal dari schema dan SQL; FK PostgreSQL tidak otomatis mendapat index. Gunakan @@index dan indeks migration sesuai filter/relasi. Partial unique aktif tidak bisa diasumsikan dari nullable composite Prisma.
 
-> [!TODO] Need input from team: consider adding composite indexes for common query patterns — e.g., `pegawai(unit_kerja_id, status, deleted_at)` for filtered employee lists.
+SQL menjaga formasi aktif per satker/jabatan, fungsi/slot tim berkode aktif, dan keanggotaan aktif per (tim_kerja_id, unit_kerja_id, pegawai_id) WHERE tgl_selesai IS NULL. Tim tidak punya unique Ketua/PRIMARY; lebih dari satu pemegang slot dapat sah. CHECK tanggal akhir >= awal; overlap sejarah juga dicegah use case. Index outbox cursor menopang keyset changes. Tinjau SQL migration sebelum perubahan query/constraint.
 
 ## Migrations
 
+Direktori kronologis di `prisma/migrations/`:
+
+- `20260522024315_expand_domain_model`
+- `20260529030000_add_employee_role_and_user_pegawai_link`
+- `20260611155921_add_pegawai_changelog_and_api_clients`
+- `20260629000001_add_ak_bulanan`
+- `20260629000002_drop_skp_tahunan`
+- `20260629000003_add_skenario_proyeksi`
+- `20260629000004_add_periode_kenaikan_pangkat`
+- `20260629000005_add_usulan_kenaikan_pangkat`
+- `20260701000001_add_audit_log`
+- `20260703000001_data_integrity_hardening`
+- `20260704000001_add_multi_role_access`
+- `20260714000001_add_pak_anchor_import_batch`
+- `20260714000002_add_keterampilan_golongan`
+- `20260714000003_backfill_pak_golongan`
+- `20260714000004_align_imported_pak_golongan`
+- `20260714000005_mask_pak_import_report_nip`
+- `20260718000001_add_rekomendasi_kepala`
+- `20260803000001_add_rencana_penugasan`
+- `20260804000001_add_rencana_penugasan_realisasi`
+- `20260808000000_api_client_management`
+- `20260818000000_add_periode_perencanaan`
+- `20260823000000_add_formasi_kepala_slot`
+- `20260824000000_add_tim_kerja`
+- `20260829000000_add_katalog_jabatan`
+- `20260829010000_formasi_jabatan_id_wajib`
+- `20260829020000_formasi_jabatan_lepas_nama`
+- `20260829030000_jabatan_rumpun`
+- `20260831113603_drop_kebutuhan_pegawai_existing`
+- `20260902000000_jabatan_kepala_satker_flag`
+- `20260902010000_drop_unit_kerja_formasi_kepala_slot`
+- `20260902163527_tim_seragam_jabatan_penugasan`
+- `20260920090000_golongan_jenis_pns_pppk`
+- `20260920091000_jabatan_pimpinan_unit`
+- `20260920092000_jabatan_digantikan_oleh`
+- `20260920093000_pulihkan_penjaga_formasi_kebutuhan`
+- `20260922090000_unit_kerja_wilayah_jabatan_kepala`
+- `20260922092000_rekomendasi_kepala_per_pengusul`
+- `20260922093000_jabatan_cabut_kepala_satker`
+- `20260922094000_tim_kerja_jabatan_ketua`
+
 ```bash
-# Create a new migration
-npm run db:migrate
-
-# Push schema without migration (dev only)
-npm run db:push
-
-# Open Prisma Studio
-npm run db:studio
+pnpm db:migrate
+pnpm db:generate
+pnpm exec prisma migrate deploy
 ```
 
-Migration files are stored in `prisma/migrations/` (not yet created — currently using `db:push`).
+migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang sudah direview. db:push hanya eksperimen lokal, tidak untuk produksi. Startup Docker menjalankan migrate deploy. Review SQL backfill, CHECK/partial index dan constraint NOT VALID; status validasi aktual dilihat DB operator, bukan diasumsikan dari file.
 
 ## Seeding
 
-```bash
-npm run db:seed
-```
+`pnpm db:seed` mengisi referensi/bootstrap; roster lewat db:import, ABK/PAK lewat script yang memiliki dry-run/report dan apply. Backfill katalog dijalankan setelah peninjauan plan. Production membutuhkan SEED_ADMIN_PASSWORD, image membawa seed.mjs/import-pegawai.mjs. Detail setup [development](development.md), operasi [operations](operations.md). Tidak menjalankan impor/seed hanya untuk dokumentasi.
 
-Creates:
-- 1 admin user (`admin@menara.dev` / `Admin123!`)
-- 2 organizational units (BPS Pusat → Biro SDM)
-- 3 sample employees with hierarchy
-- 1 position history record
+## Aturan akses data
+
+- Model deletedAt dibaca dengan filter deletedAt:null dan dihapus lunak. Riwayat tanpa deletedAt tidak otomatis boleh dihapus: keanggotaan tim append-only, akhir tanggal bukan delete.
+- Actor, activeRole dan scope objek diverifikasi. [] scope KEPALA tidak pernah diubah menjadi tanpa batas.
+- PegawaiChangeLog dan mutasi pegawai satu transaksi/advisory lock; consumer commit sebelum cursor dan mempertahankan tombstone.
+- PAK anchor/audit/batch dan ABK formasi/kebutuhan/detail/penugasan satu transaksi; SHA-256 APPLIED idempoten. Preview/laporan masking NIP/PII.
+- kepalaId ditulis hanya TetapkanKepalaUnit, tervalidasi aktif/unit/jabatan resmi dan diaudit. Slot tim hanya subset definisi; cabut slot ditolak bila anggota aktif.
+- Query Prisma/SQL parameterized, pilih field minimum bagi client/konsumen. Client import generated sesuai schema.
+- Integrasi mutasi hanya DB localhost/127.0.0.1 bernama menara_test; jangan DB development bersama/production.
+
+## Migration notes
+
+skp_tahunan diganti ak_bulanan; existing manual dihapus; katalog jabatan memindahkan nama/jenis/jenjang kursi ke relasi jabatan. kepalaSatker dicabut dan kepala unit memakai UnitKerja.jabatanKepalaId; pimpinanUnit menandai katalog. Tim org-wide tidak memiliki unitKerjaId; konteks satker ada pada keanggotaan. Rencana perubahan roster/fondasi berikutnya belum seluruhnya diterapkan: [fondasi](fondasi-kepegawaian.md). ADR immutable menyimpan sejarah [decisions](decisions/).

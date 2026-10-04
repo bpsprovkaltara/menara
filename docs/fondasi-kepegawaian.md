@@ -1,9 +1,8 @@
 # Fondasi Pegawai & Jabatan — Catatan Keputusan
 
 - **Tanggal disepakati:** 2026-09-18
-- **Status:** Disepakati pemilik produk. Belum ada implementasi.
-- **Sifat dokumen:** catatan keputusan (bukan spec implementasi). Spec per
-  bagian akan merujuk ke dokumen ini.
+- **Status:** Keputusan produk disepakati; implementasi bertahap. Referensi/golongan dan kepala unit/tim organik sudah tercermin schema. Bagian siklus hidup, riwayat otomatis, penugasan umum, penghapusan CRUD/SAFE_MERGE serta kontrak sync baru masih arah berikutnya; source aktif mengalahkan status historis.
+- **Sifat dokumen:** catatan keputusan (bukan spec implementasi). Kontrak ini dipertahankan durabel setelah artefak rencana diarsipkan.
 
 Dokumen ini berdiri sendiri: pembaca tidak perlu membaca percakapan yang
 melahirkannya.
@@ -222,7 +221,7 @@ manusia yang tercatat audit.
 | `0005-data-import-strategy` | **Diamandemen.** Impor bulanan menjadi jalur operasional resmi, bukan pengisian awal |
 | `2026-08-24-tim-kerja-sumbu-kedua` | Tetap. Sifat append-only dipertahankan |
 | `2026-08-31-retire-existing-manual` | Tetap |
-| `0014-kepala-unit-dari-jabatan-resmi` | Menggantikan `0012-kepala-satker-dari-katalog-jabatan` (dulu `2026-08-30-kepala-satker-dari-katalog-jabatan`). Pohon 6 satker Pasal 8, `unit_kerja.jabatan_kepala_id` per satker, `TetapkanKepalaUnit`, satu alamat organisasi `pegawai.unit_kerja_id`, serta Bagian/Subbagian sebagai tim organik berketua jabatan struktural |
+| `0014-kepala-unit-dari-jabatan-resmi` | Menggantikan `0011-kepala-satker-dari-katalog-jabatan` (dulu `2026-08-30-kepala-satker-dari-katalog-jabatan`). Pohon 6 satker Pasal 8, `unit_kerja.jabatan_kepala_id` per satker, `TetapkanKepalaUnit`, satu alamat organisasi `pegawai.unit_kerja_id`, serta Bagian/Subbagian sebagai tim organik berketua jabatan struktural |
 
 ## 7. Di luar lingkup
 
@@ -235,3 +234,8 @@ manusia yang tercatat audit.
   belajar; menjadi urusan modul mutasi.
 - Modul dokumen kepegawaian.
 - Hak akses berbasis ketua tim.
+
+
+## Rujukan aktif
+
+[Database](database.md), [arsitektur](architecture.md), [API](api.md), [ADR0014](decisions/0014-kepala-unit-dari-jabatan-resmi.md), [layanan](layanan-kepegawaian.md). Angka/fakta roster di bagian2 adalah temuan bertanggal18September2026, bukan ukuran dataset sekarang. Bukti riset peraturan ada pada arsip asli dan tidak menjadi klaim verifikasi hukum baru pada standardisasi ini.

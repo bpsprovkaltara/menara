@@ -1,9 +1,9 @@
 # Layanan Kepegawaian — Catatan Keputusan
 
 - **Tanggal disepakati:** 2026-09-26
-- **Status:** Disepakati pemilik produk. Belum diimplementasikan, kecuali pencabutan kutipan skor yang disebut di bagian 8.
+- **Status:** Kontrak produk disepakati. Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Pencabutan kutipan skor tetap berlaku.
 - **Sifat dokumen:** catatan keputusan. Rencana implementasi merujuk ke sini dan tidak mengubah isinya tanpa keputusan baru.
-- **Riset:** `docs/superpowers/specs/2026-09-26-riset-layanan-kepegawaian-tiket-dan-peraturan.md`
+- **Riset:** kajian bertanggal26September2026 tersimpan byte asli pada arsip standardisasi, bukan verifikasi hukum baru.
 - **Bukan nasihat hukum.** Tim Kepegawaian BPS Provinsi Kalimantan Utara adalah rujukan akhir praktik kantor.
 
 Dokumen ini berdiri sendiri. Pembaca tidak perlu membaca percakapan yang melahirkannya.
@@ -123,3 +123,12 @@ Tiga irisan. Masing-masing punya rencana implementasi sendiri. Irisan yang belak
 - Perbaikan presensi.
 - Tim fungsi, termasuk Tim SDM.
 - Angka skor mutasi dan tugas belajar.
+
+
+## Batas pembuatan konsep SK
+
+Riset29September2026 menemukan opsi Menara menyusun konsep naskah, dengan nomor, tanda tangan elektronik, dan registrasi di luar Menara. Ini masih opsi, belum keputusan fitur atau implementasi; SK KP berada di SIASN. Data identitas Menara belum mencakup seluruh gaji/masa kerja/nomor SK sebelumnya/nama pangkat yang diperlukan konsep. Pemilik produk bersama Kepegawaian/Bagian Umum harus menentukan jenis naskah dan kewenangan sebelum implementasi. Kajian peraturan, halaman sumber, alternatif, dan pertanyaan terbuka tersimpan pada arsip asli; jangan memperlakukan temuan bertanggal itu sebagai hukum terkini.
+
+## Rujukan aktif
+
+[Fondasi](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glosarium](glossary.md), [arsip kajian](../../../00-notes/arsip/menara/2026-10-04-standardisasi/docs/superpowers/specs/).

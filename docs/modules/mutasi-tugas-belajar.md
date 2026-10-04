@@ -1,62 +1,34 @@
-# Module: Transfer & Study Leave
+# Modul: Mutasi dan tugas belajar
 
-**Phase 5.** Scores and ranks employees for transfer (mutasi) and study/learning
-leave (tugas belajar / ijin belajar) eligibility. The point table is the
-office worksheet in `parameter_poin`. It is **tidak diatur**: Peraturan BPS
-Nomor 4 Tahun 2022 is a placement regulation, not this score table. See
-`docs/superpowers/specs/2026-09-26-layanan-kepegawaian-keputusan.md`.
+Skor membantu analisis dan urutan pertimbangan pimpinan, tidak menggantikan izin/SK. Sumber worksheet Database Pegawai BPS Se-Kaltara Revisi.xlsx (Mutasi,Tugas Belajar,Database,Keterangan Mutasi/TBIB). Tabel poin adalah parameter_poin dan berstatus **tidak diatur**; Peraturan BPS4/2022 bukan bukti tabel skor ini. [Keputusan layanan](../layanan-kepegawaian.md) menjaga batas tersebut.
 
-Source: `Database Pegawai BPS Se-Kaltara Revisi.xlsx` (sheets `Mutasi`,
-`Tugas Belajar`, `Database`, and the reference sheets `Keterangan Mutasi` /
-`Keterangan TBIB` seeded into `parameter_poin` in Phase 1).
+## Cakupan dan model
 
-## Scope
+Skor mutasi dari masa kerja dan keluarga; tugas belajar dari pengalaman/pengembangan. penilaian_mutasi/penilaian_tugas_belajar menyimpan total/hasil per pegawai/periode; profil_pengembangan dan parameter_poin menyimpan input/aturan. Rincian dihitung, bukan disimpan; masa kerja Kaltara yang diharapkan produk belum memiliki anchor baru terpisah dalam keputusan fondasi.
 
-- Score transfer eligibility from length of service + family situation.
-- Score study-leave eligibility from development experience.
-- Rank employees to support leadership prioritisation.
+## Parameter skor
 
-## Tables
+Nilai di bawah mencatat baseline worksheet/seed, bukan konstanta kode atau pengesahan hukum. Baca parameter_poin aktual sebelum menyimpulkan nilai aktif.
 
-`penilaian_mutasi`, `penilaian_tugas_belajar` (new); reads `profil_pengembangan`
-and `parameter_poin`. Point breakdowns are computed, not stored.
-
-## Scoring rules (configurable via `parameter_poin`)
-
-**Transfer (MUTASI)** — total of three criteria:
-
-| Criterion | Values → points |
+| Mutasi | Nilai → poin |
 |---|---|
-| Length of service in Kaltara | 0–23 mo → 0 · 24–95 → 5 · 96–500 → 10 |
-| Spouse situation | Together → 0 · Single → 5 · Separated → 10 |
-| Parents/family situation | Together → 0 · Single → 5 · Separated → 10 |
+| Masa kerja Kaltara |0–23bulan→0;24–95→5;96–500→10|
+| Pasangan |Bersama→0;Lajang→5;Terpisah→10|
+| Orang tua/keluarga |Bersama→0;Lajang→5;Terpisah→10|
 
-**Study leave (TBIB)** — total of four criteria:
-
-| Criterion | Values → points |
+| Tugas belajar | Nilai → poin |
 |---|---|
-| Team-leader experience | Yes → 5 · No → 0 |
-| Budget manager | Yes → 5 · No → 0 |
-| Change agent | CC → 10 · CA → 5 · None → 0 |
-| Internal selection test (IST) | Passed → 10 · Nominated → 5 · None → 0 |
+| Pengalaman ketua tim |Ya→5;Tidak→0|
+| Pengelola anggaran |Ya→5;Tidak→0|
+| Agen perubahan |CC→10;CA→5;Tidak→0|
+| Seleksi internal IST |Lulus→10;Nominasi→5;Tidak→0|
 
-Point values are **not hard-coded** — they live in `parameter_poin` so an admin
-can adjust them when the regulation changes.
+Bobot/rentang dapat berubah melalui tabel, tidak hardcode. PenilaianMutasi.periode merupakan string mentah seperti2026-S1, bukan periode perencanaan.
 
-## Use-cases (planned)
+## Alur, API dan UI
 
-- `HitungSkorMutasi(pegawaiId, periode)` — sums criteria from `profil_pengembangan`
-  + length of service against `parameter_poin`; persists the total to `penilaian_mutasi`.
-- `HitungSkorTugasBelajar(pegawaiId, periode)` — same for `penilaian_tugas_belajar`.
-- `RankingKelayakan(modul, periode, filter)` — ordered eligibility list.
+Use case HitungSkorMutasi/HitungSkorTugasBelajar menggabungkan profil,masa kerja,parameter dan menyimpan total. Modul ranking membantu prioritas; bukan persetujuan otomatis. GET/POST /api/v1/penilaian-mutasi dan /api/v1/penilaian-tugas-belajar, route bulk-rescore dan /api/v1/ranking sesuai [API](../api.md). UI /mutasi termasuk tugas belajar. Role/scope harus diperiksa saat memilih pegawai; data keluarga sensitif tidak dilog.
 
-## API & UI (planned)
+## Hubungan modul
 
-- `GET/POST /api/v1/penilaian-mutasi`, `GET/POST /api/v1/penilaian-tugas-belajar`.
-- `GET /api/v1/ranking?modul=MUTASI|TBIB&periode=...`.
-- `/(dashboard)/mutasi` — ranked eligibility tables with score breakdown.
-
-## Link to other modules
-
-Consumes the gap list from the **Workforce Planning (ABK)** module (Phase 3):
-transfers are the mechanism that closes ABK `selisih`.
+Gap dari [ABK](perencanaan-abk.md) membantu menentukan kebutuhan mutasi. Penempatan nyata adalah aksi manusia tercatat, bukan hasil otomatis ranking. Permintaan layanan fase awal tidak mencakup pengajuan mutasi/tugas belajar/KP/cuti. [Profil SDM](profil-sdm.md), [database](../database.md), [fondasi](../fondasi-kepegawaian.md).
