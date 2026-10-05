@@ -15,6 +15,7 @@ import {
   KeyRound,
   Crown,
   Settings,
+  Ticket,
   type LucideIcon,
 } from "lucide-react";
 import { AppRole } from "@/generated/prisma/enums";
@@ -57,7 +58,8 @@ export type NavIconKey =
   | "audit"
   | "kesehatan"
   | "kepala"
-  | "sistem";
+  | "sistem"
+  | "tiket";
 
 /**
  * Dipakai sidebar (via `icon` string di `NavItem`) DAN `ModuleNav` (icon
@@ -82,12 +84,22 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   kesehatan: Activity,
   kepala: Crown,
   sistem: Settings,
+  tiket: Ticket,
 };
 
 const HR_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN];
 const DASHBOARD_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA];
 const KEPALA_ONLY = [AppRole.KEPALA];
 const SUPERADMIN_ONLY = [AppRole.SUPER_ADMIN];
+// Tiket: PEGAWAI & KEPALA membuat tiket, ADMIN/SUPER_ADMIN menanganinya —
+// jadi keempat role perlu melihat menunya (isi yang tampil di dalam halaman
+// tetap disaring per-role oleh use case ListTiket/GetTiket).
+const TIKET_ROLES = [
+  AppRole.SUPER_ADMIN,
+  AppRole.ADMIN,
+  AppRole.KEPALA,
+  AppRole.PEGAWAI,
+];
 
 type NavDef = {
   href: string;
@@ -104,6 +116,7 @@ const NAV_DEFS: NavDef[] = [
   // sub-halaman Perencanaan.
   { href: "/pegawai", label: "Pegawai", icon: "pegawai", group: "kepegawaian", roles: HR_ROLES },
   { href: "/tim-kerja", label: "Tim Kerja", icon: "timKerja", group: "kepegawaian", roles: DASHBOARD_ROLES },
+  { href: "/tiket", label: "Tiket", icon: "tiket", group: "proses", roles: TIKET_ROLES },
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", group: "proses", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", group: "proses", roles: HR_ROLES },
   { href: "/mutasi", label: "Mutasi & Tugas Belajar", icon: "mutasi", group: "proses", roles: HR_ROLES },

@@ -174,6 +174,10 @@ model User {
   roles                        UserRole[]           @relation("UserRoles")
   unitKerjaCreated             UnitKerja[]          @relation("UnitKerjaCreatedBy")
   dokumen                      DokumenKepegawaian[] @relation("DokumenUploadedBy")
+  tiketDibuat                  Tiket[]              @relation("TiketPembuat")
+  tiketDitangani               Tiket[]              @relation("TiketDitanganiOleh")
+  tiketPesan                   TiketPesan[]         @relation("TiketPesanPengirim")
+  pengelolaSapaSdm  PengelolaSapaSdm?   @relation("PengelolaSapaSdmUser")
   rencanaPenugasanCreated      RencanaPenugasan[]   @relation("RencanaPenugasanCreatedBy")
   periodePerencanaanFinalisasi PeriodePerencanaan[] @relation("PeriodePerencanaanFinalisasiOleh")
 
@@ -1039,4 +1043,76 @@ model KeanggotaanTim {
   @@index([timKerjaId])
   @@index([unitKerjaId])
   @@map("keanggotaan_tim")
+}
+
+// ─── Modul Tiket ────────────────────────────────────────────────────────────
+
+enum KategoriTiket {
+  TANYA_JAWAB
+  PENGAJUAN_NOMOR_SURAT
+  SAPA_SDM
+}
+
+enum StatusTiket {
+  MENUNGGU
+  DIPROSES
+  SELESAI
+}
+
+enum JenisPengajuanKepegawaian {
+  NOMOR_SURAT_SK
+  PRESENSI
+  CUTI_IZIN
+  PERUBAHAN_DATA
+}
+
+model Tiket {
+  id              String        @id @default(uuid())
+  kode            String        @unique
+  pembuatId       String        @map("pembuat_id")
+  kategori        KategoriTiket
+  jenisPengajuan JenisPengajuanKepegawaian? @map("jenis_pengajuan")
+  judul           String
+  deskripsi       String
+  status          StatusTiket   @default(MENUNGGU)
+  ditanganiOlehId String?       @map("ditangani_oleh_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  deletedAt       DateTime?     @map("deleted_at")
+  
+
+  pembuat       User         @relation("TiketPembuat", fields: [pembuatId], references: [id])
+  ditanganiOleh User?        @relation("TiketDitanganiOleh", fields: [ditanganiOlehId], references: [id])
+  pesan         TiketPesan[]
+
+  @@index([pembuatId])
+  @@index([kategori, status])
+  @@map("tiket")
+}
+
+model TiketPesan {
+  id         String   @id @default(uuid())
+  tiketId    String   @map("tiket_id")
+  pengirimId String   @map("pengirim_id")
+  isi        String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tiket    Tiket @relation(fields: [tiketId], references: [id], onDelete: Cascade)
+  pengirim User  @relation("TiketPesanPengirim", fields: [pengirimId], references: [id])
+
+  @@index([tiketId])
+  @@map("tiket_pesan")
+}
+
+// Daftar pendek ADMIN yang berwenang menangani tiket kategori SAPA_SDM.
+// Isi tiket SAPA_SDM hanya boleh dilihat oleh ADMIN yang namanya ada di sini
+// (plus SUPER_ADMIN dan pembuat tiketnya sendiri) — bukan semua ADMIN biasa.
+model PengelolaSapaSdm {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation("PengelolaSapaSdmUser", fields: [userId], references: [id])
+
+  @@map("pengelola_sapa_sdm")
 }

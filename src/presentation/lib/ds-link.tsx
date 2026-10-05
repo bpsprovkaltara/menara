@@ -26,12 +26,16 @@ export function renderPaginationLink({
     <Link {...props} href={href ?? "#"} aria-current={isActive ? "page" : undefined} />
   );
 }
-
 export function RowDetail({ href, label }: { href: string; label: string }) {
   return (
-    <RowDetailLink asChild label={label}>
-      <Link href={href} />
-    </RowDetailLink>
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="inline-flex"
+    >
+      <span aria-hidden="true">↗</span>
+    </Link>
   );
 }
 
