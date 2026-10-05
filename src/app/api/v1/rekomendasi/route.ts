@@ -45,7 +45,13 @@ export async function GET(req: NextRequest) {
       })
     );
 
-    return ok(data.map((r) => r.toJSON()));
+    return ok(
+      data.map((r) => ({
+        pegawaiId: r.pegawaiId,
+        status: r.status,
+        pemberi: r.pemberi.map((p) => p.toJSON()),
+      }))
+    );
   });
 }
 

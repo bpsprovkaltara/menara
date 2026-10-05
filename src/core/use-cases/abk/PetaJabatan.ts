@@ -7,6 +7,10 @@ import type {
   PetaJabatanSnapshot,
 } from "@/core/repositories/IPetaJabatanRepository";
 import {
+  nilaiKelayakanKepala,
+  type AlasanKepalaTidakLayak,
+} from "@/core/services/kelayakan-kepala";
+import {
   StatusPegawai,
   StatusPengisian,
   type JenisJabatan,
@@ -94,33 +98,25 @@ export interface PetaFormasi {
   pegawai: PetaPegawai[];
 }
 
-export interface PetaKepalaOption {
-  id: string;
-  namaJabatan: string;
-  pengisi: Array<{ id: string; namaLengkap: string }>;
-}
-
 export interface PetaSatker {
   id: string;
   nama: string;
   kode: string | null;
   /**
-   * Formasi kepala satker — diturunkan dari jabatan berflag `kepalaSatker` di
-   * katalog, bukan penanda tersimpan. `null` bila satker belum punya kursi
-   * "Kepala BPS ...".
+   * Formasi kepala satker: formasi di satker ini yang jabatannya sama dengan
+   * `jabatanKepalaId` satker.
    */
   formasiKepalaId: string | null;
   /** Kepala satker tercatat — penentu scope data role KEPALA. */
   kepalaId: string | null;
   /** Nama kepala tercatat; `null` bila belum ditetapkan atau tidak terbaca. */
   namaKepala: string | null;
-  /**
-   * Kandidat slot kepala beserta pengisinya, sengaja dibangun dari daftar
-   * formasi SEBELUM difilter. `formasi` di bawah ikut menyusut mengikuti
-   * filter aktif, jadi memakainya untuk pilihan slot akan membuat jabatan
-   * kepala menghilang begitu pengguna memfilter jenis jabatan.
-   */
-  kepalaOptions: PetaKepalaOption[];
+  /** Jabatan resmi kepala satker ini (katalog); `null` bila belum ditentukan. */
+  jabatanKepalaId: string | null;
+  /** Nama jabatan kepala satker ini; `null` bila belum ditentukan. */
+  namaJabatanKepala: string | null;
+  /** Alasan kepala tercatat tidak lagi layak (`nilaiKelayakanKepala`); kosong = layak/tanpa kepala. */
+  alasanDriftKepala: AlasanKepalaTidakLayak[];
   formasi: PetaFormasi[];
   belumTerpetakan: PetaPegawai[];
   konflik: PetaPegawai[];
@@ -434,15 +430,23 @@ function buildFullMap(
           left.namaLengkap.localeCompare(right.namaLengkap, "id-ID")
         );
 
-    // Bila (data tidak konsisten) ada lebih dari satu formasi berjabatan-kepala
-    // di satker ini, pilih id terkecil — sama dengan urutan yang dipakai
-    // `ringkasKepemimpinanUnit` dan `TetapkanKepalaSatker`, supaya ketiganya
-    // menunjuk kursi yang sama.
+    // Bila (data tidak konsisten) ada lebih dari satu formasi berjabatan sama
+    // dengan `jabatanKepalaId` di satker ini, pilih id terkecil supaya
+    // hasilnya deterministik.
     const formasiKepalaId =
-      snapshot.formasi
-        .filter((row) => row.satkerId === satker.id && row.kepalaSatker)
-        .map((row) => row.id)
-        .sort()[0] ?? null;
+      satker.jabatanKepalaId === null
+        ? null
+        : snapshot.formasi
+            .filter(
+              (row) =>
+                row.satkerId === satker.id &&
+                row.jabatanId === satker.jabatanKepalaId
+            )
+            .map((row) => row.id)
+            .sort()[0] ?? null;
+    const namaJabatanKepala =
+      snapshot.formasi.find((row) => row.jabatanId === satker.jabatanKepalaId)
+        ?.namaJabatan ?? null;
 
     return {
       id: satker.id,
@@ -450,17 +454,12 @@ function buildFullMap(
       kode: satker.kode,
       formasiKepalaId,
       kepalaId: satker.kepalaId,
-      namaKepala:
-        employees.find((pegawai) => pegawai.id === satker.kepalaId)
-          ?.namaLengkap ?? null,
-      kepalaOptions: formasi.map((row) => ({
-        id: row.id,
-        namaJabatan: row.namaJabatan,
-        pengisi: row.pegawai.map((pegawai) => ({
-          id: pegawai.id,
-          namaLengkap: pegawai.namaLengkap,
-        })),
-      })),
+      namaKepala: satker.kepala?.namaLengkap ?? null,
+      jabatanKepalaId: satker.jabatanKepalaId,
+      namaJabatanKepala,
+      alasanDriftKepala: satker.kepala
+        ? nilaiKelayakanKepala(satker, satker.kepala)
+        : [],
       formasi,
       belumTerpetakan: bucket("BELUM_TERPETAKAN"),
       konflik: bucket("KONFLIK"),

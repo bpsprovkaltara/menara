@@ -4,41 +4,52 @@
     "kodeOrg": "92000",
     "nama": "BPS Provinsi Kalimantan Utara",
     "jenisSatker": "PROVINSI",
-    "wilayah": "Prov. Kalimantan Utara"
+    "wilayah": "Prov. Kalimantan Utara",
+    "jabatanKepala": "Kepala BPS Provinsi"
   },
   {
     "kodeBps": "6501",
     "kodeOrg": "92800",
     "nama": "BPS Kabupaten Malinau",
     "jenisSatker": "KABUPATEN",
-    "wilayah": "Kab. Malinau"
+    "wilayah": "Kab. Malinau",
+    "jabatanKepala": "Kepala BPS Kabupaten Kota",
+    "induk": "6500"
   },
   {
     "kodeBps": "6502",
     "kodeOrg": "92800",
     "nama": "BPS Kabupaten Bulungan",
     "jenisSatker": "KABUPATEN",
-    "wilayah": "Kab. Bulungan"
+    "wilayah": "Kab. Bulungan",
+    "jabatanKepala": "Kepala BPS Kabupaten Kota",
+    "induk": "6500"
   },
   {
     "kodeBps": "6503",
     "kodeOrg": "92800",
     "nama": "BPS Kabupaten Tana Tidung",
     "jenisSatker": "KABUPATEN",
-    "wilayah": "Kab. Tana Tidung"
+    "wilayah": "Kab. Tana Tidung",
+    "jabatanKepala": "Kepala BPS Kabupaten Kota",
+    "induk": "6500"
   },
   {
     "kodeBps": "6504",
     "kodeOrg": "92800",
     "nama": "BPS Kabupaten Nunukan",
     "jenisSatker": "KABUPATEN",
-    "wilayah": "Kab. Nunukan"
+    "wilayah": "Kab. Nunukan",
+    "jabatanKepala": "Kepala BPS Kabupaten Kota",
+    "induk": "6500"
   },
   {
     "kodeBps": "6571",
     "kodeOrg": "92800",
     "nama": "BPS Kota Tarakan",
     "jenisSatker": "KOTA",
-    "wilayah": "Kota Tarakan"
+    "wilayah": "Kota Tarakan",
+    "jabatanKepala": "Kepala BPS Kabupaten Kota",
+    "induk": "6500"
   }
 ]

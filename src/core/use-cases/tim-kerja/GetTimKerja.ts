@@ -115,14 +115,15 @@ export class GetTimKerja {
       termasukRiwayat: false,
     });
 
-    const scopeFilter = allowedUnitIds;
-    const scopedRows =
-      scopeFilter === null
-        ? anggotaRows
-        : anggotaRows.filter((row) => scopeFilter.has(row.unitKerjaId));
-
+    const scope = allowedUnitIds === null ? null : [...allowedUnitIds];
     const anggota: AnggotaTimDetail[] = [];
-    for (const keanggotaan of scopedRows) {
+    for (const keanggotaan of anggotaRows) {
+      if (
+        scope !== null &&
+        !scope.includes(keanggotaan.unitKerjaId)
+      ) {
+        continue;
+      }
       const pegawai = await this.pegawaiRepo.findById(keanggotaan.pegawaiId);
       if (!pegawai) {
         anggota.push({

@@ -2,7 +2,8 @@
  * Unit test: keanggotaan tim per satker (Task 6).
  *
  * Invariant:
- * - tambah anggota: satker ∈ cakupan, slot ∈ M2M, pegawai di subtree satker,
+ * - tambah anggota: satker ∈ cakupan, slot ∈ M2M, pegawai.unitKerjaId === satker
+ *   (bukan subtree),
  *   unique aktif (tim, satker, pegawai);
  * - tidak ada pindah-tim (keanggotaan tim lain tidak ditutup);
  * - banyak Ketua diizinkan lintas tim;
@@ -22,6 +23,7 @@ import { KeluarkanPegawaiDariTim } from "../src/core/use-cases/tim-kerja/Keluark
 import { UbahJabatanPenugasanAnggota } from "../src/core/use-cases/tim-kerja/UbahJabatanPenugasanAnggota";
 import type { LoadUnitSatkerGraph } from "../src/core/use-cases/tim-kerja/GetTimKerja";
 import type { IKeanggotaanTimStore } from "../src/core/repositories/IKeanggotaanTimStore";
+import type { IKeanggotaanTimRepository } from "../src/core/repositories/IKeanggotaanTimRepository";
 import {
   ConflictError,
   NotFoundError,
@@ -43,9 +45,11 @@ const JP_ANGGOTA = "jp-anggota";
 const JP_PPK = "jp-ppk";
 const TGL = new Date("2026-02-01T00:00:00.000Z");
 
-type Slot = { jabatanPenugasanId: string };
+type Slot = { jabatanPenugasanId: string; kode: string };
 type TimRow = {
   id: string;
+  jabatanKetuaId: string | null;
+  jabatanKetuaNama: string | null;
   berlakuPadaJenisSatker: JenisSatker[];
   slot: Slot[];
 };
@@ -81,8 +85,13 @@ function emptyWritten(): Written {
 function defaultTim(overrides: Partial<TimRow> = {}): TimRow {
   return {
     id: TIM_SOSIAL,
+    jabatanKetuaId: null,
+    jabatanKetuaNama: null,
     berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN", "KOTA"],
-    slot: [{ jabatanPenugasanId: JP_KETUA }, { jabatanPenugasanId: JP_ANGGOTA }],
+    slot: [
+      { jabatanPenugasanId: JP_KETUA, kode: "KETUA" },
+      { jabatanPenugasanId: JP_ANGGOTA, kode: "ANGGOTA" },
+    ],
     ...overrides,
   };
 }
@@ -104,6 +113,7 @@ interface FakeOpts {
     unitKerjaId: string;
     status: StatusPegawai;
     namaLengkap: string;
+    jabatanId: string | null;
   } | null;
   units?: UnitRow[];
   existingAktif?: {
@@ -113,6 +123,7 @@ interface FakeOpts {
     pegawaiId: string;
   } | null;
   barisById?: BarisRow | null;
+  ketuaAktifPada?: boolean;
   transactionError?: unknown;
   written: Written;
 }
@@ -120,9 +131,16 @@ interface FakeOpts {
 function fakeDeps(opts: FakeOpts): {
   store: IKeanggotaanTimStore;
   loadUnitGraph: LoadUnitSatkerGraph;
+  keanggotaanRepo: IKeanggotaanTimRepository;
 } {
   const pegawai = opts.pegawai === undefined
-    ? { id: PEGAWAI_ID, unitKerjaId: UNIT_BULUNGAN, status: StatusPegawai.AKTIF, namaLengkap: "Budi" }
+    ? {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_BULUNGAN,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+        jabatanId: null,
+      }
     : opts.pegawai;
   const units = opts.units ?? defaultUnits();
 
@@ -200,7 +218,12 @@ function fakeDeps(opts: FakeOpts): {
     },
   };
 
-  return { store, loadUnitGraph: async () => units };
+  const keanggotaanRepo = {
+    findKetuaAktifPada: async () =>
+      opts.ketuaAktifPada ? ({} as never) : null,
+  } as unknown as IKeanggotaanTimRepository;
+
+  return { store, loadUnitGraph: async () => units, keanggotaanRepo };
 }
 
 function inputTambah(
@@ -219,7 +242,7 @@ function inputTambah(
 describe("TambahkanAnggotaTim", () => {
   it("UKK menolak keanggotaan ke satker KABUPATEN → ValidationError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       tim: defaultTim({
         id: TIM_UKK,
         berlakuPadaJenisSatker: ["PROVINSI"],
@@ -227,7 +250,7 @@ describe("TambahkanAnggotaTim", () => {
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah({ timKerjaId: TIM_UKK, unitKerjaId: UNIT_BULUNGAN }),
     );
 
@@ -239,12 +262,12 @@ describe("TambahkanAnggotaTim", () => {
 
   it("slot bukan milik tim → ValidationError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
-      tim: defaultTim({ slot: [{ jabatanPenugasanId: JP_KETUA }] }),
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
+      tim: defaultTim({ slot: [{ jabatanPenugasanId: JP_KETUA, kode: "KETUA" }] }),
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah({ jabatanPenugasanId: JP_PPK }),
     );
 
@@ -254,52 +277,82 @@ describe("TambahkanAnggotaTim", () => {
     assert.deepEqual(written.creates, []);
   });
 
-  it("pegawai di luar subtree satker → ValidationError", async () => {
+  it("pegawai di satker lain → ValidationError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       pegawai: {
         id: PEGAWAI_ID,
         unitKerjaId: UNIT_TARAKAN,
         status: StatusPegawai.AKTIF,
         namaLengkap: "Budi",
+        jabatanId: null,
       },
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah({ unitKerjaId: UNIT_BULUNGAN }),
     );
 
     assert.equal(result.ok, false);
     assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.equal(result.error.message, "Pegawai tidak berada di subtree satker yang dipilih");
+    assert.equal(result.error.message, "Pegawai tidak berada di satker yang dipilih");
+    assert.deepEqual(written.creates, []);
+  });
+
+  it("menolak pegawai BPS Nunukan untuk tim di BPS Provinsi (Pasal 8 tidak menjadikan Kab/Kota isi BPS Provinsi)", async () => {
+    const written = emptyWritten();
+    const units: UnitRow[] = [
+      { id: "prov", parentId: null, jenisSatker: "PROVINSI" },
+      { id: "nnk", parentId: "prov", jenisSatker: "KABUPATEN" },
+    ];
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
+      units,
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: "nnk",
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+        jabatanId: null,
+      },
+      written,
+    });
+
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
+      inputTambah({ unitKerjaId: "prov" }),
+    );
+
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
+    if (!result.ok) assert.match(result.error.message, /tidak berada di satker/);
     assert.deepEqual(written.creates, []);
   });
 
   it("satu pegawai Ketua di ISO dan Ketua di IPDS sekaligus → sukses", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       pegawai: {
         id: PEGAWAI_ID,
         unitKerjaId: UNIT_PROVINSI,
         status: StatusPegawai.AKTIF,
         namaLengkap: "Budi",
+        jabatanId: null,
       },
       timById: {
         [TIM_ISO]: defaultTim({
           id: TIM_ISO,
           berlakuPadaJenisSatker: ["PROVINSI"],
-          slot: [{ jabatanPenugasanId: JP_KETUA }],
+          slot: [{ jabatanPenugasanId: JP_KETUA, kode: "KETUA" }],
         }),
         [TIM_IPDS]: defaultTim({
           id: TIM_IPDS,
           berlakuPadaJenisSatker: ["PROVINSI"],
-          slot: [{ jabatanPenugasanId: JP_KETUA }],
+          slot: [{ jabatanPenugasanId: JP_KETUA, kode: "KETUA" }],
         }),
       },
       written,
     });
-    const uc = new TambahkanAnggotaTim(store, loadUnitGraph);
+    const uc = new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo);
 
     const iso = await uc.execute(
       inputTambah({
@@ -328,7 +381,7 @@ describe("TambahkanAnggotaTim", () => {
 
   it("dua baris aktif Tim Sosial satker yang sama → ConflictError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       existingAktif: {
         id: "k-existing",
         timKerjaId: TIM_SOSIAL,
@@ -338,7 +391,11 @@ describe("TambahkanAnggotaTim", () => {
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(inputTambah());
+    const result = await new TambahkanAnggotaTim(
+      store,
+      loadUnitGraph,
+      keanggotaanRepo,
+    ).execute(inputTambah());
 
     assert.equal(result.ok, false);
     assert.ok(!result.ok && result.error instanceof ConflictError);
@@ -347,17 +404,18 @@ describe("TambahkanAnggotaTim", () => {
 
   it("tidak menutup keanggotaan tim lain (tidak ada pindah-tim)", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       pegawai: {
         id: PEGAWAI_ID,
         unitKerjaId: UNIT_PROVINSI,
         status: StatusPegawai.AKTIF,
         namaLengkap: "Budi",
+        jabatanId: null,
       },
       tim: defaultTim({
         id: TIM_ISO,
         berlakuPadaJenisSatker: ["PROVINSI"],
-        slot: [{ jabatanPenugasanId: JP_KETUA }],
+        slot: [{ jabatanPenugasanId: JP_KETUA, kode: "KETUA" }],
       }),
       existingAktif: {
         id: "k-ipds-aktif",
@@ -368,7 +426,7 @@ describe("TambahkanAnggotaTim", () => {
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah({
         timKerjaId: TIM_ISO,
         unitKerjaId: UNIT_PROVINSI,
@@ -385,12 +443,16 @@ describe("TambahkanAnggotaTim", () => {
 
   it("conflict dari store (P2002 sudah dipetakan implementasi) → ConflictError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       transactionError: new ConflictError("Unique constraint failed"),
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(inputTambah());
+    const result = await new TambahkanAnggotaTim(
+      store,
+      loadUnitGraph,
+      keanggotaanRepo,
+    ).execute(inputTambah());
 
     assert.equal(result.ok, false);
     assert.ok(!result.ok && result.error instanceof ConflictError);
@@ -398,17 +460,18 @@ describe("TambahkanAnggotaTim", () => {
 
   it("unitKerjaId bukan satker → ValidationError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       pegawai: {
         id: PEGAWAI_ID,
         unitKerjaId: UNIT_BIDANG,
         status: StatusPegawai.AKTIF,
         namaLengkap: "Budi",
+        jabatanId: null,
       },
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah({ unitKerjaId: UNIT_BIDANG }),
     );
 
@@ -418,25 +481,31 @@ describe("TambahkanAnggotaTim", () => {
     assert.deepEqual(written.creates, []);
   });
 
-  it("pegawai di child unit satker → sukses", async () => {
+  it("pegawai terdaftar di Bagian/Subbagian (bukan langsung di satker) → ValidationError", async () => {
+    // pegawai.unitKerjaId selalu satker,
+    // jadi keanggotaan tidak lagi naik lewat hierarki subtree.
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({
       pegawai: {
         id: PEGAWAI_ID,
         unitKerjaId: UNIT_BIDANG,
         status: StatusPegawai.AKTIF,
         namaLengkap: "Budi",
+        jabatanId: null,
       },
       written,
     });
 
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(inputTambah());
+    const result = await new TambahkanAnggotaTim(
+      store,
+      loadUnitGraph,
+      keanggotaanRepo,
+    ).execute(inputTambah());
 
-    assert.equal(result.ok, true);
-    assert.equal(written.creates.length, 1);
-    assert.equal(written.creates[0].unitKerjaId, UNIT_BULUNGAN);
-    assert.equal(written.creates[0].jabatanPenugasanId, JP_KETUA);
-    assert.deepEqual(written.updates, []);
+    assert.equal(result.ok, false);
+    assert.ok(!result.ok && result.error instanceof ValidationError);
+    assert.equal(result.error.message, "Pegawai tidak berada di satker yang dipilih");
+    assert.deepEqual(written.creates, []);
   });
 
   it("pegawai NON_AKTIF → ValidationError; soft-deleted → NotFoundError", async () => {
@@ -447,10 +516,15 @@ describe("TambahkanAnggotaTim", () => {
         unitKerjaId: UNIT_BULUNGAN,
         status: StatusPegawai.NON_AKTIF,
         namaLengkap: "Budi",
+        jabatanId: null,
       },
       written: writtenNon,
     });
-    const r1 = await new TambahkanAnggotaTim(depsNon.store, depsNon.loadUnitGraph).execute(
+    const r1 = await new TambahkanAnggotaTim(
+      depsNon.store,
+      depsNon.loadUnitGraph,
+      depsNon.keanggotaanRepo,
+    ).execute(
       inputTambah(),
     );
     assert.ok(!r1.ok && r1.error instanceof ValidationError);
@@ -459,7 +533,11 @@ describe("TambahkanAnggotaTim", () => {
 
     const writtenDel = emptyWritten();
     const depsDel = fakeDeps({ pegawai: null, written: writtenDel });
-    const r2 = await new TambahkanAnggotaTim(depsDel.store, depsDel.loadUnitGraph).execute(
+    const r2 = await new TambahkanAnggotaTim(
+      depsDel.store,
+      depsDel.loadUnitGraph,
+      depsDel.keanggotaanRepo,
+    ).execute(
       inputTambah(),
     );
     assert.ok(!r2.ok && r2.error instanceof NotFoundError);
@@ -467,8 +545,8 @@ describe("TambahkanAnggotaTim", () => {
 
   it("tim tidak ditemukan → NotFoundError", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({ tim: null, written });
-    const result = await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({ tim: null, written });
+    const result = await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah(),
     );
     assert.ok(!result.ok && result.error instanceof NotFoundError);
@@ -477,8 +555,8 @@ describe("TambahkanAnggotaTim", () => {
 
   it("audit log CREATE tercatat di transaksi yang sama; tanpa UPDATE tim lain", async () => {
     const written = emptyWritten();
-    const { store, loadUnitGraph } = fakeDeps({ written });
-    await new TambahkanAnggotaTim(store, loadUnitGraph).execute(
+    const { store, loadUnitGraph, keanggotaanRepo } = fakeDeps({ written });
+    await new TambahkanAnggotaTim(store, loadUnitGraph, keanggotaanRepo).execute(
       inputTambah({ actorId: "user-admin" }),
     );
 
@@ -508,9 +586,9 @@ describe("UbahJabatanPenugasanAnggota", () => {
 
   it("UbahJabatanPenugasanAnggota mewarisi unitKerjaId dan sumber", async () => {
     const written = emptyWritten();
-    const { store } = fakeDeps({ barisById: barisAktif(), written });
+    const { store, keanggotaanRepo } = fakeDeps({ barisById: barisAktif(), written });
 
-    const result = await new UbahJabatanPenugasanAnggota(store).execute({
+    const result = await new UbahJabatanPenugasanAnggota(store, keanggotaanRepo).execute({
       keanggotaanId: "k-1",
       jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
@@ -536,13 +614,15 @@ describe("UbahJabatanPenugasanAnggota", () => {
 
   it("UbahJabatanPenugasanAnggota slot di luar M2M → ValidationError", async () => {
     const written = emptyWritten();
-    const { store } = fakeDeps({
+    const { store, keanggotaanRepo } = fakeDeps({
       barisById: barisAktif(),
-      tim: defaultTim({ slot: [{ jabatanPenugasanId: JP_KETUA }] }),
+      tim: defaultTim({
+        slot: [{ jabatanPenugasanId: JP_KETUA, kode: "KETUA" }],
+      }),
       written,
     });
 
-    const result = await new UbahJabatanPenugasanAnggota(store).execute({
+    const result = await new UbahJabatanPenugasanAnggota(store, keanggotaanRepo).execute({
       keanggotaanId: "k-1",
       jabatanPenugasanId: JP_PPK,
       tanggalEfektif: TGL,
@@ -557,7 +637,10 @@ describe("UbahJabatanPenugasanAnggota", () => {
   it("baris hilang / timKerjaId mismatch → NotFoundError", async () => {
     const writtenMissing = emptyWritten();
     const depsMissing = fakeDeps({ barisById: null, written: writtenMissing });
-    const r1 = await new UbahJabatanPenugasanAnggota(depsMissing.store).execute({
+    const r1 = await new UbahJabatanPenugasanAnggota(
+      depsMissing.store,
+      depsMissing.keanggotaanRepo,
+    ).execute({
       keanggotaanId: "k-hilang",
       jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
@@ -569,7 +652,10 @@ describe("UbahJabatanPenugasanAnggota", () => {
       barisById: barisAktif({ timKerjaId: "tim-lain" }),
       written: writtenMismatch,
     });
-    const r2 = await new UbahJabatanPenugasanAnggota(depsMismatch.store).execute({
+    const r2 = await new UbahJabatanPenugasanAnggota(
+      depsMismatch.store,
+      depsMismatch.keanggotaanRepo,
+    ).execute({
       keanggotaanId: "k-1",
       timKerjaId: TIM_SOSIAL,
       jabatanPenugasanId: JP_ANGGOTA,
@@ -585,7 +671,10 @@ describe("UbahJabatanPenugasanAnggota", () => {
       barisById: barisAktif({ tglSelesai: new Date("2026-03-01") }),
       written: writtenClosed,
     });
-    const r1 = await new UbahJabatanPenugasanAnggota(depsClosed.store).execute({
+    const r1 = await new UbahJabatanPenugasanAnggota(
+      depsClosed.store,
+      depsClosed.keanggotaanRepo,
+    ).execute({
       keanggotaanId: "k-1",
       jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
@@ -597,13 +686,82 @@ describe("UbahJabatanPenugasanAnggota", () => {
       barisById: barisAktif({ tglMulai: TGL }),
       written: writtenTgl,
     });
-    const r2 = await new UbahJabatanPenugasanAnggota(depsTgl.store).execute({
+    const r2 = await new UbahJabatanPenugasanAnggota(
+      depsTgl.store,
+      depsTgl.keanggotaanRepo,
+    ).execute({
       keanggotaanId: "k-1",
       jabatanPenugasanId: JP_ANGGOTA,
       tanggalEfektif: TGL,
     });
     assert.ok(!r2.ok && r2.error instanceof ValidationError);
     assert.deepEqual(writtenTgl.creates, []);
+  });
+
+  it("menolak promosi KETUA organik bila jabatan resmi tidak sesuai", async () => {
+    const written = emptyWritten();
+    const deps = fakeDeps({
+      barisById: barisAktif({ jabatanPenugasanId: JP_ANGGOTA }),
+      tim: defaultTim({
+        jabatanKetuaId: "jabatan-kepala",
+        jabatanKetuaNama: "Kepala Bagian Umum",
+      }),
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_BULUNGAN,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+        jabatanId: "jabatan-lain",
+      },
+      written,
+    });
+
+    const result = await new UbahJabatanPenugasanAnggota(
+      deps.store,
+      deps.keanggotaanRepo,
+    ).execute({
+      keanggotaanId: "k-1",
+      jabatanPenugasanId: JP_KETUA,
+      tanggalEfektif: TGL,
+    });
+
+    assert.ok(!result.ok && result.error instanceof ConflictError);
+    assert.match(result.error.message, /Kepala Bagian Umum/);
+    assert.deepEqual(written.creates, []);
+    assert.deepEqual(written.updates, []);
+  });
+
+  it("menolak promosi KETUA organik bila ketua lain berlaku pada tanggal efektif", async () => {
+    const written = emptyWritten();
+    const deps = fakeDeps({
+      barisById: barisAktif({ jabatanPenugasanId: JP_ANGGOTA }),
+      tim: defaultTim({
+        jabatanKetuaId: "jabatan-kepala",
+        jabatanKetuaNama: "Kepala Bagian Umum",
+      }),
+      pegawai: {
+        id: PEGAWAI_ID,
+        unitKerjaId: UNIT_BULUNGAN,
+        status: StatusPegawai.AKTIF,
+        namaLengkap: "Budi",
+        jabatanId: "jabatan-kepala",
+      },
+      ketuaAktifPada: true,
+      written,
+    });
+
+    const result = await new UbahJabatanPenugasanAnggota(
+      deps.store,
+      deps.keanggotaanRepo,
+    ).execute({
+      keanggotaanId: "k-1",
+      jabatanPenugasanId: JP_KETUA,
+      tanggalEfektif: TGL,
+    });
+
+    assert.ok(!result.ok && result.error instanceof ConflictError);
+    assert.deepEqual(written.creates, []);
+    assert.deepEqual(written.updates, []);
   });
 });
 

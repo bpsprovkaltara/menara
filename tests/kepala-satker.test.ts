@@ -1,381 +1,114 @@
 /**
- * Unit test: TetapkanKepalaSatker.
- *
- * `unit_kerja.kepala_id` menentukan scope data role KEPALA, jadi yang diuji
- * bukan cuma happy path tapi setiap jalan pintas yang bisa memberi akses ke
- * orang yang salah:
- *
- * - pegawai yang tidak sedang mengisi kursi kepala tidak boleh jadi kepala —
- *   inilah yang membuat "penetapan hanya lewat peta jabatan" punya gigi;
- * - kepala tidak bisa ditetapkan sebelum satker punya formasi jabatan kepala;
- * - pencabutan (`null`) selalu boleh, tanpa syarat penugasan;
- * - setiap penulisan menghasilkan satu baris audit di transaksi yang sama.
- *
- * Boundary klausa where (satkerId/deletedAt/kepalaSatker) dan penulisan
- * audit `entity`/`entityId` diuji di PrismaUnitKerjaKepalaStore.
+ * Unit test: TetapkanKepalaUnit — `unit_kerja.kepala_id` menentukan scope
+ * data role KEPALA, jadi setiap jalan pintas yang memberi akses ke orang yang
+ * salah diuji. Pencabutan selalu boleh; setiap penulisan beraudit.
  */
-
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { TetapkanKepalaSatker } from "../src/core/use-cases/unit-kerja/TetapkanKepalaSatker";
+import { TetapkanKepalaUnit } from "../src/core/use-cases/unit-kerja/TetapkanKepalaUnit";
 import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";
 import type { IUnitKerjaKepalaStore } from "../src/core/repositories/IUnitKerjaKepalaStore";
 import { UnitKerja } from "../src/core/entities/UnitKerja";
-import {
-  ConflictError,
-  NotFoundError,
-  ValidationError,
-} from "../src/core/errors/domain-error";
+import { ConflictError, NotFoundError, ValidationError } from "../src/core/errors/domain-error";
 import { StatusPegawai } from "../src/generated/prisma/enums";
-import type { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaUnitKerjaKepalaStore } from "../src/infrastructure/database/repositories/PrismaUnitKerjaKepalaStore";
 
-const asPrisma = (fake: object) => fake as unknown as PrismaClient;
+const UNIT = "nnk";
+const JABATAN_KEPALA = "jab-kepala-kab";
 
-const UNIT_ID = "unit-nunukan";
-const FORMASI_KEPALA = "formasi-kepala-nunukan";
-const PEGAWAI_ID = "pegawai-budi";
-const pada = new Date("2026-08-23T00:00:00.000Z");
-
-function unitEntity(
-  overrides: Partial<Parameters<typeof UnitKerja.reconstitute>[0]> = {}
-) {
+function unitEntity() {
   return UnitKerja.reconstitute({
-    id: UNIT_ID,
-    code: "6504",
-    name: "BPS Kabupaten Nunukan",
-    level: 1,
-    parentId: null,
-    kepalaId: null,
-    sortOrder: 1,
-    kodeBps: "6504",
-    kodeOrg: "92800",
-    jenisSatker: "KABUPATEN",
-    createdById: null,
-    createdAt: new Date("2026-01-01"),
-    updatedAt: new Date("2026-01-01"),
-    deletedAt: null,
-    ...overrides,
+    id: UNIT, code: "6504", name: "BPS Kabupaten Nunukan", level: 2, parentId: "prov",
+    kepalaId: null, sortOrder: 1, kodeBps: "6504", kodeOrg: "92800", wilayah: "Kab. Nunukan",
+    jabatanKepalaId: JABATAN_KEPALA, jenisSatker: "KABUPATEN", createdById: null,
+    createdAt: new Date("2026-01-01"), updatedAt: new Date("2026-01-01"), deletedAt: null,
   });
 }
 
-function fakeRepo(entity: UnitKerja | null = unitEntity()): IUnitKerjaRepository {
+function fakeRepo(): IUnitKerjaRepository {
   return {
-    async findById() {
-      return entity;
-    },
-    async findByCode() {
-      return null;
-    },
-    async findAll() {
-      return { data: [], total: 0 };
-    },
-    async create() {
-      throw new Error("tidak dipakai");
-    },
-    async update() {
-      throw new Error("tidak dipakai");
-    },
+    async findById() { return unitEntity(); },
+    async findByCode() { return null; },
+    async findAll() { return { data: [], total: 0 }; },
+    async create() { throw new Error("tidak dipakai"); },
+    async update() { throw new Error("tidak dipakai"); },
     async delete() {},
-    async findActiveDependents() {
-      return { hasChildUnit: false, hasPegawai: false };
-    },
+    async findActiveDependents() { return { hasChildUnit: false, hasPegawai: false }; },
+    async findJabatanUntukKepalaUnit() { return null; },
   };
 }
 
-type Written = {
-  updates: Array<{ kepalaId: string | null }>;
-  audits: Array<{
-    action: string;
-    actorId: string | null;
-    catatan?: string | null;
-    before: object | null;
-    after: object | null;
-  }>;
-};
-
-function emptyWritten(): Written {
-  return { updates: [], audits: [] };
-}
+type Pegawai = NonNullable<Awaited<ReturnType<IUnitKerjaKepalaStore["findPegawai"]>>>;
 
 function fakeStore(opts: {
-  unit?: { id: string; kepalaId: string | null } | null;
-  kursiKepala?: { id: string } | null;
-  pegawai?: { id: string; namaLengkap: string; status: StatusPegawai } | null;
-  penugasan?: Array<{
-    pegawaiId: string;
-    tglMulai: Date | null;
-    tglSelesai: Date | null;
-  }>;
-  written: Written;
-}): IUnitKerjaKepalaStore {
-  const unit =
-    opts.unit === undefined ? { id: UNIT_ID, kepalaId: null } : opts.unit;
-  const kursiKepala =
-    opts.kursiKepala === undefined ? { id: FORMASI_KEPALA } : opts.kursiKepala;
-
-  return {
+  unit?: { id: string; kepalaId: string | null; jabatanKepalaId: string | null } | null;
+  pegawai?: Pegawai | null;
+}) {
+  const tulis: Array<{ kepalaId: string | null; audit: unknown }> = [];
+  const store: IUnitKerjaKepalaStore = {
     async findUnitKerjaAktif() {
-      return unit;
-    },
-    async findKursiKepalaSatker(unitKerjaId) {
-      // Boundary kursi kepala: hanya formasi satker ini yang dipilih —
-      // port menerima unitKerjaId, implementasi menegakkan klausa satker.
-      assert.equal(unitKerjaId, UNIT_ID);
-      return kursiKepala;
+      return opts.unit === undefined ? { id: UNIT, kepalaId: null, jabatanKepalaId: JABATAN_KEPALA } : opts.unit;
     },
     async findPegawai() {
-      return opts.pegawai ?? null;
+      return opts.pegawai === undefined
+        ? { id: "p1", namaLengkap: "Kepala", status: StatusPegawai.AKTIF, unitKerjaId: UNIT, jabatanId: JABATAN_KEPALA }
+        : opts.pegawai;
     },
-    async findPenugasanKursi(formasiJabatanId) {
-      assert.equal(formasiJabatanId, FORMASI_KEPALA);
-      return opts.penugasan ?? [];
-    },
-    async tetapkanKepalaDenganAudit(unitKerjaId, kepalaId, audit) {
-      assert.equal(unitKerjaId, UNIT_ID);
-      opts.written.updates.push({ kepalaId });
-      opts.written.audits.push(audit);
-    },
+    async tetapkanKepalaDenganAudit(_unit, kepalaId, audit) { tulis.push({ kepalaId, audit }); },
   };
+  return { store, tulis };
 }
 
-describe("TetapkanKepalaSatker", () => {
-  it("menetapkan pegawai yang sedang mengisi jabatan kepala satker", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({
-      pegawai: {
-        id: PEGAWAI_ID,
-        namaLengkap: "Budi Santoso",
-        status: StatusPegawai.AKTIF,
-      },
-      penugasan: [
-        { pegawaiId: PEGAWAI_ID, tglMulai: new Date("2026-01-01"), tglSelesai: null },
-      ],
-      written,
-    });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
-      unitKerjaId: UNIT_ID,
-      pegawaiId: PEGAWAI_ID,
-      actorId: "user-admin",
-      pada,
-    });
-
-    assert.equal(result.ok, true);
-    assert.deepEqual(written.updates, [{ kepalaId: PEGAWAI_ID }]);
-    assert.equal(written.audits.length, 1);
-    assert.equal(written.audits[0].action, "UPDATE");
-    assert.equal(written.audits[0].actorId, "user-admin");
-    assert.equal(written.audits[0].catatan, "Kepala satker ditetapkan.");
+describe("TetapkanKepalaUnit", () => {
+  it("menetapkan pegawai aktif yang terdaftar di unit dan berjabatan kepala unit", async () => {
+    const { store, tulis } = fakeStore({});
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1", actorId: "u1" });
+    assert.equal(hasil.ok, true);
+    assert.equal(tulis.length, 1);
+    assert.equal(tulis[0].kepalaId, "p1");
   });
 
-  it("menolak pegawai yang tidak sedang mengisi jabatan kepala", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({
-      pegawai: {
-        id: PEGAWAI_ID,
-        namaLengkap: "Budi Santoso",
-        status: StatusPegawai.AKTIF,
-      },
-      penugasan: [
-        { pegawaiId: "pegawai-lain", tglMulai: new Date("2026-01-01"), tglSelesai: null },
-      ],
-      written,
-    });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
-      unitKerjaId: UNIT_ID,
-      pegawaiId: PEGAWAI_ID,
-      pada,
-    });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ConflictError);
-    assert.deepEqual(written.updates, []);
+  it("unit tidak ada → NotFound", async () => {
+    const { store } = fakeStore({ unit: null });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1" });
+    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
   });
 
-  it("menolak penugasan yang sudah berakhir sebelum tanggal acuan", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({
-      pegawai: {
-        id: PEGAWAI_ID,
-        namaLengkap: "Budi Santoso",
-        status: StatusPegawai.AKTIF,
-      },
-      penugasan: [
-        {
-          pegawaiId: PEGAWAI_ID,
-          tglMulai: new Date("2025-01-01"),
-          tglSelesai: new Date("2026-06-30"),
-        },
-      ],
-      written,
-    });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
-      unitKerjaId: UNIT_ID,
-      pegawaiId: PEGAWAI_ID,
-      pada,
-    });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ConflictError);
-    assert.deepEqual(written.updates, []);
+  it("unit belum punya jabatan kepala → Validation", async () => {
+    const { store, tulis } = fakeStore({ unit: { id: UNIT, kepalaId: null, jabatanKepalaId: null } });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1" });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.equal(tulis.length, 0);
   });
 
-  it("menolak bila satker belum punya formasi jabatan kepala", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({
-      kursiKepala: null,
-      pegawai: {
-        id: PEGAWAI_ID,
-        namaLengkap: "Budi Santoso",
-        status: StatusPegawai.AKTIF,
-      },
-      penugasan: [{ pegawaiId: PEGAWAI_ID, tglMulai: null, tglSelesai: null }],
-      written,
-    });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
-      unitKerjaId: UNIT_ID,
-      pegawaiId: PEGAWAI_ID,
-      pada,
-    });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.deepEqual(written.updates, []);
+  it("pegawai tidak ada → NotFound", async () => {
+    const { store } = fakeStore({ pegawai: null });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1" });
+    assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
   });
 
-  it("menolak pegawai nonaktif walau mengisi kursi kepala", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({
-      pegawai: {
-        id: PEGAWAI_ID,
-        namaLengkap: "Budi Santoso",
-        status: StatusPegawai.CUTI,
-      },
-      penugasan: [{ pegawaiId: PEGAWAI_ID, tglMulai: null, tglSelesai: null }],
-      written,
-    });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
-      unitKerjaId: UNIT_ID,
-      pegawaiId: PEGAWAI_ID,
-      pada,
-    });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof ValidationError);
-    assert.deepEqual(written.updates, []);
+  it("pegawai tidak aktif → Validation", async () => {
+    const { store } = fakeStore({ pegawai: { id: "p1", namaLengkap: "X", status: StatusPegawai.PENSIUN, unitKerjaId: UNIT, jabatanId: JABATAN_KEPALA } });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1" });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
   });
 
-  it("mencabut kepala tanpa syarat penugasan", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({
-      unit: { id: UNIT_ID, kepalaId: PEGAWAI_ID },
-      kursiKepala: null,
-      penugasan: [],
-      written,
-    });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(), store).execute({
-      unitKerjaId: UNIT_ID,
-      pegawaiId: null,
-      actorId: "user-admin",
-      pada,
-    });
-
-    assert.equal(result.ok, true);
-    assert.deepEqual(written.updates, [{ kepalaId: null }]);
-    assert.equal(written.audits.length, 1);
-    assert.equal(written.audits[0].catatan, "Kepala satker dicabut.");
+  it("pegawai dari satker lain tidak dapat memimpin BPS Nunukan → Conflict", async () => {
+    const { store } = fakeStore({ pegawai: { id: "p1", namaLengkap: "X", status: StatusPegawai.AKTIF, unitKerjaId: "trk", jabatanId: JABATAN_KEPALA } });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1" });
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
   });
 
-  it("menolak unit yang tidak ada", async () => {
-    const written = emptyWritten();
-    const store = fakeStore({ unit: null, written });
-
-    const result = await new TetapkanKepalaSatker(fakeRepo(null), store).execute({
-      unitKerjaId: "unit-hantu",
-      pegawaiId: PEGAWAI_ID,
-      pada,
-    });
-
-    assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.error instanceof NotFoundError);
-    assert.deepEqual(written.updates, []);
-  });
-});
-
-describe("PrismaUnitKerjaKepalaStore", () => {
-  it("hanya memilih formasi kepala milik satker itu yang aktif dan berflag kepalaSatker", async () => {
-    const wheres: unknown[] = [];
-    const prisma = asPrisma({
-      formasiJabatan: {
-        findFirst: async (args: { where: unknown }) => {
-          wheres.push(args.where);
-          return { id: FORMASI_KEPALA };
-        },
-      },
-    });
-
-    const kursi = await new PrismaUnitKerjaKepalaStore(prisma).findKursiKepalaSatker(
-      UNIT_ID
-    );
-
-    assert.equal(kursi?.id, FORMASI_KEPALA);
-    // Regresi: TandaiSlotKepala (dihapus) dulu punya test eksplisit
-    // "menolak formasi milik satker lain". Boundary itu sekarang hidup di
-    // klausa where ini — assert supaya kalau implementasi melonggarkan atau
-    // menghapus salah satu klausa, test gagal alih-alih diam-diam lolos.
-    assert.deepEqual(wheres[0], {
-      satkerId: UNIT_ID,
-      deletedAt: null,
-      jabatan: { kepalaSatker: true },
-    });
+  it("jabatan resmi bukan jabatan kepala unit → Conflict", async () => {
+    const { store, tulis } = fakeStore({ pegawai: { id: "p1", namaLengkap: "X", status: StatusPegawai.AKTIF, unitKerjaId: UNIT, jabatanId: "jab-kasubbag" } });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: "p1" });
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.equal(tulis.length, 0);
   });
 
-  it("menulis kepalaId dan audit unit_kerja dalam satu transaksi", async () => {
-    const urutanTulis: string[] = [];
-    const updates: Array<{ where: unknown; data: unknown }> = [];
-    const audits: Array<Record<string, unknown>> = [];
-    const tx = {
-      unitKerja: {
-        update: async (args: { where: unknown; data: unknown }) => {
-          urutanTulis.push("update");
-          updates.push(args);
-          return {};
-        },
-      },
-      auditLog: {
-        create: async (args: { data: Record<string, unknown> }) => {
-          urutanTulis.push("audit");
-          audits.push(args.data);
-          return {};
-        },
-      },
-    };
-    const prisma = asPrisma({
-      $transaction: async (cb: (tx: unknown) => Promise<unknown>) => cb(tx),
-    });
-
-    await new PrismaUnitKerjaKepalaStore(prisma).tetapkanKepalaDenganAudit(
-      UNIT_ID,
-      PEGAWAI_ID,
-      { action: "UPDATE", actorId: "user-admin", before: null, after: null }
-    );
-
-    assert.deepEqual(updates[0], {
-      where: { id: UNIT_ID },
-      data: { kepalaId: PEGAWAI_ID },
-    });
-    assert.equal(audits.length, 1);
-    assert.equal(audits[0].entity, "unit_kerja");
-    assert.equal(audits[0].entityId, UNIT_ID);
-    assert.equal(audits[0].action, "UPDATE");
-    assert.equal(audits[0].actorId, "user-admin");
-    // Keduanya lewat tx yang sama — bukan dua koneksi terpisah.
-    assert.deepEqual(urutanTulis, ["update", "audit"]);
+  it("pencabutan tanpa syarat, meski unit belum punya jabatan kepala", async () => {
+    const { store, tulis } = fakeStore({ unit: { id: UNIT, kepalaId: "p-lama", jabatanKepalaId: null }, pegawai: null });
+    const hasil = await new TetapkanKepalaUnit(fakeRepo(), store).execute({ unitKerjaId: UNIT, pegawaiId: null });
+    assert.equal(hasil.ok, true);
+    assert.equal(tulis[0].kepalaId, null);
   });
 });

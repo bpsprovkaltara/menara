@@ -63,7 +63,7 @@ export class PrismaRencanaPenugasanRepository
     // pegawai.unitKerjaId ada di scope. Baris tanpa salah satu relasi
     // (mis. PEGAWAI_BARU tanpa pegawai) otomatis gugur dari sisi itu karena
     // filter relasi Prisma memakai semantik EXISTS.
-    if (satkerIds && satkerIds.length > 0) {
+    if (satkerIds) {
       where.OR = [
         { formasiJabatan: { satkerId: { in: satkerIds } } },
         { pegawai: { unitKerjaId: { in: satkerIds } } },
@@ -143,6 +143,21 @@ export class PrismaRencanaPenugasanRepository
   ): Promise<RealisasiRencanaPenugasanOutput> {
     return withPrismaErrorMapping(() =>
       this.prisma.$transaction(async (tx) => {
+        // Compare-and-swap lebih dulu: UPDATE mengunci baris rencana, jadi
+        // transaksi yang kalah menunggu lalu mendapat count === 0 sebelum
+        // menyentuh penugasan. Kalau CAS ada di akhir, yang kalah bisa
+        // menutup penugasan milik pemenang dengan tglSelesai < tglMulai
+        // dan gagal di penugasan_jabatan_tanggal_check, bukan ConflictError.
+        const { count } = await tx.rencanaPenugasan.updateMany({
+          where: { id: input.id, realisasiPada: null },
+          data: { realisasiPada: input.realisasiPada },
+        });
+        if (count === 0) {
+          throw new ConflictError(
+            "Rencana ini sudah direalisasikan oleh proses lain."
+          );
+        }
+
         const aktif = await tx.penugasanJabatan.findFirst({
           where: { pegawaiId: input.pegawaiId, tglSelesai: null },
         });
@@ -184,20 +199,11 @@ export class PrismaRencanaPenugasanRepository
           }
         }
 
-        // Compare-and-swap: write hanya kalau rencana belum direalisasikan
-        // proses lain. count === 0 berarti race kalah — seluruh transaksi
-        // (termasuk penugasanJabatan.create di atas) di-rollback Prisma.
-        const { count } = await tx.rencanaPenugasan.updateMany({
-          where: { id: input.id, realisasiPada: null },
-          data: {
-            realisasiPada: input.realisasiPada,
-            realisasiPenugasanId: penugasanBaruId,
-          },
-        });
-        if (count === 0) {
-          throw new ConflictError(
-            "Rencana ini sudah direalisasikan oleh proses lain."
-          );
+        if (penugasanBaruId) {
+          await tx.rencanaPenugasan.update({
+            where: { id: input.id },
+            data: { realisasiPenugasanId: penugasanBaruId },
+          });
         }
 
         return { penugasanBaruId };

@@ -180,7 +180,7 @@ export default async function MutasiPage({
       <div className="space-y-6">
         <PageHeader
           title="Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+          description="Peringkat kelayakan mutasi dan tugas belajar. Angka skor adalah tabel kerja kantor (tidak diatur)."
         />
         <SectionCard>
           <EmptyState
@@ -222,7 +222,9 @@ export default async function MutasiPage({
       modul: modulPoin,
     })
   );
-  const direkomendasikanIds = new Set(rekomendasi.map((r) => r.pegawaiId));
+  const direkomendasikanIds = new Set(
+    rekomendasi.filter((r) => r.status.status === "BERLAKU").map((r) => r.pegawaiId)
+  );
 
   const pageHref = (target: number) =>
     buildPageHref(
@@ -256,11 +258,12 @@ export default async function MutasiPage({
       <div className="space-y-3">
         <PageHeader
           title="Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan mutasi dan tugas belajar berbasis Perban 4/2022."
+          description="Peringkat kelayakan mutasi dan tugas belajar. Angka skor adalah tabel kerja kantor (tidak diatur)."
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Modul"
+          renderLink={renderNavLink}
+          label="Modul"
           showLabel
           items={MODUL_OPTIONS.map((opt) => ({
             href: `/mutasi?periode=${encodeURIComponent(periode)}&modul=${opt.value}`,
@@ -270,7 +273,8 @@ renderLink={renderNavLink}           label="Modul"
         />
 
         <FilterChips
-renderLink={renderNavLink}           label="Periode"
+          renderLink={renderNavLink}
+          label="Periode"
           showLabel
           items={periodes.map((p) => ({
             href: `/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`,

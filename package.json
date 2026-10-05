@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:import": "tsx prisma/import-pegawai.ts",
+    "db:bundle-scripts": "node scripts/bundle-db-scripts.mjs",
     "db:import-abk": "tsx scripts/import-abk.ts",
     "db:backfill-katalog-jabatan": "tsx scripts/backfill-katalog-jabatan.ts",
     "db:import-pak": "tsx scripts/import-pak.ts",
@@ -53,6 +54,8 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitest/coverage-v8": "4.1.8",
+    "dotenv": "^17.4.2",
+    "esbuild": "0.28.1",
     "eslint": "^9",
     "eslint-config-next": "16.3.3",
     "prisma": "^7.8.0",
@@ -61,22 +64,5 @@
     "typescript": "^5",
     "vitest": "^4.1.8"
   },
-  "packageManager": "pnpm@10.30.0+sha512.2b5753de015d480eeb88f5b5b61e0051f05b4301808a82ec8b840c9d2adf7748eb352c83f5c1593ca703ff1017295bc3fdd3119abb9686efc96b9fcb18200937",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@prisma/engines",
-      "esbuild",
-      "prisma",
-      "sharp",
-      "unrs-resolver"
-    ],
-    "overrides": {
-      "esbuild": ">=0.28.1",
-      "hono": ">=4.12.34",
-      "js-yaml": "4.2.0",
-      "@hono/node-server": ">=1.19.15",
-      "postcss": ">=8.5.23",
-      "sharp": ">=0.35.0"
-    }
-  }
+  "packageManager": "pnpm@12.6.0+sha512.3ef68f951cb111ac204b4a5a16f0b2ddf0da56a96e0413e81d855d9f0b55ef926714709028e1cd00c405c2c5fb7b9e8ec4dc46777c805d0373c2f2ff00fd20ec"
 }

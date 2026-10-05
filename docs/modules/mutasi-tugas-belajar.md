@@ -1,7 +1,10 @@
 # Module: Transfer & Study Leave
 
 **Phase 5.** Scores and ranks employees for transfer (mutasi) and study/learning
-leave (tugas belajar / ijin belajar) eligibility — per Perban No. 4 Tahun 2022.
+leave (tugas belajar / ijin belajar) eligibility. The point table is the
+office worksheet in `parameter_poin`. It is **tidak diatur**: Peraturan BPS
+Nomor 4 Tahun 2022 is a placement regulation, not this score table. See
+`docs/superpowers/specs/2026-09-26-layanan-kepegawaian-keputusan.md`.
 
 Source: `Database Pegawai BPS Se-Kaltara Revisi.xlsx` (sheets `Mutasi`,
 `Tugas Belajar`, `Database`, and the reference sheets `Keterangan Mutasi` /

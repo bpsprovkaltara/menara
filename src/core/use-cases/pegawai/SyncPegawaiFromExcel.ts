@@ -3,6 +3,7 @@ import * as XLSX from "@e965/xlsx";
 import {
   ChangeAction,
   AuditAction,
+  JenisGolongan,
   JenisJabatan,
   JenisKelamin,
   OrganizationRole,
@@ -817,6 +818,10 @@ type AuditJsonInput =
 export interface PegawaiSyncDb extends PegawaiOutboxTx {
   golongan: {
     findMany(args: {
+      // Bagian 1 menjaga perilaku lama: sync belum menautkan PPPK ke
+      // golongan. Pembukaannya terjadi di Bagian 3, saat referensi golongan
+      // pegawai menjadi wajib untuk PPPK juga.
+      where: { jenis: typeof JenisGolongan.PNS };
       select: { id: true; kode: true };
     }): Promise<Array<{ id: string; kode: string }>>;
   };
@@ -887,6 +892,7 @@ async function loadPegawaiSyncPlan(
     select: { id: true, code: true, kodeBps: true, name: true },
   });
   const golongan = await db.golongan.findMany({
+    where: { jenis: JenisGolongan.PNS },
     select: { id: true, kode: true },
   });
   const jenjangJabatan = await db.jenjangJabatan.findMany({

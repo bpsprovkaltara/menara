@@ -23,7 +23,8 @@ export interface PegawaiUntukUsulanRow {
 export interface GolonganRow {
   id: string;
   kode: string;
-  batasAtas: number;
+  /** `null` untuk golongan PPPK — angka kredit tidak berlaku di sana. */
+  batasAtas: number | null;
 }
 
 /** Baris PAK terbaru — kompatibel struktural dengan PakAnchorLike. */
@@ -85,7 +86,9 @@ export interface UsulanAuditInput {
 export interface IUsulanKpStore {
   findPegawaiUntukUsulan(pegawaiId: string): Promise<PegawaiUntukUsulanRow | null>;
   /** `null` = pegawai tidak ada. */
-  findUnitKerjaPegawai(pegawaiId: string): Promise<string | null>;
+  findUnitKerjaPegawai(
+    pegawaiId: string
+  ): Promise<string | null>;
   findGolongan(id: string): Promise<GolonganRow | null>;
   /** Golongan berikutnya dengan batasBawah terkecil >= batasAtasGte. */
   findNextGolongan(

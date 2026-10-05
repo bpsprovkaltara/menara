@@ -9,8 +9,10 @@ export type SumberKeanggotaan = "MANUAL" | "PENGAJUAN" | "KIPAPP";
 /** Definisi tim non-deleted untuk validasi keanggotaan — slot M2M. */
 export interface TimUntukKeanggotaanRow {
   id: string;
+  jabatanKetuaId: string | null;
+  jabatanKetuaNama: string | null;
   berlakuPadaJenisSatker: JenisSatker[];
-  slot: Array<{ jabatanPenugasanId: string }>;
+  slot: Array<{ jabatanPenugasanId: string; kode: string }>;
 }
 
 /** Baris keanggotaan utuh — input `mapKeanggotaanToEntity`. */
@@ -67,7 +69,12 @@ export interface IKeanggotaanTimStore {
   ): Promise<TimUntukKeanggotaanRow | null>;
   findPegawaiRingkas(
     pegawaiId: string
-  ): Promise<{ id: string; unitKerjaId: string; status: StatusPegawai } | null>;
+  ): Promise<{
+    id: string;
+    unitKerjaId: string;
+    status: StatusPegawai;
+    jabatanId: string | null;
+  } | null>;
   findUnitSatker(
     unitKerjaId: string
   ): Promise<{ id: string; jenisSatker: JenisSatker | null } | null>;

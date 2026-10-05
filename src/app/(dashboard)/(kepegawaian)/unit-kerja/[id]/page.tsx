@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Building2, Crown, Users } from "lucide-react";
+import { Building2, Crown, Users } from "lucide-react";
 import {
-  Alert,
-  AlertDescription,
   Button,
   StatusBadge,
   Table,
@@ -20,6 +18,7 @@ import {
   resolveGetUnitKerjaUseCase,
   resolveListUnitKerjaUseCase,
 } from "@/application/composition/unit-kerja";
+import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
@@ -30,15 +29,16 @@ import {
   JENIS_SATKER_LABELS,
 } from "@/shared/constants";
 import { ringkasKepemimpinanUnit } from "@/shared/lib/kepemimpinan-unit";
+import { KepalaUnitPanel } from "./kepala-unit-panel";
 import { isErr } from "@/shared-kernel/result";
 
 type Params = { params: Promise<{ id: string }> };
 
 /**
- * Profil satu unit kerja: identitas, kepemimpinan, komposisi pegawai, dan
- * ringkasan ABK. Seluruhnya read-only — halaman ini menjawab "seperti apa unit
- * ini", bukan tempat mengubah data. Penetapan kepala satker sengaja hanya ada
- * di Peta Jabatan, tempat penugasan yang menjadi dasarnya terlihat.
+ * Profil satu unit kerja: identitas, komposisi pegawai, ringkasan ABK, dan
+ * pengelolaan jabatan kepala serta kepala unit. Halaman ini adalah tempat
+ * mengelola kepemimpinan unit — panel kepala satker di Peta Jabatan
+ * sengaja hanya-baca karena penetapannya berpindah ke sini.
  */
 export default async function UnitKerjaDetailPage({ params }: Params) {
   await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
@@ -50,7 +50,7 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
 
   const tahunIni = new Date().getFullYear();
 
-  const [pegawaiResult, subUnitResult, kepemimpinanMap, rekap] =
+  const [pegawaiResult, subUnitResult, kepemimpinanMap, rekap, katalogResult] =
     await Promise.all([
       resolveListPegawaiUseCase().execute({
         unitKerjaId: unit.id,
@@ -61,12 +61,18 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
         {
           id: unit.id,
           kepalaId: unit.kepalaId,
+          jabatanKepalaId: unit.jabatanKepalaId,
         },
       ]),
       resolveRekapSelisihUseCase().execute({ satkerId: unit.id, tahun: tahunIni }),
+      resolveListKatalogJabatanUseCase().execute(),
     ]);
   const pegawai = unwrap(pegawaiResult).data;
   const subUnit = unwrap(subUnitResult).data;
+  const opsiJabatanKepala = unwrap(katalogResult)
+    .filter((j) => j.aktif && j.pimpinanUnit)
+    .map((j) => ({ id: j.id, nama: j.nama }));
+  const subSatker = subUnit;
 
   const pimpinan = kepemimpinanMap.get(unit.id) ?? null;
   const total = !isErr(rekap) ? rekap.value.total : null;
@@ -84,7 +90,7 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
 
       <DetailHero
         title={unit.name}
-        subtitle={[unit.kodeBps ?? unit.code, unit.kodeOrg]
+        subtitle={[unit.kodeBps ?? unit.code, unit.kodeOrg, unit.wilayah]
           .filter(Boolean)
           .join(" · ")}
         icon={<Building2 className="h-6 w-6" aria-hidden />}
@@ -105,16 +111,24 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
       <SectionCard
         title="Kepemimpinan"
         icon={<Crown className="h-4 w-4" aria-hidden />}
-        description="Kepala satker menentukan data apa yang dapat dilihat role KEPALA untuk unit ini."
-        action={
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/perencanaan/peta-jabatan?satkerId=${unit.id}`}>
-              Kelola di Peta Jabatan
-            </Link>
-          </Button>
-        }
+        description="Kepala unit menentukan data apa yang dapat dilihat role KEPALA untuk unit ini dan unit di bawahnya."
       >
-        <KepemimpinanBody pimpinan={pimpinan} />
+        {pimpinan ? (
+          <KepalaUnitPanel
+            unitId={unit.id}
+            unitNama={unit.name}
+            wilayah={unit.wilayah}
+            kepalaId={unit.kepalaId}
+            namaKepala={pimpinan.namaKepala}
+            jabatanKepalaId={unit.jabatanKepalaId}
+            namaJabatanKepala={pimpinan.namaJabatanKepala}
+            calonKepala={pimpinan.calonKepala}
+            alasanDrift={pimpinan.alasanDrift}
+            opsiJabatanKepala={opsiJabatanKepala}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">Data kepemimpinan tidak dapat dimuat.</p>
+        )}
       </SectionCard>
 
       <SectionCard
@@ -174,117 +188,50 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
         )}
       </SectionCard>
 
-      {subUnit.length > 0 && (
+      {subSatker.length > 0 && (
         <SectionCard
-          title="Sub-unit"
-          description={`${subUnit.length} unit berada di bawah unit ini.`}
+          title="Satker di Bawahnya"
+          description={`${subSatker.length} satker berada di bawah unit ini.`}
         >
-          <Table className="table-polished">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nama</TableHead>
-                <TableHead>Kode</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {subUnit.map((anak) => (
-                <TableRow key={anak.id}>
-                  <TableCell>
-                    <Link
-                      href={`/unit-kerja/${anak.id}`}
-                      className="font-medium text-content-primary hover:text-primary hover:underline"
-                    >
-                      {anak.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {anak.code}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <UnitTable rows={subSatker} />
         </SectionCard>
       )}
+
     </div>
   );
 }
 
-/**
- * Tiga keadaan yang masing-masing perlu penjelasan sendiri: satker belum punya
- * formasi jabatan kepala, formasi ada tapi kosong, dan kepala tercatat yang
- * sudah tidak cocok dengan pengisi. Menyamakan ketiganya jadi "—"
- * menyembunyikan justru kondisi yang berkonsekuensi akses.
- */
-function KepemimpinanBody({
-  pimpinan,
+function UnitTable({
+  rows,
 }: {
-  pimpinan: {
-    namaKepala: string | null;
-    namaSlot: string | null;
-    pengisiSlot: Array<{ id: string; namaLengkap: string }>;
-    drift: boolean;
-  } | null;
+  rows: Array<{ id: string; name: string; code: string }>;
 }) {
-  if (!pimpinan) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Data kepemimpinan tidak dapat dimuat.
-      </p>
-    );
-  }
-
   return (
-    <div className="space-y-4">
-      <dl className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs text-muted-foreground">Kepala satker</dt>
-          <dd className="mt-1 text-sm font-medium text-content-primary">
-            {pimpinan.namaKepala ?? (
-              <StatusBadge variant="outline">Belum ditetapkan</StatusBadge>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Jabatan kepala</dt>
-          <dd className="mt-1 text-sm text-content-primary">
-            {pimpinan.namaSlot ?? (
-              <StatusBadge variant="outline">Belum ada</StatusBadge>
-            )}
-          </dd>
-        </div>
-      </dl>
-
-      {pimpinan.namaSlot === null && (
-        <p className="text-sm text-muted-foreground">
-          Satker ini belum punya formasi jabatan kepala. Tambahkan formasi
-          &ldquo;Kepala BPS ...&rdquo; di Peta Jabatan; sebelum itu kepala satker
-          tidak dapat ditetapkan.
-        </p>
-      )}
-
-      {pimpinan.namaSlot !== null && pimpinan.pengisiSlot.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Jabatan kepala unit ini belum ada pengisinya. Buat penugasannya lebih
-          dulu, lalu tetapkan kepala satker dari Peta Jabatan.
-        </p>
-      )}
-
-      {pimpinan.drift && (
-        <Alert variant="warning">
-          <AlertTriangle className="h-4 w-4" aria-hidden />
-          <AlertDescription>
-            Kepala satker yang tercatat bukan pengisi jabatan kepala saat ini
-            {pimpinan.pengisiSlot.length > 0 &&
-              ` (sekarang diisi ${pimpinan.pengisiSlot
-                .map((p) => p.namaLengkap)
-                .join(", ")})`}
-            . Selama belum diperbarui, akses data satker ini masih mengikuti
-            kepala yang lama.
-          </AlertDescription>
-        </Alert>
-      )}
-    </div>
+    <Table className="table-polished">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Nama</TableHead>
+          <TableHead>Kode</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((anak) => (
+          <TableRow key={anak.id}>
+            <TableCell>
+              <Link
+                href={`/unit-kerja/${anak.id}`}
+                className="font-medium text-content-primary hover:text-primary hover:underline"
+              >
+                {anak.name}
+              </Link>
+            </TableCell>
+            <TableCell className="font-mono text-xs text-muted-foreground">
+              {anak.code}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 

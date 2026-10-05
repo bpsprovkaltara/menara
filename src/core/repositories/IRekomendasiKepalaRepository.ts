@@ -25,7 +25,8 @@ export interface IRekomendasiKepalaRepository {
   findOne(
     pegawaiId: string,
     periode: string,
-    modul: ModulPoin
+    modul: ModulPoin,
+    pengusulId: string
   ): Promise<RekomendasiKepala | null>;
   findAll(filter: RekomendasiKepalaFilter): Promise<RekomendasiKepala[]>;
   delete(id: string): Promise<void>;

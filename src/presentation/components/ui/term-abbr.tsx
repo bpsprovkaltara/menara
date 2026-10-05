@@ -43,7 +43,7 @@ const GLOSSARY: Record<string, { panjang?: string; arti: string }> = {
   },
   TBIB: {
     panjang: "Tugas Belajar / Izin Belajar",
-    arti: "Skema penilaian kelayakan pegawai untuk tugas belajar atau izin belajar (Perban 4/2022).",
+    arti: "Skema penilaian kelayakan pegawai untuk tugas belajar atau izin belajar. Angka skor adalah tabel kerja kantor (tidak diatur).",
   },
   "CA/CC": {
     arti: "Jenjang peran agen perubahan (CC lebih tinggi dari CA); menambah poin penilaian tugas belajar.",

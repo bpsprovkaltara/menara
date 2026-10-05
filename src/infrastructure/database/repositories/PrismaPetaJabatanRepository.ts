@@ -26,6 +26,20 @@ type SatkerRow = {
   kodeBps: string | null;
   name: string;
   kepalaId: string | null;
+  jabatanKepalaId: string | null;
+  kepala: {
+    id: string;
+    namaLengkap: string;
+    status: StatusPegawai;
+    unitKerjaId: string;
+    jabatanId: string | null;
+    /**
+     * Dimuat hanya untuk disaring di `buildBaseline` — pegawai yang sudah
+     * soft-deleted tidak boleh tampil sebagai kepala meski `kepalaId` masih
+     * menunjuknya. Tidak diteruskan ke `PetaJabatanSatkerSnapshot.kepala`.
+     */
+    deletedAt: Date | null;
+  } | null;
 };
 type FormasiRow = {
   id: string;
@@ -34,7 +48,6 @@ type FormasiRow = {
   namaJabatan: string;
   jenisJabatan: import("@/generated/prisma/client").JenisJabatan;
   jenjangJabatanId: string | null;
-  kepalaSatker: boolean;
 };
 type PegawaiRow = {
   id: string;
@@ -98,6 +111,19 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           kodeBps: true,
           name: true,
           kepalaId: true,
+          jabatanKepalaId: true,
+          // deletedAt dimuat hanya untuk disaring di buildBaseline — kepala
+          // yang sudah soft-deleted tidak boleh tampil (lihat SatkerRow.kepala).
+          kepala: {
+            select: {
+              id: true,
+              namaLengkap: true,
+              status: true,
+              unitKerjaId: true,
+              jabatanId: true,
+              deletedAt: true,
+            },
+          },
         },
         orderBy: [{ kodeBps: "asc" }, { name: "asc" }],
       }),
@@ -116,7 +142,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
               nama: true,
               jenisJabatan: true,
               jenjangJabatanId: true,
-              kepalaSatker: true,
             },
           },
         },
@@ -184,7 +209,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         namaJabatan: row.jabatan.nama,
         jenisJabatan: row.jabatan.jenisJabatan,
         jenjangJabatanId: row.jabatan.jenjangJabatanId,
-        kepalaSatker: row.jabatan.kepalaSatker,
       })),
       pegawai,
       jenjang,
@@ -221,6 +245,22 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         kode: row.kodeBps,
         nama: row.name,
         kepalaId: row.kepalaId,
+        jabatanKepalaId: row.jabatanKepalaId,
+        // Kepala yang sudah soft-deleted tidak boleh tampil namanya — jatuh
+        // ke null, sama seperti unit yang belum punya kepala tercatat.
+        // `nilaiKelayakanKepala` tidak memeriksa deletedAt (itu urusan
+        // pemuatan data, bukan kelayakan jabatan), jadi penyaringan wajib
+        // di sini.
+        kepala:
+          row.kepala && row.kepala.deletedAt === null
+            ? {
+                id: row.kepala.id,
+                namaLengkap: row.kepala.namaLengkap,
+                status: row.kepala.status,
+                unitKerjaId: row.kepala.unitKerjaId,
+                jabatanId: row.kepala.jabatanId,
+              }
+            : null,
       })),
       jenjang: core.jenjang.map((row) => ({ id: row.id, nama: row.nama })),
       jabatan: core.jabatan,
@@ -234,7 +274,6 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
         jenjangJabatan: row.jenjangJabatanId
           ? jenjangById.get(row.jenjangJabatanId) ?? null
           : null,
-        kepalaSatker: row.kepalaSatker,
         penugasan: (penugasanByFormasi.get(row.id) ?? []).map((item) => ({
           id: item.id,
           pegawaiId: item.pegawaiId,

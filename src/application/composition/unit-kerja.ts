@@ -12,7 +12,7 @@ import { ListUnitKerja } from "@/core/use-cases/unit-kerja/ListUnitKerja";
 import { GetUnitKerja } from "@/core/use-cases/unit-kerja/GetUnitKerja";
 import { UpdateUnitKerja } from "@/core/use-cases/unit-kerja/UpdateUnitKerja";
 import { DeleteUnitKerja } from "@/core/use-cases/unit-kerja/DeleteUnitKerja";
-import { TetapkanKepalaSatker } from "@/core/use-cases/unit-kerja/TetapkanKepalaSatker";
+import { TetapkanKepalaUnit } from "@/core/use-cases/unit-kerja/TetapkanKepalaUnit";
 import { PohonUnitKerja } from "@/core/use-cases/unit-kerja/PohonUnitKerja";
 import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
 
@@ -40,11 +40,8 @@ export function resolveDeleteUnitKerjaUseCase() {
   return new DeleteUnitKerja(buildRepository());
 }
 
-export function resolveTetapkanKepalaSatkerUseCase() {
-  return new TetapkanKepalaSatker(
-    buildRepository(),
-    new PrismaUnitKerjaKepalaStore(prisma)
-  );
+export function resolveTetapkanKepalaUnitUseCase() {
+  return new TetapkanKepalaUnit(buildRepository(), new PrismaUnitKerjaKepalaStore(prisma));
 }
 
 export function resolvePohonUnitKerjaUseCase() {

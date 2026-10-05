@@ -33,11 +33,19 @@ import { hitungMasaKerja } from "../src/shared/utils/masa-kerja";
 import {
   deriveJenisJabatan,
   deriveJenjang,
-  deriveKepalaSatker,
+  derivePimpinanUnit,
   deriveRumpunJabatan,
   kandidatNamaJabatan,
   normalisasiAlias,
 } from "../src/shared/utils/jabatan";
+import {
+  petakanSlotTimOrganik,
+  petakanTimOrganik,
+  putuskanUpsertTimOrganik,
+  rencanakanSeedTimSdm,
+  type TimSdmSeedRow,
+  type TimOrganikSeedRow,
+} from "./seed-tim-organik";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -55,13 +63,16 @@ type SatkerRow = {
   nama: string;
   jenisSatker: JenisSatker;
   wilayah: string;
+  jabatanKepala: string;
+  induk?: string;
 };
 type GolonganRow = {
   kode: string;
+  jenis: "PNS" | "PPPK";
   jabatanNormal: string | null;
-  batasBawah: number;
-  batasAtas: number;
-  nilaiDasar: number;
+  batasBawah: number | null;
+  batasAtas: number | null;
+  nilaiDasar: number | null;
 };
 type JenjangRow = {
   nama: string;
@@ -198,13 +209,13 @@ async function seedDefaultAbk(log = true): Promise<void> {
         rumpun: deriveRumpunJabatan(kanonis),
         jenisJabatan: deriveJenisJabatan(kanonis),
         jenjangJabatanId: jenjang?.id ?? null,
-        kepalaSatker: deriveKepalaSatker(kanonis),
+        pimpinanUnit: derivePimpinanUnit(kanonis),
       },
       update: {
         rumpun: deriveRumpunJabatan(kanonis),
         jenisJabatan: deriveJenisJabatan(kanonis),
         jenjangJabatanId: jenjang?.id ?? null,
-        kepalaSatker: deriveKepalaSatker(kanonis),
+        pimpinanUnit: derivePimpinanUnit(kanonis),
       },
       select: { id: true },
     });
@@ -618,15 +629,18 @@ async function seedDemoData(adminId: string) {
   }
 
   // Kepala satker provinsi. Pengisinya dibuat sebagai penugasan nyata pada
-  // formasi berjabatan `kepalaSatker`, supaya data demo memenuhi aturan
-  // `TetapkanKepalaSatker` — bukan `kepalaId` yang menggantung tanpa jabatan.
-  const formasiKepalaProvinsi = await prisma.formasiJabatan.findFirst({
-    where: {
-      satkerId: unitProvinsi.id,
-      jabatan: { kepalaSatker: true },
-      deletedAt: null,
-    },
-  });
+  // formasi berjabatan sama dengan `unitProvinsi.jabatanKepalaId`, supaya
+  // data demo memenuhi aturan `TetapkanKepalaUnit` — bukan `kepalaId` yang
+  // menggantung tanpa jabatan.
+  const formasiKepalaProvinsi = unitProvinsi.jabatanKepalaId
+    ? await prisma.formasiJabatan.findFirst({
+        where: {
+          satkerId: unitProvinsi.id,
+          jabatanId: unitProvinsi.jabatanKepalaId,
+          deletedAt: null,
+        },
+      })
+    : null;
   if (formasiKepalaProvinsi) {
     const penugasanKepala = {
       formasiJabatanId: formasiKepalaProvinsi.id,
@@ -868,7 +882,9 @@ async function seedDemoData(adminId: string) {
 
   // Demo usulan kenaikan pangkat
   // ponytail: upsert by id — idempotent re-seeding
-  const golonganIVa = await prisma.golongan.findUnique({ where: { kode: "IV/a" } });
+  const golonganIVa = await prisma.golongan.findUnique({
+    where: { jenis_kode: { jenis: "PNS", kode: "IV/a" } },
+  });
   const golonganIIIc = await prisma.golongan.findFirst({ where: { kode: "III/c" } });
   const periodeDemo = await prisma.periodeKenaikanPangkat.findFirst({
     where: { aktif: true },
@@ -1086,6 +1102,9 @@ async function main() {
   console.log("Seeding Menara — data referensi dan contoh modul...");
 
   // Override kredensial admin dari env untuk produksi; fallback ke nilai dev.
+  if (process.env.NODE_ENV === "production" && !process.env.SEED_ADMIN_PASSWORD) {
+    throw new Error("SEED_ADMIN_PASSWORD wajib diisi saat NODE_ENV=production.");
+  }
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@menara.dev";
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin123!";
 
@@ -1120,7 +1139,7 @@ async function main() {
   for (const s of satker) {
     await prisma.unitKerja.upsert({
       where: { kodeBps: s.kodeBps, deletedAt: null },
-      update: { name: s.nama, kodeOrg: s.kodeOrg, jenisSatker: s.jenisSatker },
+      update: { name: s.nama, kodeOrg: s.kodeOrg, jenisSatker: s.jenisSatker, wilayah: s.wilayah },
       create: {
         code: s.kodeBps,
         name: s.nama,
@@ -1128,6 +1147,7 @@ async function main() {
         kodeBps: s.kodeBps,
         kodeOrg: s.kodeOrg,
         jenisSatker: s.jenisSatker,
+        wilayah: s.wilayah,
         createdById: admin.id,
       },
     });
@@ -1138,14 +1158,21 @@ async function main() {
   const golongan = load<GolonganRow[]>("golongan.json");
   for (const g of golongan) {
     await prisma.golongan.upsert({
-      where: { kode: g.kode },
+      where: { jenis_kode: { jenis: g.jenis, kode: g.kode } },
       update: {
         jabatanNormal: g.jabatanNormal,
         batasBawah: g.batasBawah,
         batasAtas: g.batasAtas,
         nilaiDasar: g.nilaiDasar,
       },
-      create: g,
+      create: {
+        kode: g.kode,
+        jenis: g.jenis,
+        jabatanNormal: g.jabatanNormal,
+        batasBawah: g.batasBawah,
+        batasAtas: g.batasAtas,
+        nilaiDasar: g.nilaiDasar,
+      },
     });
   }
   console.log(`  ✓ golongan: ${golongan.length}`);
@@ -1186,6 +1213,32 @@ async function main() {
 
   // 8. Default ABK regulatif — dipakai development maupun production.
   await seedDefaultAbk();
+
+  // 8a. Pohon satker Peraturan BPS 5/2023 (Pasal 8) + jabatan kepala unit.
+  const jabatanIdByNama = async (nama: string) => {
+    const row = await prisma.jabatan.findUnique({ where: { nama }, select: { id: true } });
+    if (!row) throw new Error(`Seed: jabatan kepala "${nama}" belum ada di katalog.`);
+    return row.id;
+  };
+  const satkerIdByKodeBps = new Map(
+    (
+      await prisma.unitKerja.findMany({
+        where: { kodeBps: { not: null }, deletedAt: null },
+        select: { id: true, kodeBps: true },
+      })
+    ).map((u) => [u.kodeBps!, u.id])
+  );
+  for (const s of satker) {
+    await prisma.unitKerja.update({
+      where: { id: satkerIdByKodeBps.get(s.kodeBps)! },
+      data: {
+        jabatanKepalaId: await jabatanIdByNama(s.jabatanKepala),
+        parentId: s.induk ? satkerIdByKodeBps.get(s.induk)! : null,
+        level: s.induk ? 2 : 1,
+      },
+    });
+  }
+  console.log(`  ✓ pohon unit: ${satker.length} satker`);
 
   // 8b. Master periode kenaikan pangkat (demo + regulatif sesuai PerBKN 4/2025)
   // ponytail: upsert by unique(tahun, tanggalEfektif) — safe to re-run
@@ -1243,7 +1296,112 @@ async function main() {
   }
   console.log(`  ✓ fungsi_tim: ${fungsiTimRows.length}`);
 
-  // 8d. Katalog jabatan penugasan — idempotent by kode (partial unique).
+  // 8d. Tim organik regulatif — idempoten by kode eksternal (partial unique).
+  // Semua referensi diselesaikan lebih dulu agar jabatan kanonis yang tidak
+  // ditemukan memblokir seed sebelum satu pun baris tim ditulis.
+  const timOrganikRows = load<TimOrganikSeedRow[]>("tim-organik.json");
+  const [fungsiTimOrganik, jabatanKetuaTimOrganik] = await Promise.all([
+    prisma.fungsiTim.findMany({
+      where: {
+        kode: { in: [...new Set(timOrganikRows.map((row) => row.fungsiTim))] },
+        deletedAt: null,
+      },
+      select: { id: true, kode: true },
+    }),
+    prisma.jabatan.findMany({
+      where: {
+        nama: { in: [...new Set(timOrganikRows.map((row) => row.jabatanKetua))] },
+      },
+      select: { id: true, nama: true },
+    }),
+  ]);
+  const timOrganik = petakanTimOrganik(
+    timOrganikRows,
+    fungsiTimOrganik,
+    jabatanKetuaTimOrganik,
+  );
+  const timOrganikTersimpan: Array<{ id: string }> = [];
+  for (const row of timOrganik) {
+    const seedId = stableUuid("tim-kerja", row.kodeEksternal);
+    const [activeRow, deterministicRow] = await Promise.all([
+      prisma.timKerja.findFirst({
+        where: { kodeEksternal: row.kodeEksternal, deletedAt: null },
+        select: { id: true },
+      }),
+      prisma.timKerja.findUnique({
+        where: { id: seedId },
+        select: { id: true },
+      }),
+    ]);
+    const upsert = putuskanUpsertTimOrganik({
+      seedId,
+      activeRow,
+      deterministicRow,
+    });
+    const data = {
+      kodeEksternal: row.kodeEksternal,
+      nama: row.nama,
+      fungsiTimId: row.fungsiTimId,
+      jabatanKetuaId: row.jabatanKetuaId,
+      berlakuPadaJenisSatker: row.berlakuPadaJenisSatker,
+      deletedAt: null,
+    };
+    if (upsert.action === "update") {
+      await prisma.timKerja.update({ where: { id: upsert.id }, data });
+    } else {
+      await prisma.timKerja.create({
+        data: {
+          id: upsert.id,
+          ...data,
+        },
+      });
+    }
+    timOrganikTersimpan.push({ id: upsert.id });
+  }
+  console.log(`  ✓ tim_organik: ${timOrganik.length}`);
+
+  // 8d'. Tim SDM — tim fungsi provinsi tanpa jabatan ketua. Dasar: tidak diatur.
+  const timSdmSeed = load<TimSdmSeedRow>("tim-sdm.json");
+  const fungsiTimSdm = await prisma.fungsiTim.findMany({
+    where: { kode: timSdmSeed.fungsiTim, deletedAt: null },
+    select: { id: true, kode: true },
+  });
+  const timSdmSeedId = stableUuid("tim-kerja", timSdmSeed.kodeEksternal);
+  const [timSdmAktif, timSdmDeterministik] = await Promise.all([
+    prisma.timKerja.findFirst({
+      where: { kodeEksternal: timSdmSeed.kodeEksternal, deletedAt: null },
+      select: { id: true },
+    }),
+    prisma.timKerja.findUnique({
+      where: { id: timSdmSeedId },
+      select: { id: true },
+    }),
+  ]);
+  const rencanaTimSdm = rencanakanSeedTimSdm({
+    seedId: timSdmSeedId,
+    row: timSdmSeed,
+    fungsiTim: fungsiTimSdm,
+    activeRow: timSdmAktif,
+    deterministicRow: timSdmDeterministik,
+    timOrganik: timOrganikTersimpan,
+  });
+  const timSdmData = {
+    ...rencanaTimSdm.data,
+    deletedAt: null,
+  };
+  if (rencanaTimSdm.upsert.action === "update") {
+    await prisma.timKerja.update({
+      where: { id: rencanaTimSdm.upsert.id },
+      data: timSdmData,
+    });
+  } else {
+    await prisma.timKerja.create({
+      data: { id: rencanaTimSdm.upsert.id, ...timSdmData },
+    });
+  }
+  console.log("  ✓ tim_sdm: 1");
+
+  // 8e. Katalog jabatan penugasan — idempotent by kode (partial unique).
   const jabatanPenugasanRows = load<JabatanPenugasanRow[]>("jabatan-penugasan.json");
   for (const row of jabatanPenugasanRows) {
     const existing = await prisma.jabatanPenugasan.findFirst({
@@ -1266,6 +1424,19 @@ async function main() {
     }
   }
   console.log(`  ✓ jabatan_penugasan: ${jabatanPenugasanRows.length}`);
+
+  const slotTimOrganik = petakanSlotTimOrganik(
+    rencanaTimSdm.timUntukSlot,
+    await prisma.jabatanPenugasan.findMany({
+      where: { kode: { in: ["KETUA", "ANGGOTA"] }, deletedAt: null },
+      select: { id: true, kode: true },
+    }),
+  );
+  await prisma.timJabatanPenugasan.createMany({
+    data: slotTimOrganik,
+    skipDuplicates: true,
+  });
+  console.log(`  ✓ slot tim_organik: ${slotTimOrganik.length}`);
 
   if (shouldSeedDemoData()) {
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.

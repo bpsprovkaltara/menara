@@ -1,106 +1,109 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { ringkasKepemimpinanUnit } from "../src/shared/lib/kepemimpinan-unit";
+import { StatusPegawai } from "../src/generated/prisma/enums";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
 const asPrisma = (fake: Record<string, unknown>) => fake as unknown as PrismaClient;
-const pada = new Date("2026-08-23T00:00:00.000Z");
+
+type PegawaiRow = {
+  id: string;
+  namaLengkap: string;
+  status: StatusPegawai;
+  unitKerjaId: string;
+  jabatanId: string | null;
+};
 
 function fakePrisma(opts: {
-  kepalaFormasi?: Array<{ id: string; satkerId: string; jabatan: { nama: string } }>;
-  kepala?: Array<{ id: string; namaLengkap: string }>;
-  penugasan?: Array<{
-    formasiJabatanId: string;
-    tglMulai: Date | null;
-    tglSelesai: Date | null;
-    pegawai: { id: string; namaLengkap: string };
-  }>;
-  /** unitIds yang diharapkan muncul di `where.satkerId.in` — default cocok dengan `units` yang dipakai tiap test di file ini. */
-  expectedUnitIds?: string[];
+  jabatan?: Array<{ id: string; nama: string }>;
+  kepala?: PegawaiRow[];
+  calon?: Array<{ id: string; namaLengkap: string; unitKerjaId: string; jabatanId: string | null }>;
 }) {
-  const expectedUnitIds = opts.expectedUnitIds ?? ["u1"];
   return asPrisma({
-    formasiJabatan: {
-      // Regresi: boundary "formasi kursi kepala harus milik satker yang
-      // diminta" dulu punya test eksplisit di TandaiSlotKepala (dihapus).
-      // Sekarang cuma hidup di klausa `where` ini — assert di sini supaya
-      // kalau where dilonggarkan/dihapus, test gagal alih-alih diam-diam
-      // lolos.
-      findMany: async (args: {
-        where: {
-          satkerId: { in: string[] };
-          deletedAt: null;
-          jabatan: { kepalaSatker: true };
-        };
-      }) => {
-        assert.deepEqual(args.where.satkerId.in, expectedUnitIds);
-        assert.equal(args.where.deletedAt, null);
-        assert.equal(args.where.jabatan.kepalaSatker, true);
-        return opts.kepalaFormasi ?? [];
+    jabatan: { findMany: async () => opts.jabatan ?? [] },
+    pegawai: {
+      // `ringkasKepemimpinanUnit` memanggil `pegawai.findMany` dua kali dengan
+      // bentuk where berbeda: kepala tercatat (filter `id.in`) dan calon
+      // kepala (filter `jabatanId.in`). Bedakan lewat where yang dikirim.
+      findMany: async (args: { where: Record<string, unknown> }) => {
+        if ("id" in args.where) return opts.kepala ?? [];
+        return opts.calon ?? [];
       },
     },
-    pegawai: { findMany: async () => opts.kepala ?? [] },
-    penugasanJabatan: { findMany: async () => opts.penugasan ?? [] },
   });
 }
 
 describe("ringkasKepemimpinanUnit", () => {
-  it("namaSlot dari jabatan kepala turunan; drift false saat kepala mengisi", async () => {
+  it("kepala layak → alasanDrift kosong", async () => {
     const hasil = await ringkasKepemimpinanUnit(
-      [{ id: "u1", kepalaId: "budi" }],
-      pada,
+      [{ id: "u1", kepalaId: "budi", jabatanKepalaId: "jab-kepala" }],
       fakePrisma({
-        kepalaFormasi: [
-          { id: "f-kepala", satkerId: "u1", jabatan: { nama: "Kepala BPS Kabupaten Kota" } },
-        ],
-        kepala: [{ id: "budi", namaLengkap: "Budi" }],
-        penugasan: [
+        jabatan: [{ id: "jab-kepala", nama: "Kepala BPS Kabupaten Kota" }],
+        kepala: [
           {
-            formasiJabatanId: "f-kepala",
-            tglMulai: new Date("2026-01-01"),
-            tglSelesai: null,
-            pegawai: { id: "budi", namaLengkap: "Budi" },
+            id: "budi",
+            namaLengkap: "Budi",
+            status: StatusPegawai.AKTIF,
+            unitKerjaId: "u1",
+            jabatanId: "jab-kepala",
           },
         ],
       })
     );
 
     const u1 = hasil.get("u1")!;
-    assert.equal(u1.namaSlot, "Kepala BPS Kabupaten Kota");
     assert.equal(u1.namaKepala, "Budi");
-    assert.equal(u1.drift, false);
+    assert.equal(u1.namaJabatanKepala, "Kepala BPS Kabupaten Kota");
+    assert.deepEqual(u1.alasanDrift, []);
   });
 
-  it("drift true saat kepala tercatat bukan pengisi kursi kepala", async () => {
+  it("kepala tercatat berjabatan lain → drift JABATAN_BERBEDA", async () => {
     const hasil = await ringkasKepemimpinanUnit(
-      [{ id: "u1", kepalaId: "budi" }],
-      pada,
+      [{ id: "u1", kepalaId: "budi", jabatanKepalaId: "jab-kepala" }],
       fakePrisma({
-        kepalaFormasi: [
-          { id: "f-kepala", satkerId: "u1", jabatan: { nama: "Kepala BPS Kabupaten Kota" } },
-        ],
-        kepala: [{ id: "budi", namaLengkap: "Budi" }],
-        penugasan: [
+        jabatan: [{ id: "jab-kepala", nama: "Kepala BPS Kabupaten Kota" }],
+        kepala: [
           {
-            formasiJabatanId: "f-kepala",
-            tglMulai: new Date("2026-01-01"),
-            tglSelesai: null,
-            pegawai: { id: "sari", namaLengkap: "Sari" },
+            id: "budi",
+            namaLengkap: "Budi",
+            status: StatusPegawai.AKTIF,
+            unitKerjaId: "u1",
+            jabatanId: "jab-kasubbag",
           },
         ],
       })
     );
-    assert.equal(hasil.get("u1")!.drift, true);
+
+    assert.deepEqual(hasil.get("u1")!.alasanDrift, ["JABATAN_BERBEDA"]);
   });
 
-  it("namaSlot null & drift false saat satker belum punya kursi kepala", async () => {
+  it("unit tanpa kepala tercatat → namaKepala null, alasanDrift kosong", async () => {
     const hasil = await ringkasKepemimpinanUnit(
-      [{ id: "u1", kepalaId: "budi" }],
-      pada,
-      fakePrisma({ kepalaFormasi: [], kepala: [{ id: "budi", namaLengkap: "Budi" }] })
+      [{ id: "u1", kepalaId: null, jabatanKepalaId: "jab-kepala" }],
+      fakePrisma({ jabatan: [{ id: "jab-kepala", nama: "Kepala BPS Kabupaten Kota" }] })
     );
+
     const u1 = hasil.get("u1")!;
-    assert.equal(u1.namaSlot, null);
-    assert.equal(u1.drift, false);
+    assert.equal(u1.namaKepala, null);
+    assert.deepEqual(u1.alasanDrift, []);
+  });
+
+  it("calonKepala hanya pegawai unit itu yang berjabatan kepala unit", async () => {
+    const hasil = await ringkasKepemimpinanUnit(
+      [
+        { id: "u1", kepalaId: null, jabatanKepalaId: "jab-kepala" },
+        { id: "u2", kepalaId: null, jabatanKepalaId: "jab-kepala" },
+      ],
+      fakePrisma({
+        jabatan: [{ id: "jab-kepala", nama: "Kepala BPS Kabupaten Kota" }],
+        calon: [
+          { id: "p1", namaLengkap: "Ani", unitKerjaId: "u1", jabatanId: "jab-kepala" },
+          { id: "p2", namaLengkap: "Sari", unitKerjaId: "u2", jabatanId: "jab-kepala" },
+        ],
+      })
+    );
+
+    assert.deepEqual(hasil.get("u1")!.calonKepala, [{ id: "p1", namaLengkap: "Ani" }]);
+    assert.deepEqual(hasil.get("u2")!.calonKepala, [{ id: "p2", namaLengkap: "Sari" }]);
   });
 });

@@ -9,7 +9,7 @@ export interface FindByTimOpts {
  * Port baca-saja untuk keanggotaan tim. Mutasi keanggotaan sengaja TIDAK ada di
  * sini — semuanya bertransaksi dan ditangani use case yang menerima
  * `PrismaClient` langsung (spec §5.2/§5.3), mengikuti preseden
- * `TetapkanKepalaSatker`.
+ * `TetapkanKepalaUnit`.
  */
 export interface IKeanggotaanTimRepository {
   /** Semua keanggotaan aktif pegawai. */
@@ -27,6 +27,16 @@ export interface IKeanggotaanTimRepository {
     timKerjaId: string,
     jabatanPenugasanId: string,
   ): Promise<KeanggotaanTim[]>;
+  /**
+   * Ketua lain yang berlaku pada tanggal acuan. Batas mulai/selesai inklusif,
+   * mengikuti `KeanggotaanTim.berlakuPada` (tanggal kalender Asia/Makassar).
+   */
+  findKetuaAktifPada(
+    timKerjaId: string,
+    unitKerjaId: string,
+    kecualiPegawaiId: string,
+    pada: Date,
+  ): Promise<KeanggotaanTim | null>;
 }
 
 /** Baris riwayat tim pegawai — keanggotaan + nama tim/fungsi/satker/slot. */

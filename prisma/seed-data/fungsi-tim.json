@@ -5,5 +5,6 @@
   { "kode": "IPDS", "nama": "Tim Integrasi Pengolahan Data dan Statistik", "sortOrder": 40 },
   { "kode": "HUMAS", "nama": "Tim Hubungan Masyarakat", "sortOrder": 50 },
   { "kode": "TATA_KELOLA", "nama": "Tim Tata Kelola", "sortOrder": 60 },
-  { "kode": "UMUM", "nama": "Tim Umum", "sortOrder": 70 }
+  { "kode": "UMUM", "nama": "Tim Umum", "sortOrder": 70 },
+  { "kode": "SDM", "nama": "Tim SDM", "sortOrder": 80 }
 ]

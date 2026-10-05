@@ -11,6 +11,7 @@ import type {
 import {
   JenisJabatan,
   StatusKepegawaian,
+  StatusPegawai,
   StatusPengisian,
 } from "../src/generated/prisma/enums";
 import { unwrap } from "../src/interface-adapters/http/unwrap";
@@ -20,12 +21,16 @@ const satkerProvinsi = {
   kode: "6500",
   nama: "BPS Provinsi Kalimantan Utara",
   kepalaId: null,
+  jabatanKepalaId: null,
+  kepala: null,
 };
 const satkerTarakan = {
   id: "satker-6571",
   kode: "6571",
   nama: "BPS Kota Tarakan",
   kepalaId: null,
+  jabatanKepalaId: null,
+  kepala: null,
 };
 
 const snapshot: PetaJabatanSnapshot = {
@@ -44,7 +49,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.FUNGSIONAL,
       jenjangJabatanId: "jenjang-muda",
       jenjangJabatan: "Ahli Muda",
-      kepalaSatker: false,
       kebutuhan: 2,
       adaKebutuhanTahunIni: true,
       penugasan: [
@@ -65,7 +69,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.FUNGSIONAL,
       jenjangJabatanId: "jenjang-pertama",
       jenjangJabatan: "Ahli Pertama",
-      kepalaSatker: false,
       kebutuhan: 1,
       adaKebutuhanTahunIni: true,
       penugasan: [
@@ -86,7 +89,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.PELAKSANA,
       jenjangJabatanId: null,
       jenjangJabatan: null,
-      kepalaSatker: false,
       kebutuhan: 1,
       adaKebutuhanTahunIni: true,
       penugasan: [],
@@ -99,7 +101,6 @@ const snapshot: PetaJabatanSnapshot = {
       jenisJabatan: JenisJabatan.JPT,
       jenjangJabatanId: null,
       jenjangJabatan: null,
-      kepalaSatker: false,
       kebutuhan: 0,
       adaKebutuhanTahunIni: false,
       penugasan: [],
@@ -516,32 +517,196 @@ describe("peta jabatan", () => {
     assert.deepEqual(allEmployeeIds(jptDenganKonflik), ["pegawai-konflik"]);
   });
 
-  it("derives formasiKepalaId only for the satker that owns the flagged formasi, never leaking across satker", async () => {
+  it("tidak membocorkan formasiKepalaId ke satker lain yang jabatan kepalanya tidak sama", async () => {
     // Regresi: kalau klausa `row.satkerId === satker.id` di buildFullMap
-    // dihapus, kursi kepala satker A bisa bocor ke satker B tanpa terdeteksi
-    // test manapun (semua fixture lain memakai kepalaSatker: false).
+    // dihapus, kursi kepala satker provinsi bisa bocor ke satker Tarakan
+    // tanpa terdeteksi test manapun.
     const snapshotDenganKepala: PetaJabatanSnapshot = {
       ...snapshot,
-      formasi: snapshot.formasi.map((row) =>
-        row.id === "formasi-statistisi" ? { ...row, kepalaSatker: true } : row
+      satker: snapshot.satker.map((row) =>
+        row.id === satkerProvinsi.id
+          ? { ...row, jabatanKepalaId: "jabatan-statistisi" }
+          : row
       ),
     };
-    const repository: IPetaJabatanRepository = {
-      ...makeRepository(),
-      async loadSnapshot() {
-        return snapshotDenganKepala;
-      },
-    };
+    const hasil = await jalankanPetaJabatan(snapshotDenganKepala);
 
-    const result = unwrap(
-      await new PetaJabatan(repository, () => 2026, () => new Date("2026-06-15")).execute({
-        allSatker: true,
-      })
-    );
-
-    const provinsi = result.satker.find((satker) => satker.id === satkerProvinsi.id);
-    const tarakan = result.satker.find((satker) => satker.id === satkerTarakan.id);
+    const provinsi = hasil.satker.find((satker) => satker.id === satkerProvinsi.id);
+    const tarakan = hasil.satker.find((satker) => satker.id === satkerTarakan.id);
     assert.equal(provinsi?.formasiKepalaId, "formasi-statistisi");
     assert.equal(tarakan?.formasiKepalaId, null);
   });
+
+  it("kursi kepala = formasi satker berjabatan kepala satker itu, bukan formasi Kepala Subbagian Umum", async () => {
+    const hasil = await jalankanPetaJabatan(snapshotDenganDuaFormasiKepala());
+    assert.equal(hasil.satker[0].formasiKepalaId, "f-kepala");
+  });
+
+  it("drift kepala memakai aturan kelayakan yang sama dengan penetapan", async () => {
+    const hasil = await jalankanPetaJabatan(snapshotKepalaBerjabatanLain());
+    assert.deepEqual(hasil.satker[0].alasanDriftKepala, ["JABATAN_BERBEDA"]);
+  });
+
+  it("kepala nonaktif tetap muncul namanya, dengan alasan drift TIDAK_AKTIF — bukan disembunyikan seperti soft-deleted", async () => {
+    // Fix round 1: soft-deleted disaring di repository (namaKepala jadi null),
+    // tapi nonaktif BUKAN soft-deleted — kepala.status masuk apa adanya dari
+    // repository, dan `nilaiKelayakanKepala` yang menandai TIDAK_AKTIF di sini.
+    const hasil = await jalankanPetaJabatan(snapshotKepalaNonaktif());
+    assert.equal(hasil.satker[0].namaKepala, "Kepala Nonaktif");
+    assert.deepEqual(hasil.satker[0].alasanDriftKepala, ["TIDAK_AKTIF"]);
+  });
 });
+
+async function jalankanPetaJabatan(
+  snapshotOverride: PetaJabatanSnapshot
+): Promise<PetaJabatanResult> {
+  const repository: IPetaJabatanRepository = {
+    ...makeRepository(),
+    async loadSnapshot() {
+      return snapshotOverride;
+    },
+  };
+  return unwrap(
+    await new PetaJabatan(
+      repository,
+      () => 2026,
+      () => new Date("2026-06-15")
+    ).execute({ allSatker: true })
+  );
+}
+
+/** Satker "nnk": jabatanKepalaId "jab-kepala-kab", dengan dua formasi — kursi
+ * kepala (f-kepala) dan Kepala Subbagian Umum (f-kasubbag). formasiKepalaId
+ * harus mengikuti jabatanId, bukan sekadar "formasi berjabatan Kepala ...". */
+function snapshotDenganDuaFormasiKepala(): PetaJabatanSnapshot {
+  const satkerNnkId = "satker-nnk";
+  return {
+    satker: [
+      {
+        id: satkerNnkId,
+        kode: "6571",
+        nama: "BPS Kabupaten Nunukan",
+        kepalaId: null,
+        jabatanKepalaId: "jab-kepala-kab",
+        kepala: null,
+      },
+    ],
+    jenjang: [],
+    jabatan: [],
+    formasi: [
+      {
+        id: "f-kepala",
+        jabatanId: "jab-kepala-kab",
+        satkerId: satkerNnkId,
+        namaJabatan: "Kepala BPS Kabupaten Kota",
+        jenisJabatan: JenisJabatan.PENGAWAS,
+        jenjangJabatanId: null,
+        jenjangJabatan: null,
+        kebutuhan: 1,
+        adaKebutuhanTahunIni: true,
+        penugasan: [],
+      },
+      {
+        id: "f-kasubbag",
+        jabatanId: "jab-kasubbag",
+        satkerId: satkerNnkId,
+        namaJabatan: "Kepala Subbagian Umum",
+        jenisJabatan: JenisJabatan.PENGAWAS,
+        jenjangJabatanId: null,
+        jenjangJabatan: null,
+        kebutuhan: 1,
+        adaKebutuhanTahunIni: true,
+        penugasan: [],
+      },
+    ],
+    pegawai: [],
+    conflicts: [],
+  };
+}
+
+/** Kepala tercatat berjabatan `jab-kasubbag` di satker ber-jabatanKepala
+ * `jab-kepala-kab` — drift harus muncul lewat `nilaiKelayakanKepala`, aturan
+ * yang sama dengan penetapan. */
+function snapshotKepalaBerjabatanLain(): PetaJabatanSnapshot {
+  const satkerNnkId = "satker-nnk";
+  return {
+    satker: [
+      {
+        id: satkerNnkId,
+        kode: "6571",
+        nama: "BPS Kabupaten Nunukan",
+        kepalaId: "pegawai-kepala",
+        jabatanKepalaId: "jab-kepala-kab",
+        kepala: {
+          id: "pegawai-kepala",
+          namaLengkap: "Kepala Salah Jabatan",
+          status: StatusPegawai.AKTIF,
+          unitKerjaId: satkerNnkId,
+          jabatanId: "jab-kasubbag",
+        },
+      },
+    ],
+    jenjang: [],
+    jabatan: [],
+    formasi: [
+      {
+        id: "f-kepala",
+        jabatanId: "jab-kepala-kab",
+        satkerId: satkerNnkId,
+        namaJabatan: "Kepala BPS Kabupaten Kota",
+        jenisJabatan: JenisJabatan.PENGAWAS,
+        jenjangJabatanId: null,
+        jenjangJabatan: null,
+        kebutuhan: 1,
+        adaKebutuhanTahunIni: true,
+        penugasan: [],
+      },
+    ],
+    pegawai: [],
+    conflicts: [],
+  };
+}
+
+/** Kepala tercatat berjabatan sama dengan `jabatanKepalaId` satker (tidak ada
+ * JABATAN_BERBEDA), tapi statusnya NON_AKTIF — bukan soft-deleted. Namanya
+ * harus tetap tampil (repository tidak menyaring nonaktif), dengan
+ * `alasanDriftKepala` menandai TIDAK_AKTIF lewat `nilaiKelayakanKepala`. */
+function snapshotKepalaNonaktif(): PetaJabatanSnapshot {
+  const satkerNnkId = "satker-nnk";
+  return {
+    satker: [
+      {
+        id: satkerNnkId,
+        kode: "6571",
+        nama: "BPS Kabupaten Nunukan",
+        kepalaId: "pegawai-nonaktif",
+        jabatanKepalaId: "jab-kepala-kab",
+        kepala: {
+          id: "pegawai-nonaktif",
+          namaLengkap: "Kepala Nonaktif",
+          status: StatusPegawai.NON_AKTIF,
+          unitKerjaId: satkerNnkId,
+          jabatanId: "jab-kepala-kab",
+        },
+      },
+    ],
+    jenjang: [],
+    jabatan: [],
+    formasi: [
+      {
+        id: "f-kepala",
+        jabatanId: "jab-kepala-kab",
+        satkerId: satkerNnkId,
+        namaJabatan: "Kepala BPS Kabupaten Kota",
+        jenisJabatan: JenisJabatan.PENGAWAS,
+        jenjangJabatanId: null,
+        jenjangJabatan: null,
+        kebutuhan: 1,
+        adaKebutuhanTahunIni: true,
+        penugasan: [],
+      },
+    ],
+    pegawai: [],
+    conflicts: [],
+  };
+}

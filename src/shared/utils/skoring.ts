@@ -2,8 +2,9 @@
  * Mesin skoring kelayakan Mutasi & Tugas Belajar — fungsi murni, tanpa I/O.
  *
  * Nilai poin tidak ditanam di kode: ia dibaca dari tabel `parameter_poin`
- * (di-seed pada Fase 1) sehingga admin dapat menyesuaikannya saat regulasi
- * Perban 4/2022 berubah. Util ini hanya berisi logika pencariannya.
+ * (di-seed pada Fase 1) sehingga admin dapat menyesuaikannya. Angka itu
+ * tabel kerja kantor, bukan isi Peraturan BPS Nomor 4 Tahun 2022.
+ * Util ini hanya berisi logika pencariannya.
  */
 
 export interface ParameterPoinLike {

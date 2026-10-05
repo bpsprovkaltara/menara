@@ -57,3 +57,9 @@ next-env.d.ts
 
 # Isolated worktrees for subagent-driven-development plan execution
 .worktrees/
+
+# Dokumen pegawai (PII) — jangan di-commit
+docs/resources/*.pdf
+
+# Bundel skrip seed untuk container runner (pnpm db:bundle-scripts)
+/prisma/*.mjs

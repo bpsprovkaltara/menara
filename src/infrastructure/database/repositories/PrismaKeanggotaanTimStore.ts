@@ -4,7 +4,7 @@
  * mutasi keanggotaan tim + audit log dalam satu transaksi.
  */
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type {
   GantiJabatanData,
   IKeanggotaanTimStore,
@@ -13,6 +13,8 @@ import type {
 } from "@/core/repositories/IKeanggotaanTimStore";
 import { recordAuditLog } from "@/core/services/audit-log";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
+import { nilaiKelayakanKetuaTim } from "@/core/services/kelayakan-ketua-tim";
+import { ConflictError } from "@/core/errors/domain-error";
 
 const BARIS_SELECT = {
   id: true,
@@ -28,24 +30,110 @@ const BARIS_SELECT = {
   updatedAt: true,
 } as const;
 
+async function pastikanKetuaTimOrganikTersedia(
+  tx: Prisma.TransactionClient,
+  data: Pick<
+    KeanggotaanCreateData,
+    | "timKerjaId"
+    | "unitKerjaId"
+    | "pegawaiId"
+    | "jabatanPenugasanId"
+    | "tglMulai"
+  >,
+): Promise<void> {
+  const tim = await tx.timKerja.findFirst({
+    where: { id: data.timKerjaId, deletedAt: null },
+    select: {
+      jabatanKetuaId: true,
+      jabatanKetua: { select: { nama: true } },
+      slot: {
+        where: { jabatanPenugasanId: data.jabatanPenugasanId },
+        select: { jabatanPenugasan: { select: { kode: true } } },
+      },
+    },
+  });
+  if (
+    tim?.jabatanKetuaId === null ||
+    tim?.jabatanKetuaId === undefined ||
+    tim.slot[0]?.jabatanPenugasan.kode !== "KETUA"
+  ) {
+    return;
+  }
+
+  const lockKey = `ketua-tim:${data.timKerjaId}:${data.unitKerjaId}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+
+  const [pegawai, ketuaAktifLain] = await Promise.all([
+    tx.pegawai.findFirst({
+      where: { id: data.pegawaiId, deletedAt: null },
+      select: { status: true, unitKerjaId: true, jabatanId: true },
+    }),
+    tx.keanggotaanTim.findFirst({
+      where: {
+        timKerjaId: data.timKerjaId,
+        unitKerjaId: data.unitKerjaId,
+        pegawaiId: { not: data.pegawaiId },
+        tglMulai: { lte: data.tglMulai },
+        OR: [{ tglSelesai: null }, { tglSelesai: { gte: data.tglMulai } }],
+        jabatanPenugasan: { kode: "KETUA", deletedAt: null },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  const alasan = pegawai
+    ? nilaiKelayakanKetuaTim(
+        tim,
+        { unitKerjaId: data.unitKerjaId, peranKetua: true },
+        pegawai,
+        ketuaAktifLain !== null,
+      )
+    : ["TIDAK_AKTIF" as const];
+  if (alasan.length > 0) {
+    const namaJabatan =
+      tim.jabatanKetua?.nama ?? "jabatan ketua yang ditetapkan di katalog";
+    throw new ConflictError(
+      `Ketua tim organik harus pegawai aktif dari satker yang sama, menjabat ${namaJabatan}, dan belum ada ketua aktif lain`,
+    );
+  }
+}
+
 export class PrismaKeanggotaanTimStore implements IKeanggotaanTimStore {
   constructor(private readonly prisma: PrismaClient) {}
 
-  findTimUntukKeanggotaan(timKerjaId: string) {
-    return this.prisma.timKerja.findFirst({
+  async findTimUntukKeanggotaan(timKerjaId: string) {
+    const row = await this.prisma.timKerja.findFirst({
       where: { id: timKerjaId, deletedAt: null },
       select: {
         id: true,
+        jabatanKetuaId: true,
+        jabatanKetua: { select: { nama: true } },
         berlakuPadaJenisSatker: true,
-        slot: { select: { jabatanPenugasanId: true } },
+        slot: {
+          select: {
+            jabatanPenugasanId: true,
+            jabatanPenugasan: { select: { kode: true } },
+          },
+        },
       },
     });
+    if (!row) return null;
+    return {
+      id: row.id,
+      jabatanKetuaId: row.jabatanKetuaId,
+      jabatanKetuaNama: row.jabatanKetua?.nama ?? null,
+      berlakuPadaJenisSatker: row.berlakuPadaJenisSatker,
+      slot: row.slot.map((item) => ({
+        jabatanPenugasanId: item.jabatanPenugasanId,
+        kode: item.jabatanPenugasan.kode,
+      })),
+    };
   }
 
   findPegawaiRingkas(pegawaiId: string) {
     return this.prisma.pegawai.findFirst({
       where: { id: pegawaiId, deletedAt: null },
-      select: { id: true, unitKerjaId: true, status: true },
+      select: { id: true, unitKerjaId: true, status: true, jabatanId: true },
     });
   }
 
@@ -76,6 +164,7 @@ export class PrismaKeanggotaanTimStore implements IKeanggotaanTimStore {
   ) {
     return withPrismaErrorMapping(() =>
       this.prisma.$transaction(async (tx) => {
+        await pastikanKetuaTimOrganikTersedia(tx, data);
         const row = await tx.keanggotaanTim.create({ data });
         await recordAuditLog(tx, {
           entity: "keanggotaan_tim",
@@ -127,6 +216,7 @@ export class PrismaKeanggotaanTimStore implements IKeanggotaanTimStore {
   ) {
     return withPrismaErrorMapping(() =>
       this.prisma.$transaction(async (tx) => {
+        await pastikanKetuaTimOrganikTersedia(tx, data.barisBaru);
         await tx.keanggotaanTim.update({
           where: { id: barisLamaId },
           data: { tglSelesai: data.tglTutup },
