@@ -68,8 +68,6 @@ instansi ini.
   tak terbatas).
 - PII: alamat, tanggal lahir, agama tidak diekspos; `nomorHp` terbatas;
   masking NIP/PII wajib di report dan preview.
-- `@tanstack/react-query` ada di manifest tapi belum dipakai — adopsi butuh
-  keputusan eksplisit.
 
 ## Brand Commitments
 

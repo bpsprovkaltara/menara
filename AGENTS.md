@@ -25,9 +25,6 @@ Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan 
 
 Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
-`@tanstack/react-query` ada di manifest tapi **belum dipakai di `src/`** —
-mengadopsinya butuh keputusan eksplisit, bukan diputuskan sambil lalu.
-
 ## Perintah
 
 | Script | Perintah verbatim |
@@ -332,7 +329,6 @@ Skill khusus repo ini ada di `.claude/skills/` ; routing repo bersifat MANUAL: b
 |---|---|
 | `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
 | `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
-| `tanstack-query` | Repo ini punya `@tanstack/react-query` di manifest tapi belum dipakai di `src/`. Buka skill ini hanya kalau adopsinya sudah diputuskan eksplisit |
 | `vercel-composition-patterns` | Buka sebelum merancang atau refactoring komponen reusable lintas modul (compound components, render props) |
 | `vercel-react-best-practices` | Buka saat mengoptimalkan performa Server/Client Components, re-render, waterfall data fetching, atau bundle size |
 
