@@ -68,7 +68,7 @@ Gunakan Conventional Commits: `type(scope): subject`, type feat/fix/refactor/cho
 3. Adapter Prisma + mapper; perubahan schema memiliki SQL migration dan tinjauan integritas.
 4. Schema Zod di shared/validations untuk input eksternal.
 5. Resolver composition memasangkan use case dan adapter.
-6. Route V2: guard → parse/validate → execute → unwrap → response helper.
+6. Route API: guard → parse/validate → execute → unwrap → response helper.
 7. UI dari DS/presentation; pilih kolom dan scope di server sebelum Client Component.
 8. Perbarui seed bila referensi baru, API/database bila kontrak berubah, ADR baru bila keputusan berubah.
 

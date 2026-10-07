@@ -108,7 +108,7 @@ Konfirmasi destruktif memakai `ConfirmDialog`. Tab sibling route memakai
 `SectionTabs`. Jangan fork pola yang sudah ada di `@bpsprovkaltara/design-system`
 (`SectionCard`, overlay, pagination). Rujukan: DS `docs/consumer-chrome.md`.
 
-### Route V2
+### Route API
 
 `proxy.ts` di root adalah coarse gate — **bukan** `middleware.ts`. Matcher saat
 ini `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`. Proxy bukan
@@ -119,9 +119,8 @@ Route baru di `src/app/api/v1/` mengikuti urutan
 `guard → parse/validate → resolve/execute → unwrap → response helper`:
 
 - `requireSession`, `requireWrite`, `requireRole` melempar
-  `AuthenticationError`/`AuthorizationError` terketik. Pola
-  `if (session instanceof NextResponse) return session` **sudah tidak berlaku**;
-  guard tidak mengembalikan response.
+  `AuthenticationError`/`AuthorizationError` terketik; guard tidak mengembalikan
+  response.
 - Route tidak mengimpor `NextResponse`. Sukses lewat `ok`/`created`/`noContent`,
   error dipetakan `withErrorMapping`. `NextResponse` hanya detail di response
   adapter dan proxy.
@@ -251,7 +250,7 @@ Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi dan SLA belum 
   refactor tanpa mengubah perilaku.
 - Urutan implementasi yang berlaku di repo ini: entity/port domain (hanya bila
   domain memang butuh) → test use case/helper → adapter Prisma + mapper →
-  schema Zod → wiring di `application/composition/` → Route V2 → UI.
+  schema Zod → wiring di `application/composition/` → Route API → UI.
 - **Jangan menjawab dari ingatan API Next.js versi lama.** Versi terpasang
   `16.3.3`. Sebelum menyentuh route handler, Server/Client Component,
   cache/revalidation, proxy, navigation, atau build config: baca dokumentasi

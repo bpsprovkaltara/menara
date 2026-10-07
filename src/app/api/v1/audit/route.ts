@@ -5,7 +5,6 @@
  *    Dipakai riwayat per-entitas; jangan diperketat agar konsumen HR tetap jalan.
  *  - Mode list (tanpa `entityId`) → requireRole([SUPER_ADMIN]) saja.
  *    Filter opsional: entity, actorId, action, from, to (ISO). Paginasi.
- * Route V2.
  */
 
 import { NextRequest } from "next/server";

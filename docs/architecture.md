@@ -60,7 +60,7 @@ UI berada di `src/presentation/components/{ui,layout,charts,forms,import}`; hook
 sequenceDiagram
     actor Pemakai
     participant Proxy as proxy.ts
-    participant Route as Route V2
+    participant Route as Route handler
     participant Auth as Guard dan scope
     participant Root as Composition
     participant UseCase as Use case

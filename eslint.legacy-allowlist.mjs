@@ -9,7 +9,7 @@
  * API_ORCHESTRATION berbeda: route sync dan pipeline impor adalah orkestrasi
  * khusus yang diakui AGENTS.md menara ("jangan dijadikan preseden") —
  * permanen, tidak wajib menyusut, tetap tidak boleh bertambah.
- * Lihat docs/refactor/ARCHITECTURE.md.
+ * Lihat docs/architecture.md.
  */
 
 /**
