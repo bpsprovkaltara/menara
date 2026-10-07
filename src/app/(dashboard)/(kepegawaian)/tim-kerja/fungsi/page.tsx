@@ -1,7 +1,7 @@
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListFungsiTimUseCase } from "@/application/composition/tim-kerja";
-import { AppRole } from "@/generated/prisma/enums";
 import {
   PageHeader,
   Table,
@@ -17,7 +17,7 @@ import { FungsiFormSheet } from "./fungsi-form-drawer";
 import { FungsiDeleteButton } from "./fungsi-row-actions";
 
 export default async function FungsiTimPage() {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
 
   const rows = unwrap(await resolveListFungsiTimUseCase().execute({}));
 

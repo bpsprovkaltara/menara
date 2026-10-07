@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MutasiPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import {
   resolveGetProfilPegawaiPageDataUseCase,
 } from "@/application/composition/mutasi";
@@ -26,7 +26,7 @@ export default async function MutasiPegawaiListPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
   const search = pickStr(sp.search);
   const satkerId = pickStr(sp.satkerId);

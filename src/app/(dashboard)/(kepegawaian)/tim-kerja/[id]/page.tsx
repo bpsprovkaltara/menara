@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  requirePageRole,
-  resolveUnitScopeForSession,
+  requireScopedPage,
 } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { AppRole } from "@/generated/prisma/enums";
 import {
   resolveGetTimKerjaUseCase,
@@ -59,15 +59,12 @@ export default async function TimKerjaDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-    AppRole.KEPALA,
-  ]);
+  const { session, scope: unitKerjaIds } = await requireScopedPage(
+    DASHBOARD_ROLES
+  );
   const canWrite =
     session.user.role === AppRole.SUPER_ADMIN ||
     session.user.role === AppRole.ADMIN;
-  const unitKerjaIds = await resolveUnitScopeForSession(session);
 
   let out;
   try {

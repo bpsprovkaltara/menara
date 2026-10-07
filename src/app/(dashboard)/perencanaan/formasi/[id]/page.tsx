@@ -13,7 +13,7 @@ import {
 } from "@/shared/constants";
 import { FormasiEditDialog } from "./formasi-edit-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import {
   DeleteFormasiButton,
   DeletePenugasanButton,
@@ -54,10 +54,7 @@ export default async function FormasiDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  await requirePageRole(HR_READ_ROLES);
   const { id } = await params;
   const sp = await searchParams;
   const kebutuhanPage = parsePageParam(sp.kebutuhanPage);

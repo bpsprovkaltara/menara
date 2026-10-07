@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle, SearchX } from "lucide-react";
 import { resolveStatusDataKepegawaianUseCase, resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
-import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { type StatusKesehatanData } from "@/core/use-cases/pegawai/KesehatanDataPegawai";
 import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
@@ -39,7 +39,7 @@ export default async function StatusDataKepegawaianPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
   const tahunSekarang = new Date().getFullYear();
   const rawTahun = Number(pickStr(sp.tahun) ?? tahunSekarang);

@@ -1,5 +1,4 @@
 import type { IUsulanKpStore } from "@/core/repositories/IUsulanKpStore";
-import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import { AppRole, type StatusUsulan } from "@/generated/prisma/enums";
 import {
@@ -28,15 +27,12 @@ export interface UbahStatusUsulanInput {
 }
 
 export class UbahStatusUsulan {
-  constructor(
-    private readonly store: IUsulanKpStore,
-    private readonly repo: IUsulanKenaikanPangkatRepository
-  ) {}
+  constructor(private readonly store: IUsulanKpStore) {}
 
   async execute(
     input: UbahStatusUsulanInput
   ): Promise<Result<UsulanKenaikanPangkat, DomainError>> {
-    const usulan = await this.repo.findById(input.id);
+    const usulan = await this.store.findById(input.id);
     if (!usulan) {
       return err(new NotFoundError(`Usulan "${input.id}" tidak ditemukan.`));
     }
@@ -107,8 +103,9 @@ export class UbahStatusUsulan {
 
     // A4: update + riwayat status + audit dalam satu transaksi via store
     const before = usulan.toJSON();
-    await this.store.ubahStatusDenganRiwayatAudit(
+    const updated = await this.store.ubahStatusDenganRiwayatAudit(
       input.id,
+      usulan.statusUsulan,
       {
         statusUsulan: input.statusUsulan,
         akSaatUsul: freshAkSaatUsul,
@@ -137,8 +134,13 @@ export class UbahStatusUsulan {
         },
       }
     );
-
-    const updated = await this.repo.findById(input.id);
-    return ok(updated!);
+    if (!updated) {
+      return err(
+        new ConflictError(
+          "Status usulan sudah berubah oleh aksi lain — muat ulang halaman."
+        )
+      );
+    }
+    return ok(updated);
   }
 }

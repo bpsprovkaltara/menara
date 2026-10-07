@@ -8,7 +8,7 @@ import {
 } from "@/application/composition/dashboard";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { resolveUnitScopeForSession } from "@/shared/lib/authz";
+import { scopeUntukSession } from "@/shared/lib/authz";
 import { DashboardClient } from "./dashboard-client";
 import { AgendaSection } from "./agenda-card";
 import { ActivityTimeline } from "./activity-timeline";
@@ -28,7 +28,7 @@ export default async function DashboardPage() {
 
   // KEPALA: subtree unit yang dipimpin ([] = scope kosong sah). Non-KEPALA:
   // null → tanpa pembatasan.
-  const scope = await resolveUnitScopeForSession(session);
+  const scope = await scopeUntukSession(session);
   const scopedUnitIds = scope === null ? undefined : scope;
 
   const [stats, agenda, aktivitas, rekap] = await Promise.all([

@@ -8,8 +8,7 @@ import {
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { ProfilPengembanganForm } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
-import { canWrite } from "@/shared/lib/roles";
+import { canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
 import { HitungMutasiDialog, HitungTugasBelajarDialog } from "./score-forms";
 import {
   DeletePenilaianMutasiButton,
@@ -32,10 +31,7 @@ export default async function MutasiPegawaiDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  const session = await requirePageRole(HR_READ_ROLES);
   const writable = canWrite(session.user.role);
   const { id } = await params;
   const sp = await searchParams;

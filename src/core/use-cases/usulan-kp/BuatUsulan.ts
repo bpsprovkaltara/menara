@@ -1,6 +1,5 @@
 import { randomUUID } from "crypto";
 import type { IUsulanKpStore } from "@/core/repositories/IUsulanKpStore";
-import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -24,10 +23,7 @@ export interface BuatUsulanInput {
 }
 
 export class BuatUsulan {
-  constructor(
-    private readonly store: IUsulanKpStore,
-    private readonly repo: IUsulanKenaikanPangkatRepository
-  ) {}
+  constructor(private readonly store: IUsulanKpStore) {}
 
   async execute(
     input: BuatUsulanInput
@@ -39,7 +35,7 @@ export class BuatUsulan {
     }
 
     // Guard: no active usulan already exists
-    const activeCount = await this.repo.countActive(input.pegawaiId);
+    const activeCount = await this.store.countActive(input.pegawaiId);
     if (activeCount > 0) {
       return err(
         new ConflictError(
@@ -144,7 +140,7 @@ export class BuatUsulan {
 
     const computedAt = new Date();
 
-    const usulan = await this.repo.create({
+    const usulan = await this.store.create({
       id: randomUUID(),
       pegawaiId: input.pegawaiId,
       periodeId,

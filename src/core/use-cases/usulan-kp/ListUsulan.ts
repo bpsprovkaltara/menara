@@ -1,7 +1,7 @@
 import type {
-  IUsulanKenaikanPangkatRepository,
+  IUsulanKpStore,
   UsulanKenaikanPangkatFilter,
-} from "@/core/repositories/IUsulanKenaikanPangkatRepository";
+} from "@/core/repositories/IUsulanKpStore";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
@@ -12,11 +12,11 @@ export interface ListUsulanResult {
 }
 
 export class ListUsulan {
-  constructor(private readonly repo: IUsulanKenaikanPangkatRepository) {}
+  constructor(private readonly store: IUsulanKpStore) {}
 
   async execute(
     filter: UsulanKenaikanPangkatFilter = {}
   ): Promise<Result<ListUsulanResult, DomainError>> {
-    return ok(await this.repo.findAll(filter));
+    return ok(await this.store.findAll(filter));
   }
 }

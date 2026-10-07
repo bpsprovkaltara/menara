@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@bpsprovkaltara/design-system";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListPegawaiUseCase } from "@/application/composition/pegawai";
 import {
@@ -20,7 +21,7 @@ import {
 } from "@/application/composition/unit-kerja";
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
-import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
+import { StatusPegawai } from "@/generated/prisma/enums";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
@@ -41,7 +42,7 @@ type Params = { params: Promise<{ id: string }> };
  * sengaja hanya-baca karena penetapannya berpindah ke sini.
  */
 export default async function UnitKerjaDetailPage({ params }: Params) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
 
   const { id } = await params;
   const hasil = await resolveGetUnitKerjaUseCase().execute(id);

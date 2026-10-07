@@ -4,10 +4,11 @@ import {
   PETA_JABATAN_STATUSES,
   type PetaJabatanStatus,
 } from "@/core/use-cases/abk/PetaJabatan";
-import { AppRole, JenisJabatan } from "@/generated/prisma/enums";
+import { JenisJabatan } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import {
   FormasiFormSheet,
   type FormasiFormOptions,
@@ -44,7 +45,7 @@ export default async function PetaJabatanPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const params = await searchParams;
   const search = pickString(params.search);
   const status = pickStatus(pickString(params.status));

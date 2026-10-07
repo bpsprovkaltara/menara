@@ -11,7 +11,7 @@ import {
 import { ModulPoin } from "@/generated/prisma/enums";
 import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
 import { cn, EmptyState, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
@@ -167,10 +167,7 @@ export default async function MutasiPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
 
   const periodes = unwrap(await resolveListPeriodePenilaianUseCase().execute());

@@ -1,7 +1,8 @@
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetUsulanPageDataUseCase } from "@/application/composition/usulan-kp";
-import { AppRole, StatusUsulan } from "@/generated/prisma/enums";
+import { StatusUsulan } from "@/generated/prisma/enums";
 import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
@@ -47,7 +48,7 @@ export default async function UsulanKenaikanPangkatPage({
 }: {
   searchParams: SearchParams;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const session = await requirePageRole(HR_READ_ROLES);
 
   const sp = await searchParams;
   const statusFilter =
@@ -58,6 +59,7 @@ export default async function UsulanKenaikanPangkatPage({
       ...(statusFilter && { statusUsulan: statusFilter as never }),
       skip: getPageSkip(page, PAGE_SIZE),
       take: PAGE_SIZE,
+      actorRole: session.user.role,
     })
   );
   const { rows: usulan, total, countByStatus: statusCount, periodeAktif: periodes, golongan } = data;
@@ -203,7 +205,13 @@ export default async function UsulanKenaikanPangkatPage({
                       periodeOptions={periodes}
                       golonganOptions={golongan}
                     />
-                    <UbahStatusDialog id={u.id} currentStatus={u.statusUsulan} />
+                    <UbahStatusDialog
+                      id={u.id}
+                      transitions={u.allowedTransitions.map((s) => ({
+                        value: s,
+                        label: statusUsulanLabel(s),
+                      }))}
+                    />
                     <DeleteUsulanButton id={u.id} />
                   </div>
                 </TableCell>

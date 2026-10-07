@@ -1,9 +1,11 @@
 import type { IPakQuery, PakPegawaiHeaderRow } from "@/core/repositories/IPakQuery";
 import { HitungProyeksiPAK, type ProyeksiPAKResult } from "@/core/use-cases/pak/HitungProyeksiPAK";
+import type { AppRole } from "@/generated/prisma/enums";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { getPageSkip } from "@/shared/utils/pagination";
+import { allowedTransisiUsulan, type UsulanWorkflowStatus } from "@/shared/lib/usulan-gate";
 
 const PAGE_SIZE = 10;
 
@@ -54,6 +56,8 @@ export type UsulanItem = {
   golonganAwal: { kode: string } | null;
   golonganTujuan: { kode: string } | null;
   periode: { nama: string } | null;
+  /** Transisi status yang boleh ditawarkan server untuk aktor ini. */
+  allowedTransitions: UsulanWorkflowStatus[];
 };
 
 export interface ProfilKenaikanPangkatView {
@@ -91,6 +95,8 @@ export class ProfilKenaikanPangkat {
     tahun: number;
     asumsiPredikatId?: string;
     penetapanPage: number;
+    /** Peran aktor — menentukan transisi yang ditawarkan per usulan. */
+    actorRole: AppRole;
   }): Promise<Result<ProfilKenaikanPangkatView, DomainError>> {
     const { pegawaiId: id, tahun, asumsiPredikatId, penetapanPage } = input;
 
@@ -137,8 +143,8 @@ export class ProfilKenaikanPangkat {
     const pilihanTahun = [tahunSekarang - 1, tahunSekarang, tahunSekarang + 1];
 
     // Detect which anchoring data is missing for contextual CTAs in the alert.
-    const needsPak = proyeksi.keterangan.some((k) => k.includes("Penetapan PAK"));
-    const needsAk = proyeksi.keterangan.some((k) => k.includes("Capaian AK bulanan"));
+    const needsPak = proyeksi.missingData.includes("PENETAPAN_PAK");
+    const needsAk = proyeksi.missingData.includes("AK_BULANAN");
 
     return ok({
       pegawai,
@@ -162,7 +168,13 @@ export class ProfilKenaikanPangkat {
       predikatOptions: predikat,
       periodeAktif,
       proyeksi,
-      usulanList,
+      usulanList: usulanList.map((u) => ({
+        ...u,
+        allowedTransitions: allowedTransisiUsulan(
+          u.statusUsulan,
+          input.actorRole
+        ),
+      })),
       tahun,
       asumsiPredikatId,
       pilihanTahun,

@@ -6,7 +6,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { AppRole } from "../src/generated/prisma/client";
-import { validateUsulanTransitionActor } from "../src/shared/lib/usulan-gate";
+import {
+  validateUsulanTransitionActor,
+  allowedTransisiUsulan,
+} from "../src/shared/lib/usulan-gate";
 
 describe("validateUsulanTransitionActor", () => {
   it("DRAFT->SIAP_VERIFIKASI: ADMIN lolos, KEPALA ditolak", () => {
@@ -79,5 +82,42 @@ describe("validateUsulanTransitionActor", () => {
     assert.ok(
       validateUsulanTransitionActor("SIAP_VERIFIKASI", "SIAP_USUL", AppRole.PEGAWAI)
     );
+  });
+});
+
+describe("allowedTransisiUsulan — opsi yang ditawarkan server", () => {
+  it("DIUSULKAN terminal: ADMIN tanpa opsi (regresi tombol selalu-409)", () => {
+    assert.deepEqual(allowedTransisiUsulan("DIUSULKAN", AppRole.ADMIN), []);
+  });
+
+  it("SIAP_USUL (ADMIN): hanya SIAP_VERIFIKASI dan DIUSULKAN", () => {
+    assert.deepEqual(allowedTransisiUsulan("SIAP_USUL", AppRole.ADMIN), [
+      "SIAP_VERIFIKASI",
+      "DIUSULKAN",
+    ]);
+  });
+
+  it("SIAP_VERIFIKASI (KEPALA): SIAP_USUL dan DITOLAK — memperbaiki opsi hilang", () => {
+    assert.deepEqual(allowedTransisiUsulan("SIAP_VERIFIKASI", AppRole.KEPALA), [
+      "SIAP_USUL",
+      "DITOLAK",
+    ]);
+  });
+
+  it("SIAP_VERIFIKASI (ADMIN): hanya DRAFT — gerak persetujuan milik KEPALA", () => {
+    assert.deepEqual(allowedTransisiUsulan("SIAP_VERIFIKASI", AppRole.ADMIN), [
+      "DRAFT",
+    ]);
+  });
+
+  it("DRAFT (KEPALA): tanpa opsi — gerak admin", () => {
+    assert.deepEqual(allowedTransisiUsulan("DRAFT", AppRole.KEPALA), []);
+  });
+
+  it("SUPER_ADMIN: semua transisi non-self sesuai urutan deklarasi matriks", () => {
+    assert.deepEqual(allowedTransisiUsulan("DRAFT", AppRole.SUPER_ADMIN), [
+      "SIAP_VERIFIKASI",
+      "DITOLAK",
+    ]);
   });
 });

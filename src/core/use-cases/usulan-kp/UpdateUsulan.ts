@@ -1,5 +1,4 @@
 import type { IUsulanKpStore } from "@/core/repositories/IUsulanKpStore";
-import type { IUsulanKenaikanPangkatRepository } from "@/core/repositories/IUsulanKenaikanPangkatRepository";
 import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -20,15 +19,12 @@ export interface UpdateUsulanInput {
 
 /** A4: update + audit digabung dalam satu transaksi oleh store. */
 export class UpdateUsulan {
-  constructor(
-    private readonly repo: IUsulanKenaikanPangkatRepository,
-    private readonly store: IUsulanKpStore
-  ) {}
+  constructor(private readonly store: IUsulanKpStore) {}
 
   async execute(
     input: UpdateUsulanInput
   ): Promise<Result<UsulanKenaikanPangkat, DomainError>> {
-    const existing = await this.repo.findById(input.id);
+    const existing = await this.store.findById(input.id);
     if (!existing) {
       return err(new NotFoundError(`Usulan "${input.id}" tidak ditemukan.`));
     }
@@ -36,7 +32,7 @@ export class UpdateUsulan {
     const before = existing.toJSON();
     const { id, ...patch } = input;
 
-    await this.store.updateDenganAudit(id, patch, {
+    const updated = await this.store.updateDenganAudit(id, patch, {
       action: "UPDATE",
       actorId: input.updatedBy ?? null,
       before,
@@ -51,9 +47,6 @@ export class UpdateUsulan {
         catatanVerifikator: input.catatanVerifikator,
       },
     });
-
-    // Re-fetch to get entity with all related fields (golongan, periode etc.)
-    const updated = await this.repo.findById(input.id);
-    return ok(updated!);
+    return ok(updated);
   }
 }

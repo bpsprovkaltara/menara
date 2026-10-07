@@ -1,7 +1,7 @@
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListPeriodeKenaikanPangkatUseCase } from "@/application/composition/periode-kp";
-import { AppRole } from "@/generated/prisma/enums";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
@@ -35,7 +35,7 @@ export default async function PeriodeKenaikanPangkatPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
 
   const sp = await searchParams;
   const page = parsePageParam(sp.page);

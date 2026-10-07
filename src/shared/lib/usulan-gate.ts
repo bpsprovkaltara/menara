@@ -83,3 +83,20 @@ export function validateUsulanTransitionActor(
 
   return `Peran ${actorRole} tidak berwenang mengubah status usulan dari ${from} ke ${to}.`;
 }
+
+/**
+ * Daftar status tujuan yang boleh DITAWARKAN ke `actorRole` dari status
+ * `from` — self-loop dikeluarkan dan matriks aktor tetap diberlakukan
+ * (SUPER_ADMIN lolos semua). Satu-satunya sumber kebenaran untuk opsi UI
+ * "Ubah Status"; jangan menyalin tabel transisi ini ke client.
+ */
+export function allowedTransisiUsulan(
+  from: UsulanWorkflowStatus,
+  actorRole: AppRole
+): UsulanWorkflowStatus[] {
+  return ALLOWED_USULAN_TRANSITIONS[from].filter(
+    (to) =>
+      to !== from &&
+      validateUsulanTransitionActor(from, to, actorRole) === null
+  );
+}

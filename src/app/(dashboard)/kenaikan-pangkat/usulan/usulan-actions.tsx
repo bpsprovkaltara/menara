@@ -369,40 +369,23 @@ export function EditUsulanDialog({
 
 // ─── Ubah Status Dialog ───────────────────────────────────────────────────────
 
-const STATUS_TRANSITIONS: Record<string, Array<{ value: string; label: string }>> = {
-  DRAFT: [
-    { value: "SIAP_VERIFIKASI", label: "Siap Verifikasi" },
-    { value: "DITOLAK", label: "Tolak" },
-  ],
-  SIAP_VERIFIKASI: [
-    { value: "SIAP_USUL", label: "Siap Usul" },
-    { value: "DRAFT", label: "Kembalikan ke Draft" },
-    { value: "DITOLAK", label: "Tolak" },
-  ],
-  SIAP_USUL: [
-    { value: "DIUSULKAN", label: "Usulkan" },
-    { value: "SIAP_VERIFIKASI", label: "Kembalikan ke Verifikasi" },
-  ],
-  DIUSULKAN: [
-    { value: "DITOLAK", label: "Tolak" },
-  ],
-  DITOLAK: [
-    { value: "DRAFT", label: "Reset ke Draft" },
-  ],
-};
+interface UsulanTransitionOption {
+  value: string;
+  label: string;
+}
 
 function UbahStatusForm({
   id,
-  currentStatus,
+  transitions,
   onClose,
 }: {
   id: string;
-  currentStatus: string;
+  /** Opsi transisi menurut server (`allowedTransisiUsulan`) — bukan tabel client. */
+  transitions: UsulanTransitionOption[];
   onClose: () => void;
 }) {
   const router = useRouter();
-  const transitions = STATUS_TRANSITIONS[currentStatus] ?? [];
-  const [statusUsulan, setStatusUsulan] = useState(transitions[0]?.value ?? "");
+  const [statusUsulan, setStatusUsulan] = useState("");
   const [catatan, setCatatan] = useState("");
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -447,6 +430,7 @@ function UbahStatusForm({
           onChange={(e) => setStatusUsulan(e.target.value)}
           required
         >
+          <option value="" disabled>— Pilih status —</option>
           {transitions.map((t) => (
             <option key={t.value} value={t.value}>{t.label}</option>
           ))}
@@ -467,10 +451,11 @@ function UbahStatusForm({
 
 export function UbahStatusDialog({
   id,
-  currentStatus,
+  transitions,
 }: {
   id: string;
-  currentStatus: string;
+  /** Opsi transisi menurut server (`allowedTransisiUsulan`) — kosong = status terminal. */
+  transitions: UsulanTransitionOption[];
 }) {
   return (
     <FormDialog
@@ -482,7 +467,7 @@ export function UbahStatusDialog({
       title="Ubah Status Usulan"
     >
       {(close) => (
-        <UbahStatusForm id={id} currentStatus={currentStatus} onClose={close} />
+        <UbahStatusForm id={id} transitions={transitions} onClose={close} />
       )}
     </FormDialog>
   );

@@ -1,8 +1,5 @@
-import {
-  requirePageRole,
-  resolveUnitScopeForSession,
-} from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { requireScopedPage } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { resolveListRiwayatTimPegawaiUseCase } from "@/application/composition/tim-kerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import type { RiwayatTimPegawaiRow } from "@/core/repositories/IKeanggotaanTimRepository";
@@ -19,12 +16,7 @@ function barisKeanggotaan(r: RiwayatTimPegawaiRow) {
 }
 
 export async function RiwayatTimPanel({ pegawaiId }: { pegawaiId: string }) {
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-    AppRole.KEPALA,
-  ]);
-  const unitKerjaIds = await resolveUnitScopeForSession(session);
+  const { scope: unitKerjaIds } = await requireScopedPage(DASHBOARD_ROLES);
 
   // Pegawai di luar scope KEPALA → NotFoundError dari use case → tampil tanpa
   // riwayat (halaman pegawai detail yang mengatur akses utama; panel ini

@@ -3,7 +3,7 @@
  * baru). Fokus: mapping href per role, filter count > 0, total, dan
  * penerusan scoping unitKerjaIds KEPALA ke port (usulan lewat relasi
  * pegawai.unitKerjaId di implementasi — konsisten dengan
- * PrismaUsulanKenaikanPangkatRepository & halaman /kepala/persetujuan).
+ * PrismaUsulanKpStore & halaman /kepala/persetujuan).
  */
 
 import assert from "node:assert/strict";

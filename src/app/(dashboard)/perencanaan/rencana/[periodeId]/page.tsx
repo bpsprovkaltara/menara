@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
-import { JenisRencana } from "@/generated/prisma/enums";
+import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
+import { AppRole, JenisRencana } from "@/generated/prisma/enums";
 import {
   resolveEnsurePeriodePerencanaanUseCase,
   resolveFindPeriodePerencanaanUseCase,
@@ -12,12 +12,13 @@ import {
 import { resolveGetRencanaPeriodePageDataUseCase } from "@/application/composition/perencanaan";
 import { resolveSaranPromosiUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { Button, Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { Button, PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { RencanaFilterBar } from "../rencana-filter-bar";
 import { RencanaFormSheet } from "../rencana-form-drawer";
 import { PeriodeTabs } from "../periode-tabs";
 import { fmtRentangPeriode } from "../periode-format";
+import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
 import {
   RencanaPegawaiTable,
   type RencanaBadge,
@@ -42,16 +43,15 @@ export default async function PeriodePerencanaanDetailPage({
   params: Promise<{ periodeId: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const [session, { periodeId }, sp] = await Promise.all([
-    requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA]),
+  const [{ session, scope }, { periodeId }, sp] = await Promise.all([
+    requireScopedPage(DASHBOARD_ROLES),
     params,
     searchParams,
   ]);
   const canWrite =
     session.user.role === AppRole.SUPER_ADMIN || session.user.role === AppRole.ADMIN;
 
-  const [scope, periodeResult, allPeriodes, ensureResult] = await Promise.all([
-    resolveUnitScopeForSession(session),
+  const [periodeResult, allPeriodes, ensureResult] = await Promise.all([
     resolveFindPeriodePerencanaanUseCase().execute(periodeId),
     resolveListPeriodePerencanaanUseCase().execute().then(unwrap),
     resolveEnsurePeriodePerencanaanUseCase().execute().then(unwrap),
@@ -90,18 +90,11 @@ export default async function PeriodePerencanaanDetailPage({
 
   // Scope KEPALA kosong ([]) — hasil kosong eksplisit, jangan render tabel
   // kosong senyap.
-  if (scope !== null && scope.length === 0) {
+  if (scopeKepalaKosong(scope)) {
     return (
       <div className="space-y-6">
         <PageHeader title={labelPeriode} description="Rencana penugasan periode ini." />
-        <Card className="p-6">
-          <EmptyState
-            illustration="empty"
-            title="Anda belum ditetapkan sebagai kepala unit kerja mana pun"
-            description="Hubungi Super Admin untuk menetapkan Anda sebagai kepala satuan kerja di halaman Unit Kerja."
-            compact
-          />
-        </Card>
+        <KepalaScopeEmptyState />
       </div>
     );
   }

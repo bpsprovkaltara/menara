@@ -7,10 +7,10 @@
 
 import { NextRequest } from "next/server";
 import {
-  requireDashboardRead,
+  requireScoped,
   requireWrite,
-  resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import {
   resolveGetTimKerjaUseCase,
   resolveUpdateTimKerjaUseCase,
@@ -38,10 +38,9 @@ function parsePada(req: NextRequest): Date | undefined {
 /** GET — Detail tim + anggota berlaku-pada + anomali. */
 export async function GET(req: NextRequest, ctx: Params) {
   return withErrorMapping(async () => {
-    const session = await requireDashboardRead();
+    const { scope: unitKerjaIds } = await requireScoped(DASHBOARD_ROLES);
     const { id } = await ctx.params;
     const pada = parsePada(req);
-    const unitKerjaIds = await resolveUnitScopeForSession(session);
 
     const useCase = resolveGetTimKerjaUseCase();
     const out = unwrap(await useCase.execute({ id, pada, unitKerjaIds }));

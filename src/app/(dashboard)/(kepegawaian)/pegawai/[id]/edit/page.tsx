@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
   resolveGetPegawaiUseCase,
   resolveOpsiFormPegawaiUseCase,
 } from "@/application/composition/pegawai";
-import { AppRole } from "@/generated/prisma/enums";
 import { isErr } from "@/shared-kernel/result";
 import { Card, CardContent } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
@@ -21,7 +21,7 @@ export default async function PegawaiEditPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
 
   const { id } = await params;
 

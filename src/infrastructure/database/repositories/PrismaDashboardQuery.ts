@@ -92,7 +92,7 @@ export class PrismaDashboardQuery implements IDashboardQuery {
     return this.prisma.usulanKenaikanPangkat.count({
       where: {
         statusUsulan: StatusUsulan.SIAP_VERIFIKASI,
-        // Konsisten dengan PrismaUsulanKenaikanPangkatRepository.findAll —
+        // Konsisten dengan PrismaUsulanKpStore.findAll —
         // scoping KEPALA lewat relasi pegawai.unitKerjaId, sama definisi
         // "usulan menunggu" yang dipakai halaman /kepala/persetujuan.
         ...(unitKerjaIds && { pegawai: { unitKerjaId: { in: unitKerjaIds } } }),

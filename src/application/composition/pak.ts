@@ -28,7 +28,7 @@ export function resolveRingkasanKenaikanPangkatUseCase() {
 }
 
 export function resolveProfilKenaikanPangkatUseCase() {
-  return new ProfilKenaikanPangkat(pakQuery, new HitungProyeksiPAK(pakQuery));
+  return new ProfilKenaikanPangkat(pakQuery, resolveHitungProyeksiPAKUseCase());
 }
 
 export function resolveGetPakPegawaiPageDataUseCase() {

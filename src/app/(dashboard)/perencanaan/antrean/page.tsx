@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { EmptyState, PageHeader, StatusBadge } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/enums";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveAntreanBelumDitempatkanUseCase } from "@/application/composition/penugasan-jabatan";
-import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
+import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
 
 /**
@@ -31,13 +31,8 @@ const PENJELASAN_ALASAN = {
 } as const;
 
 export default async function AntreanPage() {
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-    AppRole.KEPALA,
-  ]);
-  const scope = await resolveUnitScopeForSession(session);
-  if (scope !== null && scope.length === 0) {
+  const { scope } = await requireScopedPage(DASHBOARD_ROLES);
+  if (scopeKepalaKosong(scope)) {
     return <KepalaScopeEmptyState />;
   }
 

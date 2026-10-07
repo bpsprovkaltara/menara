@@ -1,6 +1,6 @@
 import { permanentRedirect } from "next/navigation";
-import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 
 /**
  * Daftar formasi lama — kini digantikan Peta Jabatan sebagai permukaan
@@ -12,7 +12,7 @@ export default async function FormasiListPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
 
   // Filter yang namanya sama di halaman tujuan ikut dibawa; `page` tidak,

@@ -1,8 +1,8 @@
 import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePohonUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { PohonUnitKerjaView } from "./pohon-unit-kerja-view";
 
 /**
@@ -32,7 +32,7 @@ export default async function UnitKerjaPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const params = await searchParams;
   const hasil = unwrap(
     await resolvePohonUnitKerjaUseCase().execute({

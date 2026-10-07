@@ -1,12 +1,13 @@
-import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { resolveProyeksiPerencanaanUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { Card, EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
 import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
+import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
 
 function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -17,31 +18,19 @@ export default async function ProyeksiPerencanaanPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-    AppRole.KEPALA,
-  ]);
-  const scope = await resolveUnitScopeForSession(session);
+  const { scope } = await requireScopedPage(DASHBOARD_ROLES);
   const params = await searchParams;
 
   // Scope KEPALA kosong ([]) — hasil kosong eksplisit, jangan render tabel
   // kosong senyap (konsisten dengan /perencanaan/rencana).
-  if (scope !== null && scope.length === 0) {
+  if (scopeKepalaKosong(scope)) {
     return (
       <div className="space-y-6">
         <PageHeader
           title="Proyeksi Perencanaan"
           description="Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun berdasarkan rencana penugasan."
         />
-        <Card className="p-6">
-          <EmptyState
-            illustration="empty"
-            title="Anda belum ditetapkan sebagai kepala unit kerja mana pun"
-            description="Hubungi Super Admin untuk menetapkan Anda sebagai kepala satuan kerja di halaman Unit Kerja."
-            compact
-          />
-        </Card>
+        <KepalaScopeEmptyState />
       </div>
     );
   }

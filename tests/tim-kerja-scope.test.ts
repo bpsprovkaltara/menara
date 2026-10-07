@@ -12,17 +12,21 @@ import { NextRequest } from "next/server";
 import { NotFoundError } from "../src/core/errors/domain-error";
 
 const mocks = vi.hoisted(() => ({
-  requireDashboardRead: vi.fn(),
-  resolveUnitScopeForSession: vi.fn(),
+  requireScoped: vi.fn(),
   listExecute: vi.fn(),
   getExecute: vi.fn(),
   riwayatExecute: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({
-  requireDashboardRead: mocks.requireDashboardRead,
-  resolveUnitScopeForSession: mocks.resolveUnitScopeForSession,
+  requireScoped: mocks.requireScoped,
 }));
+
+/** Sesi KEPALA dengan scope pilihan — bentuk balikan `requireScoped`. */
+const scopedKepala = (scope: string[] | null) => ({
+  session: { user: { id: "k-1", role: "KEPALA" } },
+  scope,
+});
 
 vi.mock("@/application/composition/tim-kerja", () => ({
   resolveListTimKerjaUseCase: () => ({ execute: mocks.listExecute }),
@@ -36,7 +40,7 @@ import { GET as RIWAYAT_GET } from "../src/app/api/v1/pegawai/[id]/riwayat-tim/r
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireDashboardRead.mockResolvedValue({ user: { id: "k-1", role: "KEPALA" } });
+  mocks.requireScoped.mockResolvedValue(scopedKepala(null));
   mocks.listExecute.mockResolvedValue({ ok: true, value: { rows: [], total: 0 } });
   mocks.getExecute.mockResolvedValue({ ok: true, value: { tim: { toJSON: () => ({ id: "tim-1" }) }, anggota: [] } });
   mocks.riwayatExecute.mockResolvedValue({ ok: true, value: { rows: [] } });
@@ -44,7 +48,7 @@ beforeEach(() => {
 
 describe("KEPALA scope list — GET /api/v1/tim-kerja", () => {
   it("KEPALA scoped meneruskan unitKerjaIds (subtree) ke use case", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(["unit-bulungan", "unit-child"]);
+    mocks.requireScoped.mockResolvedValue(scopedKepala(["unit-bulungan", "unit-child"]));
     await LIST_GET(new NextRequest("http://test/api"));
     expect(mocks.listExecute).toHaveBeenCalledWith(
       expect.objectContaining({ unitKerjaIds: ["unit-bulungan", "unit-child"] }),
@@ -52,7 +56,7 @@ describe("KEPALA scope list — GET /api/v1/tim-kerja", () => {
   });
 
   it("scope [] tidak pernah jadi query tak terbatas (unitKerjaIds=[] diteruskan)", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue([]);
+    mocks.requireScoped.mockResolvedValue(scopedKepala([]));
     await LIST_GET(new NextRequest("http://test/api"));
     expect(mocks.listExecute).toHaveBeenCalledWith(
       expect.objectContaining({ unitKerjaIds: [] }),
@@ -62,7 +66,7 @@ describe("KEPALA scope list — GET /api/v1/tim-kerja", () => {
   });
 
   it("ADMIN (null) meneruskan unitKerjaIds undefined (tak terbatas)", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(null);
+    mocks.requireScoped.mockResolvedValue(scopedKepala(null));
     await LIST_GET(new NextRequest("http://test/api"));
     expect(mocks.listExecute).toHaveBeenCalledWith(
       expect.objectContaining({ unitKerjaIds: undefined }),
@@ -72,7 +76,7 @@ describe("KEPALA scope list — GET /api/v1/tim-kerja", () => {
 
 describe("KEPALA scope detail — GET /api/v1/tim-kerja/[id]", () => {
   it("GetTimKerja di luar cakupan jenis → 404, bukan 403", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(["unit-bulungan"]);
+    mocks.requireScoped.mockResolvedValue(scopedKepala(["unit-bulungan"]));
     mocks.getExecute.mockResolvedValue({ ok: false, error: new NotFoundError("tidak ada") });
     const res = await DETAIL_GET(new NextRequest("http://test/api"), { params: Promise.resolve({ id: "tim-provinsi" }) });
     expect(res.status).toBe(404);
@@ -82,7 +86,7 @@ describe("KEPALA scope detail — GET /api/v1/tim-kerja/[id]", () => {
   });
 
   it("tim di dalam scope → 200", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(["unit-bulungan"]);
+    mocks.requireScoped.mockResolvedValue(scopedKepala(["unit-bulungan"]));
     const res = await DETAIL_GET(new NextRequest("http://test/api"), { params: Promise.resolve({ id: "tim-1" }) });
     expect(res.status).toBe(200);
   });
@@ -90,7 +94,7 @@ describe("KEPALA scope detail — GET /api/v1/tim-kerja/[id]", () => {
 
 describe("KEPALA scope riwayat — GET /api/v1/pegawai/[id]/riwayat-tim", () => {
   it("pegawai di luar scope → 404", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(["unit-bulungan"]);
+    mocks.requireScoped.mockResolvedValue(scopedKepala(["unit-bulungan"]));
     mocks.riwayatExecute.mockResolvedValue({ ok: false, error: new NotFoundError("tidak ada") });
     const res = await RIWAYAT_GET(new NextRequest("http://test/api"), { params: Promise.resolve({ id: "p-luar" }) });
     expect(res.status).toBe(404);

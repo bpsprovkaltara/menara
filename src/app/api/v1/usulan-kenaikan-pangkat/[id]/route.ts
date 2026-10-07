@@ -6,20 +6,18 @@
 import { NextRequest } from "next/server";
 import {
   requireHrRead,
+  requireScoped,
   requireWrite,
-  requireRole,
-  resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import {
-  resolveUsulanKenaikanPangkatRepository,
+  resolveGetUsulanUseCase,
   resolveUpdateUsulanUseCase,
   resolveUbahStatusUsulanUseCase,
   resolveDeleteUsulanUseCase,
 } from "@/application/composition/usulan-kp";
-import { ValidationError } from "@/application/errors/ValidationError";
-import { NotFoundError } from "@/core/errors/domain-error";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ValidationError } from "@/application/errors/ValidationError";
 import { ok, noContent } from "@/interface-adapters/http/api-response";
 import {
   updateUsulanSchema,
@@ -35,8 +33,7 @@ export async function GET(
   return withErrorMapping(async () => {
     await requireHrRead();
     const { id } = await params;
-    const usulan = await resolveUsulanKenaikanPangkatRepository().findById(id);
-    if (!usulan) throw new NotFoundError(`Usulan "${id}" tidak ditemukan.`);
+    const usulan = unwrap(await resolveGetUsulanUseCase().execute(id));
     return ok(usulan.toJSON());
   });
 }
@@ -55,7 +52,7 @@ export async function PATCH(
 
     // Discriminate on presence of statusUsulan — transisi status vs. edit field.
     if (body && typeof body === "object" && "statusUsulan" in body) {
-      const session = await requireRole([
+      const { session, scope: actorAllowedUnitIds } = await requireScoped([
         AppRole.SUPER_ADMIN,
         AppRole.ADMIN,
         AppRole.KEPALA,
@@ -64,7 +61,6 @@ export async function PATCH(
       if (!parsed.success) {
         throw new ValidationError("Validation failed", parsed.error.issues);
       }
-      const actorAllowedUnitIds = await resolveUnitScopeForSession(session);
       const updated = unwrap(
         await resolveUbahStatusUsulanUseCase().execute({
           id,

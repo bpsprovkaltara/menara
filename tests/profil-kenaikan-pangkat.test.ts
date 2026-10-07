@@ -11,6 +11,7 @@ import { describe, it } from "vitest";
 import { ProfilKenaikanPangkat } from "../src/core/use-cases/pak/ProfilKenaikanPangkat";
 import { HitungProyeksiPAK } from "../src/core/use-cases/pak/HitungProyeksiPAK";
 import type { IPakQuery } from "../src/core/repositories/IPakQuery";
+import { AppRole } from "../src/generated/prisma/client";
 
 // ─── fixtures ────────────────────────────────────────────────────────────────
 
@@ -154,6 +155,7 @@ describe("ProfilKenaikanPangkat", () => {
       pegawaiId: "missing",
       tahun: 2026,
       penetapanPage: 1,
+      actorRole: AppRole.ADMIN,
     });
     assert.ok(!result.ok, "harus gagal");
     if (!result.ok) assert.equal(result.error.code, "NOT_FOUND");
@@ -165,6 +167,7 @@ describe("ProfilKenaikanPangkat", () => {
       pegawaiId: "p1",
       tahun: 2026,
       penetapanPage: 1,
+      actorRole: AppRole.ADMIN,
     });
     assert.ok(result.ok, "harus sukses");
     if (!result.ok) return;
@@ -189,11 +192,22 @@ describe("ProfilKenaikanPangkat", () => {
       pegawaiId: "p1",
       tahun: 2026,
       penetapanPage: 1,
+      actorRole: AppRole.ADMIN,
     });
     assert.ok(result.ok, "harus sukses");
     if (!result.ok) return;
     assert.ok(result.value.needsPak, "needsPak harus true");
     assert.ok(result.value.needsAk, "needsAk harus true");
+    assert.ok(
+      result.value.proyeksi.missingData.includes("PENETAPAN_PAK"),
+      "missingData harus memuat kode PENETAPAN_PAK"
+    );
+    // usulanRow berstatus DRAFT; ADMIN boleh ke SIAP_VERIFIKASI atau DITOLAK.
+    assert.ok(result.value.usulanList.length > 0);
+    assert.deepEqual(result.value.usulanList[0].allowedTransitions, [
+      "SIAP_VERIFIKASI",
+      "DITOLAK",
+    ]);
   });
 
   it("akBulanan kosong → riwayatAk kosong dan findRiwayatAk tidak dipanggil", async () => {
@@ -208,6 +222,7 @@ describe("ProfilKenaikanPangkat", () => {
       pegawaiId: "p1",
       tahun: 2026,
       penetapanPage: 1,
+      actorRole: AppRole.ADMIN,
     });
     assert.ok(result.ok, "harus sukses");
     if (!result.ok) return;
@@ -226,6 +241,7 @@ describe("ProfilKenaikanPangkat", () => {
       pegawaiId: "p1",
       tahun: 2026,
       penetapanPage: 3,
+      actorRole: AppRole.ADMIN,
     });
     assert.ok(result.ok, "harus sukses");
     assert.ok(captured !== null, "findPenetapanPage harus dipanggil");

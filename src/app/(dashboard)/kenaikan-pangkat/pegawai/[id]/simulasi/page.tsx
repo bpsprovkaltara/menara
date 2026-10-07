@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requirePageRole } from "@/shared/lib/authz";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetSimulasiSkenarioDataUseCase } from "@/application/composition/pak";
-import { AppRole } from "@/generated/prisma/enums";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
@@ -21,10 +21,7 @@ export default async function SimulasiSkenarioPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  await requirePageRole(HR_READ_ROLES);
   const { id } = await params;
 
   const tahunSekarang = new Date().getFullYear();

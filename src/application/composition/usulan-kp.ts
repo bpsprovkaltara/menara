@@ -1,10 +1,9 @@
 /**
  * Composition root: usulan-kenaikan-pangkat.
- * Satu-satunya tempat `new PrismaUsulanKenaikanPangkatRepository()`.
+ * Satu-satunya tempat `new PrismaUsulanKpStore()`.
  */
 
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaUsulanKenaikanPangkatRepository } from "@/infrastructure/database/repositories/PrismaUsulanKenaikanPangkatRepository";
 import { PrismaUsulanKpStore } from "@/infrastructure/database/repositories/PrismaUsulanKpStore";
 import { PrismaPakQuery } from "@/infrastructure/database/repositories/PrismaPakQuery";
 import { BuatUsulan } from "@/core/use-cases/usulan-kp/BuatUsulan";
@@ -12,34 +11,31 @@ import { UpdateUsulan } from "@/core/use-cases/usulan-kp/UpdateUsulan";
 import { UbahStatusUsulan } from "@/core/use-cases/usulan-kp/UbahStatusUsulan";
 import { ListUsulan } from "@/core/use-cases/usulan-kp/ListUsulan";
 import { DeleteUsulan } from "@/core/use-cases/usulan-kp/DeleteUsulan";
+import { GetUsulan } from "@/core/use-cases/usulan-kp/GetUsulan";
 import { GetUsulanPageData } from "@/core/use-cases/usulan-kp/GetUsulanPageData";
-
-function buildRepository() {
-  return new PrismaUsulanKenaikanPangkatRepository(prisma);
-}
 
 function buildStore() {
   return new PrismaUsulanKpStore(prisma);
 }
 
-export function resolveUsulanKenaikanPangkatRepository() {
-  return buildRepository();
+export function resolveGetUsulanUseCase() {
+  return new GetUsulan(buildStore());
 }
 
 export function resolveBuatUsulanUseCase() {
-  return new BuatUsulan(buildStore(), buildRepository());
+  return new BuatUsulan(buildStore());
 }
 
 export function resolveUpdateUsulanUseCase() {
-  return new UpdateUsulan(buildRepository(), buildStore());
+  return new UpdateUsulan(buildStore());
 }
 
 export function resolveUbahStatusUsulanUseCase() {
-  return new UbahStatusUsulan(buildStore(), buildRepository());
+  return new UbahStatusUsulan(buildStore());
 }
 
 export function resolveListUsulanUseCase() {
-  return new ListUsulan(buildRepository());
+  return new ListUsulan(buildStore());
 }
 
 export function resolveGetUsulanPageDataUseCase() {
@@ -47,5 +43,5 @@ export function resolveGetUsulanPageDataUseCase() {
 }
 
 export function resolveDeleteUsulanUseCase() {
-  return new DeleteUsulan(buildRepository());
+  return new DeleteUsulan(buildStore());
 }

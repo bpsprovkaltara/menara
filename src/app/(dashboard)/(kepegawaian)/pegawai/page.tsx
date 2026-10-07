@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import {
   resolveListPegawaiUseCase,
@@ -54,7 +55,7 @@ export default async function PegawaiPage({
     pickStr(sp.statusKepegawaian)
   );
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
-  const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const session = await requirePageRole(HR_READ_ROLES);
   const canWrite =
     session?.user.role === AppRole.SUPER_ADMIN ||
     session?.user.role === AppRole.ADMIN;
