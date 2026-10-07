@@ -342,8 +342,8 @@ Fetch by ID.
 
 ## Tim Kerja
 
-Modul sumbu kedua penempatan pegawai. GET: `requireDashboardRead` (SUPER_ADMIN,
-ADMIN, KEPALA) + scope KEPALA lewat `resolveUnitScopeForSession`. Mutasi:
+Modul sumbu kedua penempatan pegawai. GET: `requireScoped` (SUPER_ADMIN,
+ADMIN, KEPALA) + scope KEPALA lewat `{ scope }` hasil gerbang. Mutasi:
 `requireWrite` (SUPER_ADMIN, ADMIN). Scope `[]` (KEPALA tanpa unit) → state
 kosong sah, bukan query tak terbatas. Tim di luar scope → 404, bukan 403.
 

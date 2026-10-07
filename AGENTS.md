@@ -120,8 +120,10 @@ dan mengelola role KEPALA/PEGAWAI · `KEPALA` dashboard dan workflow pimpinan
 yang eksplisit, **bukan anggota `WRITE_ROLES`** · `PEGAWAI` area
 employee-facing, terutama `/saya`, tanpa akses dashboard administratif implisit.
 
-Untuk KEPALA selalu panggil `resolveUnitScopeForSession()` pada data yang harus
-dibatasi. `string[]` = subtree unit yang dipimpin. `[]` adalah **scope kosong
+Untuk KEPALA, data yang harus dibatasi diambil lewat gerbang
+`requireScoped(roles)` (route/Server Function) atau `requireScopedPage(roles)`
+(Server Component), yang mengembalikan `{ session, scope }`; cek scope kosong
+hanya dengan `scopeKepalaKosong(scope)`. `string[]` = subtree unit yang dipimpin. `[]` adalah **scope kosong
 yang sah** — tampilkan `scope-empty-state` eksplisit; jangan pernah mengubahnya
 jadi query tak terbatas dan jangan menampilkan tabel kosong tanpa penjelasan.
 `null` berarti tanpa pembatasan dan hanya relevan untuk role non-KEPALA yang
