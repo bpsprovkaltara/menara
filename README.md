@@ -283,8 +283,6 @@ Baca [docs/development.md](docs/development.md). Ringkasnya:
 - Untuk bug dan logika baru, mulai dari uji gagal yang membuktikan kebutuhan.
 - Bangun UI dari design system; semua chart lewat wrapper
   `src/presentation/components/charts/echart.tsx`, jangan mengimpor `echarts` langsung.
-- Jangan mengadopsi `@tanstack/react-query` di `src/` tanpa keputusan eksplisit —
-  paketnya terpasang tapi belum dipakai.
 - Perbarui dokumentasi atau ADR bila kontrak dan keputusan berubah.
 
 ## Keamanan
