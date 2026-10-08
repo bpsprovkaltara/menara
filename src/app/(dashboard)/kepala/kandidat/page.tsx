@@ -1,4 +1,4 @@
-import { requirePageRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
+import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { AppRole, ModulPoin } from "@/generated/prisma/enums";
 import { resolveRankingKelayakanUseCase, resolveListPeriodePenilaianUseCase } from "@/application/composition/kelayakan";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
@@ -50,13 +50,13 @@ export default async function KepalaKandidatPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await requirePageRole([AppRole.KEPALA]);
-  const unitKerjaIds = await resolveUnitScopeForSession(session);
+  const { session, scope: unitKerjaIds } = await requireScopedPage([
+    AppRole.KEPALA,
+  ]);
   const sp = await searchParams;
 
-  // `null` = bukan KEPALA (tak seharusnya tercapai di balik requirePageRole);
-  // `[]` = KEPALA tanpa unit. Keduanya tampilkan empty-state, bukan layar kosong.
-  if (unitKerjaIds === null || unitKerjaIds.length === 0) {
+  // `[]` = KEPALA tanpa unit — empty-state eksplisit, bukan layar kosong.
+  if (scopeKepalaKosong(unitKerjaIds)) {
     return (
       <div className="space-y-6">
         <PageHeader

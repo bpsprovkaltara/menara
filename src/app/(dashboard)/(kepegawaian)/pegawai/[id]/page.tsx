@@ -15,7 +15,7 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { resolveGetDetailPegawaiUseCase } from "@/application/composition/pegawai";
 import { isErr } from "@/shared-kernel/result";
 import { AppRole } from "@/generated/prisma/enums";
-import { APP_ROLE_LABELS, canManageRole, canWrite } from "@/shared/lib/roles";
+import { APP_ROLE_LABELS, canManageRole, canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
 import {
   JENIS_JABATAN_LABELS,
   JENIS_KELAMIN_LABELS,
@@ -229,7 +229,7 @@ export default async function PegawaiDetailPage({
   const riwayatPage = parsePageParam(sp.riwayatPage);
   const akunWarning =
     typeof sp.akunWarning === "string" ? sp.akunWarning : undefined;
-  const session = await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const session = await requirePageRole(HR_READ_ROLES);
   const writable = canWrite(session.user.role);
 
   const detailResult = await resolveGetDetailPegawaiUseCase().execute({

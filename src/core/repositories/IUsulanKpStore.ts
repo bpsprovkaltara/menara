@@ -6,6 +6,7 @@
  * menjamin atomicity; use case hanya memutuskan apa yang ditulis.
  */
 
+import type { UsulanKenaikanPangkat } from "@/core/entities/UsulanKenaikanPangkat";
 import type {
   StatusDokumen,
   StatusUjiKompetensi,
@@ -82,8 +83,48 @@ export interface UsulanAuditInput {
   before?: object | null;
   after?: object | null;
 }
+export interface UsulanKenaikanPangkatFilter {
+  pegawaiId?: string;
+  statusUsulan?: StatusUsulan;
+  /** Scope KEPALA (subtree) — join ke pegawai.unitKerjaId. */
+  unitKerjaIds?: string[];
+  page?: number;
+  limit?: number;
+}
+
+export interface CreateUsulanDTO {
+  id: string;
+  pegawaiId: string;
+  periodeId: string | null;
+  golonganAwalId: string | null;
+  golonganTujuanId: string | null;
+  akSaatUsul: number;
+  statusAk: boolean;
+  statusDokumen: StatusDokumen;
+  statusUjiKompetensi: StatusUjiKompetensi;
+  statusUsulan: StatusUsulan;
+  pegawaiNipSnapshot: string;
+  pegawaiNamaSnapshot: string;
+  golonganAwalKodeSnapshot: string | null;
+  golonganTujuanKodeSnapshot: string | null;
+  periodeNamaSnapshot: string | null;
+  periodeTanggalEfektifSnapshot: Date | null;
+  akFormulaVersion: string;
+  computedAt: Date;
+  catatanVerifikator: string | null;
+  createdBy: string | null;
+}
 
 export interface IUsulanKpStore {
+  findById(id: string): Promise<UsulanKenaikanPangkat | null>;
+  findAll(
+    filter: UsulanKenaikanPangkatFilter
+  ): Promise<{ data: UsulanKenaikanPangkat[]; total: number }>;
+  /** Count usulan aktif (non-terminal) milik seorang pegawai. */
+  countActive(pegawaiId: string): Promise<number>;
+  create(dto: CreateUsulanDTO): Promise<UsulanKenaikanPangkat>;
+  delete(id: string): Promise<void>;
+
   findPegawaiUntukUsulan(pegawaiId: string): Promise<PegawaiUntukUsulanRow | null>;
   /** `null` = pegawai tidak ada. */
   findUnitKerjaPegawai(
@@ -110,17 +151,23 @@ export interface IUsulanKpStore {
   ): Promise<Array<{ akFinal: number }>>;
   countPenetapanPak(pegawaiId: string): Promise<number>;
 
-  /** Update patch + audit UPDATE dalam satu transaksi. */
+  /** Update patch + audit UPDATE dalam satu transaksi; balikkan entitas terbarui. */
   updateDenganAudit(
     usulanId: string,
     data: UsulanPatchData,
     audit: UsulanAuditInput
-  ): Promise<void>;
-  /** Update status + riwayat (bila non-null) + audit STATUS dalam satu transaksi. */
+  ): Promise<UsulanKenaikanPangkat>;
+  /**
+   * Update status (hanya bila status masih `expectedFromStatus`) + riwayat
+   * (bila non-null) + audit STATUS dalam satu transaksi. `null` = status
+   * sudah berubah konkuren — pemanggil memetakan konflik, tidak ada yang
+   * tertulis.
+   */
   ubahStatusDenganRiwayatAudit(
     usulanId: string,
+    expectedFromStatus: StatusUsulan,
     data: UsulanStatusData,
     riwayat: StatusRiwayatInput | null,
     audit: UsulanAuditInput
-  ): Promise<void>;
+  ): Promise<UsulanKenaikanPangkat | null>;
 }

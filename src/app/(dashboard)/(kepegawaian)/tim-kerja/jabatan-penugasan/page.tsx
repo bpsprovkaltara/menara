@@ -1,7 +1,7 @@
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
-import { AppRole } from "@/generated/prisma/enums";
 import {
   PageHeader,
   Table,
@@ -17,7 +17,7 @@ import { JabatanPenugasanFormSheet } from "./jabatan-penugasan-form-drawer";
 import { JabatanPenugasanDeleteButton } from "./jabatan-penugasan-row-actions";
 
 export default async function JabatanPenugasanPage() {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
 
   const rows = unwrap(
     await resolveListJabatanPenugasanUseCase().execute({})

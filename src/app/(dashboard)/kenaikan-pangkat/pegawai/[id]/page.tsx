@@ -5,8 +5,7 @@ import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
 import { PenetapanPakDialog } from "./penetapan-pak-form";
 import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
-import { canWrite } from "@/shared/lib/roles";
+import { canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
 import { Alert, AlertDescription, AlertTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
@@ -51,10 +50,7 @@ export default async function PakPegawaiDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  const session = await requirePageRole(HR_READ_ROLES);
   const writable = canWrite(session.user.role);
   const { id } = await params;
   const sp = await searchParams;
@@ -73,6 +69,7 @@ export default async function PakPegawaiDetailPage({
     tahun,
     asumsiPredikatId,
     penetapanPage,
+    actorRole: session.user.role,
   });
   if (!result.ok) notFound(); // only err path is NotFoundError
   const {
@@ -661,7 +658,10 @@ export default async function PakPegawaiDetailPage({
                                 />
                                 <UbahStatusDialog
                                   id={u.id}
-                                  currentStatus={u.statusUsulan}
+                                  transitions={u.allowedTransitions.map((s) => ({
+                                    value: s,
+                                    label: statusUsulanLabel(s),
+                                  }))}
                                 />
                                 <DeleteUsulanButton id={u.id} />
                               </div>

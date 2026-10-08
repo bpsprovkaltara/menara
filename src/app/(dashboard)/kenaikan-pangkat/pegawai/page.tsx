@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { PakPegawaiFilterBar } from "./filter-bar";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetPakPegawaiPageDataUseCase } from "@/application/composition/pak";
 import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
-import { AppRole } from "@/generated/prisma/enums";
 import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
@@ -24,7 +24,7 @@ export default async function PakPegawaiListPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
   const search = pickStr(sp.search);
   const satkerId = pickStr(sp.satkerId);

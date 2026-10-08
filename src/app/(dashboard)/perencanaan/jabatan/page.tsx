@@ -1,8 +1,8 @@
 import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { KatalogJabatanView } from "./katalog-jabatan-view";
 
 /**
@@ -21,7 +21,7 @@ export default async function KatalogJabatanPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const params = await searchParams;
   const search =
     typeof params.search === "string" && params.search.trim()

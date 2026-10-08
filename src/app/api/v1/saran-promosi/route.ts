@@ -5,8 +5,8 @@
  * ADR 2026-08-03) — tidak pernah menulis apa pun.
  */
 
-import { requireRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { requireScoped } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { resolveSaranPromosiUseCase } from "@/application/composition/abk";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
@@ -18,13 +18,8 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
  */
 export async function GET() {
   return withErrorMapping(async () => {
-    const session = await requireRole([
-      AppRole.SUPER_ADMIN,
-      AppRole.ADMIN,
-      AppRole.KEPALA,
-    ]);
+    const { scope: unitKerjaIds } = await requireScoped(DASHBOARD_ROLES);
 
-    const unitKerjaIds = await resolveUnitScopeForSession(session);
     const useCase = resolveSaranPromosiUseCase();
     const items = unwrap(
       await useCase.execute({

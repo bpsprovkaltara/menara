@@ -33,7 +33,7 @@ export interface GetTimKerjaInput {
    * (SUPER_ADMIN/ADMIN); `[]` = scope KEPALA kosong → NotFoundError;
    * `[...]` = irisan `jenisSatkerDariUnitIds` dengan cakupan tim, lalu saring
    * anggota ke subtree itu. Tim di luar cakupan → NotFoundError (bukan 403,
-   * spec §9.2). Route mengisi dari `resolveUnitScopeForSession`.
+   * spec §9.2). Route mengisi dari `requireScoped`.
    */
   unitKerjaIds?: string[] | null;
 }

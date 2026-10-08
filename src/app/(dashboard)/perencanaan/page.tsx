@@ -39,7 +39,7 @@
 import { Plus } from "lucide-react";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { FilterChips } from "@bpsprovkaltara/design-system";
@@ -62,7 +62,7 @@ export default async function PerencanaanPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
   const tahunParam = Array.isArray(sp.tahun) ? sp.tahun[0] : sp.tahun;
   const requestedYear =

@@ -5,6 +5,11 @@ import type { Session } from "next-auth";
 vi.mock("@/infrastructure/auth", () => ({
   auth: vi.fn(),
 }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  },
+}));
 vi.mock("@/infrastructure/database/prisma/client", () => ({
   prisma: {
     user: { findFirst: vi.fn() },
@@ -18,9 +23,12 @@ import {
   requireSession,
   requireWrite,
   requireRole,
-  resolveUnitScopeForSession,
+  requireScoped,
+  requireScopedPage,
+  scopeKepalaKosong,
 } from "@/shared/lib/authz";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
+import { DASHBOARD_ROLES, HR_READ_ROLES } from "@/shared/lib/roles";
 import { AppRole } from "@/generated/prisma/client";
 import { DomainError } from "@/core/errors/domain-error";
 
@@ -30,9 +38,14 @@ const mockedAuth = auth as unknown as Mock<() => Promise<Session | null>>;
 const mockedUserFindFirst = prisma.user.findFirst as unknown as Mock;
 const mockedUnitKerjaFindMany = prisma.unitKerja.findMany as unknown as Mock;
 
-function sessionWithRole(role: AppRole): Session {
+function sessionWithRole(
+  role: AppRole,
+  pegawaiId: string | null = null
+): Session {
   mockedUserFindFirst.mockResolvedValue({ activeRole: role });
-  return { user: { id: "u1", role, roles: [role], pegawaiId: null } } as unknown as Session;
+  return {
+    user: { id: "u1", role, roles: [role], pegawaiId },
+  } as unknown as Session;
 }
 
 async function expectCode(p: Promise<unknown>, code: string) {
@@ -88,42 +101,96 @@ describe("authz guards", () => {
   });
 });
 
-describe("resolveUnitScopeForSession", () => {
+
+describe("requireScoped", () => {
   beforeEach(() => {
+    mockedAuth.mockReset();
+    mockedUserFindFirst.mockReset();
     mockedUnitKerjaFindMany.mockReset();
   });
 
-  it("null (tanpa batas) untuk ADMIN/SUPER_ADMIN — tidak query DB", async () => {
-    const session = { user: { id: "u1", role: AppRole.ADMIN, roles: [AppRole.ADMIN], pegawaiId: null } } as unknown as Session;
-    assert.equal(await resolveUnitScopeForSession(session), null);
+  it("ADMIN: scope null (tanpa batas) tanpa query unit kerja", async () => {
+    mockedAuth.mockResolvedValue(sessionWithRole(AppRole.ADMIN));
+    const { session, scope } = await requireScoped(HR_READ_ROLES);
+    assert.equal(session.user.role, AppRole.ADMIN);
+    assert.equal(scope, null);
     assert.equal(mockedUnitKerjaFindMany.mock.calls.length, 0);
   });
 
-  it("array subtree untuk KEPALA", async () => {
+  it("KEPALA: scope subtree unit yang dipimpin", async () => {
+    mockedAuth.mockResolvedValue(
+      sessionWithRole(AppRole.KEPALA, "pegawai-1")
+    );
     mockedUnitKerjaFindMany.mockResolvedValue([
       { id: "unit-a", parentId: null, kepalaId: "pegawai-1" },
       { id: "unit-b", parentId: "unit-a", kepalaId: null },
       { id: "unit-c", parentId: null, kepalaId: null },
     ]);
-    const session = {
-      user: { id: "u2", role: AppRole.KEPALA, roles: [AppRole.KEPALA], pegawaiId: "pegawai-1" },
-    } as unknown as Session;
-    const scope = await resolveUnitScopeForSession(session);
+    const { session, scope } = await requireScoped(DASHBOARD_ROLES);
+    assert.equal(session.user.role, AppRole.KEPALA);
     assert.deepEqual(new Set(scope), new Set(["unit-a", "unit-b"]));
   });
 
-  it("array kosong fail-closed untuk KEPALA tanpa penetapan kepala satker", async () => {
+  it("KEPALA tanpa penetapan kepala: scope [] fail-closed, bukan null", async () => {
+    mockedAuth.mockResolvedValue(
+      sessionWithRole(AppRole.KEPALA, "pegawai-1")
+    );
     mockedUnitKerjaFindMany.mockResolvedValue([
       { id: "unit-a", parentId: null, kepalaId: "orang-lain" },
       { id: "unit-b", parentId: "unit-a", kepalaId: null },
     ]);
-    const session = {
-      user: { id: "u3", role: AppRole.KEPALA, roles: [AppRole.KEPALA], pegawaiId: "pegawai-1" },
-    } as unknown as Session;
-    const scope = await resolveUnitScopeForSession(session);
+    const { scope } = await requireScoped(DASHBOARD_ROLES);
     assert.deepEqual(scope, []);
     assert.notEqual(scope, null, "scope kosong KEPALA tidak boleh berubah menjadi tanpa batas");
     assert.equal(mockedUnitKerjaFindMany.mock.calls.length, 1);
+  });
+
+  it("PEGAWAI di luar daftar role: AuthorizationError", async () => {
+    mockedAuth.mockResolvedValue(sessionWithRole(AppRole.PEGAWAI));
+    await expectCode(requireScoped(HR_READ_ROLES), "AUTHORIZATION_ERROR");
+  });
+});
+
+describe("scopeKepalaKosong", () => {
+  it("tabel kebenaran tri-state scope", () => {
+    assert.equal(scopeKepalaKosong(null), false);
+    assert.equal(scopeKepalaKosong([]), true);
+    assert.equal(scopeKepalaKosong(["u1"]), false);
+  });
+});
+
+describe("requireScopedPage", () => {
+  beforeEach(() => {
+    mockedAuth.mockReset();
+    mockedUserFindFirst.mockReset();
+    mockedUnitKerjaFindMany.mockReset();
+  });
+
+  it("mengembalikan sesi + scope untuk role yang diizinkan", async () => {
+    mockedAuth.mockResolvedValue(
+      sessionWithRole(AppRole.KEPALA, "pegawai-1")
+    );
+    mockedUnitKerjaFindMany.mockResolvedValue([
+      { id: "unit-a", parentId: null, kepalaId: "pegawai-1" },
+      { id: "unit-b", parentId: "unit-a", kepalaId: null },
+    ]);
+    const { session, scope } = await requireScopedPage([
+      AppRole.KEPALA,
+    ]);
+    assert.equal(session.user.role, AppRole.KEPALA);
+    assert.deepEqual(new Set(scope), new Set(["unit-a", "unit-b"]));
+  });
+
+  it("redirect ke /dashboard saat role ditolak", async () => {
+    mockedAuth.mockResolvedValue(sessionWithRole(AppRole.PEGAWAI));
+    await assert.rejects(
+      requireScopedPage(HR_READ_ROLES),
+      (err: unknown) => {
+        assert.ok(err instanceof Error);
+        assert.match(err.message, /^REDIRECT:\/dashboard$/);
+        return true;
+      }
+    );
   });
 });
 

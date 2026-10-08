@@ -4,8 +4,8 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireRole, requireWrite, resolveUnitScopeForSession } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { requireScoped, requireWrite } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import {
   resolveListRencanaPenugasanUseCase,
   resolveCreateRencanaPenugasanUseCase,
@@ -26,11 +26,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
  */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await requireRole([
-      AppRole.SUPER_ADMIN,
-      AppRole.ADMIN,
-      AppRole.KEPALA,
-    ]);
+    const { scope: satkerIds } = await requireScoped(DASHBOARD_ROLES);
 
     const { searchParams } = req.nextUrl;
     const parsed = listRencanaPenugasanSchema.safeParse(
@@ -40,7 +36,6 @@ export async function GET(req: NextRequest) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
 
-    const satkerIds = await resolveUnitScopeForSession(session);
     const useCase = resolveListRencanaPenugasanUseCase();
     const { data, total } = unwrap(
       await useCase.execute({

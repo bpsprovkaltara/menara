@@ -4,8 +4,9 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireRole, resolveUnitScopeForSession } from "@/shared/lib/authz";
+import { requireScoped } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import {
   resolveListRekomendasiKepalaUseCase,
   resolveUpsertRekomendasiKepalaUseCase,
@@ -22,11 +23,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar rekomendasi, berscope ke unit KEPALA (SUPER_ADMIN/ADMIN tanpa batas). */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await requireRole([
-      AppRole.SUPER_ADMIN,
-      AppRole.ADMIN,
-      AppRole.KEPALA,
-    ]);
+    const { scope: unitKerjaIds } = await requireScoped(DASHBOARD_ROLES);
 
     const { searchParams } = req.nextUrl;
     const parsed = listRekomendasiKepalaSchema.safeParse(
@@ -36,7 +33,6 @@ export async function GET(req: NextRequest) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
 
-    const unitKerjaIds = await resolveUnitScopeForSession(session);
     const useCase = resolveListRekomendasiKepalaUseCase();
     const data = unwrap(
       await useCase.execute({
@@ -58,7 +54,10 @@ export async function GET(req: NextRequest) {
 /** POST — Upsert rekomendasi (KEPALA atau SUPER_ADMIN). Scope-checked di use case. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await requireRole([AppRole.SUPER_ADMIN, AppRole.KEPALA]);
+    const { session, scope: allowedUnitIds } = await requireScoped([
+      AppRole.SUPER_ADMIN,
+      AppRole.KEPALA,
+    ]);
     if (!session.user.pegawaiId) {
       throw new ValidationError("Akun ini tidak tertaut ke data pegawai.");
     }
@@ -69,7 +68,6 @@ export async function POST(req: NextRequest) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
 
-    const allowedUnitIds = await resolveUnitScopeForSession(session);
     const useCase = resolveUpsertRekomendasiKepalaUseCase();
     const rekomendasi = unwrap(
       await useCase.execute({

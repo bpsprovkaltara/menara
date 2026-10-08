@@ -10,7 +10,7 @@ import {
   resolveResetPegawaiAccountPasswordUseCase,
   resolveUpdatePegawaiAccountRolesUseCase,
 } from "@/application/composition/pegawai";
-import { requireRole } from "@/shared/lib/authz";
+import { requireWrite } from "@/shared/lib/authz";
 import { hashPassword } from "@/shared/utils/password";
 import {
   canManageRole,
@@ -59,7 +59,7 @@ function parseRoles(formData: FormData, actorRole: AppRole): AppRole[] {
 }
 
 export async function createPegawaiAccountAction(formData: FormData) {
-  const actor = await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const actor = await requireWrite();
   const parsed = accountSchema.safeParse({
     pegawaiId: formData.get("pegawaiId"),
     email: formData.get("email"),
@@ -88,7 +88,7 @@ export async function createPegawaiAccountAction(formData: FormData) {
 }
 
 export async function togglePegawaiAccountStatusAction(formData: FormData) {
-  const actor = await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const actor = await requireWrite();
   const parsed = accountStatusSchema.safeParse({
     pegawaiId: formData.get("pegawaiId"),
     userId: formData.get("userId"),
@@ -114,7 +114,7 @@ export async function togglePegawaiAccountStatusAction(formData: FormData) {
 }
 
 export async function resetPegawaiAccountPasswordAction(formData: FormData) {
-  const actor = await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const actor = await requireWrite();
   const parsed = accountPasswordSchema.safeParse({
     pegawaiId: formData.get("pegawaiId"),
     userId: formData.get("userId"),
@@ -139,7 +139,7 @@ export async function resetPegawaiAccountPasswordAction(formData: FormData) {
 }
 
 export async function updatePegawaiAccountRolesAction(formData: FormData) {
-  const actor = await requireRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  const actor = await requireWrite();
   const userId = formData.get("userId");
   const pegawaiId = formData.get("pegawaiId");
   if (typeof userId !== "string" || typeof pegawaiId !== "string") {

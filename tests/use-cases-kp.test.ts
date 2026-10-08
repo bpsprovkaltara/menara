@@ -9,27 +9,21 @@ import { UpsertAkBulanan } from "../src/core/use-cases/ak-bulanan/UpsertAkBulana
 import { HitungSkenarioProyeksi } from "../src/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi";
 import { BuatUsulan } from "../src/core/use-cases/usulan-kp/BuatUsulan";
 import { UbahStatusUsulan } from "../src/core/use-cases/usulan-kp/UbahStatusUsulan";
+import { UpdateUsulan } from "../src/core/use-cases/usulan-kp/UpdateUsulan";
+import { GetUsulanPageData } from "../src/core/use-cases/usulan-kp/GetUsulanPageData";
 
-import type { IUsulanKenaikanPangkatRepository, CreateUsulanDTO } from "../src/core/repositories/IUsulanKenaikanPangkatRepository";
+import type {
+  CreateUsulanDTO,
+  IUsulanKpStore,
+} from "../src/core/repositories/IUsulanKpStore";
+import type { IPakQuery } from "../src/core/repositories/IPakQuery";
 import type { IAkBulananStore } from "../src/core/repositories/IAkBulananStore";
-import type { IUsulanKpStore } from "../src/core/repositories/IUsulanKpStore";
 import type { ISkenarioProyeksiQuery } from "../src/core/repositories/ISkenarioProyeksiQuery";
 import { AppRole } from "../src/generated/prisma/client";
 import { UsulanKenaikanPangkat } from "../src/core/entities/UsulanKenaikanPangkat";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-function fakeUsulanRepo(overrides: Partial<IUsulanKenaikanPangkatRepository> = {}): IUsulanKenaikanPangkatRepository {
-  return {
-    async findById() { return null; },
-    async findAll() { return []; },
-    async countActive() { return 0; },
-    async create() { throw new Error("create stub"); },
-    async update() { throw new Error("update stub"); },
-    async delete() {},
-    ...overrides,
-  } as IUsulanKenaikanPangkatRepository;
-}
 
 // Membuat fake raw row AkBulanan untuk dikembalikan tx mock
 function makeRawAk(overrides: Partial<{
@@ -328,18 +322,6 @@ describe("BuatUsulan", () => {
 
     let capturedCreate: CreateUsulanDTO | null = null;
 
-    const fakeRepo = fakeUsulanRepo({
-      async countActive() { return 0; },
-      async create(dto) {
-        capturedCreate = dto;
-        return UsulanKenaikanPangkat.reconstitute({
-          ...dto,
-          updatedBy: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-      },
-    });
 
     const fakeStore = {
       findPegawaiUntukUsulan: async () => ({
@@ -348,6 +330,16 @@ describe("BuatUsulan", () => {
         golonganId: "gol-a",
         golonganKode: "III/a",
       }),
+      countActive: async () => 0,
+      async create(dto: CreateUsulanDTO) {
+        capturedCreate = dto;
+        return UsulanKenaikanPangkat.reconstitute({
+          ...dto,
+          updatedBy: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      },
       findGolongan: async (id: string) => {
         if (id === "gol-a") return { id: "gol-a", kode: "III/a", batasAtas: 120 };
         if (id === "gol-b") return { id: "gol-b", kode: "III/b", batasAtas: 140 };
@@ -366,7 +358,8 @@ describe("BuatUsulan", () => {
       findPeriodeAktif: async () => [], // kosong → periodeId null
     } as unknown as IUsulanKpStore;
 
-    const uc = new BuatUsulan(fakeStore, fakeRepo);
+    const uc = new BuatUsulan(fakeStore);
+
     const result = await uc.execute({ pegawaiId: "p1" });
 
     assert.ok(result.ok, "harus sukses");
@@ -427,13 +420,10 @@ describe("UbahStatusUsulan", () => {
       computedAt: new Date(),
     });
 
-    const fakeRepo = fakeUsulanRepo({
-      async findById() { return storedUsulan; },
-    });
-
     // Live recompute: nilaiPakAwal = 100, tidak ada AkBulanan → akSaatUsul = 100
     // batasAtas = 110 → statusAk = false → gate blocks
     const fakeStore = {
+      findById: async () => storedUsulan,
       countPenetapanPak: async () => 1, // hasPenetapanPak = true
       findLatestPakSampai: async () => ({
         periodeAkhir: null,
@@ -444,7 +434,7 @@ describe("UbahStatusUsulan", () => {
       findGolongan: async () => ({ id: "gol-a", kode: "III/a", batasAtas: 110 }),
     } as unknown as IUsulanKpStore;
 
-    const uc = new UbahStatusUsulan(fakeStore, fakeRepo);
+    const uc = new UbahStatusUsulan(fakeStore);
     const result = await uc.execute({
       id: "u1",
       statusUsulan: "SIAP_USUL",
@@ -496,27 +486,16 @@ describe("UbahStatusUsulan", () => {
       statusUsulan: "DITOLAK",
     });
 
-    const fakeRepo = fakeUsulanRepo({
-      async findById(id) {
-        if (id !== "u2") return null;
-        if (findByIdCalls === 0) {
-          findByIdCalls++;
-          return storedUsulan;
-        }
-        return updatedUsulan;
-      },
-    });
-    let findByIdCalls = 0;
-
     // Store dikonfigurasi untuk sukses; tidak memanggil penetapanPak
     let penetapanCalled = false;
     const fakeStore = {
+      findById: async () => storedUsulan,
       countPenetapanPak: async () => { penetapanCalled = true; return 0; },
       findLatestPakSampai: async () => { penetapanCalled = true; return null; },
-      ubahStatusDenganRiwayatAudit: async () => {},
+      ubahStatusDenganRiwayatAudit: async () => updatedUsulan,
     } as unknown as IUsulanKpStore;
 
-    const uc = new UbahStatusUsulan(fakeStore, fakeRepo);
+    const uc = new UbahStatusUsulan(fakeStore);
     const result = await uc.execute({
       id: "u2",
       statusUsulan: "DITOLAK",
@@ -526,6 +505,9 @@ describe("UbahStatusUsulan", () => {
 
     assert.ok(result.ok, "DITOLAK harus sukses tanpa gate check");
     assert.equal(penetapanCalled, false, "penetapanPak tidak boleh dicek untuk DITOLAK");
+    if (result.ok) {
+      assert.equal(result.value.statusUsulan, "DITOLAK", "entitas terbarui dibalikkan langsung oleh store");
+    }
   });
 
   it("security boundary: KEPALA menyetujui usulan di luar subtree-nya -> AuthorizationError", async () => {
@@ -555,16 +537,13 @@ describe("UbahStatusUsulan", () => {
       computedAt: new Date(),
     });
 
-    const fakeRepo = fakeUsulanRepo({
-      async findById() { return storedUsulan; },
-    });
-
     // Pegawai berada di "unit-lain" — di luar subtree KEPALA ("unit-saya").
     const fakeStore = {
+      findById: async () => storedUsulan,
       findUnitKerjaPegawai: async () => "unit-lain",
     } as unknown as IUsulanKpStore;
 
-    const uc = new UbahStatusUsulan(fakeStore, fakeRepo);
+    const uc = new UbahStatusUsulan(fakeStore);
     const result = await uc.execute({
       id: "u3",
       statusUsulan: "SIAP_USUL",
@@ -605,16 +584,17 @@ describe("UbahStatusUsulan", () => {
       computedAt: new Date(),
     });
 
-    const fakeRepo = fakeUsulanRepo({
-      async findById() { return storedUsulan; },
+    const updatedUsulan = UsulanKenaikanPangkat.reconstitute({
+      ...storedUsulan.toJSON(),
+      statusUsulan: "DITOLAK",
     });
-
     const fakeStore = {
+      findById: async () => storedUsulan,
       findUnitKerjaPegawai: async () => "nnk",
-      ubahStatusDenganRiwayatAudit: async () => {},
+      ubahStatusDenganRiwayatAudit: async () => updatedUsulan,
     } as unknown as IUsulanKpStore;
 
-    const hanyaNnk = await new UbahStatusUsulan(fakeStore, fakeRepo).execute({
+    const hanyaNnk = await new UbahStatusUsulan(fakeStore).execute({
       id: "u4b",
       statusUsulan: "DITOLAK",
       actorRole: AppRole.KEPALA,
@@ -622,7 +602,7 @@ describe("UbahStatusUsulan", () => {
     });
     assert.equal(hanyaNnk.ok, true, "scope [nnk] harus bisa memutuskan usulan pegawai unitKerjaId nnk");
 
-    const provDanNnk = await new UbahStatusUsulan(fakeStore, fakeRepo).execute({
+    const provDanNnk = await new UbahStatusUsulan(fakeStore).execute({
       id: "u4b",
       statusUsulan: "DITOLAK",
       actorRole: AppRole.KEPALA,
@@ -630,7 +610,7 @@ describe("UbahStatusUsulan", () => {
     });
     assert.equal(provDanNnk.ok, true, "scope [prov, nnk] juga memuat unitKerjaId");
 
-    const hanyaProv = await new UbahStatusUsulan(fakeStore, fakeRepo).execute({
+    const hanyaProv = await new UbahStatusUsulan(fakeStore).execute({
       id: "u4b",
       statusUsulan: "DITOLAK",
       actorRole: AppRole.KEPALA,
@@ -638,5 +618,152 @@ describe("UbahStatusUsulan", () => {
     });
     assert.equal(hanyaProv.ok, false, "scope [prov] tidak memuat unitKerjaId nnk");
     if (!hanyaProv.ok) assert.equal(hanyaProv.error.code, "AUTHORIZATION_ERROR");
+  });
+
+  it("store null (status bergeser konkuren) -> ConflictError, tanpa tulis ulang", async () => {
+    const storedUsulan = UsulanKenaikanPangkat.reconstitute({
+      id: "u5",
+      pegawaiId: "p5",
+      periodeId: null,
+      golonganAwalId: "gol-a",
+      golonganTujuanId: null,
+      akSaatUsul: 90,
+      statusAk: false,
+      statusDokumen: "BELUM_LENGKAP",
+      statusUjiKompetensi: "TIDAK_PERLU",
+      statusUsulan: "SIAP_VERIFIKASI",
+      catatanVerifikator: null,
+      createdBy: null,
+      updatedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      pegawaiNipSnapshot: "198001012006041001",
+      pegawaiNamaSnapshot: "Ayu Pratama",
+      golonganAwalKodeSnapshot: "III/a",
+      golonganTujuanKodeSnapshot: null,
+      periodeNamaSnapshot: null,
+      periodeTanggalEfektifSnapshot: null,
+      akFormulaVersion: "AK_USULAN_V1",
+      computedAt: new Date(),
+    });
+    let receivedExpectedFromStatus: string | null = null;
+    const fakeStore = {
+      findById: async () => storedUsulan,
+      ubahStatusDenganRiwayatAudit: async (
+        _id: string,
+        expectedFromStatus: string
+      ) => {
+        receivedExpectedFromStatus = expectedFromStatus;
+        return null;
+      },
+    } as unknown as IUsulanKpStore;
+
+    const result = await new UbahStatusUsulan(fakeStore).execute({
+      id: "u5",
+      statusUsulan: "DITOLAK",
+      actorRole: AppRole.KEPALA,
+      actorAllowedUnitIds: null,
+    });
+
+    assert.ok(!result.ok, "null dari store harus jadi kegagalan, bukan sukses");
+    if (!result.ok) assert.equal(result.error.code, "CONFLICT");
+    assert.equal(
+      receivedExpectedFromStatus,
+      "SIAP_VERIFIKASI",
+      "use case harus mengoper status sumber sebagai expectedFromStatus"
+    );
+  });
+});
+
+describe("UpdateUsulan", () => {
+  it("mengembalikan entitas terbarui langsung dari store tanpa findById kedua", async () => {
+    const storedUsulan = UsulanKenaikanPangkat.reconstitute({
+      id: "u6",
+      pegawaiId: "p6",
+      periodeId: null,
+      golonganAwalId: "gol-a",
+      golonganTujuanId: null,
+      akSaatUsul: 90,
+      statusAk: false,
+      statusDokumen: "BELUM_LENGKAP",
+      statusUjiKompetensi: "TIDAK_PERLU",
+      statusUsulan: "DRAFT",
+      catatanVerifikator: null,
+      createdBy: null,
+      updatedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      pegawaiNipSnapshot: "198001012006041001",
+      pegawaiNamaSnapshot: "Ayu Pratama",
+      golonganAwalKodeSnapshot: "III/a",
+      golonganTujuanKodeSnapshot: null,
+      periodeNamaSnapshot: null,
+      periodeTanggalEfektifSnapshot: null,
+      akFormulaVersion: "AK_USULAN_V1",
+      computedAt: new Date(),
+    });
+    const updatedUsulan = UsulanKenaikanPangkat.reconstitute({
+      ...storedUsulan.toJSON(),
+      statusDokumen: "LENGKAP",
+    });
+    let findByIdCalls = 0;
+    const fakeStore = {
+      findById: async () => {
+        findByIdCalls++;
+        return storedUsulan;
+      },
+      updateDenganAudit: async () => updatedUsulan,
+    } as unknown as IUsulanKpStore;
+
+    const result = await new UpdateUsulan(fakeStore).execute({
+      id: "u6",
+      statusDokumen: "LENGKAP",
+      updatedBy: "admin-1",
+    });
+
+    assert.ok(result.ok, "harus sukses");
+    if (result.ok) {
+      assert.equal(result.value.statusDokumen, "LENGKAP");
+    }
+    assert.equal(findByIdCalls, 1, "findById hanya sekali — write membalikkan entitas");
+  });
+});
+
+describe("GetUsulanPageData", () => {
+  it("menempelkan allowedTransitions per baris sesuai actorRole", async () => {
+    const fakeQuery = {
+      findUsulanPage: async () => ({
+        rows: [
+          {
+            id: "row-1",
+            statusUsulan: "SIAP_VERIFIKASI",
+          },
+          {
+            id: "row-2",
+            statusUsulan: "DIUSULKAN",
+          },
+        ],
+        total: 2,
+      }),
+      countUsulanByStatus: async () => [],
+      listPeriodeAktifOptions: async () => [],
+      listGolonganOptions: async () => [],
+    } as unknown as IPakQuery;
+
+    const result = await new GetUsulanPageData(fakeQuery).execute({
+      skip: 0,
+      take: 20,
+      actorRole: AppRole.ADMIN,
+    });
+
+    assert.ok(result.ok, "harus sukses");
+    if (result.ok) {
+      assert.deepEqual(result.value.rows[0].allowedTransitions, ["DRAFT"]);
+      assert.deepEqual(
+        result.value.rows[1].allowedTransitions,
+        [],
+        "DIUSULKAN terminal: ADMIN tanpa opsi (regresi tombol selalu-409)"
+      );
+    }
   });
 });

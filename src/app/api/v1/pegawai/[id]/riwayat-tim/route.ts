@@ -1,14 +1,12 @@
 /**
  * Modul: API: /api/v1/pegawai/[id]/riwayat-tim
- * Tanggung jawab: Daftar riwayat keanggotaan tim pegawai. requireDashboardRead
- * + object-level scope (pegawai di luar subtree KEPALA → 404).
+ * Tanggung jawab: Daftar riwayat keanggotaan tim pegawai. requireScoped
+ * (DASHBOARD_ROLES) + object-level scope (pegawai di luar subtree KEPALA → 404).
  */
 
 import { NextRequest } from "next/server";
-import {
-  requireDashboardRead,
-  resolveUnitScopeForSession,
-} from "@/shared/lib/authz";
+import { requireScoped } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { resolveListRiwayatTimPegawaiUseCase } from "@/application/composition/tim-kerja";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
@@ -21,9 +19,8 @@ interface Params {
 /** GET — Riwayat tim pegawai (urut tglMulai desc, + nama tim/fungsi). */
 export async function GET(_req: NextRequest, ctx: Params) {
   return withErrorMapping(async () => {
-    const session = await requireDashboardRead();
+    const { scope: unitKerjaIds } = await requireScoped(DASHBOARD_ROLES);
     const { id: pegawaiId } = await ctx.params;
-    const unitKerjaIds = await resolveUnitScopeForSession(session);
 
     const useCase = resolveListRiwayatTimPegawaiUseCase();
     const { rows } = unwrap(

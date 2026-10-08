@@ -15,7 +15,7 @@ import {
 const mocks = vi.hoisted(() => ({
   requireRole: vi.fn(),
   requireWrite: vi.fn(),
-  resolveUnitScopeForSession: vi.fn(),
+  requireScoped: vi.fn(),
   listExecute: vi.fn(),
   createExecute: vi.fn(),
   updateExecute: vi.fn(),
@@ -25,8 +25,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/shared/lib/authz", () => ({
   requireRole: mocks.requireRole,
   requireWrite: mocks.requireWrite,
-  resolveUnitScopeForSession: mocks.resolveUnitScopeForSession,
+  requireScoped: mocks.requireScoped,
 }));
+
+/** Bentuk balikan `requireScoped` untuk sesi ADMIN tak terbatas. */
+const scopedAdmin = (scope: string[] | null = null) => ({
+  session: { user: { id: "user-1", role: "ADMIN" } },
+  scope,
+});
 
 vi.mock("@/application/composition/rencana-penugasan", () => ({
   resolveListRencanaPenugasanUseCase: () => ({ execute: mocks.listExecute }),
@@ -57,7 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireRole.mockResolvedValue({ user: { id: "user-1", role: "ADMIN" } });
   mocks.requireWrite.mockResolvedValue({ user: { id: "user-1", role: "ADMIN" } });
-  mocks.resolveUnitScopeForSession.mockResolvedValue(null);
+  mocks.requireScoped.mockResolvedValue(scopedAdmin(null));
   mocks.listExecute.mockResolvedValue({ ok: true, value: { data: [{ toJSON: () => rencanaJson }], total: 1 } });
   mocks.createExecute.mockResolvedValue({ ok: true, value: { toJSON: () => rencanaJson } });
   mocks.updateExecute.mockResolvedValue({ ok: true, value: { toJSON: () => rencanaJson } });
@@ -74,7 +80,7 @@ describe("GET /api/v1/rencana-penugasan", () => {
   });
 
   it("meneruskan scope KEPALA sebagai satkerIds ke use case", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(["unit-a"]);
+    mocks.requireScoped.mockResolvedValue(scopedAdmin(["unit-a"]));
     await GET(new NextRequest("http://test/api"));
     expect(mocks.listExecute).toHaveBeenCalledWith(
       expect.objectContaining({ satkerIds: ["unit-a"] })
@@ -96,13 +102,13 @@ describe("GET /api/v1/rencana-penugasan", () => {
   });
 
   it("401 — guard melempar AuthenticationError", async () => {
-    mocks.requireRole.mockRejectedValue(new AuthenticationError());
+    mocks.requireScoped.mockRejectedValue(new AuthenticationError());
     const res = await GET(new NextRequest("http://test/api"));
     expect(res.status).toBe(401);
   });
 
   it("403 — guard melempar AuthorizationError", async () => {
-    mocks.requireRole.mockRejectedValue(new AuthorizationError());
+    mocks.requireScoped.mockRejectedValue(new AuthorizationError());
     const res = await GET(new NextRequest("http://test/api"));
     expect(res.status).toBe(403);
   });

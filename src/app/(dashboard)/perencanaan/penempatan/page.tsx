@@ -1,9 +1,9 @@
 import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { AppRole } from "@/generated/prisma/enums";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePapanPenempatanUseCase } from "@/application/composition/penugasan-jabatan";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
 import { PapanPenempatanView } from "./papan-penempatan-view";
 
@@ -20,7 +20,7 @@ export default async function PenempatanPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const params = await searchParams;
   const pilih = (value: string | string[] | undefined) =>
     typeof value === "string" && value.trim() ? value.trim() : undefined;

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetPenugasanFormDataUseCase } from "@/application/composition/perencanaan";
 import { PenugasanForm } from "./penugasan-form";
@@ -13,7 +13,7 @@ export default async function PenugasanPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requirePageRole([AppRole.SUPER_ADMIN, AppRole.ADMIN]);
+  await requirePageRole(HR_READ_ROLES);
   const { id } = await params;
 
   const { formasi, pegawaiOptions } = unwrap(

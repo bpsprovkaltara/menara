@@ -6,14 +6,12 @@ import {
   AuthenticationError,
   AuthorizationError,
 } from "@/core/errors/domain-error";
-import { HR_READ_ROLES, WRITE_ROLES } from "@/shared/lib/roles";
+import {
+  DASHBOARD_ROLES,
+  HR_READ_ROLES,
+  WRITE_ROLES,
+} from "@/shared/lib/roles";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
-
-const DASHBOARD_ROLES: AppRole[] = [
-  AppRole.SUPER_ADMIN,
-  AppRole.ADMIN,
-  AppRole.KEPALA,
-];
 
 async function refreshSessionUser(session: Session): Promise<Session | null> {
   // Lazy import keeps pure authorization helpers usable in tests without a DB URL.
@@ -75,15 +73,54 @@ export async function requirePageRole(roles: AppRole[]): Promise<Session> {
 }
 
 /**
- * Scope satker untuk sesi saat ini. `null` = tanpa batas (SUPER_ADMIN/ADMIN).
- * `string[]` = dibatasi ke subtree yang dipimpin KEPALA (bisa kosong kalau
- * `kepalaId` belum di-set di UnitKerja manapun — caller wajib tampilkan
- * empty state eksplisit untuk kasus ini, bukan tabel kosong senyap).
+ * Sesi plus scope KEPALA yang sudah ditafsirkan satu kali di gerbang.
+ * `scope: null` = tanpa batas (non-KEPALA); `string[]` = subtree yang
+ * dipimpin; `[]` = scope sah yang kosong — cek dengan `scopeKepalaKosong`,
+ * jangan menafsirkan tri-state ini ulang di caller.
  */
-export async function resolveUnitScopeForSession(
-  session: Session
-): Promise<string[] | null> {
+export interface ScopedSession {
+  session: Session;
+  scope: string[] | null;
+}
+
+/** Varian gate `[KEPALA]`-saja: role gate menjamin scope non-null. */
+export interface ScopedSessionKepala extends ScopedSession {
+  scope: string[];
+}
+
+/**
+ * Interpretasi tri-state scope untuk sesi apa pun (tanpa role gate). Untuk
+ * halaman dengan guard khusus yang tidak bisa memakai `requireScopedPage`
+ * (mis. /dashboard dengan routing PEGAWAI → /saya).
+ */
+export async function scopeUntukSession(session: Session): Promise<string[] | null> {
   if (session.user.role !== AppRole.KEPALA) return null;
+  // Lazy import keeps pure authorization helpers usable in tests without a DB URL.
   const { prisma } = await import("@/infrastructure/database/prisma/client");
   return resolveKepalaUnitScope(prisma, session.user.pegawaiId);
+}
+
+export async function requireScoped(
+  roles: AppRole[]
+): Promise<ScopedSession> {
+  const session = await requireRole(roles);
+  return { session, scope: await scopeUntukSession(session) };
+}
+
+export async function requireScopedPage(
+  roles: [(typeof AppRole)["KEPALA"]]
+): Promise<ScopedSessionKepala>;
+export async function requireScopedPage(
+  roles: AppRole[]
+): Promise<ScopedSession>;
+export async function requireScopedPage(
+  roles: AppRole[]
+): Promise<ScopedSession> {
+  const session = await requirePageRole(roles);
+  const scope = await scopeUntukSession(session);
+  return { session, scope };
+}
+
+export function scopeKepalaKosong(scope: string[] | null): boolean {
+  return scope !== null && scope.length === 0;
 }

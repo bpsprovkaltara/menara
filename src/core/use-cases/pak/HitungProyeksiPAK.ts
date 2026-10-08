@@ -14,6 +14,20 @@ import {
   startOfProjectionYear,
 } from "@/core/use-cases/pak/resolve-pak-anchor";
 
+/**
+ * Kode data jangkar yang belum tersedia — pasangan terstruktur dari string
+ * `keterangan` (yang tetap dipakai untuk tampilan). Konsumen memutuskan
+ * CTA/kebutuhan data lewat kode, bukan pencocokan substring.
+ */
+export type ProyeksiMissingData =
+  | "JENJANG_JABATAN"
+  | "PENETAPAN_PAK"
+  | "PREDIKAT_ASUMSI"
+  | "TARGET_AK"
+  | "KOEFISIEN_TAHUNAN"
+  | "AK_BULANAN"
+  | "PREDIKAT_BAIK";
+
 export interface ProyeksiPAKResult {
   pegawaiId: string;
   namaLengkap: string;
@@ -24,6 +38,8 @@ export interface ProyeksiPAKResult {
   lengkap: boolean;
   /** Daftar data jangkar yang belum lengkap (kosong bila `lengkap`). */
   keterangan: string[];
+  /** Kode terstruktur dari `keterangan` — kosong bila `lengkap`. */
+  missingData: ProyeksiMissingData[];
   jenjangNama: string | null;
   golonganKode: string | null;
   /** Predikat asumsi (Mode 1) atau null (Mode 2, predikat bervariasi per bulan). */
@@ -117,11 +133,23 @@ export class HitungProyeksiPAK {
       const pengali = predikat?.pengali ?? null;
 
       const keterangan: string[] = [];
-      if (koefisienTahunan == null)
+      const missingData: ProyeksiMissingData[] = [];
+      if (koefisienTahunan == null) {
         keterangan.push("Jenjang jabatan pegawai belum diisi");
-      if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
-      if (predikat == null) keterangan.push("Predikat asumsi tidak ditemukan");
-      if (batasAtas == null) keterangan.push("Target AK anchor belum tersedia");
+        missingData.push("JENJANG_JABATAN");
+      }
+      if (penetapan == null) {
+        keterangan.push("Penetapan PAK belum ada");
+        missingData.push("PENETAPAN_PAK");
+      }
+      if (predikat == null) {
+        keterangan.push("Predikat asumsi tidak ditemukan");
+        missingData.push("PREDIKAT_ASUMSI");
+      }
+      if (batasAtas == null) {
+        keterangan.push("Target AK anchor belum tersedia");
+        missingData.push("TARGET_AK");
+      }
 
       const base1 = {
         ...dasar,
@@ -142,6 +170,7 @@ export class HitungProyeksiPAK {
           ...base1,
           lengkap: false,
           keterangan,
+          missingData,
           akSatuTahun: null,
           akSatuBulan: null,
           proyeksi: [],
@@ -176,6 +205,7 @@ export class HitungProyeksiPAK {
         ...base1,
         lengkap: true,
         keterangan: [],
+        missingData: [],
         ...hasil,
         bulanKenaikanPangkat,
         eligibleAtStart,
@@ -189,13 +219,27 @@ export class HitungProyeksiPAK {
     const akRows = await this.query.findAkBulananTahun(pegawaiId, tahun);
     const predikatBaik = await this.query.findPredikatBaik();
     const keterangan: string[] = [];
-    if (penetapan == null) keterangan.push("Penetapan PAK belum ada");
-    if (koefisienTahunan == null)
+    const missingData: ProyeksiMissingData[] = [];
+    if (penetapan == null) {
+      keterangan.push("Penetapan PAK belum ada");
+      missingData.push("PENETAPAN_PAK");
+    }
+    if (koefisienTahunan == null) {
       keterangan.push("Koefisien tahunan anchor belum tersedia");
-    if (batasAtas == null) keterangan.push("Target AK anchor belum tersedia");
-    if (akRows.length === 0)
+      missingData.push("KOEFISIEN_TAHUNAN");
+    }
+    if (batasAtas == null) {
+      keterangan.push("Target AK anchor belum tersedia");
+      missingData.push("TARGET_AK");
+    }
+    if (akRows.length === 0) {
       keterangan.push(`Capaian AK bulanan tahun ${tahun} belum ada`);
-    if (!predikatBaik) keterangan.push('Master predikat "Baik" belum tersedia');
+      missingData.push("AK_BULANAN");
+    }
+    if (!predikatBaik) {
+      keterangan.push('Master predikat "Baik" belum tersedia');
+      missingData.push("PREDIKAT_BAIK");
+    }
 
     const base2 = {
       ...dasar,
@@ -216,6 +260,7 @@ export class HitungProyeksiPAK {
         ...base2,
         lengkap: false,
         keterangan,
+        missingData,
         akSatuTahun: null,
         akSatuBulan: null,
         proyeksi: [],
@@ -261,6 +306,7 @@ export class HitungProyeksiPAK {
       ...base2,
       lengkap: true,
       keterangan: [],
+      missingData: [],
       akSatuTahun: null,
       akSatuBulan: null,
       ...hasil,

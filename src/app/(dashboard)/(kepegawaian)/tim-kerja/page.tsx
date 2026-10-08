@@ -1,8 +1,9 @@
 import Link from "next/link";
 import {
-  requirePageRole,
-  resolveUnitScopeForSession,
+  requireScopedPage,
+  scopeKepalaKosong,
 } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { AppRole, type JenisSatker } from "@/generated/prisma/enums";
 import {
   resolveListTimKerjaUseCase,
@@ -54,19 +55,13 @@ export default async function TimKerjaPage({
   const jenisSatker = pickJenisSatker(sp.jenisSatker);
   const page = Math.max(1, Number(pickStr(sp.page) ?? "1") || 1);
 
-  const session = await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-    AppRole.KEPALA,
-  ]);
+  const { session, scope } = await requireScopedPage(DASHBOARD_ROLES);
   const canWrite =
     session.user.role === AppRole.SUPER_ADMIN ||
     session.user.role === AppRole.ADMIN;
 
-  const unitKerjaIds = await resolveUnitScopeForSession(session);
-
   // Scope KEPALA kosong = state sah, bukan tabel kosong senyap.
-  if (unitKerjaIds && unitKerjaIds.length === 0) {
+  if (scopeKepalaKosong(scope)) {
     return <KepalaScopeEmptyState />;
   }
 
@@ -76,7 +71,7 @@ export default async function TimKerjaPage({
       unitKerjaId,
       fungsiTimId,
       jenisSatker,
-      unitKerjaIds: unitKerjaIds ?? undefined,
+      unitKerjaIds: scope ?? undefined,
       page,
       take: PAGE_SIZE,
     }),

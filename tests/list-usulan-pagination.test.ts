@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { ListUsulan } from "../src/core/use-cases/usulan-kp/ListUsulan";
 import type {
-  IUsulanKenaikanPangkatRepository,
+  IUsulanKpStore,
   UsulanKenaikanPangkatFilter,
-} from "../src/core/repositories/IUsulanKenaikanPangkatRepository";
+} from "../src/core/repositories/IUsulanKpStore";
 import { UsulanKenaikanPangkat } from "../src/core/entities/UsulanKenaikanPangkat";
 
 function entity(id: string): UsulanKenaikanPangkat {
@@ -48,9 +48,9 @@ function entity(id: string): UsulanKenaikanPangkat {
   });
 }
 
-function fakeRepo(all: UsulanKenaikanPangkat[]): IUsulanKenaikanPangkatRepository {
+function fakeStore(all: UsulanKenaikanPangkat[]): IUsulanKpStore {
   return {
-    async findById(id) {
+    async findById(id: string) {
       return all.find((u) => u.id === id) ?? null;
     },
     async findAll(filter: UsulanKenaikanPangkatFilter) {
@@ -69,17 +69,14 @@ function fakeRepo(all: UsulanKenaikanPangkat[]): IUsulanKenaikanPangkatRepositor
     async create() {
       throw new Error("tidak dipakai");
     },
-    async update() {
-      throw new Error("tidak dipakai");
-    },
     async delete() {},
-  };
+  } as unknown as IUsulanKpStore;
 }
 
 describe("ListUsulan — pagination", () => {
   it("default page/limit = 20 baris pertama, total = seluruh", async () => {
     const all = Array.from({ length: 25 }, (_, i) => entity(`u-${i + 1}`));
-    const result = await new ListUsulan(fakeRepo(all)).execute({});
+    const result = await new ListUsulan(fakeStore(all)).execute({});
     assert.equal(result.ok, true);
     if (result.ok) {
       assert.equal(result.value.total, 25);
@@ -89,7 +86,7 @@ describe("ListUsulan — pagination", () => {
 
   it("page=2 limit=5 → slice benar + total tetap seluruh", async () => {
     const all = Array.from({ length: 12 }, (_, i) => entity(`u-${i + 1}`));
-    const result = await new ListUsulan(fakeRepo(all)).execute({ page: 2, limit: 5 });
+    const result = await new ListUsulan(fakeStore(all)).execute({ page: 2, limit: 5 });
     assert.equal(result.ok, true);
     if (result.ok) {
       assert.equal(result.value.total, 12);
@@ -100,7 +97,7 @@ describe("ListUsulan — pagination", () => {
 
   it("filter statusUsulan dipertahankan di total + slice", async () => {
     const drafts = Array.from({ length: 7 }, (_, i) => entity(`draft-${i + 1}`));
-    const result = await new ListUsulan(fakeRepo(drafts)).execute({
+    const result = await new ListUsulan(fakeStore(drafts)).execute({
       statusUsulan: "DRAFT",
       page: 1,
       limit: 3,

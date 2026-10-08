@@ -15,6 +15,12 @@ export const HR_READ_ROLES: AppRole[] = [
   AppRole.ADMIN,
 ];
 
+export const DASHBOARD_ROLES: AppRole[] = [
+  AppRole.SUPER_ADMIN,
+  AppRole.ADMIN,
+  AppRole.KEPALA,
+];
+
 export const APP_ROLE_LABELS: Record<AppRole, string> = {
   [AppRole.SUPER_ADMIN]: "Superadmin",
   [AppRole.ADMIN]: "Admin",

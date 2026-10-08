@@ -30,7 +30,7 @@ import { cariPeriodeUsulanTerdekat, toPeriodeUsulanInfo } from "@/shared/utils/p
 
 export interface SaranPromosiFilter {
   /**
-   * Scope KEPALA dari `resolveUnitScopeForSession()`, berdasarkan
+   * Scope KEPALA dari `requireScoped()`, berdasarkan
    * `pegawai.unitKerjaId`. `[]` eksplisit → hasil kosong, JANGAN diteruskan
    * ke query sebagai tanpa batas. `undefined` = tanpa batas
    * (SUPER_ADMIN/ADMIN).

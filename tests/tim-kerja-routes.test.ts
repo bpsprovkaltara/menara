@@ -15,9 +15,8 @@ import {
 } from "../src/core/errors/domain-error";
 
 const mocks = vi.hoisted(() => ({
-  requireDashboardRead: vi.fn(),
+  requireScoped: vi.fn(),
   requireWrite: vi.fn(),
-  resolveUnitScopeForSession: vi.fn(),
   listExecute: vi.fn(),
   getExecute: vi.fn(),
   createExecute: vi.fn(),
@@ -29,10 +28,15 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/lib/authz", () => ({
-  requireDashboardRead: mocks.requireDashboardRead,
+  requireScoped: mocks.requireScoped,
   requireWrite: mocks.requireWrite,
-  resolveUnitScopeForSession: mocks.resolveUnitScopeForSession,
 }));
+
+/** Bentuk balikan `requireScoped` untuk sesi ADMIN tak terbatas. */
+const scopedAdmin = (scope: string[] | null = null) => ({
+  session: { user: { id: "user-1", role: "ADMIN" } },
+  scope,
+});
 
 vi.mock("@/application/composition/tim-kerja", () => ({
   resolveListTimKerjaUseCase: () => ({ execute: mocks.listExecute }),
@@ -87,9 +91,8 @@ const anggotaBody = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireDashboardRead.mockResolvedValue({ user: { id: "user-1", role: "ADMIN" } });
+  mocks.requireScoped.mockResolvedValue(scopedAdmin());
   mocks.requireWrite.mockResolvedValue({ user: { id: "user-1", role: "ADMIN" } });
-  mocks.resolveUnitScopeForSession.mockResolvedValue(null);
   mocks.listExecute.mockResolvedValue({
     ok: true,
     value: {
@@ -117,7 +120,7 @@ describe("GET /api/v1/tim-kerja", () => {
   });
 
   it("meneruskan unitKerjaIds null → undefined ke use case (ADMIN tak scoped)", async () => {
-    mocks.resolveUnitScopeForSession.mockResolvedValue(null);
+    mocks.requireScoped.mockResolvedValue(scopedAdmin(null));
     await LIST_GET(new NextRequest("http://test/api"));
     expect(mocks.listExecute).toHaveBeenCalledWith(
       expect.objectContaining({ unitKerjaIds: undefined }),
@@ -395,7 +398,7 @@ describe("PATCH/DELETE anggota", () => {
 
 describe("GET /api/v1/tim-kerja/[id] — 401", () => {
   it("401 — tidak terautentikasi", async () => {
-    mocks.requireDashboardRead.mockRejectedValue(new AuthenticationError());
+    mocks.requireScoped.mockRejectedValue(new AuthenticationError());
     const res = await DETAIL_GET(new NextRequest("http://test/api"), { params: Promise.resolve({ id: "tim-1" }) });
     expect(res.status).toBe(401);
   });

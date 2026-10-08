@@ -2,18 +2,24 @@ import type {
   IPakQuery,
   PakUsulanRow,
 } from "@/core/repositories/IPakQuery";
-import type { StatusUsulan } from "@/generated/prisma/enums";
+import type { AppRole, StatusUsulan } from "@/generated/prisma/enums";
 import type { DomainError } from "@/core/errors/domain-error";
 import { ok, type Result } from "@/shared-kernel/result";
+import {
+  allowedTransisiUsulan,
+  type UsulanWorkflowStatus,
+} from "@/shared/lib/usulan-gate";
 
 export interface GetUsulanPageDataInput {
   statusUsulan?: StatusUsulan;
   skip: number;
   take: number;
+  /** Peran aktor — menentukan transisi yang ditawarkan per baris. */
+  actorRole: AppRole;
 }
 
 export interface GetUsulanPageDataResult {
-  rows: PakUsulanRow[];
+  rows: Array<PakUsulanRow & { allowedTransitions: UsulanWorkflowStatus[] }>;
   total: number;
   countByStatus: Array<{ statusUsulan: StatusUsulan; count: number }>;
   periodeAktif: Array<{ id: string; nama: string }>;
@@ -34,7 +40,13 @@ export class GetUsulanPageData {
       this.query.listGolonganOptions(),
     ]);
     return ok({
-      rows: page.rows,
+      rows: page.rows.map((row) => ({
+        ...row,
+        allowedTransitions: allowedTransisiUsulan(
+          row.statusUsulan,
+          input.actorRole
+        ),
+      })),
       total: page.total,
       countByStatus,
       periodeAktif,

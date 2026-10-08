@@ -64,7 +64,7 @@ proxy.ts → route handler → withErrorMapping
 ### Page / Server Action
 
 ```
-requirePageRole / requireRole → (scope KEPALA: resolveUnitScopeForSession)
+requirePageRole / requireRole → (scope KEPALA: requireScoped / requireScopedPage)
   → resolveXxxUseCase().execute(...) → unwrap
   → revalidatePath / redirect (untuk action)
 ```

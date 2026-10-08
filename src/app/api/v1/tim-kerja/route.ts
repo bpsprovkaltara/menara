@@ -1,15 +1,15 @@
 /**
  * Modul: API: /api/v1/tim-kerja
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case + scope
- * KEPALA. GET: requireDashboardRead + scope; POST: requireWrite.
+ * KEPALA. GET: requireScoped(DASHBOARD_ROLES); POST: requireWrite.
  */
 
 import { NextRequest } from "next/server";
 import {
-  requireDashboardRead,
+  requireScoped,
   requireWrite,
-  resolveUnitScopeForSession,
 } from "@/shared/lib/authz";
+import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import {
   resolveListTimKerjaUseCase,
   resolveCreateTimKerjaUseCase,
@@ -23,7 +23,9 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 /** GET — Daftar tim kerja (scoped KEPALA). */
 export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await requireDashboardRead();
+    // scope: null = tanpa batas (SUPER_ADMIN/ADMIN); [] = scope KEPALA kosong sah;
+    // [...] = batasi ke subtree itu. Repo mengembalikan rows kosong untuk [].
+    const { scope: unitKerjaIds } = await requireScoped(DASHBOARD_ROLES);
 
     const parsed = listTimKerjaQuerySchema.safeParse(
       Object.fromEntries(req.nextUrl.searchParams),
@@ -31,10 +33,6 @@ export async function GET(req: NextRequest) {
     if (!parsed.success) {
       throw new ValidationError("Validation failed", parsed.error.issues);
     }
-
-    // null = tanpa batas (SUPER_ADMIN/ADMIN); [] = scope KEPALA kosong sah;
-    // [...] = batasi ke subtree itu. Repo mengembalikan rows kosong untuk [].
-    const unitKerjaIds = await resolveUnitScopeForSession(session);
 
     const useCase = resolveListTimKerjaUseCase();
     const { rows, total } = unwrap(

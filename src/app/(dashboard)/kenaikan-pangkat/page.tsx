@@ -12,7 +12,7 @@ import {
 } from "@/application/composition/pak";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
-import { AppRole } from "@/generated/prisma/enums";
+import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
@@ -41,10 +41,7 @@ export default async function PakPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  await requirePageRole([
-    AppRole.SUPER_ADMIN,
-    AppRole.ADMIN,
-  ]);
+  await requirePageRole(HR_READ_ROLES);
   const sp = await searchParams;
   const tahunSekarang = new Date().getFullYear();
   const rawTahun = typeof sp.tahun === "string" ? Number(sp.tahun) : NaN;
