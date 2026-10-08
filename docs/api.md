@@ -64,7 +64,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/v1/dashboard/kenaikan-pangkat/ringkasan` | `requireDashboardRead` |
 | GET | `/api/v1/dashboard/kenaikan-pangkat` | `requireDashboardRead` |
 | GET | `/api/v1/dashboard/rekap-abk` | `requireRole` |
-| GET | `/api/v1/dashboard/statistik-sdm` | `requireRole` |
+| GET | `/api/v1/dashboard/statistik-sdm` | `requireScoped` |
 | GET, PATCH, DELETE | `/api/v1/dokumen-kepegawaian/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/dokumen-kepegawaian` | `requireHrRead`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/formasi-jabatan/:id` | `requireHrRead`, `requireWrite` |
@@ -83,9 +83,9 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | PATCH, DELETE | `/api/v1/jabatan-penugasan/:id` | `requireWrite` |
 | GET, POST | `/api/v1/jabatan-penugasan` | `requireDashboardRead`, `requireWrite` |
 | GET, POST | `/api/v1/kebutuhan-pegawai` | `requireRole`, `requireWrite` |
-| GET | `/api/v1/notifikasi` | `requireDashboardRead` |
+| GET | `/api/v1/notifikasi` | `requireScoped` |
 | GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
-| GET | `/api/v1/pegawai/:id/riwayat-tim` | `requireDashboardRead` |
+| GET | `/api/v1/pegawai/:id/riwayat-tim` | `requireScoped` |
 | GET, PATCH, DELETE | `/api/v1/pegawai/:id` | `requireRole`, `requireWrite` |
 | GET, POST | `/api/v1/pegawai` | `requireRole`, `requireWrite` |
 | POST | `/api/v1/pegawai/sync/apply` | `requireWrite` |
@@ -108,24 +108,24 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/v1/periode-perencanaan/:id` | `requireRole` |
 | GET, POST | `/api/v1/profil-pengembangan` | `requireHrRead`, `requireWrite` |
 | GET | `/api/v1/ranking` | `requireRole` |
-| DELETE | `/api/v1/rekomendasi/:id` | `requireRole` |
-| GET, POST | `/api/v1/rekomendasi` | `requireRole`, `requireRole` |
+| DELETE | `/api/v1/rekomendasi/:id` | `requireScoped` |
+| GET, POST | `/api/v1/rekomendasi` | `requireScoped`, `requireScoped` |
 | POST | `/api/v1/rencana-penugasan/:id/realisasi` | `requireWrite` |
 | PATCH, DELETE | `/api/v1/rencana-penugasan/:id` | `requireWrite` |
-| GET, POST | `/api/v1/rencana-penugasan` | `requireRole`, `requireWrite` |
+| GET, POST | `/api/v1/rencana-penugasan` | `requireScoped`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/riwayat-jabatan/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/riwayat-jabatan` | `requireHrRead`, `requireWrite` |
-| GET | `/api/v1/saran-promosi` | `requireRole` |
+| GET | `/api/v1/saran-promosi` | `requireScoped` |
 | GET, DELETE | `/api/v1/skenario-proyeksi/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/skenario-proyeksi` | `requireHrRead`, `requireWrite` |
 | PATCH, DELETE | `/api/v1/tim-kerja/:id/anggota/:keanggotaanId` | `requireWrite` |
 | POST | `/api/v1/tim-kerja/:id/anggota` | `requireWrite` |
-| GET, PATCH, DELETE | `/api/v1/tim-kerja/:id` | `requireDashboardRead`, `requireWrite` |
-| GET, POST | `/api/v1/tim-kerja` | `requireDashboardRead`, `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/tim-kerja/:id` | `requireScoped`, `requireWrite` |
+| GET, POST | `/api/v1/tim-kerja` | `requireScoped`, `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/unit-kerja/:id` | `requireHrRead`, `requireWrite`, `requireRole` |
 | GET, POST | `/api/v1/unit-kerja` | `requireHrRead`, `requireWrite` |
-| GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireRole`, `requireWrite` |
+| GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireScoped`, `requireWrite` |
 | GET, POST | `/api/v1/usulan-kenaikan-pangkat` | `requireHrRead`, `requireWrite` |
 
 ## Referensi

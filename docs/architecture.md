@@ -80,7 +80,7 @@ sequenceDiagram
     Route-->>Pemakai: unwrap + ok/created/noContent
 ```
 
-Guard `requireSession/requireWrite/requireRole` melempar typed error, bukan `NextResponse`. Page memakai `requirePageRole` untuk redirect. `withErrorMapping` memetakan error 400/401/403/404/409 dan exception tak dikenal menjadi 500. Page/server action memakai resolver composition; action melakukan revalidate/redirect sesudah mutasi.
+Guard `requireSession/requireWrite/requireRole` melempar typed error, bukan `NextResponse`. Page memakai `requirePageRole` untuk redirect. Data berscope KEPALA memakai `requireScoped(roles)` / `requireScopedPage(roles)`; tri-state `scope` (`null` tanpa batas, `[]` kosong sah, `string[]` subtree) hanya ditafsirkan lewat `scopeKepalaKosong`. `scopeUntukSession` khusus halaman dengan guard sendiri (`/dashboard`). `withErrorMapping` memetakan error 400/401/403/404/409 dan exception tak dikenal menjadi 500. Page/server action memakai resolver composition; action melakukan revalidate/redirect sesudah mutasi.
 
 Mutasi pegawai dan PegawaiChangeLog satu transaksi dengan advisory transaction lock. Impor ABK/PAK selalu preview → plan tanpa blocker → apply atomik; PAK memakai SHA-256 batch dan `alreadyApplied`. Konsumen snapshot menyimpan satu snapshotCursor; konsumen changes commit upsert lokal sebelum nextCursor.
 

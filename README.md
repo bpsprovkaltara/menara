@@ -35,7 +35,8 @@ database.
 | `KEPALA` | Dashboard dan alur kerja pimpinan yang eksplisit. **Bukan** peran tulis umum |
 | `PEGAWAI` | Area employee-facing, terutama `/saya` |
 
-Untuk KEPALA, cakupan unit dibaca lewat `resolveUnitScopeForSession()`. Nilai
+Untuk KEPALA, cakupan unit dibaca lewat `requireScoped()` / `requireScopedPage()`
+(`{ session, scope }`). Nilai
 `[]` berarti cakupan kosong dan harus menghasilkan empty state eksplisit — jangan
 pernah diubah menjadi query tanpa batas. Guard membaca ulang `activeRole` dari
 database dan menolak pengguna nonaktif atau ter-soft-delete.
