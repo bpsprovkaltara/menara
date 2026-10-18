@@ -95,8 +95,16 @@ export function tiketFake(sebagian: Partial<TiketRow> = {}): TiketRow {
 }
 
 /** Store in-memory. `tulis` merekam setiap tulisan; CAS meniru `WHERE status = 'TERBUKA'`. */
-export function buatFakeTiketStore(awal: TiketRow[] = [], utas: Record<string, EntriRow[]> = {}) {
+export function buatFakeTiketStore(
+  awal: TiketRow[] = [],
+  utas: Record<string, EntriRow[]> = {},
+  hitung: { tanggapanUntukPemilik: number; menungguPenjawab: number } = {
+    tanggapanUntukPemilik: 0,
+    menungguPenjawab: 0,
+  },
+) {
   const tiket = new Map(awal.map((t) => [t.id, { ...t }]));
+  const daftarArgs: Array<{ mode: "SAYA" | "ANTREAN"; kelompok: string; skip: number; take: number }> = [];
   const tulis: TulisPadaTiketTerbuka[] = [];
   const dibuat: Parameters<ITiketStore["buatTiket"]>[0][] = [];
   const dibaca: Array<{ tiketId: string; pegawaiId: string; pada: Date }> = [];
@@ -110,6 +118,7 @@ export function buatFakeTiketStore(awal: TiketRow[] = [], utas: Record<string, E
       return utas[tiketId] ?? [];
     },
     async daftarTiket(kriteria, mode, filter) {
+      daftarArgs.push({ mode, ...filter });
       const cocok = [...tiket.values()].filter((t) => {
         const { terlihat } = evaluasiKriteria(kriteria, t);
         const milik = t.pemilikPegawaiId === kriteria.pegawaiId;
@@ -153,10 +162,10 @@ export function buatFakeTiketStore(awal: TiketRow[] = [], utas: Record<string, E
       dibaca.push({ tiketId, pegawaiId, pada });
     },
     async hitungPemberitahuan() {
-      return { tanggapanUntukPemilik: 0, menungguPenjawab: 0 };
+      return hitung;
     },
   };
-  return { store, tiket, tulis, dibuat, dibaca };
+  return { store, tiket, tulis, dibuat, dibaca, daftarArgs };
 }
 
 export const JAM_TETAP = new Date("2026-10-15T03:00:00Z");

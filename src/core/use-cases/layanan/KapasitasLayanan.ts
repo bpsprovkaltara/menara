@@ -31,6 +31,8 @@ export interface KapasitasPembaca {
   alasanTertutup: AlasanGerbangTertutup | null;
   berkapasitas: PembacaTiketBerkapasitas;
   kriteria: KriteriaAksesTiket | null;
+  /** Sumber tunggal aturan akses antrean (spec §7.2). */
+  bolehAntrean: boolean;
 }
 
 /** Membaca ulang pembaca dan gerbang satkernya dari DB (spec §7.2). */
@@ -53,12 +55,17 @@ export async function muatKapasitas(
     if (!gerbang) alasanTertutup = "SATKER_TIDAK_TERDATA";
     else if (!gerbang.terbuka) alasanTertutup = gerbang.alasan;
   }
+  const kriteria = kriteriaAksesTiket(berkapasitas);
   return {
     pembaca,
     gerbang,
     alasanTertutup,
     berkapasitas,
-    kriteria: kriteriaAksesTiket(berkapasitas),
+    kriteria,
+    bolehAntrean:
+      kriteria !== null &&
+      !kriteria.tertutup &&
+      (kriteria.adminProvinsi || kriteria.petugasDiSatkerId !== null),
   };
 }
 
@@ -76,15 +83,11 @@ export class KapasitasLayanan {
     userId: string;
   }): Promise<Result<KapasitasLayananHasil, DomainError>> {
     const k = await muatKapasitas(this.port, input.userId);
-    const tertutup =
-      k.pembaca.superAdmin || k.pembaca.kepalaSatker || k.pembaca.kepalaBagianUmum;
     return ok({
       punyaPegawai: k.pembaca.pegawaiId !== null,
       gerbang: k.gerbang,
       alasanTertutup: k.alasanTertutup,
-      bolehAntrean:
-        !tertutup &&
-        (k.pembaca.adminProvinsi || k.berkapasitas.petugasDiSatkerId !== null),
+      bolehAntrean: k.bolehAntrean,
     });
   }
 }

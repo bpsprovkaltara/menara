@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { AuthorizationError, NotFoundError } from "@/core/errors/domain-error";
+import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
+import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
+import { TandaiTiketDibaca } from "@/core/use-cases/layanan/TandaiTiketDibaca";
+import { UbahStatusTiket } from "@/core/use-cases/layanan/UbahStatusTiket";
+import type { KonteksGerbang } from "@/core/services/gerbang-layanan";
+import {
+  KAB,
+  KONTEKS_KAB_TERBUKA,
+  PROV,
+  buatFakeGerbangQuery,
+  buatFakePembacaQuery,
+  buatFakeTiketStore,
+  jam,
+  pembaca,
+  tiketFake,
+} from "./helpers/layanan-fakes";
+
+/** Tim SDM provinsi beranggota `admin-sdm`; Kasubbag Umum kab adalah `ptg-kab`. */
+const KONTEKS_PROV: KonteksGerbang = {
+  jenisSatker: "PROVINSI",
+  jabatanKepalaSubbagianTerdata: false,
+  pemangkuSubbagian: [],
+  anggotaTimSdm: [{ pegawaiId: "admin-sdm", berlaku: true }],
+};
+
+const ORANG = {
+  pemilik: pembaca("pemilik", KAB),
+  "ptg-kab": pembaca("ptg-kab", KAB),
+  "kepala-kab": pembaca("kepala-kab", KAB, { kepalaSatker: true }),
+  "kepala-prov": pembaca("kepala-prov", PROV, { kepalaSatker: true }),
+  kabag: pembaca("kabag", PROV, { kepalaBagianUmum: true }),
+  "admin-nonsdm": pembaca("admin-nonsdm", PROV, { adminProvinsi: true }),
+  "admin-sdm": pembaca("admin-sdm", PROV, { adminProvinsi: true }),
+  super: pembaca("super", PROV, { adminProvinsi: true, superAdmin: true }),
+  lain: pembaca("lain", KAB),
+} as const;
+type Orang = keyof typeof ORANG;
+
+function dunia(jalur: "SATKER" | "PROVINSI") {
+  const fake = buatFakeTiketStore([
+    tiketFake({
+      jalur,
+      dikecualikanPegawaiIds: jalur === "PROVINSI" ? ["ptg-kab"] : [],
+    }),
+  ]);
+  const deps = {
+    tiket: fake.store,
+    pembaca: buatFakePembacaQuery(ORANG),
+    gerbang: buatFakeGerbangQuery({ [KAB]: KONTEKS_KAB_TERBUKA, [PROV]: KONTEKS_PROV }),
+    jam,
+  };
+  return {
+    fake,
+    get: new GetTiket(deps),
+    balas: new BalasTiket(deps),
+    status: new UbahStatusTiket(deps),
+    dibaca: new TandaiTiketDibaca(deps),
+  };
+}
+
+type Hasil = "OK" | "403" | "404";
+const KODE = { ok: "OK" } as const;
+
+function kode(hasil: { ok: boolean; error?: unknown }): Hasil {
+  if (hasil.ok) return KODE.ok;
+  if (hasil.error instanceof NotFoundError) return "404";
+  if (hasil.error instanceof AuthorizationError) return "403";
+  throw new Error(`error tak terduga: ${String(hasil.error)}`);
+}
+
+/** Baris matriks spec §8.1 (R1). Urutan: get, balas, selesai, dibaca. */
+const MATRIKS_SATKER: Record<Orang, [Hasil, Hasil, Hasil, Hasil]> = {
+  pemilik: ["OK", "OK", "403", "OK"],
+  "ptg-kab": ["OK", "OK", "OK", "OK"],
+  "kepala-kab": ["404", "404", "404", "404"],
+  "kepala-prov": ["404", "404", "404", "404"],
+  kabag: ["404", "404", "404", "404"],
+  "admin-nonsdm": ["OK", "403", "403", "OK"],
+  "admin-sdm": ["OK", "403", "403", "OK"],
+  super: ["404", "404", "404", "404"],
+  lain: ["404", "404", "404", "404"],
+};
+
+/** Jalur PROVINSI, snapshot dikecualikan = [ptg-kab]. */
+const MATRIKS_PROVINSI: Record<Orang, [Hasil, Hasil, Hasil, Hasil]> = {
+  pemilik: ["OK", "OK", "403", "OK"],
+  "ptg-kab": ["404", "404", "404", "404"],
+  "kepala-kab": ["404", "404", "404", "404"],
+  "kepala-prov": ["404", "404", "404", "404"],
+  kabag: ["404", "404", "404", "404"],
+  "admin-nonsdm": ["OK", "OK", "OK", "OK"],
+  "admin-sdm": ["OK", "OK", "OK", "OK"],
+  super: ["404", "404", "404", "404"],
+  lain: ["404", "404", "404", "404"],
+};
+
+for (const [nama, jalur, matriks] of [
+  ["jalur SATKER", "SATKER", MATRIKS_SATKER],
+  ["jalur PROVINSI", "PROVINSI", MATRIKS_PROVINSI],
+] as const) {
+  describe(`IDOR tiket ${nama}`, () => {
+    for (const orang of Object.keys(ORANG) as Orang[]) {
+      it(`${orang}: get/balas/selesai/dibaca = ${matriks[orang].join(" ")}`, async () => {
+        const [g, b, s, d] = matriks[orang];
+        const userId = orang;
+        const idTiket = "tiket-1";
+        assert.equal(kode(await dunia(jalur).get.execute({ userId, tiketId: idTiket })), g, "get");
+        assert.equal(
+          kode(await dunia(jalur).balas.execute({ userId, tiketId: idTiket, isi: "halo" })),
+          b,
+          "balas",
+        );
+        assert.equal(
+          kode(await dunia(jalur).status.execute({ userId, tiketId: idTiket, ke: "SELESAI" })),
+          s,
+          "selesai",
+        );
+        assert.equal(kode(await dunia(jalur).dibaca.execute({ userId, tiketId: idTiket })), d, "dibaca");
+      });
+    }
+
+    it("tiket yang tidak ada sama dengan tiket yang tidak boleh dilihat (pesan seragam)", async () => {
+      const w = dunia(jalur);
+      const tidakAda = await w.get.execute({ userId: "lain", tiketId: "tidak-ada" });
+      const terlarang = await w.get.execute({ userId: "lain", tiketId: "tiket-1" });
+      assert.ok(!tidakAda.ok && !terlarang.ok);
+      assert.equal(tidakAda.error.message, terlarang.error.message);
+      assert.equal(tidakAda.error.code, terlarang.error.code);
+    });
+  });
+}
