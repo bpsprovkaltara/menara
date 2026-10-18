@@ -227,6 +227,7 @@ model UnitKerja {
   riwayat        RiwayatJabatan[]
   formasiJabatan FormasiJabatan[]
   keanggotaanTim KeanggotaanTim[]
+  tiket          Tiket[]          @relation("TiketSatker")
 
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
@@ -458,6 +459,10 @@ model Pegawai {
   rekomendasiDiterima   RekomendasiKepala[]     @relation("RekomendasiPegawai")
   rekomendasiDiajukan   RekomendasiKepala[]     @relation("RekomendasiPengusul")
   keanggotaanTim        KeanggotaanTim[]
+  tiketDimiliki         Tiket[]                 @relation("TiketPemilik")
+  tiketDibuat           Tiket[]                 @relation("TiketDibuatOleh")
+  tiketEntri            TiketEntri[]            @relation("TiketEntriPengirim")
+  tiketBacaan           TiketBacaan[]           @relation("TiketBacaanPegawai")
 
   @@index([unitKerjaId])
   @@index([status])
@@ -1074,4 +1079,87 @@ model KeanggotaanTim {
   @@index([timKerjaId])
   @@index([unitKerjaId])
   @@map("keanggotaan_tim")
+}
+
+// ─── Modul Layanan Kepegawaian (tiket konsultasi) ────────────────────────────
+// Kontrak: docs/layanan-kepegawaian.md. Spec: docs/modules/layanan-konsultasi-spec.md §7.1.
+// Sengaja tanpa relasi ke User dan tanpa deletedAt: tiket tidak dihapus.
+
+enum LaciTiket {
+  KONSULTASI
+}
+
+enum StatusTiket {
+  TERBUKA
+  SELESAI
+}
+
+enum JalurTiket {
+  SATKER
+  PROVINSI
+}
+
+enum JenisEntriTiket {
+  PESAN
+  PERUBAHAN_STATUS
+}
+
+model Tiket {
+  id                       String      @id @default(uuid())
+  laci                     LaciTiket
+  judul                    String      @db.VarChar(150)
+  pemilikPegawaiId         String      @map("pemilik_pegawai_id")
+  dibuatOlehPegawaiId      String      @map("dibuat_oleh_pegawai_id")
+  satkerId                 String      @map("satker_id")
+  jalur                    JalurTiket
+  /// Snapshot petugas saat tiket dibuat. Tidak pernah dikurangi.
+  dikecualikanPegawaiIds   String[]    @default([]) @map("dikecualikan_pegawai_ids")
+  status                   StatusTiket @default(TERBUKA)
+  menungguPetugasSejak     DateTime?   @map("menunggu_petugas_sejak")
+  aktivitasPemilikTerakhir DateTime    @map("aktivitas_pemilik_terakhir")
+  aktivitasPetugasTerakhir DateTime?   @map("aktivitas_petugas_terakhir")
+  ditutupPada              DateTime?   @map("ditutup_pada")
+  createdAt                DateTime    @default(now()) @map("created_at")
+  updatedAt                DateTime    @updatedAt @map("updated_at")
+
+  pemilik    Pegawai       @relation("TiketPemilik", fields: [pemilikPegawaiId], references: [id], onDelete: Restrict)
+  dibuatOleh Pegawai       @relation("TiketDibuatOleh", fields: [dibuatOlehPegawaiId], references: [id], onDelete: Restrict)
+  satker     UnitKerja     @relation("TiketSatker", fields: [satkerId], references: [id], onDelete: Restrict)
+  entri      TiketEntri[]
+  bacaan     TiketBacaan[]
+
+  @@index([pemilikPegawaiId, status])
+  @@index([satkerId, jalur, status, menungguPetugasSejak])
+  @@map("tiket")
+}
+
+/// Append-only: tanpa deletedAt dan tanpa update (docs/database.md "Aturan akses data").
+model TiketEntri {
+  id                String          @id @default(uuid())
+  tiketId           String          @map("tiket_id")
+  pengirimPegawaiId String          @map("pengirim_pegawai_id")
+  jenis             JenisEntriTiket
+  isi               String?         @db.VarChar(5000)
+  statusLama        StatusTiket?    @map("status_lama")
+  statusBaru        StatusTiket?    @map("status_baru")
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  tiket    Tiket   @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+  pengirim Pegawai @relation("TiketEntriPengirim", fields: [pengirimPegawaiId], references: [id], onDelete: Restrict)
+
+  @@index([tiketId, createdAt])
+  @@map("tiket_entri")
+}
+
+model TiketBacaan {
+  tiketId            String   @map("tiket_id")
+  pegawaiId          String   @map("pegawai_id")
+  terakhirDibacaPada DateTime @map("terakhir_dibaca_pada")
+
+  tiket   Tiket   @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+  pegawai Pegawai @relation("TiketBacaanPegawai", fields: [pegawaiId], references: [id], onDelete: Restrict)
+
+  @@id([tiketId, pegawaiId])
+  @@index([pegawaiId])
+  @@map("tiket_bacaan")
 }
