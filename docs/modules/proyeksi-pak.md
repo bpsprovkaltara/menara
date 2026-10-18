@@ -21,7 +21,7 @@ Mode skenario: FIXED_PREDIKAT,CUSTOM_BULANAN,MANUAL_AK,AKTUAL_PLUS_PROYEKSI. Pro
 
 ## Mengapa dihitung
 
-Sheet AK2024 historis memiliki #REF!; formula dalam sel rentan drift. Menyimpan anchor dan input aktual serta menghitung hasil lewat fungsi yang diuji menjaga keterlacakan. [ADR0004](../decisions/0004-computed-projections.md) menjelaskan keputusan awal; evolusi input ada pada migration/schema.
+Sheet AK2024 historis memiliki #REF!; formula dalam sel rentan drift. Menyimpan anchor dan input aktual serta menghitung hasil lewat fungsi yang diuji menjaga keterlacakan. [ADR0004](../adr/0004-computed-projections.md) menjelaskan keputusan awal; evolusi input ada pada migration/schema.
 
 ## API dan layar
 

@@ -78,7 +78,7 @@ Use case aktual mencakup CRUD formasi, SetKebutuhanTahunan, RekapSelisih, PetaJa
 Repo ini punya empat konsep periode berbeda, bukan satu sumbu dengan
 granularitas berbeda. Jangan menyimpulkan semester sebagai sumbu ukur — angka
 kebutuhan/proyeksi tetap tahunan (lihat ADR
-[ADR 0007](../decisions/0007-dua-sumbu-periode.md)):
+[ADR 0007](../adr/0007-dua-sumbu-periode.md)):
 
 | Konsep | Grain | Peran |
 |---|---|---|
@@ -89,4 +89,4 @@ kebutuhan/proyeksi tetap tahunan (lihat ADR
 
 ## Hubungan modul
 
-Sheet Rencana Alokasi/Akhir/final menunjukkan mutasi dapat menutup gap ABK; daftar gap membantu analisis mutasi/tugas belajar, bukan memutuskan SK. [Mutasi/TB](mutasi-tugas-belajar.md), [database](../database.md), [ADR katalog](../decisions/0010-katalog-jabatan-kanonis.md), [retire existing](../decisions/0012-retire-existing-manual.md), [dua sumbu periode](../decisions/0007-dua-sumbu-periode.md).
+Sheet Rencana Alokasi/Akhir/final menunjukkan mutasi dapat menutup gap ABK; daftar gap membantu analisis mutasi/tugas belajar, bukan memutuskan SK. [Mutasi/TB](mutasi-tugas-belajar.md), [database](../database.md), [ADR katalog](../adr/0010-katalog-jabatan-kanonis.md), [retire existing](../adr/0012-retire-existing-manual.md), [dua sumbu periode](../adr/0007-dua-sumbu-periode.md).
