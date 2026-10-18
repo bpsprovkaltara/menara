@@ -1,0 +1,118 @@
+import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
+import type { JalurTiket } from "@/core/services/gerbang-layanan";
+import type { LaciTiket, StatusTiket } from "@/core/services/tiket-transisi";
+
+export interface TiketRow {
+  id: string;
+  laci: LaciTiket;
+  judul: string;
+  pemilikPegawaiId: string;
+  satkerId: string;
+  jalur: JalurTiket;
+  dikecualikanPegawaiIds: string[];
+  status: StatusTiket;
+  menungguPetugasSejak: Date | null;
+  aktivitasPemilikTerakhir: Date;
+  aktivitasPetugasTerakhir: Date | null;
+  ditutupPada: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface EntriRow {
+  id: string;
+  jenis: "PESAN" | "PERUBAHAN_STATUS";
+  isi: string | null;
+  statusLama: StatusTiket | null;
+  statusBaru: StatusTiket | null;
+  createdAt: Date;
+  pengirim: { pegawaiId: string; nama: string };
+}
+
+export interface DaftarTiketItem
+  extends Pick<
+    TiketRow,
+    | "id"
+    | "laci"
+    | "judul"
+    | "status"
+    | "jalur"
+    | "satkerId"
+    | "pemilikPegawaiId"
+    | "dikecualikanPegawaiIds"
+    | "menungguPetugasSejak"
+    | "createdAt"
+    | "updatedAt"
+  > {
+  pemilikNama: string;
+}
+
+/** Audit tanpa isi: tidak ada judul, uraian, atau catatan (spec §13). */
+export interface AuditTiket {
+  actorUserId: string;
+  action: "CREATE" | "STATUS";
+  before: object | null;
+  after: object | null;
+}
+
+export type StempelWaktu = "now" | "coalesce-now" | null;
+
+export interface TulisPadaTiketTerbuka {
+  tiketId: string;
+  penulisPegawaiId: string;
+  entri: {
+    jenis: "PESAN" | "PERUBAHAN_STATUS";
+    isi: string | null;
+    statusLama?: StatusTiket;
+    statusBaru?: StatusTiket;
+  };
+  set: {
+    menungguPetugasSejak?: StempelWaktu;
+    aktivitasPemilikTerakhir?: "now";
+    aktivitasPetugasTerakhir?: "now";
+    status?: StatusTiket;
+    ditutupPada?: "now";
+  };
+  pada: Date;
+  audit?: AuditTiket;
+}
+
+export interface ITiketStore {
+  cariTiket(id: string): Promise<TiketRow | null>;
+  /** ORDER BY createdAt, id. */
+  muatUtas(tiketId: string): Promise<EntriRow[]>;
+  /**
+   * `ANTREAN`: `menungguPetugasSejak ASC NULLS LAST, createdAt ASC`. `SAYA`: `updatedAt DESC`.
+   * `kelompok`: TERBUKA = status TERBUKA; DITUTUP = status lainnya.
+   */
+  daftarTiket(
+    kriteria: KriteriaAksesTiket,
+    mode: "SAYA" | "ANTREAN",
+    filter: { kelompok: "TERBUKA" | "DITUTUP"; skip: number; take: number },
+  ): Promise<{ rows: DaftarTiketItem[]; total: number }>;
+  /** Satu transaksi: tiket + entri PESAN pertama + bacaan pembuat + audit. */
+  buatTiket(input: {
+    laci: LaciTiket;
+    judul: string;
+    uraian: string;
+    pemilikPegawaiId: string;
+    dibuatOlehPegawaiId: string;
+    satkerId: string;
+    jalur: JalurTiket;
+    dikecualikanPegawaiIds: readonly string[];
+    pada: Date;
+    audit: AuditTiket;
+  }): Promise<{ id: string }>;
+  /**
+   * Satu transaksi dengan CAS `WHERE id AND status = 'TERBUKA'` lebih dulu (spec §7.4).
+   * Nol baris berubah: `null` dan tidak ada yang ditulis.
+   */
+  tulisPadaTiketTerbuka(
+    input: TulisPadaTiketTerbuka,
+  ): Promise<{ entriId: string } | null>;
+  /** Upsert `tiket_bacaan`. */
+  tandaiDibaca(tiketId: string, pegawaiId: string, pada: Date): Promise<void>;
+  hitungPemberitahuan(
+    kriteria: KriteriaAksesTiket,
+  ): Promise<{ tanggapanUntukPemilik: number; menungguPenjawab: number }>;
+}
