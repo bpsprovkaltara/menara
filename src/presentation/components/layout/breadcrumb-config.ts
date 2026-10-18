@@ -20,15 +20,18 @@ const SEGMENT_LABELS: Record<string, string> = {
   abk: "ABK",
   dashboard: "Dashboard",
   saya: "Data Saya",
+  baru: "Ajukan",
 };
 
 /**
  * Rute yang sudah dilebur: crumb-nya menunjuk langsung ke penggantinya, bukan
  * mengandalkan redirect. `/perencanaan/formasi` tinggal redirect ke Peta
  * Jabatan, jadi crumb induk halaman detail formasi memakai label dan href
- * halaman penggantinya.
+ * halaman penggantinya. Dipakai juga untuk segmen yang labelnya bentrok
+ * antarmodul (`antrean`).
  */
 const PATH_ALIASES: Record<string, { href: string; label: string }> = {
+  "/layanan/antrean": { href: "/layanan/antrean", label: "Antrean" },
   "/perencanaan/formasi": {
     href: "/perencanaan/peta-jabatan",
     label: "Peta Jabatan",

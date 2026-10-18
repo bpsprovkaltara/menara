@@ -240,19 +240,25 @@ describe("PrismaTiketStore.hitungPemberitahuan", () => {
 });
 
 describe("PrismaTiketStore.daftarTiket", () => {
-  it("memilih nama pemilik saja dari relasi pemilik", async () => {
-    const findMany = vi.fn(async () => []);
-    const count = vi.fn(async () => 0);
+  it("memilih nama pemilik dan nama satker saja dari relasi", async () => {
+    const findMany = vi.fn(async () => [
+      { id: "t1", pemilik: { namaLengkap: "Ani" }, satker: { name: "BPS Kabupaten Nunukan" } },
+    ]);
+    const count = vi.fn(async () => 1);
     const prisma = { tiket: { findMany, count } } as unknown as PrismaClient;
-    await new PrismaTiketStore(prisma).daftarTiket(kriteria(), "SAYA", {
+    const hasil = await new PrismaTiketStore(prisma).daftarTiket(kriteria(), "SAYA", {
       kelompok: "TERBUKA",
       skip: 0,
       take: 20,
     });
     const [{ select, where, orderBy }] = findMany.mock.calls[0] as unknown as [
-      { select: { pemilik: unknown }; where: unknown; orderBy: unknown },
+      { select: { pemilik: unknown; satker: unknown }; where: unknown; orderBy: unknown },
     ];
     assert.deepEqual(select.pemilik, { select: { namaLengkap: true } });
+    assert.deepEqual(select.satker, { select: { name: true } });
+    assert.deepEqual(hasil.rows, [
+      { id: "t1", pemilikNama: "Ani", satkerNama: "BPS Kabupaten Nunukan" },
+    ]);
     assert.deepEqual(where, { pemilikPegawaiId: "peg-1", status: "TERBUKA" });
     assert.deepEqual(orderBy, [{ updatedAt: "desc" }]);
   });

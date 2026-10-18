@@ -129,15 +129,17 @@ export class PrismaTiketStore implements ITiketStore {
           createdAt: true,
           updatedAt: true,
           pemilik: { select: { namaLengkap: true } },
+          satker: { select: { name: true } },
         },
       }),
       this.prisma.tiket.count({ where }),
     ]);
     return {
       total,
-      rows: rows.map(({ pemilik, ...baris }) => ({
+      rows: rows.map(({ pemilik, satker, ...baris }) => ({
         ...baris,
         pemilikNama: pemilik.namaLengkap,
+        satkerNama: satker.name,
       })),
     };
   }

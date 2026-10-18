@@ -45,6 +45,7 @@ export interface DaftarTiketItem
     | "updatedAt"
   > {
   pemilikNama: string;
+  satkerNama: string;
 }
 
 /** Audit tanpa isi: tidak ada judul, uraian, atau catatan (spec §13). */

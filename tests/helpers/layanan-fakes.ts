@@ -129,7 +129,7 @@ export function buatFakeTiketStore(
       });
       const rows: DaftarTiketItem[] = cocok
         .slice(filter.skip, filter.skip + filter.take)
-        .map((t) => ({ ...t, pemilikNama: `Nama ${t.pemilikPegawaiId}` }));
+        .map((t) => ({ ...t, pemilikNama: `Nama ${t.pemilikPegawaiId}`, satkerNama: `Satker ${t.satkerId}` }));
       return { rows, total: cocok.length };
     },
     async buatTiket(input) {

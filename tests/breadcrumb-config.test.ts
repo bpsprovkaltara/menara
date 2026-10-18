@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { buildCrumbs } from "../src/presentation/components/layout/breadcrumb-config";
-import type { NavItem } from "../src/presentation/components/layout/nav-config";
+import {
+  buildNavItemsForRole,
+  type NavItem,
+} from "../src/presentation/components/layout/nav-config";
+import { AppRole } from "../src/generated/prisma/enums";
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "ringkasan" },
@@ -51,6 +55,20 @@ describe("buildCrumbs", () => {
       isLast: false,
     });
     assert.equal(crumbs[2]?.href, "/perencanaan/formasi/123");
+  });
+
+  it("/layanan terlihat untuk keempat peran, dengan crumb Antrean dan Ajukan", () => {
+    for (const role of Object.values(AppRole)) {
+      const items = buildNavItemsForRole(role);
+      assert.ok(items.some((n) => n.href === "/layanan"), role);
+      assert.deepEqual(
+        buildCrumbs("/layanan/antrean", items, {}).map((c) => c.label),
+        ["Layanan Kepegawaian", "Antrean"],
+      );
+      assert.equal(buildCrumbs("/layanan/baru", items, {})[1]?.label, "Ajukan");
+    }
+    // Segmen yang sama di modul lain tidak ikut berubah.
+    assert.equal(buildCrumbs("/perencanaan/antrean", navItems, {})[1]?.label, "Belum Ditempatkan");
   });
 
   it("title-case untuk segmen tak dikenal", () => {
