@@ -23,18 +23,18 @@
 2. HEAD lokal `fbd3e47` berada satu commit di depan `origin/main`. Pemilik yang memutuskan push.
 3. Gunakan worktree baru, misalnya `git worktree add ../menara-layanan -b feature/layanan-r1 main`. Jangan checkout di tree yang kotor.
 4. Berkas yang [KOTOR] dan perlu koordinasi dengan pemiliknya: `docs/layanan-kepegawaian.md`, `AGENTS.md`, `README.md`. Selain itu, semua berkas yang disentuh di bawah bersih per `git status --short` pada 2026-10-06.
-5. ⛔ Konfirmasi KT1 (R1 dirilis tanpa lampiran) sebelum R1 di-merge.
+5. KT1 dibatalkan (2026-10-13): R1 boleh di-merge tanpa lampiran, tetapi gerbang tidak diaktifkan untuk pegawai sebelum R4 (lampiran) selesai.
 
 ## 1. Irisan dan titik berhenti
 
 | Irisan | Cabang | ⛔ sebelum mulai | ⛔ di tengah | ⛔ sebelum merge |
 |---|---|---|---|---|
-| R1 Konsultasi | `feature/layanan-r1` | – | Migrasi `layanan_r1_konsultasi` dijalankan pemilik | KT1, prasyarat data §5 |
-| R2 Perubahan data | `feature/layanan-r2` | Entri §16 disetujui dan ditulis ke `docs/layanan-kepegawaian.md` | Migrasi `layanan_r2_permintaan` | – |
-| R3 Nomor SK | `feature/layanan-r3` | Entri §16 di-merge; pengecekan tata naskah dinas (§5 spec) | Migrasi `layanan_r3_buku_nomor` | Seed buku 6500 dijalankan pemilik |
-| R4 Lampiran | – | KT2 dijawab, lalu spec terpisah | – | – |
+| R1 Konsultasi | `feature/layanan-r1` | – | Migrasi `layanan_r1_konsultasi` dijalankan pemilik | Prasyarat data §5 |
+| R4 Lampiran | – | Spec lampiran terpisah (ADR 0015 sudah memutuskan penyimpanan) | Migrasi lampiran | Gerbang produksi dibuka bersama rilis ini |
+| R2 Perubahan data | `feature/layanan-r2` | Entri kontrak §11 (sudah ditulis 2026-10-13) di-merge | Migrasi `layanan_r2_permintaan` | – |
+| R3 Nomor SK | `feature/layanan-r3` | Pengecekan tata naskah dinas (§5 spec) | Migrasi `layanan_r3_buku_nomor` | Seed buku 6500 dijalankan pemilik |
 
-Satu irisan dikerjakan setelah irisan sebelumnya di-merge.
+Urutan: R1 → R4 → R2 → R3. Satu irisan dikerjakan setelah irisan sebelumnya di-merge.
 
 **Prosedur migrasi** (berlaku untuk setiap irisan, memenuhi audit T2):
 
@@ -278,7 +278,7 @@ Sebelum menulis route dan halaman, baca dokumentasi versi terpasang:
    - `fmtWaktuWita(new Date("2026-07-21T16:30:00Z"))` memuat "22".
    - `ALASAN_GERBANG_LABEL` memuat keempat alasan, termasuk `SATKER_TIDAK_TERDATA`.
    - `tabLayanan({ bolehAntrean: false })` menghasilkan satu tab, dan `tabLayanan({ bolehAntrean: true })` menghasilkan dua.
-   - Teks SIPECUT dan teks lampiran KT1.
+   - Teks SIPECUT. Teks "lampiran belum tersedia" (KT1) tidak dipakai: gerbang belum diaktifkan untuk pegawai sebelum R4.
 2. **Implementasi:** `src/shared/constants/layanan.ts` **[BARU]**. Berkas ini tanpa impor Prisma; tipe diambil dari `@/core/services/tiket-transisi`.
 3. **Halaman** (direktori `src/app/(dashboard)/layanan/` **[BARU]**):
    - `layout.tsx`
@@ -309,7 +309,7 @@ Sebelum menulis route dan halaman, baca dokumentasi versi terpasang:
 
 ### R1.11 Dokumen
 
-- `docs/decisions/0015-layanan-tiket.md` **[BARU]**, format ADR 0001. Isinya: rewrite PR #13 di atas gerbang, D7 (tanpa scope KEPALA), D12 (tanpa kode tahunan), D13 (CAS), D14 (pemberitahuan turunan), D22/D23 (sumber peran), dan penggantian `PengelolaSapaSdm` oleh gerbang.
+- `docs/adr/0015-layanan-tiket.md` **[BARU]**, format ADR 0001. Isinya: rewrite PR #13 di atas gerbang, D7 (tanpa scope KEPALA), D12 (tanpa kode tahunan), D13 (CAS), D14 (pemberitahuan turunan), D22/D23 (sumber peran), dan penggantian `PengelolaSapaSdm` oleh gerbang.
 - `docs/database.md` **[UBAH]**: tabel `tiket`, `tiket_entri` (append-only), `tiket_bacaan`, dan CHECK constraint.
 - `docs/api.md` **[UBAH]**: lima endpoint R1.
 - `docs/operations.md` **[UBAH]**: prasyarat data (§5 di bawah) dan prosedur akses DB langsung ke tabel tiket yang harus tercatat (§4 kontrak).
@@ -355,7 +355,7 @@ Repo tidak punya E2E.
 
 ## R2: Perubahan data
 
-⛔ Mulai hanya setelah entri §16 disetujui pemilik dan ditulis ke `docs/layanan-kepegawaian.md`.
+⛔ Mulai hanya setelah R4 (lampiran) selesai dan entri kontrak §11 (`docs/layanan-kepegawaian.md`, ditulis 2026-10-13) di-merge.
 
 1. **Domain (test dulu):** `tests/tiket-transisi.test.ts` **[UBAH]**
    - Seluruh baris R2 tabel spec §9.1.
@@ -388,7 +388,7 @@ Repo tidak punya E2E.
      - Test kebocoran: asal jalur PROVINSI → permintaan juga PROVINSI dengan snapshot sama, dan Kasubbag Umum mendapat `NotFoundError` pada tiket baru.
    - `GetTiket` **[UBAH]** / `tests/get-tiket.test.ts` **[UBAH]**: mengembalikan `tautan: { asal, turunan }` yang disaring `bolehMelihatTiket` per tautan. Tautan yang tidak terlihat dibuang.
    - `tests/layanan-idor.test.ts` **[UBAH]**: baris R2 matriks §8.1, termasuk Kepala yang tidak bisa membaca tiket `DITERUSKAN`.
-5. **Zod:** `layanan.validation.ts` **[UBAH]**: `perubahanData`, `buatTiketSchema` R2, `ubahStatusTiketSchema` lima nilai, `bukaPermintaanSchema`. Test di `tests/layanan-validation.test.ts` **[UBAH]**: `CUTI_IZIN`, `SALINAN_SK`, dan `PERBAIKAN_PRESENSI` ditolak; kategori wajib.
+5. **Zod:** `layanan.validation.ts` **[UBAH]**: `perubahanData`, `buatTiketSchema` R2, `ubahStatusTiketSchema` lima nilai, `bukaPermintaanSchema`. Test di `tests/layanan-validation.test.ts` **[UBAH]**: `CUTI_IZIN` dan `PERBAIKAN_PRESENSI` ditolak; `SALINAN_SK` diterima di R2 dan DIKABULKAN tanpa lampiran petugas ditolak; kategori wajib.
 6. **Composition:** tambahkan `resolveBukaPermintaanDariKonsultasiUseCase`.
 7. **Route:** `src/app/api/v1/layanan/tiket/[id]/permintaan/route.ts` **[BARU]**. Test ditambahkan ke `tests/layanan-routes.test.ts` **[UBAH]**.
 8. **UI:**
@@ -415,7 +415,7 @@ pnpm test && pnpm type-check && pnpm lint && git diff --check
 
 ## R3: Buku nomor SK dan `NOMOR_SK`
 
-⛔ Mulai setelah entri §16 di-merge dan pengecekan tata naskah dinas selesai (spec §5).
+⛔ Mulai setelah R2 selesai, entri kontrak §11 di-merge, dan pengecekan tata naskah dinas selesai (spec §5).
 
 1. **Domain (test dulu):** `tests/nomor-sk.test.ts` **[BARU]**
    - `normalisasiNomor` untuk masukan berikut menghasilkan nilai yang sama: `" 0722002/6500/kpg "`, `"0722002 / 6500 / KPG"`, `"0722002​/6500/KPG"`, dan `"０722002/6500/KPG"`. Semuanya menjadi `"0722002/6500/KPG"`.
@@ -542,12 +542,14 @@ Pemeriksaan manual:
 
 ---
 
-## R4: Lampiran dan `SALINAN_SK`
+## R4: Lampiran (`SALINAN_SK` dibuka di R2)
 
-⛔ Menunggu KT2 (penyimpanan). Spec terpisah ditulis setelah KT2 dijawab. Isi minimum yang sudah diketahui dari kontrak:
+⛔ Dikerjakan sesudah R1 dan sebelum R2. Penyimpanan sudah diputuskan: `bytea` (ADR 0015). Spec terpisah ditulis lebih dulu. Isi minimum yang sudah diketahui dari kontrak (§5, §11):
 
+- batas: PDF/JPEG/PNG, 5 MB per berkas, 3 berkas per pesan, tidak dapat dihapus;
+- query metadata tiket tidak boleh memuat kolom `bytea`;
 - pembaca berkas sama dengan pembaca tiket (§5);
-- petugas melampirkan salinan SK pada `SALINAN_SK` (§6);
+- `SALINAN_SK` (§6) bukan bagian R4: jenis itu dibuka di R2, dengan syarat dikabulkan memiliki lampiran petugas;
 - validasi unggahan mengikuti pola `src/app/api/v1/pegawai/sync/route.ts` (`formData`, batas ukuran, allowlist MIME, magic bytes);
 - unduhan berizin lewat `muatTiketBerizin`.
 
@@ -566,13 +568,12 @@ Pemeriksaan manual:
 
 Urutan:
 1. Refactor `requireScoped`.
-2. R1, dengan ⛔ migrasi, KT1, dan prasyarat §5.
-3. ⛔ Entri §16 (PR dokumen).
-4. R2, dengan ⛔ migrasi.
-5. ⛔ Pengecekan tata naskah dinas.
-6. R3, dengan ⛔ migrasi dan seed.
-7. ⛔ KT2.
-8. R4.
+2. R1, dengan ⛔ migrasi dan prasyarat §5. Gerbang belum diaktifkan untuk pegawai.
+3. ⛔ Entri kontrak §11 (PR dokumen; sudah ditulis 2026-10-13, perlu di-merge).
+4. R4 (lampiran), dengan ⛔ migrasi; spec terpisah lebih dulu. Gerbang produksi dibuka.
+5. R2, dengan ⛔ migrasi.
+6. ⛔ Pengecekan tata naskah dinas.
+7. R3, dengan ⛔ migrasi dan seed.
 
 Rollback:
 - Revert PR irisan untuk menghapus route, halaman, dan menu. Tabel dan data tetap utuh.

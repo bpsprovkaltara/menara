@@ -1,9 +1,11 @@
 # Spec v4: Kanal Konsultasi dan Permintaan Layanan Kepegawaian (Irisan 2 kontrak)
 
+> **Catatan 2026-10-13:** Entri §16 disetujui pemilik dan ditulis sebagai kontrak §11 (`docs/layanan-kepegawaian.md`), dengan tambahan: lampiran dimajukan, dikerjakan sesudah R1 dan sebelum R2, dan gerbang produksi dibuka bersamanya (KT1 dibatalkan); penyimpanan `bytea`, 5 MB, 3 berkas per pesan, PDF/JPEG/PNG, tidak dapat dihapus (KT2 ditutup, ADR 0015); `SALINAN_SK` dibuka di R2, bersama laci Permintaan dan setelah lampiran tersedia (DIKABULKAN mensyaratkan paling sedikit satu lampiran petugas); satker tanpa buku nomor tidak ditawari `NOMOR_SK`; ADMIN provinsi boleh membuat buku untuk satker lain; catatan `DITERUSKAN` berupa teks bebas wajib. Label "R4" dipertahankan untuk lampiran, tetapi urutan rilis menjadi R1 → R4 → R2 → R3. Teks §16 di bawah menjadi sejarah; kontrak §11 yang berlaku. Spec lampiran terpisah masih harus ditulis.
+>
 > **Catatan 2026-10-08:** KT1–KT5 disetujui pemilik dengan default (R1 tanpa lampiran, balasan setelah SELESAI hanya dibaca, satker tiket = snapshot, hanya buku SK 6500 yang di-seed, penyimpanan lampiran menunggu ADR). Refactor `requireScoped` sudah di-merge (#14); PR #13 ditutup. Entri keputusan pengubah kontrak §6 (§16) belum disetujui.
 
 - **Tanggal:** 2026-10-06.
-- **Status:** usulan, siap dieksekusi untuk R1. R2 dan R3 baru dapat dikerjakan setelah entri keputusan pengubah kontrak §6 disetujui (§16). Keputusan terbuka yang tersisa ada di §5.
+- **Status:** usulan, siap dieksekusi untuk R1. Entri kontrak untuk R2 dan R3 sudah disetujui (kontrak §11, 2026-10-13); R4 (lampiran) menunggu spec terpisah dan dikerjakan sebelum R2. Keputusan terbuka yang tersisa ada di §5.
 - **Kontrak induk:** `docs/layanan-kepegawaian.md` (disepakati 2026-09-26). Penulisan "§n" tanpa keterangan lain merujuk ke kontrak ini. Kontrak ini mengatur siapa menjawab, siapa membaca, laci konsultasi dan permintaan, serta urutan irisan.
 - **Repositori:** `/Users/fachri/Projects/01-active/menara` (Next.js 16 App Router, TypeScript, Prisma 7/PostgreSQL, Clean Architecture). Semua path di dokumen ini relatif terhadap root repo.
 - Dokumen ini berdiri sendiri. Setiap definisi ditulis lengkap di sini.
@@ -68,11 +70,11 @@ Pegawai butuh satu kanal resmi di Menara untuk bertanya dan memohon layanan kepe
 | Irisan | Isi | Butuh entri §6 (§16)? | Titik berhenti manusia |
 |---|---|---|---|
 | **R1 Konsultasi** | Laci konsultasi, gerbang petugas, jalur dan pengecualian, utas, status `TERBUKA → SELESAI`, antrean, penanda baca, pemberitahuan lonceng. Tanpa lampiran, tanpa permintaan, tanpa buku nomor | **Tidak.** Patuh kontrak yang berlaku (§2–§5). Lampiran lihat KT1 | Migrasi R1 dijalankan pemilik |
-| **R2 Perubahan data** | Laci permintaan dengan jenis `PERUBAHAN_DATA` (kategori `PRESENSI` dan `DATA_KEPEGAWAIAN`), status `DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, membuka permintaan dari konsultasi, tautan dua arah | **Ya** | Entri §6 disetujui; migrasi R2 |
+| **R2 Perubahan data** | Laci permintaan dengan jenis `PERUBAHAN_DATA` (kategori `PRESENSI` dan `DATA_KEPEGAWAIAN`) dan `SALINAN_SK` (DIKABULKAN mensyaratkan paling sedikit satu lampiran petugas, dari R4), status `DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, membuka permintaan dari konsultasi, tautan dua arah | **Ya** | Entri §6 disetujui; migrasi R2 |
 | **R3 Nomor SK** | Buku nomor SK per satker penerbit, jenis `NOMOR_SK`, pencatatan nomor manual, `BATAL` beralasan, register | **Ya** | Entri §6; migrasi R3; seed buku |
-| **R4 Lampiran** | Lampiran tiket (§5) dan jenis `SALINAN_SK` (§6) | Tidak (sudah di kontrak) | Keputusan penyimpanan (KT2); migrasi; konfigurasi storage. **Spec terpisah** setelah KT2 dijawab |
+| **R4 Lampiran** (dikerjakan setelah R1, sebelum R2) | Lampiran tiket pada Konsultasi (§5). `SALINAN_SK` tidak termasuk; jenis itu dibuka di R2. `bytea`, 5 MB, 3 berkas per pesan, PDF/JPEG/PNG, tidak dapat dihapus (ADR 0015) | Tidak (kontrak §11) | Migrasi. **Spec terpisah** sebelum dikerjakan. Gerbang produksi dibuka bersama rilis ini |
 
-Urutan ini sesuai §9: R1–R4 adalah sub-rilis di dalam irisan 2, dan irisan 3 (pustaka) baru dimulai setelah irisan 2 dipakai. Irisan 2 dianggap selesai setelah R4.
+Urutan: R1 → R4 → R2 → R3. R1–R4 adalah sub-rilis di dalam irisan 2 (kontrak §9), dan irisan 3 (pustaka) baru dimulai setelah irisan 2 dipakai. Irisan 2 dianggap selesai setelah R3.
 
 ## 3. Aktor
 
@@ -135,10 +137,10 @@ Semua temuan diverifikasi dengan `git show origin/feature/tiket-notifikasi:<path
 
 Setiap butir punya default. Plan memakai default itu bila pemilik tidak menjawab lain.
 
-- **KT1. R1 dirilis tanpa lampiran.** §5 menyatakan "Pegawai boleh melampirkan berkas". Pemilik sudah menaruh lampiran di R4. Ketegangannya: selama R1–R3, kemampuan itu belum ada.
+- **KT1. R1 dirilis tanpa lampiran.** *(Dibatalkan 2026-10-13: lampiran dikerjakan sesudah R1 dan gerbang produksi dibuka bersamanya. R1 boleh di-merge tanpa lampiran, tetapi tidak diaktifkan untuk pegawai sebelum R4. Teks default di bawah tidak lagi dipakai.)* §5 menyatakan "Pegawai boleh melampirkan berkas". Pemilik sudah menaruh lampiran di R4. Ketegangannya: selama R1–R3, kemampuan itu belum ada.
   - **Default:** R1 tetap dirilis. Halaman buat tiket menampilkan "Lampiran belum tersedia; kirim berkas lewat jalur resmi di luar Menara bila diperlukan." Entri §16 mencatat bahwa irisan 2 belum selesai sebelum R4.
   - Minta konfirmasi singkat dari pemilik.
-- **KT2. Penyimpanan lampiran (R4).**
+- **KT2. Penyimpanan lampiran (R4).** *(Ditutup 2026-10-13: opsi (a) `bytea`, lihat ADR 0015.)*
   - Opsi: (a) `bytea` di PostgreSQL dengan batas kecil, (b) object storage S3/MinIO, (c) volume container.
   - **Default:** putuskan antara (a) dan (b) lewat ADR saat R4. Ini tidak memblokir R1–R3.
 - **KT3. Balasan setelah konsultasi `SELESAI`.** §5 tidak mengatur ini, sedangkan §6 mengunci permintaan.
@@ -158,7 +160,7 @@ Setiap butir punya default. Plan memakai default itu bila pemilik tidak menjawab
 | # | Keputusan | Dasar |
 |---|---|---|
 | D1 | Satu tabel `tiket` dengan kolom `laci` | §2 |
-| D2 | Jenis permintaan: `PERUBAHAN_DATA` (R2), `NOMOR_SK` (R3), `SALINAN_SK` (R4; **tidak ditawarkan** di UI maupun API sebelum R4). Tidak ada jenis cuti | §2, §6 + §16; keputusan pemilik |
+| D2 | Jenis permintaan: `PERUBAHAN_DATA` (R2), `NOMOR_SK` (R3), `SALINAN_SK` (R2, bersama laci Permintaan; lampiran sudah ada dari R4; **tidak ditawarkan** di UI maupun API sebelum R2). Tidak ada jenis cuti | §2, §6 + §16; keputusan pemilik |
 | D3 | Jalur dan snapshot pengecualian dihitung `tetapkanJalurTiket` (`gerbang-layanan.ts:87-100`), disimpan di tiket, dan tidak pernah diubah | §4 |
 | D4 | Pilihan "kirim ke provinsi" ada pada setiap tiket baru, **kecuali `NOMOR_SK`** | §4; §16 |
 | D5 | Gerbang satker pemilik tertutup berarti tiket tidak dapat dibuat. Tidak ada tiket pengganti, dan ADMIN tidak membalas untuk mengisi kursi kosong. Satker yang `jenisSatker`-nya kosong atau tidak ditemukan diperlakukan sebagai "layanan belum dibuka" (`SATKER_TIDAK_TERDATA`), bukan 404 | §3 |
@@ -372,7 +374,7 @@ ALTER TABLE tiket ADD CONSTRAINT tiket_nomor_sk_bukan_turunan
 
 Partial unique ditulis sebagai SQL mentah, bukan `@@unique(…, where:)` Prisma, mengikuti preseden `keanggotaan_tim` (ADR 0009 butir 3; `prisma/migrations/20260902163527_tim_seragam_jabatan_penugasan/migration.sql`). Setelah migrasi diterapkan, menjalankan `prisma migrate dev` sekali lagi **tidak boleh** menghasilkan migrasi baru (pemeriksaan drift, plan R3).
 
-**R4:** di luar dokumen ini (spec terpisah setelah KT2).
+**R4:** di luar dokumen ini (`layanan-lampiran-spec.md`; penyimpanan sudah diputuskan di ADR 0015).
 
 ### 7.2 Pembaca dan kapasitas
 
@@ -675,7 +677,7 @@ const perubahanData = z.object({ laci: z.literal("PERMINTAAN"), jenisPermintaan:
   kategoriPerubahanData: z.enum(["PRESENSI", "DATA_KEPEGAWAIAN"]), judul, uraian, kirimKeProvinsi: z.boolean() }).strict();   // R2
 const nomorSk = z.object({ laci: z.literal("PERMINTAAN"), jenisPermintaan: z.literal("NOMOR_SK"), judul, uraian }).strict(); // R3
 export const buatTiketSchema = z.union([konsultasi, z.discriminatedUnion("jenisPermintaan", [perubahanData, nomorSk])]);
-// R1 hanya `konsultasi`; R2 menambah perubahanData; R3 menambah nomorSk. SALINAN_SK tidak ada sampai R4.
+// R1 hanya `konsultasi`; R2 menambah perubahanData; R3 menambah nomorSk. SALINAN_SK ikut R2 (lampiran sudah ada dari R4).
 
 export const balasTiketSchema = z.object({ isi: uraian }).strict();
 export const ubahStatusTiketSchema = z.object({
@@ -835,7 +837,7 @@ Halaman `src/app/(dashboard)/sistem/audit/page.tsx` mendapat label `ENTITAS_LABE
 
 **R2**
 
-15. Permintaan `PERUBAHAN_DATA` tanpa kategori mendapat 400. `CUTI_IZIN`, `SALINAN_SK`, dan `PERBAIKAN_PRESENSI` mendapat 400.
+15. Permintaan `PERUBAHAN_DATA` tanpa kategori mendapat 400. `CUTI_IZIN` dan `PERBAIKAN_PRESENSI` mendapat 400. `SALINAN_SK` mendapat 400 sebelum R2 dan diterima di R2; dikabulkan tanpa lampiran petugas mendapat 400.
 16. `DITOLAK`, `DITERUSKAN`, dan `DIKABULKAN` tanpa catatan mendapat 400 `CATATAN_WAJIB`. `DITERUSKAN` pada konsultasi mendapat 400 `TIDAK_TERDAFTAR`. `DIBATALKAN` hanya boleh dilakukan pemilik; penjawab mendapat 403 `AKTOR`. Status akhir yang diubah lagi mendapat 409 `TIKET_DITUTUP`.
 17. Permintaan yang dibuka dari konsultasi tersembunyi tetap tersembunyi dari petugas yang sama. Kedua detail menampilkan tautan asal dan turunan yang terlihat oleh pembaca.
 18. Tiket `DITERUSKAN` tidak terbaca Kepala.
@@ -857,7 +859,7 @@ Halaman `src/app/(dashboard)/sistem/audit/page.tsx` mendapat label `ENTITAS_LABE
 | Gerbang terbuka di produksi segera setelah R1 dirilis | Prasyarat data (plan §5) diperiksa operator sebelum merge R1 |
 | ADMIN provinsi membaca semua tiket SATKER | Sesuai §4. Teks bantuan form menjelaskan pembacanya |
 | Satu-satunya ADMIN provinsi berganti peran | D23 dan teks bantuan |
-| Lampiran belum ada di R1–R3 | KT1, R4 |
+| Lampiran belum ada saat R1 di-merge | Gerbang tidak diaktifkan untuk pegawai sebelum R4 (kontrak §11) |
 | Konflik dengan pekerjaan `requireScoped` yang belum di-commit | Cabang dibuat dari `main` setelah pekerjaan itu di-merge. Berkas yang disentuh modul ini bersih (plan §0) |
 | Petugas lupa mencatat nomor yang diberikan di luar Menara | Prosedur tim Kepegawaian; ada fitur catat langsung |
 | Bentuk `error.meta` P2002 di adapter-pg belum diketahui | Test integrasi mengunci pembedaan dua indeks (plan R3) |
