@@ -1,7 +1,7 @@
 # Layanan Kepegawaian — Catatan Keputusan
 
 - **Tanggal disepakati:** 2026-09-26
-- **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Pencabutan kutipan skor tetap berlaku.
+- **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11) dan 2026-10-18 (§12). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Pencabutan kutipan skor tetap berlaku.
 - **Sifat dokumen:** catatan keputusan. Rencana implementasi merujuk ke sini dan tidak mengubah isinya tanpa keputusan baru.
 - **Riset:** kajian bertanggal26September2026 tersimpan byte asli pada arsip standardisasi, bukan verifikasi hukum baru.
 - **Bukan nasihat hukum.** Tim Kepegawaian BPS Provinsi Kalimantan Utara adalah rujukan akhir praktik kantor.
@@ -28,6 +28,8 @@ Pertanyaan yang sudah dijawab tidak menjadi izin. Bila dari percakapan muncul pe
 Hanya urusan yang sudah menjadi tiket yang dijawab dan ditindak. Percakapan di luar Menara tidak menghasilkan tanggapan resmi. Kewajiban bentuk tiket berlabel **tidak diatur**. Tidak ada pasal yang mewajibkannya. Dasar terdekat adalah tugas administrasi SDM Bagian Umum pada Peraturan BPS Nomor 3 Tahun 2026 Pasal 8 huruf c.
 
 Cuti tidak diajukan di Menara. Tiket konsultasi hanya menjelaskan cara memakai SIPECUT.
+
+Menara adalah satu-satunya kanal layanan kepegawaian yang beridentitas. Kategori kepegawaian di Suaraku ditutup (§12).
 
 ## 3. Siapa yang menjawab
 
@@ -133,6 +135,7 @@ Tiga irisan. Masing-masing punya rencana implementasi sendiri. Irisan yang belak
 - Jenis Surat Keputusan pada pencatatan nomor.
 - Larangan balasan setelah konsultasi selesai.
 - Batas lampiran: tipe berkas, ukuran, jumlah, dan larangan menghapus.
+- Menara sebagai satu-satunya kanal layanan kepegawaian dan penutupan kategori kepegawaian di Suaraku.
 
 ## 11. Tambahan keputusan 13 Oktober 2026
 
@@ -157,6 +160,20 @@ Menyatukan keputusan 6 dan 8 Oktober 2026 dan jawaban pemilik produk 13 Oktober.
 **Lampiran.** Lampiran tiket dimajukan dan dirilis sebelum gerbang layanan dibuka di produksi; Salinan SK dibuka sesudahnya, bersama laci Permintaan. Pembaca berkas sama dengan pembaca tiket. Batas awal: PDF, JPEG, dan PNG; 5 MB per berkas; paling banyak 3 berkas per pesan; berkas tidak dapat dihapus setelah terkirim. Nama dan isi berkas tidak ditulis ke log maupun pemberitahuan.
 
 **SUPER_ADMIN.** Tidak membaca isi tiket. Nama pembuat dan petugas boleh tampil di log audit, tanpa isi.
+
+## 12. Tambahan keputusan 18 Oktober 2026
+
+Hubungan dengan Suaraku, aplikasi tiket layanan BPS Provinsi yang sudah dipakai di produksi. Mengubah §2 dan §10.
+
+**Satu kanal.** Urusan kepegawaian yang beridentitas (konsultasi, permintaan, pustaka) hanya lewat Menara. Tidak ada integrasi tiket antara Menara dan Suaraku.
+
+**Penutupan di Suaraku.** Kategori tiket Cuti & Kepegawaian di Suaraku dinonaktifkan pada hari layanan Menara dibuka di produksi, setelah rilisnya terverifikasi. Wizard Suaraku menampilkan petunjuk ke Menara. Tiket kepegawaian yang sudah ada di Suaraku diselesaikan di Suaraku dan tidak dipindahkan.
+
+**Rilis.** Karena kanal lama ditutup pada hari yang sama, laci Konsultasi dan lampiran tiket dibuka bersama (§11).
+
+**Yang tetap di Suaraku.** Kritik dan saran anonim, termasuk kategori SDM, serta Forum Aspirasi. Menara tidak menerima masukan anonim.
+
+**Basis pengetahuan.** Artikel kepegawaian di Suaraku ikut tersembunyi bersama kategorinya. Isinya dipindahkan manual ke Pustaka saat laci itu dibangun.
 
 
 ## Batas pembuatan konsep SK
