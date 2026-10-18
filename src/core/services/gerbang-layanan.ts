@@ -4,6 +4,8 @@ export const KODE_FUNGSI_TIM_SDM = "SDM";
 export const KODE_EKSTERNAL_TIM_SDM = "TIM_SDM";
 /** Tim organik Subbagian Umum (ADR 0014). `jabatanKetuaId`-nya = jabatan Kepala Subbagian Umum. */
 export const KODE_EKSTERNAL_SUBBAGIAN_UMUM = "92810";
+/** Tim organik Bagian Umum (ADR 0014). `jabatanKetuaId`-nya = jabatan Kepala Bagian Umum. */
+export const KODE_EKSTERNAL_BAGIAN_UMUM = "92100";
 
 export interface KonteksGerbang {
   jenisSatker: JenisSatker;
