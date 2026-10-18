@@ -74,7 +74,7 @@ describe("petakanWhereAkses", () => {
 function bangunPrisma() {
   const urutan: string[] = [];
   const rekam = <T,>(nama: string, nilai: T) =>
-    vi.fn(async (..._arg: unknown[]) => {
+    vi.fn(async () => {
       urutan.push(nama);
       return nilai;
     });
