@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NotificationPopover } from "@bpsprovkaltara/design-system";
-import { gabungNotifikasi, type RingkasanLonceng } from "./notification-bell-helpers";
+import {
+  EVENT_LONCENG_SEGARKAN,
+  gabungNotifikasi,
+  type RingkasanLonceng,
+} from "./notification-bell-helpers";
 
 /** Sumber gagal (403, galat jaringan, envelope tak sah) → `null`. */
 async function ambil(url: string): Promise<RingkasanLonceng | null> {
@@ -22,13 +26,20 @@ async function ambil(url: string): Promise<RingkasanLonceng | null> {
  * Lonceng notifikasi in-app — ringkasan DERIVED (bukan tabel notifikasi
  * tersimpan). Dua sumber: `/api/v1/notifikasi` (hanya peran dashboard) dan
  * `/api/v1/layanan/pemberitahuan` (semua peran). Diambil ulang tiap pindah
- * halaman agar angka turun setelah tiket dibaca. Fail-silent: sumber yang
+ * halaman dan setelah tiket ditandai dibaca. Fail-silent: sumber yang
  * gagal dianggap kosong, tak pernah melempar ke UI.
  */
 export function NotificationBell({ role }: { role: string }) {
   const [open, setOpen] = useState(false);
   const [{ items, total }, setRingkasan] = useState<RingkasanLonceng>({ items: [], total: 0 });
   const pathname = usePathname();
+  const [segar, setSegar] = useState(0);
+
+  useEffect(() => {
+    const tambah = () => setSegar((n) => n + 1);
+    window.addEventListener(EVENT_LONCENG_SEGARKAN, tambah);
+    return () => window.removeEventListener(EVENT_LONCENG_SEGARKAN, tambah);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +52,7 @@ export function NotificationBell({ role }: { role: string }) {
     return () => {
       cancelled = true;
     };
-  }, [role, pathname]);
+  }, [role, pathname, segar]);
 
   return (
     <NotificationPopover

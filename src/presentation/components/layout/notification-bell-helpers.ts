@@ -16,3 +16,6 @@ export function gabungNotifikasi(
   const y = b ?? KOSONG;
   return { items: [...x.items, ...y.items], total: x.total + y.total };
 }
+
+/** Dikirim setelah tiket ditandai dibaca, agar lonceng mengambil ulang angka. */
+export const EVENT_LONCENG_SEGARKAN = "menara:lonceng-segarkan";
