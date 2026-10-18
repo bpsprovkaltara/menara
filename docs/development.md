@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Node 22 mengikuti Docker/CI, pnpm 12.6.0 mengikuti packageManager, PostgreSQL host-local untuk menara_dev dan menara_test. Docker dipakai deployment. Versi PostgreSQL deployment 17 dan CI 16; kesetaraan versi lokal diperiksa operator. Verifikasi dengan `node --version`, `pnpm --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages.
+Node 22 mengikuti Docker/CI, pnpm 12.6.0 mengikuti packageManager, PostgreSQL host-local untuk menara_dev dan menara_test. Docker dipakai deployment. Versi PostgreSQL deployment 17 dan CI 16; kesetaraan versi lokal diperiksa operator. Verifikasi dengan `node --version`, `pnpm --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
 
 ## Setup lokal
 

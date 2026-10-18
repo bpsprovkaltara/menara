@@ -52,6 +52,8 @@ Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-
 | `pnpm test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
 | `pnpm test:watch` | `vitest` |
 
+Semua perintah dijalankan dari root repositori. Prasyarat: Node.js 22, pnpm 12.6.0, PostgreSQL di host (database pengembangan dan `menara_test` terpisah), serta token GitHub scope `read:packages` untuk memasang `@bpsprovkaltara/design-system`. Langkah salin environment ada di `README.md` dan `docs/development.md`.
+
 `db:migrate`, `db:push`, seed/import/backfill, dan pembuatan API client
 **mengubah state eksternal**. Terdaftar di sini bukan berarti boleh dijalankan;
 butuh permintaan eksplisit dan verifikasi `DATABASE_URL` lebih dulu.
@@ -106,7 +108,7 @@ Navigasi in-app memakai adapter `src/presentation/lib/ds-link.tsx`
 `TablePagination` dari paket — itu menjadi `<a>` dan me-reload dokumen.
 Konfirmasi destruktif memakai `ConfirmDialog`. Tab sibling route memakai
 `SectionTabs`. Jangan fork pola yang sudah ada di `@bpsprovkaltara/design-system`
-(`SectionCard`, overlay, pagination). Rujukan: DS `docs/consumer-chrome.md`.
+(`SectionCard`, overlay, pagination). Kontrak chrome ada di repositori design-system, `docs/consumer-chrome.md` (https://github.com/bpsprovkaltara/design-system). Berkas itu tidak ikut paket npm; bila tidak tersedia, ikuti `src/presentation/lib/ds-link.tsx` dan `DESIGN.md`.
 
 ### Route API
 
@@ -149,7 +151,7 @@ jadi query tak terbatas dan jangan menampilkan tabel kosong tanpa penjelasan.
 diizinkan. Untuk rekomendasi dan usulan kenaikan pangkat, izin actor dan scope
 objek diperiksa **bersama**.
 
-`unit_kerja.kepala_id` hanya ditulis lewat `TetapkanKepalaUnit` (aksi admin tercatat audit). Calon harus aktif, terdaftar di unit itu, dan `Pegawai.jabatanId === UnitKerja.jabatanKepalaId`. Flag `Jabatan.pimpinanUnit` adalah atribut katalog; flag lama `kepalaSatker` sudah dicabut. Syarat definitif masih keputusan bagian fondasi berikutnya, bukan gate aktif. Drift kepala diperingatkan, bukan pencabutan akses otomatis. Lihat [ADR 0014](docs/decisions/0014-kepala-unit-dari-jabatan-resmi.md).
+`unit_kerja.kepala_id` hanya ditulis lewat `TetapkanKepalaUnit` (aksi admin tercatat audit). Calon harus aktif, terdaftar di unit itu, dan `Pegawai.jabatanId === UnitKerja.jabatanKepalaId`. Flag `Jabatan.pimpinanUnit` adalah atribut katalog; flag lama `kepalaSatker` sudah dicabut. Syarat definitif masih keputusan bagian fondasi berikutnya, bukan gate aktif. Drift kepala diperingatkan, bukan pencabutan akses otomatis. Lihat [ADR 0014](docs/adr/0014-kepala-unit-dari-jabatan-resmi.md).
 
 ### Sync API, transactional outbox, tombstone, dan PII
 
@@ -211,7 +213,7 @@ Seluruh penurunan jenis/jenjang dan normalisasi ejaan ada di
 Nama sumber yang belum dikenal saat impor adalah **blocker**, bukan baris
 katalog baru; selesaikan dengan menambah alias lewat `/perencanaan/jabatan`.
 Penempatan pegawai **tidak pernah** diturunkan dari teks `Pegawai.jabatan`.
-Lihat `docs/decisions/0010-katalog-jabatan-kanonis.md`.
+Lihat `docs/adr/0010-katalog-jabatan-kanonis.md`.
 
 ## Keamanan
 
@@ -242,6 +244,15 @@ Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi dan SLA belum 
 
 ## Cara kerja
 
+Alur minimum: pahami konteks, lakukan perubahan terarah, verifikasi sesuai
+dampak, reviu, lalu laporkan hasil dan batasnya. Tool atau skill yang kebetulan
+terpasang boleh membantu mencapai hasil itu. Kolega menyelesaikan pekerjaan
+yang sama lewat perintah dan proses di repo ini.
+
+- Pahami konteks dari kode, test, package script, dan diff sebelum mengubah.
+  Cari dulu; jangan membaca file besar utuh bila pencarian sudah cukup. Jika
+  indeks `.codegraph/` ada di root, pakai untuk mencari simbol. Jika tidak ada,
+  pakai pencarian teks di repo.
 - Nyatakan asumsi yang bisa mengubah hasil. Bila ketidakjelasan menyentuh
   kontrak, data, izin, atau arsitektur: berhenti dan minta keputusan.
 - Periksa working tree sebelum mengedit; perubahan yang sudah ada milik orang
@@ -260,18 +271,24 @@ Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi dan SLA belum 
   dokumentasi resmi versi yang tepat.
 - Validasi input di boundary, pertahankan objek domain immutable, pakai typed
   error, jangan menelan error.
+- Ikuti struktur heading yang sudah ada di tiap dokumen. Artefak sesi tidak
+  di-commit.
 - Jalankan test paling sempit dahulu, lalu pemeriksaan yang proporsional.
-- Laporkan command yang benar-benar dijalankan, hasilnya, skip, dan blocker.
-  Jangan mengklaim pemeriksaan yang tidak dijalankan.
+  Matriks lengkap ada di [Verifikasi](#verifikasi). Laporkan command yang
+  benar-benar dijalankan, hasilnya, skip, dan blocker. Jangan mengklaim
+  pemeriksaan yang tidak dijalankan.
 
 ### Workflow lintas-agent
 
-- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
-- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
-- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
-  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
-  memeriksa runtime aktif.
-- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
+Jika `../../WORKFLOW.md` ada, repo ini berada di workspace pemilik: baca dan ikuti aturan workspace yang relevan sebagai tambahan. Jika tidak ada, instruksi dalam repo ini sudah cukup; ketiadaan dokumen atau tool workspace bukan penghalang untuk mengembangkan proyek.
+
+Invariant, keamanan, dan verifikasi di file ini tetap berlaku di kedua
+lingkungan. Jika aturan tambahan bertentangan dengan aturan repo, jelaskan
+konfliknya. Jangan melemahkan invariant, keamanan, atau verifikasi.
+
+Reviu independen sebelum serah terima. Jika sesi berjalan di herdr, reviu
+lewat annotator dan tangani `request_changes` atau `reject` sebelum
+melanjutkan.
 
 ## Verifikasi
 
@@ -294,7 +311,7 @@ tidak menetapkan global threshold. Target >=80% berlaku untuk kode baru/berubah
 — jangan menyebutnya gate global yang sudah ditegakkan.
 
 
-Untuk dokumentasi saja: `git diff --check`, heading/order, tautan, kecocokan command/source, checksum ADR/arsip; tidak perlu build atau test aplikasi.
+Untuk dokumentasi saja: `git diff --check`, urutan heading, tautan di dalam repo, dan kecocokan perintah dengan manifest serta CI. Tidak perlu build atau test aplikasi.
 
 ## Definition of Done
 
@@ -321,19 +338,40 @@ Dokumen operasional: [development](docs/development.md), [operations](docs/opera
 <!-- SKILL-ROUTING:START -->
 ## Skills
 
-Skill khusus repo ini ada di `.claude/skills/` ; routing repo bersifat MANUAL: baca SKILL.md yang relevan secara eksplisit, sesuai capability harness aktif. Skill metodologi (Superpowers,
-`documentation-lookup`, dll.) global — tidak diulang di sini.
+`.claude/skills/` tidak ikut clone. Blok ini dirawat manual. Pakai skill hanya
+jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
+Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan paket
+`@bpsprovkaltara/design-system`.
 
-| Skill | Kondisi Pemicu (Trigger) |
+| Skill | Pekerjaan |
 |---|---|
-| `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
-| `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
-| `vercel-composition-patterns` | Buka sebelum merancang atau refactoring komponen reusable lintas modul (compound components, render props) |
-| `vercel-react-best-practices` | Buka saat mengoptimalkan performa Server/Client Components, re-render, waterfall data fetching, atau bundle size |
-
-
-Impeccable tersedia global di `/Users/fachri/.codex/skills/impeccable/`, bukan skill lokal repo. Baca sebelum perubahan visual; jangan menjalankan global skill-sync untuk routing repo.
+| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `pnpm db:*` serta `docs/development.md`. Mutasi database tetap butuh permintaan eksplisit dan pemeriksaan `DATABASE_URL`. |
+| `prisma-client-api` | Query yang menyentuh relasi, `$transaction`, atau tipe hasil mengikuti adapter serta mapper yang ada dan `docs/database.md`. Jangan menyusunnya dari ingatan versi lain. |
+| `vercel-composition-patterns` | API komponen yang dipakai ulang lintas modul mengikuti komponen di `src/presentation/` dan `DESIGN.md`. |
+| `vercel-react-best-practices` | Performa Server/Client Component: hindari waterfall fetch, re-render yang tidak perlu, dan bundle klien yang memuat kerja server. Ukur dari pola yang sudah ada di `src/app` dan `src/presentation`. |
 
 <!-- SKILL-ROUTING:END -->
 
-<!-- NEXT-AGENTS-MD-START -->[Next.js Docs Index]|root: ./node_modules/next/dist/docs|STOP. What you remember about Next.js is WRONG for this project. Always search docs and read before any task.|If docs missing, run this command first: npx @next/codemod agents-md --output AGENTS.md|01-app:{04-glossary.md}|01-app/01-getting-started:{01-installation.md,02-project-structure.md,03-layouts-and-pages.md,04-linking-and-navigating.md,05-server-and-client-components.md,06-fetching-data.md,07-mutating-data.md,08-caching.md,09-revalidating.md,10-error-handling.md,11-css.md,12-images.md,13-fonts.md,14-metadata-and-og-images.md,15-route-handlers.md,16-proxy.md,17-deploying.md,18-upgrading.md}|01-app/02-guides:{adopting-partial-prefetching.md,ai-agents.md,analytics.md,authentication-with-cache-components.md,authentication.md,backend-for-frontend.md,building.md,caching-without-cache-components.md,cdn-caching.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,data-security.md,debugging.md,deploying-to-platforms.md,draft-mode.md,environment-variables.md,forms.md,how-revalidation-works.md,incremental-static-regeneration-cache-components.md,incremental-static-regeneration.md,instant-navigation.md,instrumentation.md,interactive-apps.md,internationalization.md,json-ld.md,lazy-loading.md,local-development.md,mcp.md,mdx.md,memory-usage.md,migrating-to-cache-components.md,multi-tenant.md,multi-zones.md,offline-support.md,open-telemetry.md,optimizing-prefetching.md,package-bundling.md,ppr-platform-guide.md,prefetching.md,preserving-ui-state.md,preventing-flash-before-hydration.md,production-checklist.md,progressive-web-apps.md,public-static-pages.md,redirecting.md,rendering-philosophy.md,sass.md,scripts.md,self-hosting.md,server-actions.md,server-and-client-boundary.md,single-page-applications.md,static-exports.md,streaming.md,tailwind-v3-css.md,third-party-libraries.md,videos.md,view-transitions.md}|01-app/02-guides/client-side-data-fetching:{swr.md,tanstack-query.md}|01-app/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|01-app/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|01-app/02-guides/upgrading:{codemods.md,version-14.md,version-15.md,version-16.md}|01-app/03-api-reference:{07-edge.md,08-turbopack.md}|01-app/03-api-reference/01-directives:{use-cache-private.md,use-cache-remote.md,use-cache.md,use-client.md,use-server.md}|01-app/03-api-reference/02-components:{font.md,form.md,image.md,link.md,script.md}|01-app/03-api-reference/03-file-conventions/01-metadata:{app-icons.md,manifest.md,opengraph-image.md,robots.md,sitemap.md}|01-app/03-api-reference/03-file-conventions/02-route-segment-config:{dynamicParams.md,instant.md,maxDuration.md,preferredRegion.md,prefetch.md,runtime.md}|01-app/03-api-reference/03-file-conventions:{default.md,dynamic-routes.md,error.md,forbidden.md,instrumentation-client.md,instrumentation.md,intercepting-routes.md,layout.md,loading.md,mdx-components.md,middleware.md,not-found.md,page.md,parallel-routes.md,proxy.md,public-folder.md,route-groups.md,route.md,src-folder.md,template.md,unauthorized.md}|01-app/03-api-reference/04-functions:{after.md,cacheLife.md,cacheTag.md,catchError.md,connection.md,cookies.md,draft-mode.md,fetch.md,forbidden.md,generate-image-metadata.md,generate-metadata.md,generate-sitemaps.md,generate-static-params.md,generate-viewport.md,headers.md,image-response.md,io.md,next-request.md,next-response.md,next-root-params.md,not-found.md,permanentRedirect.md,redirect.md,refresh.md,revalidatePath.md,revalidateTag.md,unauthorized.md,unstable_cache.md,unstable_noStore.md,unstable_rethrow.md,updateTag.md,use-link-status.md,use-offline.md,use-params.md,use-pathname.md,use-report-web-vitals.md,use-router.md,use-search-params.md,use-selected-layout-segment.md,use-selected-layout-segments.md,userAgent.md}|01-app/03-api-reference/05-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,appDir.md,assetPrefix.md,authInterrupts.md,basePath.md,cacheComponents.md,cacheHandlers.md,cacheLife.md,cacheMaxMemorySize.md,compress.md,crossOrigin.md,cssChunking.md,deploymentId.md,devIndicators.md,distDir.md,env.md,expireTime.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,htmlLimitedBots.md,httpAgentOptions.md,images.md,incrementalCacheHandlerPath.md,inlineCss.md,instrumentationClientInject.md,logging.md,mdxRs.md,onDemandEntries.md,optimizePackageImports.md,output.md,outputHashSalt.md,pageExtensions.md,partialPrefetching.md,poweredByHeader.md,prefetchInlining.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactCompiler.md,reactMaxHeadersLength.md,reactStrictMode.md,redirects.md,rewrites.md,sassOptions.md,serverActions.md,serverComponentsHmrCache.md,serverExternalPackages.md,staleTimes.md,staticGeneration.md,supportsImmutableAssets.md,taint.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,turbopackFileSystemCache.md,turbopackIgnoreIssue.md,turbopackLocalPostcssConfig.md,turbopackMemoryEviction.md,turbopackRustReactCompiler.md,typedRoutes.md,typescript.md,urlImports.md,useLightningcss.md,useOffline.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|01-app/03-api-reference/05-config:{02-typescript.md,03-eslint.md}|01-app/03-api-reference/06-cli:{create-next-app.md,next.md}|01-app/03-api-reference/07-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-implementing-ppr-in-an-adapter.md,07-runtime-integration.md,08-invoking-entrypoints.md,09-output-types.md,10-routing-information.md,11-use-cases.md,12-immutable-static-assets.md}|02-pages/01-getting-started:{01-installation.md,02-project-structure.md,04-images.md,05-fonts.md,06-css.md,11-deploying.md}|02-pages/02-guides:{analytics.md,authentication.md,babel.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,debugging.md,draft-mode.md,environment-variables.md,forms.md,incremental-static-regeneration.md,instrumentation.md,internationalization.md,lazy-loading.md,mdx.md,multi-zones.md,open-telemetry.md,package-bundling.md,post-css.md,preview-mode.md,production-checklist.md,redirecting.md,sass.md,scripts.md,self-hosting.md,static-exports.md,tailwind-v3-css.md,third-party-libraries.md}|02-pages/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|02-pages/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|02-pages/02-guides/upgrading:{codemods.md,version-10.md,version-11.md,version-12.md,version-13.md,version-14.md,version-9.md}|02-pages/03-building-your-application/01-routing:{01-pages-and-layouts.md,02-dynamic-routes.md,03-linking-and-navigating.md,05-custom-app.md,06-custom-document.md,07-api-routes.md,08-custom-error.md}|02-pages/03-building-your-application/02-rendering:{01-server-side-rendering.md,02-static-site-generation.md,04-automatic-static-optimization.md,05-client-side-rendering.md}|02-pages/03-building-your-application/03-data-fetching:{01-get-static-props.md,02-get-static-paths.md,03-get-server-side-props.md,05-client-side.md}|02-pages/03-building-your-application/06-configuring:{12-error-handling.md}|02-pages/04-api-reference:{06-edge.md,08-turbopack.md}|02-pages/04-api-reference/01-components:{font.md,form.md,head.md,image-legacy.md,image.md,link.md,script.md}|02-pages/04-api-reference/02-file-conventions:{instrumentation.md,proxy.md,public-folder.md,src-folder.md}|02-pages/04-api-reference/03-functions:{catchError.md,get-initial-props.md,get-server-side-props.md,get-static-paths.md,get-static-props.md,next-request.md,next-response.md,use-params.md,use-report-web-vitals.md,use-router.md,use-search-params.md,userAgent.md}|02-pages/04-api-reference/04-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,assetPrefix.md,basePath.md,bundlePagesRouterDependencies.md,compress.md,crossOrigin.md,deploymentId.md,devIndicators.md,distDir.md,env.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,httpAgentOptions.md,images.md,logging.md,onDemandEntries.md,optimizePackageImports.md,output.md,pageExtensions.md,poweredByHeader.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactStrictMode.md,redirects.md,rewrites.md,serverExternalPackages.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,typescript.md,urlImports.md,useLightningcss.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|02-pages/04-api-reference/04-config:{01-typescript.md,02-eslint.md}|02-pages/04-api-reference/05-cli:{create-next-app.md,next.md}|02-pages/04-api-reference/06-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-runtime-integration.md,07-invoking-entrypoints.md,08-output-types.md,09-routing-information.md,10-use-cases.md}|03-architecture:{accessibility.md,fast-refresh.md,nextjs-compiler.md,supported-browsers.md}|04-community:{01-contribution-guide.md,02-rspack.md}<!-- NEXT-AGENTS-MD-END -->
+## Agent skills
+
+Konfigurasi untuk skill engineering Matt Pocock (`to-tickets`, `to-spec`,
+`triage`, `grill-with-docs`, `improve-codebase-architecture`, `wayfinder`).
+Invariant repo di atas tetap berlaku; file di bawah hanya menyatakan di mana
+issue, label, dan dokumen domain berada.
+
+### Issue tracker
+
+GitHub Issues di `bpsprovkaltara/menara` lewat `gh`. Lihat `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Lima label default: `needs-triage`, `needs-info`, `ready-for-agent`,
+`ready-for-human`, `wontfix`. Lihat `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` di root (belum ada, dibuat lazily oleh
+`domain-modeling`), glosarium di `docs/glossary.md`, ADR di `docs/adr/`.
+Lihat `docs/agents/domain.md`.
+
+<!-- NEXT-AGENTS-MD-START -->[Next.js Docs Index]|root: ./node_modules/next/dist/docs|STOP. What you remember about Next.js is WRONG for this project. Always search docs and read before any task.|If those docs are missing, run pnpm install from the repo root so node_modules/next/dist/docs exists. Do not regenerate this file; that would overwrite the project instructions above.|01-app:{04-glossary.md}|01-app/01-getting-started:{01-installation.md,02-project-structure.md,03-layouts-and-pages.md,04-linking-and-navigating.md,05-server-and-client-components.md,06-fetching-data.md,07-mutating-data.md,08-caching.md,09-revalidating.md,10-error-handling.md,11-css.md,12-images.md,13-fonts.md,14-metadata-and-og-images.md,15-route-handlers.md,16-proxy.md,17-deploying.md,18-upgrading.md}|01-app/02-guides:{adopting-partial-prefetching.md,ai-agents.md,analytics.md,authentication-with-cache-components.md,authentication.md,backend-for-frontend.md,building.md,caching-without-cache-components.md,cdn-caching.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,data-security.md,debugging.md,deploying-to-platforms.md,draft-mode.md,environment-variables.md,forms.md,how-revalidation-works.md,incremental-static-regeneration-cache-components.md,incremental-static-regeneration.md,instant-navigation.md,instrumentation.md,interactive-apps.md,internationalization.md,json-ld.md,lazy-loading.md,local-development.md,mcp.md,mdx.md,memory-usage.md,migrating-to-cache-components.md,multi-tenant.md,multi-zones.md,offline-support.md,open-telemetry.md,optimizing-prefetching.md,package-bundling.md,ppr-platform-guide.md,prefetching.md,preserving-ui-state.md,preventing-flash-before-hydration.md,production-checklist.md,progressive-web-apps.md,public-static-pages.md,redirecting.md,rendering-philosophy.md,sass.md,scripts.md,self-hosting.md,server-actions.md,server-and-client-boundary.md,single-page-applications.md,static-exports.md,streaming.md,tailwind-v3-css.md,third-party-libraries.md,videos.md,view-transitions.md}|01-app/02-guides/client-side-data-fetching:{swr.md,tanstack-query.md}|01-app/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|01-app/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|01-app/02-guides/upgrading:{codemods.md,version-14.md,version-15.md,version-16.md}|01-app/03-api-reference:{07-edge.md,08-turbopack.md}|01-app/03-api-reference/01-directives:{use-cache-private.md,use-cache-remote.md,use-cache.md,use-client.md,use-server.md}|01-app/03-api-reference/02-components:{font.md,form.md,image.md,link.md,script.md}|01-app/03-api-reference/03-file-conventions/01-metadata:{app-icons.md,manifest.md,opengraph-image.md,robots.md,sitemap.md}|01-app/03-api-reference/03-file-conventions/02-route-segment-config:{dynamicParams.md,instant.md,maxDuration.md,preferredRegion.md,prefetch.md,runtime.md}|01-app/03-api-reference/03-file-conventions:{default.md,dynamic-routes.md,error.md,forbidden.md,instrumentation-client.md,instrumentation.md,intercepting-routes.md,layout.md,loading.md,mdx-components.md,middleware.md,not-found.md,page.md,parallel-routes.md,proxy.md,public-folder.md,route-groups.md,route.md,src-folder.md,template.md,unauthorized.md}|01-app/03-api-reference/04-functions:{after.md,cacheLife.md,cacheTag.md,catchError.md,connection.md,cookies.md,draft-mode.md,fetch.md,forbidden.md,generate-image-metadata.md,generate-metadata.md,generate-sitemaps.md,generate-static-params.md,generate-viewport.md,headers.md,image-response.md,io.md,next-request.md,next-response.md,next-root-params.md,not-found.md,permanentRedirect.md,redirect.md,refresh.md,revalidatePath.md,revalidateTag.md,unauthorized.md,unstable_cache.md,unstable_noStore.md,unstable_rethrow.md,updateTag.md,use-link-status.md,use-offline.md,use-params.md,use-pathname.md,use-report-web-vitals.md,use-router.md,use-search-params.md,use-selected-layout-segment.md,use-selected-layout-segments.md,userAgent.md}|01-app/03-api-reference/05-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,appDir.md,assetPrefix.md,authInterrupts.md,basePath.md,cacheComponents.md,cacheHandlers.md,cacheLife.md,cacheMaxMemorySize.md,compress.md,crossOrigin.md,cssChunking.md,deploymentId.md,devIndicators.md,distDir.md,env.md,expireTime.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,htmlLimitedBots.md,httpAgentOptions.md,images.md,incrementalCacheHandlerPath.md,inlineCss.md,instrumentationClientInject.md,logging.md,mdxRs.md,onDemandEntries.md,optimizePackageImports.md,output.md,outputHashSalt.md,pageExtensions.md,partialPrefetching.md,poweredByHeader.md,prefetchInlining.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactCompiler.md,reactMaxHeadersLength.md,reactStrictMode.md,redirects.md,rewrites.md,sassOptions.md,serverActions.md,serverComponentsHmrCache.md,serverExternalPackages.md,staleTimes.md,staticGeneration.md,supportsImmutableAssets.md,taint.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,turbopackFileSystemCache.md,turbopackIgnoreIssue.md,turbopackLocalPostcssConfig.md,turbopackMemoryEviction.md,turbopackRustReactCompiler.md,typedRoutes.md,typescript.md,urlImports.md,useLightningcss.md,useOffline.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|01-app/03-api-reference/05-config:{02-typescript.md,03-eslint.md}|01-app/03-api-reference/06-cli:{create-next-app.md,next.md}|01-app/03-api-reference/07-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-implementing-ppr-in-an-adapter.md,07-runtime-integration.md,08-invoking-entrypoints.md,09-output-types.md,10-routing-information.md,11-use-cases.md,12-immutable-static-assets.md}|02-pages/01-getting-started:{01-installation.md,02-project-structure.md,04-images.md,05-fonts.md,06-css.md,11-deploying.md}|02-pages/02-guides:{analytics.md,authentication.md,babel.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,debugging.md,draft-mode.md,environment-variables.md,forms.md,incremental-static-regeneration.md,instrumentation.md,internationalization.md,lazy-loading.md,mdx.md,multi-zones.md,open-telemetry.md,package-bundling.md,post-css.md,preview-mode.md,production-checklist.md,redirecting.md,sass.md,scripts.md,self-hosting.md,static-exports.md,tailwind-v3-css.md,third-party-libraries.md}|02-pages/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|02-pages/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|02-pages/02-guides/upgrading:{codemods.md,version-10.md,version-11.md,version-12.md,version-13.md,version-14.md,version-9.md}|02-pages/03-building-your-application/01-routing:{01-pages-and-layouts.md,02-dynamic-routes.md,03-linking-and-navigating.md,05-custom-app.md,06-custom-document.md,07-api-routes.md,08-custom-error.md}|02-pages/03-building-your-application/02-rendering:{01-server-side-rendering.md,02-static-site-generation.md,04-automatic-static-optimization.md,05-client-side-rendering.md}|02-pages/03-building-your-application/03-data-fetching:{01-get-static-props.md,02-get-static-paths.md,03-get-server-side-props.md,05-client-side.md}|02-pages/03-building-your-application/06-configuring:{12-error-handling.md}|02-pages/04-api-reference:{06-edge.md,08-turbopack.md}|02-pages/04-api-reference/01-components:{font.md,form.md,head.md,image-legacy.md,image.md,link.md,script.md}|02-pages/04-api-reference/02-file-conventions:{instrumentation.md,proxy.md,public-folder.md,src-folder.md}|02-pages/04-api-reference/03-functions:{catchError.md,get-initial-props.md,get-server-side-props.md,get-static-paths.md,get-static-props.md,next-request.md,next-response.md,use-params.md,use-report-web-vitals.md,use-router.md,use-search-params.md,userAgent.md}|02-pages/04-api-reference/04-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,assetPrefix.md,basePath.md,bundlePagesRouterDependencies.md,compress.md,crossOrigin.md,deploymentId.md,devIndicators.md,distDir.md,env.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,httpAgentOptions.md,images.md,logging.md,onDemandEntries.md,optimizePackageImports.md,output.md,pageExtensions.md,poweredByHeader.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactStrictMode.md,redirects.md,rewrites.md,serverExternalPackages.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,typescript.md,urlImports.md,useLightningcss.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|02-pages/04-api-reference/04-config:{01-typescript.md,02-eslint.md}|02-pages/04-api-reference/05-cli:{create-next-app.md,next.md}|02-pages/04-api-reference/06-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-runtime-integration.md,07-invoking-entrypoints.md,08-output-types.md,09-routing-information.md,10-use-cases.md}|03-architecture:{accessibility.md,fast-refresh.md,nextjs-compiler.md,supported-browsers.md}|04-community:{01-contribution-guide.md,02-rspack.md}<!-- NEXT-AGENTS-MD-END -->
