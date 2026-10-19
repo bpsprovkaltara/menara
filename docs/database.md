@@ -29,6 +29,10 @@ erDiagram
   TimKerja ||--o{ KeanggotaanTim : sejarah
   UnitKerja ||--o{ KeanggotaanTim : satker
   Pegawai ||--o{ KeanggotaanTim : anggota
+  Pegawai ||--o{ Tiket : pemilik
+  UnitKerja ||--o{ Tiket : satker
+  Tiket ||--o{ TiketEntri : utas
+  Tiket ||--o{ TiketBacaan : bacaan
 ```
 
 ERD meringkas relasi utama; semua FK, onDelete dan nullability tetap dibaca di schema, bukan diasumsikan dari gambar.
@@ -336,6 +340,30 @@ PK/unique field: `id                 String            @id @default(uuid())`.
 
 Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([timKerjaId])`; `@@index([unitKerjaId])`.
 
+### `tiket` — `Tiket`
+
+Tiket layanan kepegawaian (R1: laci `KONSULTASI`). Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
+
+PK/unique field: `id                       String      @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text = 'TERBUKA') = (ditutup_pada IS NULL)`.
+
+### `tiket_entri` — `TiketEntri`
+
+Utas tiket, append-only: tanpa update, tanpa `deletedAt`. Jenis `PESAN` (isi teks) atau `PERUBAHAN_STATUS` (status lama/baru).
+
+PK/unique field: `id                String          @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([tiketId, createdAt])`; CHECK `tiket_entri_bentuk`: `(jenis::text = 'PESAN' AND isi IS NOT NULL AND status_baru IS NULL) OR (jenis::text = 'PERUBAHAN_STATUS' AND status_baru IS NOT NULL)`.
+
+### `tiket_bacaan` — `TiketBacaan`
+
+Waktu terakhir tiket dibaca per pegawai; dibandingkan dengan stempel aktivitas untuk angka lonceng. Ditulis lewat `POST .../dibaca` dan oleh penulis entri.
+
+PK/unique field: `@@id([tiketId, pegawaiId])`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`.
+
 ### Konsep lintas modul
 
 Referensi numerik/regulasi berada pada tabel, bukan konstanta kode. Data tahunan long format: menambah tahun menambah baris, bukan kolom. Nama pegawai/jabatan workbook menjadi FK; jabatan asing menjadi blocker, bukan katalog baru otomatis.
@@ -350,7 +378,7 @@ Proyeksi PAK bulanan dihitung dari anchor + AK, tidak menyimpan tabel hasil proy
 
 ## Enums
 
-Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Tiket R1: LaciTiket = KONSULTASI, StatusTiket = TERBUKA/SELESAI, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; R2 menambah nilai, sehingga CHECK membandingkan enum lewat `::text`. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
 
 ## Indexing strategy
 

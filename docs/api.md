@@ -44,6 +44,20 @@ GET /api/sync/v1/pegawai/snapshot keyset, snapshotCursor halaman pertama tetap s
 
 GET /api/internal/pegawai?nip=… atau ?ids=id1,id2,… lookup minimized; tanpa parameter400. Payload sama dengan sync, mengecualikan alamat, tanggal lahir, agama, role, kinaraUserId; nomorHp terbatas. Kontrak lengkap field/cursor di [sync-api](sync-api.md).
 
+## Layanan kepegawaian
+
+Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan `session.user.id`; peran, gerbang, dan akses objek dibaca ulang dari DB oleh use case. Tiket yang tidak ada dan yang tidak boleh dilihat sama-sama 404. Tidak ada GET daftar atau detail tiket: halaman memanggil resolver composition. Schema di `src/shared/validations/layanan.validation.ts`, semuanya `.strict()`.
+
+| Endpoint | Body | Sukses |
+|---|---|---|
+| `POST /api/v1/layanan/tiket` | `buatTiketSchema`: `laci: "KONSULTASI"`, `judul` 5–150, `uraian` 1–5000, `kirimKeProvinsi` | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/balasan` | `balasTiketSchema`: `isi` 1–5000 | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke: "SELESAI"`, `catatan` opsional 1–2000 | 200 `{ status }` |
+| `POST /api/v1/layanan/tiket/:id/dibaca` | – | 204 |
+| `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, label hanya angka |
+
+Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `KEPALA_SUBBAGIAN_KOSONG`, `JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA`, `TIM_SDM_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
+
 ## Inventaris endpoint
 
 Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang digunakan pada file itu; izin tiap method, schema request dan serialisasi tepat dibaca pada route serta test, terutama bila GET/write berbeda. Segmen :id berarti parameter App Router. Endpoint auth NextAuth dikelola export handler.
@@ -83,6 +97,11 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | PATCH, DELETE | `/api/v1/jabatan-penugasan/:id` | `requireWrite` |
 | GET, POST | `/api/v1/jabatan-penugasan` | `requireDashboardRead`, `requireWrite` |
 | GET, POST | `/api/v1/kebutuhan-pegawai` | `requireRole`, `requireWrite` |
+| GET | `/api/v1/layanan/pemberitahuan` | `requireSession` |
+| POST | `/api/v1/layanan/tiket/:id/balasan` | `requireSession` |
+| POST | `/api/v1/layanan/tiket/:id/dibaca` | `requireSession` |
+| POST | `/api/v1/layanan/tiket/:id/status` | `requireSession` |
+| POST | `/api/v1/layanan/tiket` | `requireSession` |
 | GET | `/api/v1/notifikasi` | `requireScoped` |
 | GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
 | GET | `/api/v1/pegawai/:id/riwayat-tim` | `requireScoped` |

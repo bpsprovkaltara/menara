@@ -568,12 +568,11 @@ Pemeriksaan manual:
 
 Urutan:
 1. Refactor `requireScoped`.
-2. R1, dengan ⛔ migrasi dan prasyarat §5. Gerbang belum diaktifkan untuk pegawai.
-3. ⛔ Entri kontrak §11 (PR dokumen; sudah ditulis 2026-10-13, perlu di-merge).
-4. R4 (lampiran), dengan ⛔ migrasi; spec terpisah lebih dulu. Gerbang produksi dibuka.
-5. R2, dengan ⛔ migrasi.
-6. ⛔ Pengecekan tata naskah dinas.
-7. R3, dengan ⛔ migrasi dan seed.
+2. ⛔ Entri kontrak §11 (PR dokumen; sudah ditulis 2026-10-13, perlu di-merge).
+3. R1 dan R4 (lampiran) di-merge dan dirilis bersama, masing-masing dengan ⛔ migrasinya, setelah prasyarat §5 terpenuhi. Gerbang produksi terbuka saat rilis ini; kategori kepegawaian Suaraku ditutup di hari yang sama (kontrak §12).
+4. R2, dengan ⛔ migrasi.
+5. ⛔ Pengecekan tata naskah dinas.
+6. R3, dengan ⛔ migrasi dan seed.
 
 Rollback:
 - Revert PR irisan untuk menghapus route, halaman, dan menu. Tabel dan data tetap utuh.

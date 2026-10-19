@@ -108,6 +108,26 @@ Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas sch
 
 L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 administrator infrastruktur untuk DB/network/host adalah rancangan eskalasi historis; nama, kontak dan target waktunya belum dipelihara — diisi operator.
 
+## Layanan kepegawaian
+
+**Prasyarat data sebelum gerbang dibuka di produksi** (diperiksa operator, bukan agent):
+
+1. Tim SDM (`tim_kerja.kode_eksternal = 'TIM_SDM'`) punya minimal satu anggota berlaku di satker provinsi.
+2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan anggota Tim SDM. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari Tim SDM tidak punya pembaca.
+3. Setiap satker kab/kota punya pemangku jabatan Kepala Subbagian Umum (`92810`) berstatus `AKTIF`. Bila tidak, layanan satker itu tampil "belum dibuka".
+4. Tidak ada anggota Tim SDM yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+
+Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
+
+**Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
+
+- catat sebelum akses: alasan insiden, waktu, operator, dan tabel yang dibuka; jangan catat judul, isi, atau NIP;
+- baca seminimal mungkin, utamakan kolom metadata (`id`, `status`, stempel) daripada `judul` dan `isi`;
+- jangan `UPDATE`/`DELETE` `tiket_entri` (append-only) dan jangan mengubah `jalur` atau `dikecualikan_pegawai_ids`;
+- jangan menyalin isi ke tiket insiden, chat, atau log.
+
+Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
+
 ## Recovery
 
 Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui pnpm db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.
