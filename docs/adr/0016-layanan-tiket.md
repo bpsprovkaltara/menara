@@ -86,7 +86,9 @@ dirilis bersama.
 
 - Pemeriksaan pembaca membaca ulang DB pada setiap use case.
 - Hitungan lonceng memakai SQL mentah berparameter yang harus setara dengan aturan
-  akses di TypeScript. Kesetaraannya dijaga test integrasi `menara_test` (plan R1.5).
+  akses di TypeScript. Kesetaraannya akan dijaga test integrasi `menara_test` (plan
+  R1.5; belum ditulis, menunggu migrasi). Sampai itu, yang ada hanya test pemetaan
+  SQL di `tests/tiket-store-mapping.test.ts`.
 - Jalur PROVINSI bisa tidak terbaca sementara bila satu-satunya ADMIN provinsi sedang
   berperan lain (D23).
 

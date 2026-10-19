@@ -137,7 +137,7 @@ Semua temuan diverifikasi dengan `git show origin/feature/tiket-notifikasi:<path
 
 Setiap butir punya default. Plan memakai default itu bila pemilik tidak menjawab lain.
 
-- **KT1. R1 dirilis tanpa lampiran.** *(Dibatalkan 2026-10-13: lampiran dikerjakan sesudah R1 dan gerbang produksi dibuka bersamanya. R1 boleh di-merge tanpa lampiran, tetapi tidak diaktifkan untuk pegawai sebelum R4. Teks default di bawah tidak lagi dipakai.)* §5 menyatakan "Pegawai boleh melampirkan berkas". Pemilik sudah menaruh lampiran di R4. Ketegangannya: selama R1–R3, kemampuan itu belum ada.
+- **KT1. R1 dirilis tanpa lampiran.** *(Dibatalkan 2026-10-13: lampiran dikerjakan sesudah R1 dan gerbang produksi dibuka bersamanya. R1 boleh di-merge tanpa lampiran, tetapi tidak diaktifkan untuk pegawai sebelum R4. Teks default di bawah tidak lagi dipakai. Diperbarui 2026-10-18: R1 tidak di-merge sendirian; R1 dan R4 di-merge dan dirilis bersama, kontrak §12.)* §5 menyatakan "Pegawai boleh melampirkan berkas". Pemilik sudah menaruh lampiran di R4. Ketegangannya: selama R1–R3, kemampuan itu belum ada.
   - **Default:** R1 tetap dirilis. Halaman buat tiket menampilkan "Lampiran belum tersedia; kirim berkas lewat jalur resmi di luar Menara bila diperlukan." Entri §16 mencatat bahwa irisan 2 belum selesai sebelum R4.
   - Minta konfirmasi singkat dari pemilik.
 - **KT2. Penyimpanan lampiran (R4).** *(Ditutup 2026-10-13: opsi (a) `bytea`, lihat ADR 0015.)*
@@ -859,7 +859,7 @@ Halaman `src/app/(dashboard)/sistem/audit/page.tsx` mendapat label `ENTITAS_LABE
 | Gerbang terbuka di produksi segera setelah R1 dirilis | Prasyarat data (plan §5) diperiksa operator sebelum merge R1 |
 | ADMIN provinsi membaca semua tiket SATKER | Sesuai §4. Teks bantuan form menjelaskan pembacanya |
 | Satu-satunya ADMIN provinsi berganti peran | D23 dan teks bantuan |
-| Lampiran belum ada saat R1 di-merge | Gerbang tidak diaktifkan untuk pegawai sebelum R4 (kontrak §11) |
+| Lampiran belum ada saat R1 di-merge | R1 dan R4 di-merge dan dirilis bersama (kontrak §11, §12) |
 | Konflik dengan pekerjaan `requireScoped` yang belum di-commit | Cabang dibuat dari `main` setelah pekerjaan itu di-merge. Berkas yang disentuh modul ini bersih (plan §0) |
 | Petugas lupa mencatat nomor yang diberikan di luar Menara | Prosedur tim Kepegawaian; ada fitur catat langsung |
 | Bentuk `error.meta` P2002 di adapter-pg belum diketahui | Test integrasi mengunci pembedaan dua indeks (plan R3) |
