@@ -3,6 +3,8 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // AGENTS.md dirawat manual (indeks docs Next lengkap); jangan ditimpa `next dev`.
+  agentRules: false,
   turbopack: {
     root: path.resolve(__dirname),
   },
