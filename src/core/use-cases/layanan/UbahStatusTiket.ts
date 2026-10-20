@@ -37,7 +37,7 @@ export class UbahStatusTiket {
   }): Promise<Result<{ status: StatusTiket }, DomainError>> {
     const berizin = await muatTiketBerizin(this.deps, input.userId, input.tiketId);
     if (!berizin.ok) return berizin;
-    const { tiket, pembaca, peranSaya } = berizin.value;
+    const { tiket, pegawaiId, peranSaya } = berizin.value;
 
     // PEMBACA tidak punya aktor: periksaTransisiTiket menolaknya sebagai AKTOR.
     const aktor = peranSaya === "PEMBACA" ? null : peranSaya;
@@ -53,7 +53,7 @@ export class UbahStatusTiket {
 
     const hasil = await this.deps.tiket.tulisPadaTiketTerbuka({
       tiketId: tiket.id,
-      penulisPegawaiId: pembaca.pegawaiId as string, // dijamin non-null oleh muatTiketBerizin
+      penulisPegawaiId: pegawaiId,
       entri: {
         jenis: "PERUBAHAN_STATUS",
         isi: input.catatan ?? null,

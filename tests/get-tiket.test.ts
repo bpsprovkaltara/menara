@@ -25,8 +25,12 @@ const ENTRI: EntriRow = {
   pengirim: { pegawaiId: "pemilik", nama: "Pemilik Uji" },
 };
 
-function bangun(status: "TERBUKA" | "SELESAI" = "TERBUKA", konteksKab = KONTEKS_KAB_TERBUKA) {
-  const fake = buatFakeTiketStore([tiketFake({ status })], { "tiket-1": [ENTRI] });
+function bangun(
+  status: "TERBUKA" | "SELESAI" = "TERBUKA",
+  konteksKab = KONTEKS_KAB_TERBUKA,
+  jalur: "SATKER" | "PROVINSI" = "SATKER",
+) {
+  const fake = buatFakeTiketStore([tiketFake({ status, jalur })], { "tiket-1": [ENTRI] });
   return new GetTiket({
     tiket: fake.store,
     pembaca: buatFakePembacaQuery({
@@ -79,6 +83,15 @@ describe("GetTiket", () => {
     const hasil = await ambil(bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] }), "pemilik");
     assert.ok(hasil.ok);
     assert.equal(hasil.value.gerbangKosong, true);
+  });
+
+  it("gerbang satker kosong tidak memengaruhi tiket jalur PROVINSI (§8.1)", async () => {
+    const hasil = await ambil(
+      bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] }, "PROVINSI"),
+      "pemilik",
+    );
+    assert.ok(hasil.ok);
+    assert.equal(hasil.value.gerbangKosong, false);
   });
 
   it("orang luar mendapat 404", async () => {

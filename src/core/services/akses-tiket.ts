@@ -1,7 +1,8 @@
-import type {
-  GerbangAntrean,
-  JalurTiket,
-  PembacaTiket,
+import {
+  tertutupBagi,
+  type GerbangAntrean,
+  type JalurTiket,
+  type PembacaTiket,
 } from "./gerbang-layanan";
 
 /** Pembaca beserta satker tempat ia menjadi petugas gerbang (spec §7.2). */
@@ -45,8 +46,7 @@ export function kriteriaAksesTiket(
   if (pembaca.pegawaiId === null) return null;
   return {
     pegawaiId: pembaca.pegawaiId,
-    tertutup:
-      pembaca.superAdmin || pembaca.kepalaSatker || pembaca.kepalaBagianUmum,
+    tertutup: tertutupBagi(pembaca),
     adminProvinsi: pembaca.adminProvinsi,
     petugasDiSatkerId: pembaca.petugasDiSatkerId,
   };

@@ -12,8 +12,10 @@ import {
   TEKS_CUTI,
   TEKS_JANGAN_NIP,
   TEKS_KIRIM_PROVINSI,
+  TEKS_PEMBACA_TIKET,
 } from "@/shared/constants/layanan";
 import {
+  BATAS_TIKET,
   buatTiketSchema,
   type BuatTiketInput,
 } from "@/shared/validations/layanan.validation";
@@ -38,7 +40,7 @@ export function BuatTiketForm() {
           e.preventDefault();
           const hasil = buatTiketSchema.safeParse({ laci: "KONSULTASI", judul, uraian, kirimKeProvinsi });
           if (!hasil.success) {
-            setGalatKlien(hasil.error.issues[0]?.path[0] === "judul" ? "Judul 5–150 karakter." : "Uraian wajib diisi, paling banyak 5000 karakter.");
+            setGalatKlien(hasil.error.issues[0]?.path[0] === "judul" ? `Judul ${BATAS_TIKET.judulMin}–${BATAS_TIKET.judulMaks} karakter.` : `Uraian wajib diisi, paling banyak ${BATAS_TIKET.isiMaks} karakter.`);
             return;
           }
           setGalatKlien(null);
@@ -53,8 +55,8 @@ export function BuatTiketForm() {
           <TextInput
             aria-label="Judul"
             required
-            minLength={5}
-            maxLength={150}
+            minLength={BATAS_TIKET.judulMin}
+            maxLength={BATAS_TIKET.judulMaks}
             value={judul}
             onChange={(e) => setJudul(e.target.value)}
           />
@@ -64,12 +66,13 @@ export function BuatTiketForm() {
             aria-label="Uraian"
             required
             rows={6}
-            maxLength={5000}
+            maxLength={BATAS_TIKET.isiMaks}
             value={uraian}
             onChange={(e) => setUraian(e.target.value)}
           />
         </FormField>
         <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">{TEKS_PEMBACA_TIKET}</p>
           <Checkbox
             label="Kirim ke provinsi"
             checked={kirimKeProvinsi}

@@ -12,10 +12,10 @@ export class TandaiTiketDibaca {
   }): Promise<Result<void, DomainError>> {
     const berizin = await muatTiketBerizin(this.deps, input.userId, input.tiketId);
     if (!berizin.ok) return berizin;
-    const { tiket, pembaca } = berizin.value;
+    const { tiket, pegawaiId } = berizin.value;
     await this.deps.tiket.tandaiDibaca(
       tiket.id,
-      pembaca.pegawaiId as string, // dijamin non-null oleh muatTiketBerizin
+      pegawaiId,
       jamSekarang(this.deps),
     );
     return ok(undefined);

@@ -8,13 +8,15 @@ import {
   type GerbangAntrean,
 } from "@/core/services/gerbang-layanan";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import type { PortLayanan } from "./KapasitasLayanan";
+import type { PortLayanan } from "./deps";
 
 export type PeranSaya = "PEMILIK" | "PENJAWAB" | "PEMBACA";
 
 export interface TiketBerizin {
   tiket: TiketRow;
   pembaca: PembacaTiketTermuat;
+  /** `pembaca.pegawaiId` yang sudah dipastikan tidak null. */
+  pegawaiId: string;
   gerbang: GerbangAntrean;
   peranSaya: PeranSaya;
 }
@@ -56,5 +58,5 @@ export async function muatTiketBerizin(
       : bolehMenjawabTiket(ringkas, pembaca, gerbang)
         ? "PENJAWAB"
         : "PEMBACA";
-  return ok({ tiket, pembaca, gerbang, peranSaya });
+  return ok({ tiket, pembaca, pegawaiId: pembaca.pegawaiId, gerbang, peranSaya });
 }

@@ -48,7 +48,7 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
     resolveKapasitasLayananUseCase().execute({ userId }).then(unwrap),
     resolveListTiketSayaUseCase().execute({ userId, kelompok, page }).then(unwrap),
   ]);
-  const bolehAjukan = kapasitas.punyaPegawai && kapasitas.alasanTertutup === null;
+  const { bolehAjukan } = kapasitas;
   const kelompokParam = kelompok === "DITUTUP" ? "ditutup" : undefined;
 
   return (

@@ -10,6 +10,7 @@ import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { TEKS_JANGAN_NIP } from "@/shared/constants/layanan";
 import {
+  BATAS_TIKET,
   balasTiketSchema,
   type BalasTiketInput,
 } from "@/shared/validations/layanan.validation";
@@ -52,7 +53,7 @@ export function BalasForm({ tiketId }: { tiketId: string }) {
           e.preventDefault();
           const hasil = balasTiketSchema.safeParse({ isi });
           if (!hasil.success) {
-            setGalatKlien("Balasan wajib diisi, paling banyak 5000 karakter.");
+            setGalatKlien(`Balasan wajib diisi, paling banyak ${BATAS_TIKET.isiMaks} karakter.`);
             return;
           }
           setGalatKlien(null);
@@ -71,7 +72,7 @@ export function BalasForm({ tiketId }: { tiketId: string }) {
             aria-label="Balasan"
             required
             rows={4}
-            maxLength={5000}
+            maxLength={BATAS_TIKET.isiMaks}
             value={isi}
             onChange={(e) => setIsi(e.target.value)}
           />

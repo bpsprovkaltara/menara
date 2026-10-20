@@ -105,7 +105,8 @@ function idPetugas(gerbang: GerbangAntrean): string[] {
   return gerbang.petugas.map((petugas) => petugas.pegawaiId);
 }
 
-function tertutupBagi(pembaca: PembacaTiket): boolean {
+/** Kepala, Kabag Umum, dan SUPER_ADMIN tidak membaca tiket orang lain (spec §3). */
+export function tertutupBagi(pembaca: PembacaTiket): boolean {
   return pembaca.superAdmin || pembaca.kepalaSatker || pembaca.kepalaBagianUmum;
 }
 

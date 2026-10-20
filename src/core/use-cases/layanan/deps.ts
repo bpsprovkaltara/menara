@@ -1,5 +1,11 @@
+import type { IGerbangLayananQuery } from "@/core/repositories/IGerbangLayananQuery";
+import type { IPembacaTiketQuery } from "@/core/repositories/IPembacaTiketQuery";
 import type { ITiketStore } from "@/core/repositories/ITiketStore";
-import type { PortLayanan } from "./KapasitasLayanan";
+
+export interface PortLayanan {
+  pembaca: IPembacaTiketQuery;
+  gerbang: IGerbangLayananQuery;
+}
 
 /** Port yang dipakai semua use case tiket. `jam` diinjeksikan supaya waktu bisa diuji. */
 export interface DepsTiket extends PortLayanan {

@@ -92,6 +92,7 @@ export class PrismaPembacaTiketQuery implements IPembacaTiketQuery {
     });
     // Kandidat bisa beralih peran (D23): ADMIN dinilai dari UserRole, bukan activeRole.
     const hasil = await this.turunkan(pengguna, true);
+    // `user.pegawai_id` unik untuk akun belum terhapus, jadi Map ini hanya pengaman.
     const unik = new Map(hasil.map((h) => [h.pegawaiId, h]));
     return [...unik.values()].map((h) => ({
       pegawaiId: h.pegawaiId,

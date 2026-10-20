@@ -7,9 +7,13 @@
  */
 
 import type {
+  AuditTiket,
+  BuatTiketData,
   DaftarTiketItem,
   EntriRow,
   ITiketStore,
+  KelompokTiket,
+  ModeDaftarTiket,
   TiketRow,
   TulisPadaTiketTerbuka,
 } from "@/core/repositories/ITiketStore";
@@ -41,7 +45,7 @@ const SELECT_TIKET = {
  */
 export function petakanWhereAkses(
   k: KriteriaAksesTiket,
-  mode: "SAYA" | "ANTREAN",
+  mode: ModeDaftarTiket,
 ): Prisma.TiketWhereInput | null {
   if (mode === "SAYA") return { pemilikPegawaiId: k.pegawaiId };
   if (k.tertutup) return null;
@@ -62,6 +66,29 @@ export function petakanWhereAkses(
   }
   if (cabang.length === 0) return null;
   return { pemilikPegawaiId: { not: k.pegawaiId }, OR: cabang };
+}
+
+type Tx = Prisma.TransactionClient;
+
+async function catatBacaan(tx: Tx, tiketId: string, pegawaiId: string, pada: Date) {
+  await tx.tiketBacaan.upsert({
+    where: { tiketId_pegawaiId: { tiketId, pegawaiId } },
+    create: { tiketId, pegawaiId, terakhirDibacaPada: pada },
+    update: { terakhirDibacaPada: pada },
+  });
+}
+
+/** Audit tanpa isi tiket (spec §13). */
+async function catatAudit(tx: Tx, tiketId: string, audit: AuditTiket) {
+  await recordAuditLog(tx, {
+    entity: "tiket",
+    entityId: tiketId,
+    action: audit.action,
+    actorId: audit.actorUserId,
+    before: audit.before,
+    after: audit.after,
+    catatan: null,
+  });
 }
 
 export class PrismaTiketStore implements ITiketStore {
@@ -98,8 +125,8 @@ export class PrismaTiketStore implements ITiketStore {
 
   async daftarTiket(
     kriteria: KriteriaAksesTiket,
-    mode: "SAYA" | "ANTREAN",
-    filter: { kelompok: "TERBUKA" | "DITUTUP"; skip: number; take: number },
+    mode: ModeDaftarTiket,
+    filter: { kelompok: KelompokTiket; skip: number; take: number },
   ): Promise<{ rows: DaftarTiketItem[]; total: number }> {
     const akses = petakanWhereAkses(kriteria, mode);
     if (!akses) return { rows: [], total: 0 };
@@ -145,7 +172,7 @@ export class PrismaTiketStore implements ITiketStore {
   }
 
   async buatTiket(
-    input: Parameters<ITiketStore["buatTiket"]>[0],
+    input: BuatTiketData,
   ): Promise<{ id: string }> {
     return this.prisma.$transaction(async (tx) => {
       const tiket = await tx.tiket.create({
@@ -173,26 +200,8 @@ export class PrismaTiketStore implements ITiketStore {
           createdAt: input.pada,
         },
       });
-      await tx.tiketBacaan.upsert({
-        where: {
-          tiketId_pegawaiId: { tiketId: tiket.id, pegawaiId: input.dibuatOlehPegawaiId },
-        },
-        create: {
-          tiketId: tiket.id,
-          pegawaiId: input.dibuatOlehPegawaiId,
-          terakhirDibacaPada: input.pada,
-        },
-        update: { terakhirDibacaPada: input.pada },
-      });
-      await recordAuditLog(tx, {
-        entity: "tiket",
-        entityId: tiket.id,
-        action: input.audit.action,
-        actorId: input.audit.actorUserId,
-        before: input.audit.before,
-        after: input.audit.after,
-        catatan: null,
-      });
+      await catatBacaan(tx, tiket.id, input.dibuatOlehPegawaiId, input.pada);
+      await catatAudit(tx, tiket.id, input.audit);
       return { id: tiket.id };
     });
   }
@@ -238,28 +247,8 @@ export class PrismaTiketStore implements ITiketStore {
         },
         select: { id: true },
       });
-      await tx.tiketBacaan.upsert({
-        where: {
-          tiketId_pegawaiId: { tiketId: input.tiketId, pegawaiId: input.penulisPegawaiId },
-        },
-        create: {
-          tiketId: input.tiketId,
-          pegawaiId: input.penulisPegawaiId,
-          terakhirDibacaPada: pada,
-        },
-        update: { terakhirDibacaPada: pada },
-      });
-      if (input.audit) {
-        await recordAuditLog(tx, {
-          entity: "tiket",
-          entityId: input.tiketId,
-          action: input.audit.action,
-          actorId: input.audit.actorUserId,
-          before: input.audit.before,
-          after: input.audit.after,
-          catatan: null,
-        });
-      }
+      await catatBacaan(tx, input.tiketId, input.penulisPegawaiId, pada);
+      if (input.audit) await catatAudit(tx, input.tiketId, input.audit);
       return { entriId: entri.id };
     });
   }

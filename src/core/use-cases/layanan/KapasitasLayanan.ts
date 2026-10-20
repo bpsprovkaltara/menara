@@ -1,8 +1,4 @@
-import type { IGerbangLayananQuery } from "@/core/repositories/IGerbangLayananQuery";
-import type {
-  IPembacaTiketQuery,
-  PembacaTiketTermuat,
-} from "@/core/repositories/IPembacaTiketQuery";
+import type { PembacaTiketTermuat } from "@/core/repositories/IPembacaTiketQuery";
 import type { DomainError } from "@/core/errors/domain-error";
 import {
   kriteriaAksesTiket,
@@ -16,13 +12,9 @@ import {
   type GerbangAntrean,
 } from "@/core/services/gerbang-layanan";
 import { ok, type Result } from "@/shared-kernel/result";
+import type { PortLayanan } from "./deps";
 
 export type AlasanGerbangTertutup = AlasanAntreanTertutup | "SATKER_TIDAK_TERDATA";
-
-export interface PortLayanan {
-  pembaca: IPembacaTiketQuery;
-  gerbang: IGerbangLayananQuery;
-}
 
 export interface KapasitasPembaca {
   pembaca: PembacaTiketTermuat;
@@ -74,6 +66,10 @@ export interface KapasitasLayananHasil {
   gerbang: GerbangAntrean | null;
   alasanTertutup: AlasanGerbangTertutup | null;
   bolehAntrean: boolean;
+  /** Punya pegawai dan gerbang satkernya terbuka. */
+  bolehAjukan: boolean;
+  /** ADMIN provinsi aktif yang tidak tertutup; untuk teks bantuan antrean (D23). */
+  adminProvinsi: boolean;
 }
 
 export class KapasitasLayanan {
@@ -83,11 +79,14 @@ export class KapasitasLayanan {
     userId: string;
   }): Promise<Result<KapasitasLayananHasil, DomainError>> {
     const k = await muatKapasitas(this.port, input.userId);
+    const punyaPegawai = k.pembaca.pegawaiId !== null;
     return ok({
-      punyaPegawai: k.pembaca.pegawaiId !== null,
+      punyaPegawai,
       gerbang: k.gerbang,
       alasanTertutup: k.alasanTertutup,
       bolehAntrean: k.bolehAntrean,
+      bolehAjukan: punyaPegawai && k.alasanTertutup === null,
+      adminProvinsi: k.kriteria !== null && !k.kriteria.tertutup && k.kriteria.adminProvinsi,
     });
   }
 }

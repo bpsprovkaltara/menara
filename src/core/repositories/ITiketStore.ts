@@ -58,6 +58,23 @@ export interface AuditTiket {
 
 export type StempelWaktu = "now" | "coalesce-now" | null;
 
+/** TERBUKA = status TERBUKA; DITUTUP = status lainnya. */
+export type KelompokTiket = "TERBUKA" | "DITUTUP";
+export type ModeDaftarTiket = "SAYA" | "ANTREAN";
+
+export interface BuatTiketData {
+  laci: LaciTiket;
+  judul: string;
+  uraian: string;
+  pemilikPegawaiId: string;
+  dibuatOlehPegawaiId: string;
+  satkerId: string;
+  jalur: JalurTiket;
+  dikecualikanPegawaiIds: readonly string[];
+  pada: Date;
+  audit: AuditTiket;
+}
+
 export interface TulisPadaTiketTerbuka {
   tiketId: string;
   penulisPegawaiId: string;
@@ -88,22 +105,11 @@ export interface ITiketStore {
    */
   daftarTiket(
     kriteria: KriteriaAksesTiket,
-    mode: "SAYA" | "ANTREAN",
-    filter: { kelompok: "TERBUKA" | "DITUTUP"; skip: number; take: number },
+    mode: ModeDaftarTiket,
+    filter: { kelompok: KelompokTiket; skip: number; take: number },
   ): Promise<{ rows: DaftarTiketItem[]; total: number }>;
   /** Satu transaksi: tiket + entri PESAN pertama + bacaan pembuat + audit. */
-  buatTiket(input: {
-    laci: LaciTiket;
-    judul: string;
-    uraian: string;
-    pemilikPegawaiId: string;
-    dibuatOlehPegawaiId: string;
-    satkerId: string;
-    jalur: JalurTiket;
-    dikecualikanPegawaiIds: readonly string[];
-    pada: Date;
-    audit: AuditTiket;
-  }): Promise<{ id: string }>;
+  buatTiket(input: BuatTiketData): Promise<{ id: string }>;
   /**
    * Satu transaksi dengan CAS `WHERE id AND status = 'TERBUKA'` lebih dulu (spec §7.4).
    * Nol baris berubah: `null` dan tidak ada yang ditulis.

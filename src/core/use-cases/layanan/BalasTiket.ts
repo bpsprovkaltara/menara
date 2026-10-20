@@ -19,7 +19,7 @@ export class BalasTiket {
   }): Promise<Result<{ id: string }, DomainError>> {
     const berizin = await muatTiketBerizin(this.deps, input.userId, input.tiketId);
     if (!berizin.ok) return berizin;
-    const { tiket, pembaca, peranSaya } = berizin.value;
+    const { tiket, pegawaiId, peranSaya } = berizin.value;
 
     // ADMIN provinsi pada jalur SATKER hanya membaca.
     if (peranSaya === "PEMBACA") {
@@ -36,7 +36,7 @@ export class BalasTiket {
 
     const hasil = await this.deps.tiket.tulisPadaTiketTerbuka({
       tiketId: tiket.id,
-      penulisPegawaiId: pembaca.pegawaiId as string, // dijamin non-null oleh muatTiketBerizin
+      penulisPegawaiId: pegawaiId,
       entri: { jenis: "PESAN", isi: input.isi },
       set,
       pada: jamSekarang(this.deps),

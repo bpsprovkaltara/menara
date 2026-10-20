@@ -29,6 +29,7 @@ import {
   labelMenunggu,
   statusTiketLabel,
   statusTiketVariant,
+  TEKS_BANTUAN_ADMIN_PROVINSI,
 } from "@/shared/constants/layanan";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -46,7 +47,6 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
     await resolveListAntreanTiketUseCase().execute({ userId, kelompok, page }),
   );
   const kelompokParam = kelompok === "DITUTUP" ? "ditutup" : undefined;
-  const adaBacaSaja = rows.some((r) => r.peranSaya === "PEMBACA");
 
   return (
     <div className="space-y-6">
@@ -55,11 +55,8 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
           title="Antrean Layanan"
           description="Tiket pegawai yang menunggu tanggapan petugas, diurutkan dari yang paling lama menunggu."
         />
-        {adaBacaSaja && (
-          <p className="text-sm text-muted-foreground">
-            Tiket berlabel Membaca hanya dapat Anda baca. Sebagai ADMIN provinsi, Anda menjawab tiket
-            yang dikirim ke provinsi; tiket satuan kerja dijawab petugas satuan kerjanya.
-          </p>
+        {kapasitas.adminProvinsi && (
+          <p className="text-sm text-muted-foreground">{TEKS_BANTUAN_ADMIN_PROVINSI}</p>
         )}
         <FilterChips
           renderLink={renderNavLink}

@@ -1,5 +1,5 @@
 import { AuthorizationError, type DomainError } from "@/core/errors/domain-error";
-import type { DaftarTiketItem } from "@/core/repositories/ITiketStore";
+import type { DaftarTiketItem, KelompokTiket } from "@/core/repositories/ITiketStore";
 import { evaluasiKriteria } from "@/core/services/akses-tiket";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import type { DepsTiket } from "./deps";
@@ -15,7 +15,7 @@ export class ListAntreanTiket {
 
   async execute(input: {
     userId: string;
-    kelompok: "TERBUKA" | "DITUTUP";
+    kelompok: KelompokTiket;
     page: number;
   }): Promise<Result<{ rows: BarisAntrean[]; total: number }, DomainError>> {
     const { kriteria, bolehAntrean } = await muatKapasitas(this.deps, input.userId);

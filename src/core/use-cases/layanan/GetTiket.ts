@@ -38,7 +38,8 @@ export class GetTiket {
       peranSaya,
       bolehMembalas: peranSaya !== "PEMBACA" && bolehMembalasTiket(tiket.status),
       transisi: transisiTersedia(tiket.laci, null, tiket.status, aktor),
-      gerbangKosong: gerbang.petugas.length === 0,
+      // Gerbang satker hanya menjawab jalur SATKER; jalur PROVINSI tidak terpengaruh (§8.1).
+      gerbangKosong: tiket.jalur === "SATKER" && gerbang.petugas.length === 0,
     });
   }
 }

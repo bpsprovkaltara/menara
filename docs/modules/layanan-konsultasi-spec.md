@@ -767,7 +767,7 @@ Aturan:
 - Ambil `/api/v1/notifikasi` hanya bila `role !== "PEGAWAI"`. Rute itu hanya untuk `DASHBOARD_ROLES`, dan **tidak disentuh** karena sedang diubah pekerjaan `requireScoped`.
 - Ambil `/api/v1/layanan/pemberitahuan` untuk semua peran.
 - Gabungkan lewat `gabungNotifikasi(a, b)` (`notification-bell-helpers.ts`). Sumber yang gagal (403 atau galat jaringan) diperlakukan kosong, dan total dijumlahkan.
-- Ambil ulang setiap `usePathname()` berubah, agar angka turun setelah tiket dibaca.
+- Ambil ulang setiap `usePathname()` berubah, agar angka turun setelah tiket dibaca. Karena `POST …/dibaca` bisa selesai setelah pathname berubah, `tandai-dibaca.tsx` juga memancarkan event window `EVENT_LONCENG_SEGARKAN` setelah respons sukses, dan lonceng mengambil ulang saat menerimanya.
 
 ## 13. Privasi, keamanan, audit
 

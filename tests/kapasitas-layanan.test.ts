@@ -39,21 +39,25 @@ describe("KapasitasLayanan", () => {
     assert.equal(k.bolehAntrean, true);
     assert.equal(k.alasanTertutup, null);
     assert.equal(k.gerbang?.terbuka, true);
+    assert.equal(k.bolehAjukan, true);
   });
 
   it("pegawai biasa tidak punya antrean", async () => {
     const k = await nilai(bangun(), "pemilik");
     assert.equal(k.bolehAntrean, false);
+    assert.equal(k.adminProvinsi, false);
   });
 
   it("ADMIN provinsi boleh antrean walau bukan petugas", async () => {
     const k = await nilai(bangun(), "admin-prov");
     assert.equal(k.bolehAntrean, true);
+    assert.equal(k.adminProvinsi, true);
   });
 
   it("pembaca tertutup (Kepala) tidak boleh antrean walau ADMIN", async () => {
     const k = await nilai(bangun(), "kepala-admin");
     assert.equal(k.bolehAntrean, false);
+    assert.equal(k.adminProvinsi, false);
   });
 
   it("anggota Tim SDM di provinsi adalah petugas", async () => {
@@ -65,8 +69,8 @@ describe("KapasitasLayanan", () => {
   it("akun tanpa pegawai: tanpa gerbang dan tanpa antrean", async () => {
     const k = await nilai(bangun(), "tanpa-pegawai");
     assert.deepEqual(
-      { p: k.punyaPegawai, g: k.gerbang, a: k.alasanTertutup, b: k.bolehAntrean },
-      { p: false, g: null, a: null, b: false },
+      { p: k.punyaPegawai, g: k.gerbang, a: k.alasanTertutup, b: k.bolehAntrean, j: k.bolehAjukan },
+      { p: false, g: null, a: null, b: false, j: false },
     );
   });
 
@@ -74,6 +78,7 @@ describe("KapasitasLayanan", () => {
     const k = await nilai(bangun(null), "pemilik");
     assert.equal(k.alasanTertutup, "SATKER_TIDAK_TERDATA");
     assert.equal(k.gerbang, null);
+    assert.equal(k.bolehAjukan, false);
   });
 
   it("gerbang tertutup membawa alasannya", async () => {
@@ -83,5 +88,6 @@ describe("KapasitasLayanan", () => {
     );
     assert.equal(k.alasanTertutup, "KEPALA_SUBBAGIAN_KOSONG");
     assert.equal(k.gerbang?.terbuka, false);
+    assert.equal(k.bolehAjukan, false);
   });
 });

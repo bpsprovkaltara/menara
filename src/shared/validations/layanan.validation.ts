@@ -4,8 +4,11 @@ const tanpaNul = (s: string) => !s.includes("\u0000");
 const teks = (min: number, max: number) =>
   z.string().trim().min(min).max(max).refine(tanpaNul, "Karakter tidak valid");
 
-const judul = teks(5, 150);
-const uraian = teks(1, 5000);
+/** Batas panjang dipakai bersama schema dan form. */
+export const BATAS_TIKET = { judulMin: 5, judulMaks: 150, isiMaks: 5000 } as const;
+
+const judul = teks(BATAS_TIKET.judulMin, BATAS_TIKET.judulMaks);
+const uraian = teks(1, BATAS_TIKET.isiMaks);
 const catatan = teks(1, 2000);
 
 // R1 hanya konsultasi. R2 menambah perubahan data, R3 nomor SK (spec §10.3).

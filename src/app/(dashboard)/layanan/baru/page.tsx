@@ -11,7 +11,7 @@ export default async function AjukanTiketPage() {
   const kapasitas = unwrap(
     await resolveKapasitasLayananUseCase().execute({ userId: session.user.id }),
   );
-  if (!kapasitas.punyaPegawai || kapasitas.alasanTertutup !== null) redirect("/layanan");
+  if (!kapasitas.bolehAjukan) redirect("/layanan");
 
   return (
     <div className="space-y-6">

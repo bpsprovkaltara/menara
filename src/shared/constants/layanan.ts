@@ -62,8 +62,14 @@ export const TEKS_HUBUNGI_ADMIN = "Hubungi admin kepegawaian untuk melengkapinya
 export const TEKS_CUTI =
   "Cuti diajukan di SIPECUT; ajukan konsultasi bila butuh bantuan memakai SIPECUT.";
 
+export const TEKS_PEMBACA_TIKET =
+  "Tiket dibaca petugas kepegawaian satuan kerja Anda; ADMIN BPS Provinsi dapat membacanya tanpa menjawab. Bila Anda sendiri petugas, tiket otomatis dikirim ke provinsi.";
+
 export const TEKS_KIRIM_PROVINSI =
   "Tiket dikirim langsung ke ADMIN BPS Provinsi. Petugas satuan kerja Anda tidak dapat membacanya.";
+
+export const TEKS_BANTUAN_ADMIN_PROVINSI =
+  "Sebagai ADMIN provinsi, Anda menjawab tiket yang dikirim ke provinsi. Tiket satuan kerja berlabel Membaca hanya dapat Anda baca; jawabannya dari petugas satuan kerja itu. Tiket provinsi hanya terbaca selama peran aktif Anda ADMIN: bila Anda beralih peran dan tidak ada ADMIN provinsi lain, tiket itu menunggu sampai Anda kembali ke peran ADMIN.";
 
 export const TEKS_JANGAN_NIP =
   "Jangan menulis NIP atau data pribadi pegawai lain di uraian.";
