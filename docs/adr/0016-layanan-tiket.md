@@ -1,7 +1,7 @@
 # ADR: Tiket Layanan Kepegawaian Dibangun Ulang di Atas Gerbang Petugas
 
 - Tanggal: 2026-10-19
-- Status: Diterima; R1 (Konsultasi) diimplementasikan, migrasi belum diterapkan
+- Status: Diterima; R1 (Konsultasi) diimplementasikan, migrasi diterapkan di development; rilis produksi bersama R4
 
 ## Konteks
 

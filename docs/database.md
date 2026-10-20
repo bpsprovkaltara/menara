@@ -429,6 +429,7 @@ Direktori kronologis di `prisma/migrations/`:
 - `20260922092000_rekomendasi_kepala_per_pengusul`
 - `20260922093000_jabatan_cabut_kepala_satker`
 - `20260922094000_tim_kerja_jabatan_ketua`
+- `20261009153103_layanan_r1_konsultasi`
 
 ```bash
 pnpm db:migrate
