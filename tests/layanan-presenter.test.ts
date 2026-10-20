@@ -5,6 +5,7 @@ import {
   fmtWaktuWita,
   kodePendek,
   labelMenunggu,
+  pathTabLayanan,
   statusTiketLabel,
   statusTiketVariant,
   tabLayanan,
@@ -61,5 +62,21 @@ describe("presenter layanan", () => {
 
   it("teks cuti merujuk SIPECUT", () => {
     expect(TEKS_CUTI).toMatch(/SIPECUT/);
+  });
+});
+
+describe("pathTabLayanan", () => {
+  const detail = "/layanan/d6a5174b-1da1-4b5a-a711-555d6a0f4c35";
+  it("detail dari antrean menyalakan tab Antrean", () => {
+    expect(pathTabLayanan(detail, "antrean")).toBe("/layanan/antrean");
+  });
+  it("tanpa asal atau asal lain tetap di pathname", () => {
+    expect(pathTabLayanan(detail, null)).toBe(detail);
+    expect(pathTabLayanan(detail, "lain")).toBe(detail);
+  });
+  it("halaman non-detail tidak ditimpa", () => {
+    expect(pathTabLayanan("/layanan/baru", "antrean")).toBe("/layanan/baru");
+    expect(pathTabLayanan("/layanan/antrean", "antrean")).toBe("/layanan/antrean");
+    expect(pathTabLayanan("/layanan", "antrean")).toBe("/layanan");
   });
 });

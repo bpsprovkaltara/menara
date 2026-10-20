@@ -81,3 +81,14 @@ export function tabLayanan(k: { bolehAntrean: boolean }): Array<{ href: string; 
   if (k.bolehAntrean) tabs.push({ href: "/layanan/antrean", label: "Antrean" });
   return tabs;
 }
+
+/**
+ * Detail tiket (/layanan/[id]) dibuka dari Tiket Saya atau Antrean; tautan di
+ * Antrean membawa `?dari=antrean` agar tab Antrean tetap menyala. Hanya
+ * presentasi: otorisasi tiket tetap di use case.
+ */
+export function pathTabLayanan(pathname: string, dari: string | null): string {
+  return dari === "antrean" && /^\/layanan\/(?!antrean(?:\/|$)|baru(?:\/|$))[^/]+$/.test(pathname)
+    ? "/layanan/antrean"
+    : pathname;
+}

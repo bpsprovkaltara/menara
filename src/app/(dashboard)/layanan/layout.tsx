@@ -4,7 +4,7 @@ import { AppRole } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveKapasitasLayananUseCase } from "@/application/composition/layanan";
 import { buildNavItemsForRole } from "@/presentation/components/layout/nav-config";
-import { ModuleNav } from "@/presentation/components/layout/module-nav";
+import { LayananNav } from "./layanan-nav";
 import { tabLayanan } from "@/shared/constants/layanan";
 
 /**
@@ -21,12 +21,10 @@ export default async function LayananLayout({ children }: { children: ReactNode 
 
   return (
     <>
-      <ModuleNav
+      <LayananNav
         tabs={tabLayanan(kapasitas)}
-        label=""
         navItems={buildNavItemsForRole(role)}
         role={role}
-        icon="layanan"
       />
       {children}
     </>

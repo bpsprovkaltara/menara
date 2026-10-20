@@ -32,6 +32,7 @@ export function BuatTiketForm() {
   return (
     <SectionCard title="Konsultasi baru">
       <form
+        noValidate
         className="max-w-2xl space-y-4"
         onSubmit={(e) => {
           e.preventDefault();

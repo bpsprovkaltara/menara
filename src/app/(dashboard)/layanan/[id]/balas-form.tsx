@@ -46,6 +46,7 @@ export function BalasForm({ tiketId }: { tiketId: string }) {
   return (
     <SectionCard title="Balas">
       <form
+        noValidate
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();

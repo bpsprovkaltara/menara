@@ -39,12 +39,15 @@ export function ModuleNav({
   navItems,
   role,
   icon,
+  tabPathname,
 }: {
   tabs: SectionTab[];
   label: string;
   navItems: NavItem[];
   role: string | undefined;
   icon: NavIconKey;
+  /** Menimpa pathname hanya untuk penentuan tab aktif (mis. detail dari tab lain). */
+  tabPathname?: string;
 }) {
   const Icon = NAV_ICONS[icon];
   const pathname = usePathname();
@@ -91,7 +94,7 @@ export function ModuleNav({
           <SectionTabs
             tabs={tabs}
             label={label}
-            pathname={pathname}
+            pathname={tabPathname ?? pathname}
             renderLink={renderNavLink}
           />
         </div>

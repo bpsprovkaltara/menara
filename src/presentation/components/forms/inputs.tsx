@@ -432,6 +432,7 @@ export const Checkbox = forwardRef<
         checked={isChecked}
         disabled={disabled}
         className={className}
+        aria-label={label}
         onCheckedChange={(next: boolean | "indeterminate") => setChecked(next === true)}
       />
       {label ? (

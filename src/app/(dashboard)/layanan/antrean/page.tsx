@@ -131,7 +131,7 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
                   </StatusBadge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <RowDetail href={`/layanan/${t.id}`} label={`Buka tiket ${kodePendek(t.id)}`} />
+                  <RowDetail href={`/layanan/${t.id}?dari=antrean`} label={`Buka tiket ${kodePendek(t.id)}`} />
                 </TableCell>
               </TableRow>
             ))}
