@@ -238,4 +238,4 @@ manusia yang tercatat audit.
 
 ## Rujukan aktif
 
-[Database](database.md), [arsitektur](architecture.md), [API](api.md), [ADR0014](decisions/0014-kepala-unit-dari-jabatan-resmi.md), [layanan](layanan-kepegawaian.md). Angka/fakta roster di bagian2 adalah temuan bertanggal18September2026, bukan ukuran dataset sekarang. Bukti riset peraturan ada pada arsip asli dan tidak menjadi klaim verifikasi hukum baru pada standardisasi ini.
+[Database](database.md), [arsitektur](architecture.md), [API](api.md), [ADR0014](adr/0014-kepala-unit-dari-jabatan-resmi.md), [layanan](layanan-kepegawaian.md). Angka/fakta roster di bagian2 adalah temuan bertanggal18September2026, bukan ukuran dataset sekarang. Bukti riset peraturan ada pada arsip asli dan tidak menjadi klaim verifikasi hukum baru pada standardisasi ini.

@@ -43,7 +43,7 @@ Tiga akar masalah:
 **Prinsip menyeluruh:** tiap keputusan penanganan data meragukan memilih menghasilkan kepala **lebih sedikit**. Proyeksi yang kelebihan orang membuat kepala merasa aman padahal tidak.
 
 > **Revisi 2026-08-31:** Keputusan #8 digantikan oleh
-> `docs/decisions/2026-08-31-retire-existing-manual.md` — kolom `existing`
+> `docs/adr/0012-retire-existing-manual.md` — kolom `existing`
 > manual dihapus dari skema, bukan lagi dipertahankan di halaman
 > rekap/validasi.
 

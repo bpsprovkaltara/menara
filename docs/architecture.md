@@ -113,7 +113,7 @@ Pagar memakai no-restricted-imports dan counter. `(group)`/`[param]` harus di-es
 - Katalog jabatan/alias kanonis membedakan ejaan dari pergantian nomenklatur. Jabatan resmi pegawai dan kursi formasi bisa sah berbeda.
 - Tim adalah definisi org-wide dengan slot katalog dan keanggotaan berwaktu; Bagian/Subbagian adalah tim organik, bukan alamat unit kedua.
 
-Detail historis: [ADR](decisions/); keputusan aktif kepala unit: [ADR 0014](decisions/0014-kepala-unit-dari-jabatan-resmi.md); arah fondasi berikutnya: [fondasi](fondasi-kepegawaian.md).
+Detail historis: [ADR](adr/); keputusan aktif kepala unit: [ADR 0014](adr/0014-kepala-unit-dari-jabatan-resmi.md); arah fondasi berikutnya: [fondasi](fondasi-kepegawaian.md).
 
 ## Pengecualian
 

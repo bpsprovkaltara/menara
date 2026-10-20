@@ -5,8 +5,9 @@ mengelola data pegawai, ABK dan formasi jabatan, kenaikan pangkat beserta PAK,
 mutasi, tugas belajar, dokumen kepegawaian, dan dashboard pimpinan.
 
 Menara adalah **source of truth data pegawai**. Aplikasi lain — terutama
-[Kinara](../kinara) — mengonsumsi datanya lewat Sync API, bukan menyalin
-database.
+[Kinara](https://github.com/bpsprovkaltara/kinara-app) — mengonsumsi datanya
+lewat Sync API, bukan menyalin database. Kinara adalah repositori terpisah
+dan bukan dependensi build.
 
 ## Fitur
 
@@ -97,6 +98,8 @@ atau `noContent()` di dalam `withErrorMapping()`.
   user sekali saja:
   `pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"`.
 
+Prasyarat di atas cukup untuk mengembangkan repo dari clone di direktori mana pun. Workflow atau layout folder di luar repo ini tidak diperlukan.
+
 `docker-compose.yml` hanya untuk staging dan produksi.
 
 ```bash
@@ -122,7 +125,7 @@ Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001
 |---|---|---|---|
 | `DATABASE_URL` | ya | — | Koneksi PostgreSQL |
 | `NEXTAUTH_SECRET` | ya | — | Kunci penandatangan JWT (`openssl rand -base64 32`) |
-| `NEXTAUTH_URL` | ya | — | URL kanonis aplikasi |
+| `NEXTAUTH_URL` | ya | — | URL kanonis. Untuk `pnpm dev` isi `http://localhost:3002`. `.env.example` memakai `http://localhost:3001` karena itu port `pnpm start` dan image |
 | `INTERNAL_API_KEY` | ya | — | Secret bersama untuk panggilan service-to-service |
 | `GITHUB_TOKEN` | ya saat install | — | Akses GitHub Packages untuk design system |
 | `NODE_ENV` | tidak | `development` | `development` / `production` |
@@ -318,15 +321,16 @@ Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi belum dipeliha
 | [Mutasi/tugas belajar](docs/modules/mutasi-tugas-belajar.md) | Input dan skor analisis |
 | [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) | Kepemilikan fakta dan keputusan produk; status implementasi dipisahkan |
 | [Layanan kepegawaian](docs/layanan-kepegawaian.md) | Kontrak produk antrean/konsultasi/permintaan/pustaka |
-| [Keputusan arsitektur](docs/decisions/) | ADR 0001–0014; isi immutable |
+| [Keputusan arsitektur](docs/adr/) | ADR 0001–0015; isi immutable |
 
-Artefak sesi historis disimpan di [arsip standardisasi](../../00-notes/arsip/menara/2026-10-04-standardisasi/), dengan struktur dan byte asli. Tidak ada roadmap tersendiri; keputusan produk durabel ada di dua dokumen fondasi/layanan di atas.
+Artefak sesi tidak di-commit. Tidak ada roadmap tersendiri; keputusan produk durabel ada di dua dokumen fondasi/layanan di atas.
 
 ### Proyek terkait
 
-- [Kinara](../kinara) — aplikasi kinerja pegawai yang mengonsumsi Sync API Menara.
-- [`@bpsprovkaltara/design-system`](../bpskaltara-design-system) — komponen UI
-  bersama.
+Repositori terpisah. Clone Menara tidak membutuhkan checkout di folder sebelah.
+
+- [Kinara](https://github.com/bpsprovkaltara/kinara-app) — aplikasi kinerja pegawai yang mengonsumsi Sync API Menara.
+- [`@bpsprovkaltara/design-system`](https://github.com/bpsprovkaltara/design-system) — sumber paket UI. Pemasangan lewat GitHub Packages dengan token `read:packages`, bukan lewat folder saudara.
 
 ### Lisensi
 

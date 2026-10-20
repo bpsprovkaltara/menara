@@ -1,7 +1,7 @@
 # Layanan Kepegawaian — Catatan Keputusan
 
 - **Tanggal disepakati:** 2026-09-26
-- **Status:** Kontrak produk disepakati. Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Pencabutan kutipan skor tetap berlaku.
+- **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Pencabutan kutipan skor tetap berlaku.
 - **Sifat dokumen:** catatan keputusan. Rencana implementasi merujuk ke sini dan tidak mengubah isinya tanpa keputusan baru.
 - **Riset:** kajian bertanggal26September2026 tersimpan byte asli pada arsip standardisasi, bukan verifikasi hukum baru.
 - **Bukan nasihat hukum.** Tim Kepegawaian BPS Provinsi Kalimantan Utara adalah rujukan akhir praktik kantor.
@@ -21,7 +21,7 @@ Dokumen ini berdiri sendiri. Pembaca tidak perlu membaca percakapan yang melahir
 
 Konsultasi, permintaan, dan pustaka berdiri sendiri.
 
-Konsultasi selesai ketika petugas menandai pertanyaan sudah dijawab. Permintaan selesai ketika dikabulkan, ditolak, atau dibatalkan. Pustaka tidak punya status urusan.
+Konsultasi selesai ketika petugas menandai pertanyaan sudah dijawab. Permintaan selesai ketika dikabulkan, ditolak, atau dibatalkan; khusus Perubahan data, juga ketika diteruskan (§6, §11). Pustaka tidak punya status urusan.
 
 Pertanyaan yang sudah dijawab tidak menjadi izin. Bila dari percakapan muncul permintaan, petugas membuka permintaan baru. Keduanya tertaut. Konsultasi boleh ditandai selesai sementara permintaan itu masih berjalan. Tautan tetap terlihat di keduanya.
 
@@ -67,7 +67,7 @@ Tambahan keputusan 26 September 2026, setelah reviu rencana gerbang petugas:
 - Petugas tidak menjawab tiketnya sendiri. Tiket yang pemiliknya sedang menjadi petugas antrean satuan kerjanya otomatis dikirim ke provinsi.
 - Petugas yang dikecualikan dicatat saat tiket dibuat, dan catatan itu tidak berkurang sesudahnya. Orang yang menjadi petugas satuan kerja itu kemudian juga tidak melihat tiket tersebut. Petugas yang pindah jabatan tetap tidak membaca tiket yang dulu disembunyikan darinya.
 
-SUPER_ADMIN tidak membaca isi tiket untuk mengurus akun. Akses teknis tercatat di audit. Isi pertanyaan, NIP, dan isi berkas tidak ditulis ke log maupun ke teks pemberitahuan.
+SUPER_ADMIN tidak membaca isi tiket. Tidak ada akses teknis lewat aplikasi; akses langsung ke basis data untuk insiden mengikuti prosedur operasi dan tercatat (§11). Isi pertanyaan, NIP, dan isi berkas tidak ditulis ke log maupun ke teks pemberitahuan.
 
 Pemberitahuan hanya di dalam Menara. Pegawai diberitahu bila tiketnya dibalas atau statusnya berubah. Petugas diberitahu bila ada tiket baru atau balasan pegawai pada antreannya. Tidak ada surel dan tidak ada batas hari. Antrean diurutkan dari tiket yang paling lama menunggu balasan petugas.
 
@@ -75,24 +75,27 @@ Pemberitahuan hanya di dalam Menara. Pegawai diberitahu bila tiketnya dibalas at
 
 Isinya boleh mencakup pertanyaan kepegawaian, keadaan pribadi, dan keluhan terhadap atasan. Pegawai boleh melampirkan berkas. Pembaca berkas sama dengan pembaca tiket. Pengaduan pelanggaran tetap di kanal BPS, bukan di Menara.
 
-Ada utas. Balasan pegawai mengembalikan tiket ke antrean. Selesai hanya ketika petugas menandainya selesai.
+Ada utas. Balasan pegawai mengembalikan tiket ke antrean. Selesai hanya ketika petugas menandainya selesai. Setelah selesai, utas hanya dapat dibaca; urusan baru berarti tiket baru.
+
+Konsultasi juga menampung pertanyaan tentang cuti, mutasi, tugas belajar, dan kenaikan pangkat. Konsultasi tidak mengajukan urusan itu.
 
 Pengaduan pelanggaran yang tetap tertulis di konsultasi dijawab dengan arahan ke kanal pengaduan BPS, lalu ditandai selesai. Isinya tidak diubah menjadi permintaan dan tidak otomatis pindah ke jalur tersembunyi.
 
 ## 6. Permintaan
 
-Dua jenis pada babak ini.
+Tiga jenis pada babak ini.
 
 | Jenis | Arti dikabulkan |
 |---|---|
-| Salinan Surat Keputusan yang sudah terbit | Petugas melampirkan berkas salinan pada permintaan. Bukan penerbitan nomor baru. |
-| Perbaikan presensi | Catatan keputusan di Menara: siapa, kapan, dan catatan petugas. Mesin presensi tidak berubah. Label **tidak diatur**. Riset §7 tidak mengusulkannya sebagai jenis; pemilik produk tetap memasukkannya. |
+| Salinan Surat Keputusan yang sudah terbit | Petugas melampirkan berkas salinan pada permintaan. Bukan penerbitan nomor baru. Dibuka bersama laci Permintaan, setelah lampiran tiket tersedia. Dikabulkan mensyaratkan paling sedikit satu lampiran dari petugas. |
+| Nomor Surat Keputusan | Petugas mencatat nomor SK yang diberikan tim Kepegawaian ke buku nomor SK satuan kerja pemilik buku. Menara mencatat; Menara tidak menghasilkan atau mengalokasikan nomor. |
+| Perubahan data | Petugas mencatat bahwa perubahan sudah dilakukan dan di sistem mana, atau meneruskannya (§11). Perbaikan presensi menjadi kategori jenis ini. Mesin presensi dan data pegawai tidak berubah lewat tiket. Label **tidak diatur**. |
 
 Pegawai dapat membuat permintaan langsung. Petugas juga dapat membuatnya dari konsultasi. Pegawai dapat membatalkan permintaan yang masih menunggu. Statusnya menjadi dibatalkan. Yang sudah dikabulkan atau ditolak tidak dapat dibatalkan oleh pegawai, dan tidak kembali ke menunggu karena ada balasan. Utas setelah keputusan tetap bisa dibaca. Urusan baru adalah permintaan baru.
 
 Yang mengubah status adalah petugas yang berwenang pada tiket itu. Untuk tiket tersembunyi, yang mengubah status adalah ADMIN yang berhak melihatnya.
 
-Di luar babak ini: mutasi, tugas belajar, kenaikan pangkat, dan cuti. Usul resmi ke BKN tetap di SIASN. Menara tidak menulis ke SIPECUT dan tidak menerbitkan nomor Surat Keputusan.
+Di luar babak ini sebagai permintaan: mutasi, tugas belajar, kenaikan pangkat, dan cuti; keempatnya hanya lewat Konsultasi. Usul resmi ke BKN tetap di SIASN. Menara tidak menulis ke SIPECUT. Menara tidak menerbitkan, menghasilkan, atau menandatangani nomor maupun naskah Surat Keputusan; Menara mencatat nomor SK yang diberikan tim Kepegawaian.
 
 ## 7. Pustaka
 
@@ -123,12 +126,43 @@ Tiga irisan. Masing-masing punya rencana implementasi sendiri. Irisan yang belak
 - Perbaikan presensi.
 - Tim fungsi, termasuk Tim SDM.
 - Angka skor mutasi dan tugas belajar.
+- Perubahan data, termasuk kategori presensi, dan arti diteruskan beserta catatannya.
+- Buku nomor SK di Menara dan pembagiannya per satuan kerja penerbit.
+- Contoh pola nomor `<bulan><tanggal><urut>/<kode satuan kerja>/KPG TAHUN <tahun>`, hanya contoh bantuan.
+- Batas atas tanggal nomor: tiga puluh hari ke depan.
+- Jenis Surat Keputusan pada pencatatan nomor.
+- Larangan balasan setelah konsultasi selesai.
+- Batas lampiran: tipe berkas, ukuran, jumlah, dan larangan menghapus.
+
+## 11. Tambahan keputusan 13 Oktober 2026
+
+Menyatukan keputusan 6 dan 8 Oktober 2026 dan jawaban pemilik produk 13 Oktober. Mengubah §2, §4, §5, §6, dan §10.
+
+**Cuti.** Tidak diajukan di Menara dan tidak menjadi jenis permintaan. Cuti dikelola SIPECUT. Pertanyaan cara memakai SIPECUT lewat Konsultasi.
+
+**Perubahan data.** Perbaikan presensi dilebur menjadi kategori jenis ini. Pengajuan resmi presensi tetap di aplikasi presensi BPS; tiket memberi tahu tim Kepegawaian agar dapat meneruskan.
+
+**Diteruskan.** Status akhir, hanya untuk Perubahan data. Petugas yang berwenang wajib mengisi catatan teks bebas tentang ke siapa dan bagaimana tiket diteruskan. Menara tidak mengirim apa pun, tidak memberi tahu Kepala, dan Kepala tidak membaca isi tiket. Pegawai tidak dapat membatalkan, dan tiket tidak kembali ke menunggu.
+
+**Buku nomor SK.**
+- Setiap satuan kerja penerbit dapat memiliki satu atau lebih buku nomor SK. Buku nomor surat dinas tidak dikelola Menara dan tetap pada Kearsipan.
+- Petugas mengisi nomor lengkap secara manual. Petugas satuan kerja pemilik buku (§3) mencatat dan membatalkan nomor.
+- Pegawai memohon nomor ke buku satuan kerjanya sendiri. Pilihan kirim ke provinsi tidak berlaku untuk permohonan nomor. Kebutuhan nomor dari satuan kerja lain ditanyakan lewat Konsultasi.
+- Selama satuan kerja pemohon belum memiliki buku, jenis Nomor Surat Keputusan tidak ditawarkan kepadanya dan halaman menjelaskan alasannya.
+- ADMIN provinsi dapat membuat buku untuk satuan kerja mana pun. Buku satuan kerja kabupaten dan kota dibuka lewat keputusan terpisah; sampai itu, hanya buku BPS Provinsi.
+- Nomor yang sama tidak tercatat dua kali selama berlaku. Nomor tidak dihapus: nomor batal atau salah ketik ditandai batal beserta alasan, lalu nomor pengganti dicatat sebagai entri baru atas pemohon yang sama.
+- Tanggal nomor boleh mundur. Register dibaca petugas pemilik buku dan ADMIN provinsi; pemohon melihat nomornya sendiri.
+- Tidak mengubah keputusan 29 September 2026 bahwa naskah yang disusun Menara tidak bernomor.
+
+**Lampiran.** Lampiran tiket dimajukan dan dirilis sebelum gerbang layanan dibuka di produksi; Salinan SK dibuka sesudahnya, bersama laci Permintaan. Pembaca berkas sama dengan pembaca tiket. Batas awal: PDF, JPEG, dan PNG; 5 MB per berkas; paling banyak 3 berkas per pesan; berkas tidak dapat dihapus setelah terkirim. Nama dan isi berkas tidak ditulis ke log maupun pemberitahuan.
+
+**SUPER_ADMIN.** Tidak membaca isi tiket. Nama pembuat dan petugas boleh tampil di log audit, tanpa isi.
 
 
 ## Batas pembuatan konsep SK
 
-Riset29September2026 menemukan opsi Menara menyusun konsep naskah, dengan nomor, tanda tangan elektronik, dan registrasi di luar Menara. Ini masih opsi, belum keputusan fitur atau implementasi; SK KP berada di SIASN. Data identitas Menara belum mencakup seluruh gaji/masa kerja/nomor SK sebelumnya/nama pangkat yang diperlukan konsep. Pemilik produk bersama Kepegawaian/Bagian Umum harus menentukan jenis naskah dan kewenangan sebelum implementasi. Kajian peraturan, halaman sumber, alternatif, dan pertanyaan terbuka tersimpan pada arsip asli; jangan memperlakukan temuan bertanggal itu sebagai hukum terkini.
+Riset29September2026 menemukan opsi Menara menyusun konsep naskah, dengan nomor, tanda tangan elektronik, dan registrasi di luar Menara. Ini masih opsi, belum keputusan fitur atau implementasi; SK KP berada di SIASN. Data identitas Menara belum mencakup seluruh gaji/masa kerja/nomor SK sebelumnya/nama pangkat yang diperlukan konsep. Pemilik produk bersama Kepegawaian/Bagian Umum harus menentukan jenis naskah dan kewenangan sebelum implementasi. Kajian peraturan, halaman sumber, alternatif, dan pertanyaan terbuka tidak ikut repositori — artefak sesi tidak di-commit. Jangan memperlakukan temuan bertanggal itu sebagai hukum terkini.
 
 ## Rujukan aktif
 
-[Fondasi](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glosarium](glossary.md), [arsip kajian](../../../00-notes/arsip/menara/2026-10-04-standardisasi/docs/superpowers/specs/).
+[Fondasi](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glosarium](glossary.md).

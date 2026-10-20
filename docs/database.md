@@ -426,4 +426,4 @@ migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang suda
 
 ## Migration notes
 
-skp_tahunan diganti ak_bulanan; existing manual dihapus; katalog jabatan memindahkan nama/jenis/jenjang kursi ke relasi jabatan. kepalaSatker dicabut dan kepala unit memakai UnitKerja.jabatanKepalaId; pimpinanUnit menandai katalog. Tim org-wide tidak memiliki unitKerjaId; konteks satker ada pada keanggotaan. Rencana perubahan roster/fondasi berikutnya belum seluruhnya diterapkan: [fondasi](fondasi-kepegawaian.md). ADR immutable menyimpan sejarah [decisions](decisions/).
+skp_tahunan diganti ak_bulanan; existing manual dihapus; katalog jabatan memindahkan nama/jenis/jenjang kursi ke relasi jabatan. kepalaSatker dicabut dan kepala unit memakai UnitKerja.jabatanKepalaId; pimpinanUnit menandai katalog. Tim org-wide tidak memiliki unitKerjaId; konteks satker ada pada keanggotaan. Rencana perubahan roster/fondasi berikutnya belum seluruhnya diterapkan: [fondasi](fondasi-kepegawaian.md). ADR immutable menyimpan sejarah [ADR](adr/).
