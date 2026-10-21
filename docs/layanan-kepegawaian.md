@@ -1,7 +1,7 @@
 # Layanan Kepegawaian — Catatan Keputusan
 
 - **Tanggal disepakati:** 2026-09-26
-- **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11) dan 2026-10-18 (§12). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Pencabutan kutipan skor tetap berlaku.
+- **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11) dan 2026-10-18 (§12). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Sejak itu tiket/utas (R1) dan lampiran (R4, ADR 0015) diimplementasikan di branch `feature/layanan-r1`; pustaka belum. Pencabutan kutipan skor tetap berlaku.
 - **Sifat dokumen:** catatan keputusan. Rencana implementasi merujuk ke sini dan tidak mengubah isinya tanpa keputusan baru.
 - **Riset:** kajian bertanggal26September2026 tersimpan byte asli pada arsip standardisasi, bukan verifikasi hukum baru.
 - **Bukan nasihat hukum.** Tim Kepegawaian BPS Provinsi Kalimantan Utara adalah rujukan akhir praktik kantor.
