@@ -52,7 +52,7 @@ model TiketLampiran {
 - `namaTampil` adalah nama berkas yang sudah dibersihkan (buang path, karakter kontrol, NFKC, batas 120). Nama asli tidak dipakai sebagai nama penyimpanan maupun pada header unduhan tanpa dibersihkan.
 - CHECK di migrasi: `ukuran` antara 1 dan 5242880, `mime_type` dalam tiga nilai, `octet_length(isi) = ukuran`.
 - Tidak ada `deletedAt`. Pembatasan jumlah (3 per pesan) ditegakkan di use case dalam transaksi yang sama dengan pembuatan entri.
-- Pesan saja dengan `TiketEntri.isi = null` sah untuk jenis `PESAN` bila ada lampiran (validasi di Zod dan use case; tidak perlu CHECK baru).
+- Pesan saja dengan `TiketEntri.isi = null` sah untuk jenis `PESAN` bila ada lampiran (validasi di use case). *(Koreksi saat implementasi 2026-10-21: CHECK R1 `tiket_entri_bentuk` mewajibkan `isi IS NOT NULL` untuk `PESAN`, jadi migrasi R4 mengganti CHECK itu tanpa syarat `isi`. Keberadaan lampiran tidak bisa diperiksa CHECK karena barisnya ditulis sesudah entri.)*
 
 ## 4. Use case dan transaksi
 
@@ -70,7 +70,7 @@ model TiketLampiran {
 
 Pola validasi unggahan mengikuti `src/app/api/v1/pegawai/sync/route.ts` (`req.formData().catch(() => null)`, pemeriksaan `File`, batas ukuran, `ValidationError`), ditambah magic bytes untuk tiga tipe. Route tidak mengimpor `NextResponse` kecuali pada unduhan biner; bentuknya mengikuti pengecualian response adapter di AGENTS.md. `src/interface-adapters/http/api-response.ts` hanya punya `ok`, `created`, dan `noContent`, jadi unduhan biner butuh helper baru `binary(body, { mimeType, namaTampil })` di berkas itu, supaya route tetap tidak mengimpor `NextResponse`.
 
-Galat: berkas terlalu besar → 400 `LAMPIRAN_TERLALU_BESAR`; tipe tidak diizinkan → 400 `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`; lebih dari 3 → 400 `LAMPIRAN_TERLALU_BANYAK`; pesan tanpa teks dan tanpa lampiran → 400 `PESAN_KOSONG`.
+Galat: berkas terlalu besar → 400 `LAMPIRAN_TERLALU_BESAR`; tipe tidak diizinkan → 400 `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`; lebih dari 3 → 400 `LAMPIRAN_TERLALU_BANYAK`; berkas kosong → 400 `LAMPIRAN_KOSONG` (ditambahkan saat implementasi 2026-10-21); pesan tanpa teks dan tanpa lampiran → 400 `PESAN_KOSONG`. Semua dalam `details.alasan` dengan `code: VALIDATION_ERROR`, mengikuti konvensi R1. Pesan galat menyebut urutan berkas, bukan namanya. Batas badan 16 MB dipasang lewat `experimental.proxyClientMaxBodySize` di `next.config.ts`; Next.js tidak punya batas per route, jadi nilai itu berlaku untuk semua route yang dicocokkan `proxy.ts`. Permintaan chunked tanpa `Content-Length` tidak ditolak lebih awal; badannya terpotong proxy dan gagal diparse sebagai 400 umum.
 
 ## 6. UI
 
@@ -82,7 +82,7 @@ Galat: berkas terlalu besar → 400 `LAMPIRAN_TERLALU_BESAR`; tipe tidak diizink
 ## 7. Pengujian
 
 Test terarah (Vitest), TDD:
-- `lampiran.ts`: PDF/JPEG/PNG sah; ekstensi `.pdf` berisi PNG ditolak sesuai magic bytes (tipe diambil dari isi); berkas kosong; 5 MB tepat lolos dan 5 MB + 1 byte ditolak; 4 berkas ditolak; nama berkas dengan `../`, karakter kontrol, dan nama terlalu panjang dibersihkan.
+- `lampiran.ts`: PDF/JPEG/PNG sah; ekstensi `.pdf` berisi PNG diterima sebagai `image/png` sesuai magic bytes (tipe diambil dari isi, §2; ekstensi nama tampil disesuaikan) *(koreksi 2026-10-21: teks lama "ditolak" bertentangan dengan §2)*; berkas kosong; 5 MB tepat lolos dan 5 MB + 1 byte ditolak; 4 berkas ditolak; nama berkas dengan `../`, karakter kontrol, dan nama terlalu panjang dibersihkan.
 - Use case: pesan hanya-lampiran sah; pesan kosong ditolak; entri dan lampiran atomik (galat di tengah tidak meninggalkan entri tanpa lampiran); balasan pada tiket `SELESAI` ditolak.
 - IDOR: pembaca di luar tiket, petugas yang dikecualikan pada tiket tersembunyi, dan `lampiranId` milik tiket lain semuanya 404 seragam (`layanan-idor`).
 - Arsitektur: tidak ada query daftar/detail tiket yang memuat `isi`.

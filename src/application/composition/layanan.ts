@@ -5,6 +5,7 @@
  */
 
 import type { DepsTiket } from "@/core/use-cases/layanan/deps";
+import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
 import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
 import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
@@ -66,4 +67,8 @@ export function resolveTandaiTiketDibacaUseCase(): TandaiTiketDibaca {
 
 export function resolveRingkasanPemberitahuanLayananUseCase(): RingkasanPemberitahuanLayanan {
   return new RingkasanPemberitahuanLayanan(depsTiket());
+}
+
+export function resolveAmbilLampiranUseCase(): AmbilLampiran {
+  return new AmbilLampiran(depsTiket());
 }

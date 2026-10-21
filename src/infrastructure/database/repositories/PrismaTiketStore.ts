@@ -4,6 +4,8 @@
  * yang ada berjalan dalam satu transaksi dengan CAS `WHERE status = 'TERBUKA'`
  * lebih dulu; baru setelah lolos entri, bacaan, dan audit ditulis (spec §7.4).
  * Tidak ada tulis ke Pegawai, tidak ada update/hapus entri (append-only).
+ * Lampiran (ADR 0015): `isi` hanya dibaca oleh `ambilLampiran`; query lain
+ * memakai `SELECT_LAMPIRAN_META`.
  */
 
 import type {
@@ -13,6 +15,8 @@ import type {
   EntriRow,
   ITiketStore,
   KelompokTiket,
+  LampiranBaru,
+  LampiranBerisi,
   ModeDaftarTiket,
   TiketRow,
   TulisPadaTiketTerbuka,
@@ -36,6 +40,14 @@ const SELECT_TIKET = {
   ditutupPada: true,
   createdAt: true,
   updatedAt: true,
+} as const;
+
+/** Metadata lampiran. Jangan menambah `isi` di sini (test `layanan-arsitektur`). */
+const SELECT_LAMPIRAN_META = {
+  id: true,
+  namaTampil: true,
+  mimeType: true,
+  ukuran: true,
 } as const;
 
 /**
@@ -78,6 +90,26 @@ async function catatBacaan(tx: Tx, tiketId: string, pegawaiId: string, pada: Dat
   });
 }
 
+async function simpanLampiran(
+  tx: Tx,
+  tiketId: string,
+  entriId: string,
+  lampiran: readonly LampiranBaru[],
+) {
+  if (lampiran.length === 0) return;
+  await tx.tiketLampiran.createMany({
+    data: lampiran.map((l) => ({
+      tiketId,
+      entriId,
+      namaTampil: l.namaTampil,
+      mimeType: l.mimeType,
+      ukuran: l.ukuran,
+      sha256: l.sha256,
+      isi: l.isi,
+    })),
+  });
+}
+
 /** Audit tanpa isi tiket (spec §13). */
 async function catatAudit(tx: Tx, tiketId: string, audit: AuditTiket) {
   await recordAuditLog(tx, {
@@ -110,6 +142,7 @@ export class PrismaTiketStore implements ITiketStore {
         statusBaru: true,
         createdAt: true,
         pengirim: { select: { id: true, namaLengkap: true } },
+        lampiran: { select: SELECT_LAMPIRAN_META, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       },
     });
     return entri.map((e) => ({
@@ -120,7 +153,15 @@ export class PrismaTiketStore implements ITiketStore {
       statusBaru: e.statusBaru,
       createdAt: e.createdAt,
       pengirim: { pegawaiId: e.pengirim.id, nama: e.pengirim.namaLengkap },
+      lampiran: e.lampiran,
     }));
+  }
+
+  async ambilLampiran(tiketId: string, lampiranId: string): Promise<LampiranBerisi | null> {
+    return this.prisma.tiketLampiran.findFirst({
+      where: { id: lampiranId, tiketId },
+      select: { ...SELECT_LAMPIRAN_META, isi: true },
+    });
   }
 
   async daftarTiket(
@@ -191,7 +232,7 @@ export class PrismaTiketStore implements ITiketStore {
         },
         select: { id: true },
       });
-      await tx.tiketEntri.create({
+      const entri = await tx.tiketEntri.create({
         data: {
           tiketId: tiket.id,
           pengirimPegawaiId: input.dibuatOlehPegawaiId,
@@ -199,7 +240,9 @@ export class PrismaTiketStore implements ITiketStore {
           isi: input.uraian,
           createdAt: input.pada,
         },
+        select: { id: true },
       });
+      await simpanLampiran(tx, tiket.id, entri.id, input.lampiran);
       await catatBacaan(tx, tiket.id, input.dibuatOlehPegawaiId, input.pada);
       await catatAudit(tx, tiket.id, input.audit);
       return { id: tiket.id };
@@ -247,6 +290,7 @@ export class PrismaTiketStore implements ITiketStore {
         },
         select: { id: true },
       });
+      await simpanLampiran(tx, input.tiketId, entri.id, input.lampiran ?? []);
       await catatBacaan(tx, input.tiketId, input.penulisPegawaiId, pada);
       if (input.audit) await catatAudit(tx, input.tiketId, input.audit);
       return { entriId: entri.id };

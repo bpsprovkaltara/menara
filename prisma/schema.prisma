@@ -1127,6 +1127,7 @@ model Tiket {
   satker     UnitKerja     @relation("TiketSatker", fields: [satkerId], references: [id], onDelete: Restrict)
   entri      TiketEntri[]
   bacaan     TiketBacaan[]
+  lampiran   TiketLampiran[]
 
   @@index([pemilikPegawaiId, status])
   @@index([satkerId, jalur, status, menungguPetugasSejak])
@@ -1144,11 +1145,34 @@ model TiketEntri {
   statusBaru        StatusTiket?    @map("status_baru")
   createdAt         DateTime        @default(now()) @map("created_at")
 
-  tiket    Tiket   @relation(fields: [tiketId], references: [id], onDelete: Restrict)
-  pengirim Pegawai @relation("TiketEntriPengirim", fields: [pengirimPegawaiId], references: [id], onDelete: Restrict)
+  tiket    Tiket           @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+  pengirim Pegawai         @relation("TiketEntriPengirim", fields: [pengirimPegawaiId], references: [id], onDelete: Restrict)
+  lampiran TiketLampiran[]
 
+  /// Target composite FK `tiket_lampiran (entri_id, tiket_id)`: lampiran selalu satu tiket dengan entrinya.
+  @@unique([id, tiketId])
   @@index([tiketId, createdAt])
   @@map("tiket_entri")
+}
+
+/// Append-only. Isi berkas ada di kolom `isi`; JANGAN ikut dimuat pada query daftar (ADR 0015).
+model TiketLampiran {
+  id         String   @id @default(uuid())
+  entriId    String   @map("entri_id")
+  tiketId    String   @map("tiket_id")
+  namaTampil String   @map("nama_tampil") @db.VarChar(120)
+  mimeType   String   @map("mime_type") @db.VarChar(40)
+  ukuran     Int
+  sha256     String   @db.VarChar(64)
+  isi        Bytes
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  entri TiketEntri @relation(fields: [entriId, tiketId], references: [id, tiketId], onDelete: Restrict)
+  tiket Tiket      @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+
+  @@index([entriId])
+  @@index([tiketId])
+  @@map("tiket_lampiran")
 }
 
 model TiketBacaan {

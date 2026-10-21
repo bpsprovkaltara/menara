@@ -3,10 +3,10 @@ import {
   ConflictError,
   type DomainError,
 } from "@/core/errors/domain-error";
-import type { TulisPadaTiketTerbuka } from "@/core/repositories/ITiketStore";
+import type { LampiranBaru, TulisPadaTiketTerbuka } from "@/core/repositories/ITiketStore";
 import { bolehMembalasTiket } from "@/core/services/tiket-transisi";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { jamSekarang, type DepsTiket } from "./deps";
+import { jamSekarang, periksaPesan, type DepsTiket } from "./deps";
 import { muatTiketBerizin } from "./muat-tiket-berizin";
 
 export class BalasTiket {
@@ -15,8 +15,13 @@ export class BalasTiket {
   async execute(input: {
     userId: string;
     tiketId: string;
-    isi: string;
+    isi: string | null;
+    lampiran?: readonly LampiranBaru[];
   }): Promise<Result<{ id: string }, DomainError>> {
+    const lampiran = input.lampiran ?? [];
+    const pesanSalah = periksaPesan(input.isi, lampiran);
+    if (pesanSalah) return err(pesanSalah);
+
     const berizin = await muatTiketBerizin(this.deps, input.userId, input.tiketId);
     if (!berizin.ok) return berizin;
     const { tiket, pegawaiId, peranSaya } = berizin.value;
@@ -38,6 +43,7 @@ export class BalasTiket {
       tiketId: tiket.id,
       penulisPegawaiId: pegawaiId,
       entri: { jenis: "PESAN", isi: input.isi },
+      lampiran,
       set,
       pada: jamSekarang(this.deps),
     });

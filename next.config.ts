@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["motion"],
+    // proxy.ts membuffer badan /api/v1 (bawaan 10 MB); lampiran tiket butuh 3 × 5 MB.
+    proxyClientMaxBodySize: "16mb",
   },
   async redirects() {
     return [

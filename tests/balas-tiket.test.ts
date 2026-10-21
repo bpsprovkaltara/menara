@@ -4,6 +4,7 @@ import {
   AuthorizationError,
   ConflictError,
   NotFoundError,
+  ValidationError,
 } from "@/core/errors/domain-error";
 import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
 import {
@@ -16,6 +17,7 @@ import {
   buatFakePembacaQuery,
   buatFakeTiketStore,
   jam,
+  lampiranFake,
   pembaca,
   tiketFake,
 } from "./helpers/layanan-fakes";
@@ -104,5 +106,37 @@ describe("BalasTiket", () => {
     const hasil = await useCase.execute(balas("pemilik"));
     assert.equal(hasil.ok, true);
     assert.equal(fake.tulis.length, 1);
+  });
+
+  it("balasan hanya-lampiran sah; lampiran ikut tulisan yang sama", async () => {
+    const { useCase, fake } = bangun();
+    const l = lampiranFake();
+    const hasil = await useCase.execute({ ...balas("ptg-kab"), isi: null, lampiran: [l] });
+    assert.equal(hasil.ok, true);
+    assert.deepEqual(fake.tulis[0].entri, { jenis: "PESAN", isi: null });
+    assert.deepEqual(fake.tulis[0].lampiran, [l]);
+  });
+
+  it("balasan tanpa teks dan tanpa lampiran: PESAN_KOSONG", async () => {
+    const { useCase, fake } = bangun();
+    const hasil = await useCase.execute({ ...balas("pemilik"), isi: null });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "PESAN_KOSONG" });
+    assert.equal(fake.tulis.length, 0);
+  });
+
+  it("lebih dari 3 lampiran: LAMPIRAN_TERLALU_BANYAK", async () => {
+    const { useCase, fake } = bangun();
+    const lampiran = [lampiranFake(), lampiranFake(), lampiranFake(), lampiranFake()];
+    const hasil = await useCase.execute({ ...balas("pemilik"), lampiran });
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "LAMPIRAN_TERLALU_BANYAK" });
+    assert.equal(fake.tulis.length, 0);
+  });
+
+  it("lampiran pada tiket SELESAI ditolak (tidak ada lampiran baru)", async () => {
+    const { useCase, fake } = bangun("SELESAI");
+    const hasil = await useCase.execute({ ...balas("pemilik"), lampiran: [lampiranFake()] });
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.equal(fake.tulis.length, 0);
   });
 });

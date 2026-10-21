@@ -98,3 +98,13 @@ export function pathTabLayanan(pathname: string, dari: string | null): string {
     ? "/layanan/antrean"
     : pathname;
 }
+
+export const TEKS_BATAS_LAMPIRAN = "PDF, JPEG, atau PNG; maks. 5 MB per berkas; paling banyak 3 berkas.";
+export const TEKS_LAMPIRAN_ORANG_LAIN =
+  "Jangan melampirkan dokumen pegawai lain kecuali memang diperlukan. Berkas tidak dapat dihapus setelah terkirim.";
+
+/** Ukuran berkas untuk tampilan, misal "340 KB" atau "1,2 MB". */
+export function fmtUkuran(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
+}

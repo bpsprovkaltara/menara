@@ -49,10 +49,12 @@ describe("buatTiketSchema (R1)", () => {
     assert.equal(buatTiketSchema.safeParse({ ...sah, judul: "a".repeat(151) }).success, false);
   });
 
-  it("uraian maksimal 5000 dan tidak boleh hanya spasi", () => {
+  it("uraian maksimal 5000; kosong atau hanya spasi menjadi null (R4: boleh hanya-lampiran)", () => {
     assert.equal(buatTiketSchema.safeParse({ ...sah, uraian: "a".repeat(5000) }).success, true);
     assert.equal(buatTiketSchema.safeParse({ ...sah, uraian: "a".repeat(5001) }).success, false);
-    assert.equal(buatTiketSchema.safeParse({ ...sah, uraian: "    " }).success, false);
+    assert.equal(buatTiketSchema.safeParse({ ...sah, uraian: "    " }).data?.uraian, null);
+    const tanpaUraian = { laci: sah.laci, judul: sah.judul, kirimKeProvinsi: sah.kirimKeProvinsi };
+    assert.equal(buatTiketSchema.safeParse(tanpaUraian).data?.uraian, null);
   });
 
   it("menolak karakter NUL", () => {
@@ -69,9 +71,10 @@ describe("buatTiketSchema (R1)", () => {
 });
 
 describe("balasTiketSchema", () => {
-  it("menerima isi dan menolak kosong, NUL, atau field tambahan", () => {
+  it("menerima isi, kosong menjadi null, dan menolak NUL atau field tambahan", () => {
     assert.equal(balasTiketSchema.safeParse({ isi: "Terima kasih" }).success, true);
-    assert.equal(balasTiketSchema.safeParse({ isi: "  " }).success, false);
+    assert.equal(balasTiketSchema.safeParse({ isi: "  " }).data?.isi, null);
+    assert.equal(balasTiketSchema.safeParse({}).data?.isi, null);
     assert.equal(balasTiketSchema.safeParse({ isi: "a\u0000" }).success, false);
     assert.equal(balasTiketSchema.safeParse({ isi: "ok", status: "SELESAI" }).success, false);
   });

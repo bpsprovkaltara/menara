@@ -350,11 +350,19 @@ Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([sat
 
 ### `tiket_entri` — `TiketEntri`
 
-Utas tiket, append-only: tanpa update, tanpa `deletedAt`. Jenis `PESAN` (isi teks) atau `PERUBAHAN_STATUS` (status lama/baru).
+Utas tiket, append-only: tanpa update, tanpa `deletedAt`. Jenis `PESAN` (isi teks, boleh `NULL` bila berlampiran) atau `PERUBAHAN_STATUS` (status lama/baru).
 
 PK/unique field: `id                String          @id @default(uuid())`.
 
-Constraint/index eksplisit: `@@index([tiketId, createdAt])`; CHECK `tiket_entri_bentuk`: `(jenis::text = 'PESAN' AND isi IS NOT NULL AND status_baru IS NULL) OR (jenis::text = 'PERUBAHAN_STATUS' AND status_baru IS NOT NULL)`.
+Constraint/index eksplisit: `@@unique([id, tiketId])` (target FK `tiket_lampiran`, R4); `@@index([tiketId, createdAt])`; CHECK `tiket_entri_bentuk` (dilonggarkan migrasi `layanan_r4_lampiran`): `(jenis::text = 'PESAN' AND status_baru IS NULL) OR (jenis::text = 'PERUBAHAN_STATUS' AND status_baru IS NOT NULL)`. Syarat "teks atau lampiran" ditegakkan use case.
+
+### `tiket_lampiran` — `TiketLampiran`
+
+Lampiran pesan tiket (R4), append-only dan tanpa `deletedAt`. Isi berkas di kolom `isi` (`bytea`) pada tabel terpisah dari metadata ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)); query daftar/detail memakai `SELECT_LAMPIRAN_META` dan hanya `ambilLampiran` yang memuat `isi`. `tiket_id` disimpan ganda (selain lewat entri) supaya pemeriksaan izin unduhan tidak perlu join; composite FK `(entri_id, tiket_id)` → `tiket_entri (id, tiket_id)` menjamin keduanya selalu sama. `nama_tampil` sudah dibersihkan (NFKC, tanpa path dan karakter kontrol, ≤ 120 karakter).
+
+PK/unique field: `id         String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([entriId])`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png')`.
 
 ### `tiket_bacaan` — `TiketBacaan`
 
@@ -430,6 +438,7 @@ Direktori kronologis di `prisma/migrations/`:
 - `20260922093000_jabatan_cabut_kepala_satker`
 - `20260922094000_tim_kerja_jabatan_ketua`
 - `20261009153103_layanan_r1_konsultasi`
+- `20261021090000_layanan_r4_lampiran`
 
 ```bash
 pnpm db:migrate

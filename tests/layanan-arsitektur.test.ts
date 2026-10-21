@@ -65,4 +65,25 @@ describe("batas arsitektur modul layanan", () => {
       }
     },
   );
+
+  it.runIf(existsSync(BERKAS_STORE))(
+    "isi lampiran hanya dimuat ambilLampiran (ADR 0015)",
+    () => {
+      const isi = sumber(BERKAS_STORE);
+      // `include` memuat semua skalar, termasuk `bytea`.
+      assert.doesNotMatch(isi, /\binclude\s*:/);
+      const meta = isi.match(/const SELECT_LAMPIRAN_META = \{[\s\S]*?\}/)?.[0] ?? "";
+      assert.ok(meta, "SELECT_LAMPIRAN_META ada");
+      assert.doesNotMatch(meta, /\bisi\b/);
+      // Setiap relasi `lampiran` dipilih lewat SELECT_LAMPIRAN_META.
+      for (const blok of isi.match(/\blampiran:\s*\{[^}]*/g) ?? []) {
+        assert.match(blok, /select:\s*SELECT_LAMPIRAN_META/, blok);
+      }
+      // Hanya satu query ke tabel lampiran yang membaca, yaitu ambilLampiran.
+      const baca = isi.match(/tiketLampiran\.find\w*/g) ?? [];
+      assert.deepEqual(baca, ["tiketLampiran.findFirst"]);
+      const ambil = isi.match(/async ambilLampiran[\s\S]*?\n {2}\}/)?.[0] ?? "";
+      assert.match(ambil, /tiketLampiran\.findFirst/);
+    },
+  );
 });

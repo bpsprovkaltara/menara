@@ -9,21 +9,23 @@ import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { TEKS_JANGAN_NIP } from "@/shared/constants/layanan";
-import {
-  BATAS_TIKET,
-  balasTiketSchema,
-  type BalasTiketInput,
-} from "@/shared/validations/layanan.validation";
+import { BATAS_TIKET, balasTiketSchema } from "@/shared/validations/layanan.validation";
+import { LampiranField, formPesan, galatLampiranKlien } from "../lampiran-field";
 
 export function BalasForm({ tiketId }: { tiketId: string }) {
   const router = useRouter();
   const [isi, setIsi] = useState("");
+  const [berkas, setBerkas] = useState<File[]>([]);
+  // Mengganti key me-remount pemilih berkas supaya pilihannya kosong lagi.
+  const [kunciBerkas, setKunciBerkas] = useState(0);
   const [galatKlien, setGalatKlien] = useState<string | null>(null);
   const [fokusId, setFokusId] = useState<string | null>(null);
-  const { submit, status, error } = useApiSubmit<BalasTiketInput, { id: string }>({
+  const { submit, status, error } = useApiSubmit<FormData, { id: string }>({
     url: `/api/v1/layanan/tiket/${tiketId}/balasan`,
     onSuccess: (data) => {
       setIsi("");
+      setBerkas([]);
+      setKunciBerkas((k) => k + 1);
       setFokusId(data.id);
       router.refresh();
     },
@@ -53,11 +55,19 @@ export function BalasForm({ tiketId }: { tiketId: string }) {
           e.preventDefault();
           const hasil = balasTiketSchema.safeParse({ isi });
           if (!hasil.success) {
-            setGalatKlien(`Balasan wajib diisi, paling banyak ${BATAS_TIKET.isiMaks} karakter.`);
+            setGalatKlien(`Balasan paling banyak ${BATAS_TIKET.isiMaks} karakter.`);
+            return;
+          }
+          const galat =
+            !hasil.data.isi && berkas.length === 0
+              ? "Tulis balasan atau lampirkan berkas."
+              : galatLampiranKlien(berkas);
+          if (galat) {
+            setGalatKlien(galat);
             return;
           }
           setGalatKlien(null);
-          void submit(hasil.data);
+          void submit(formPesan({ isi: hasil.data.isi ?? "" }, berkas));
         }}
       >
         <div aria-live="polite">
@@ -67,16 +77,21 @@ export function BalasForm({ tiketId }: { tiketId: string }) {
             successMessage="Balasan terkirim."
           />
         </div>
-        <FormField label="Balasan" required hint={TEKS_JANGAN_NIP}>
+        <FormField label="Balasan" hint={TEKS_JANGAN_NIP}>
           <Textarea
             aria-label="Balasan"
-            required
             rows={4}
             maxLength={BATAS_TIKET.isiMaks}
             value={isi}
             onChange={(e) => setIsi(e.target.value)}
           />
         </FormField>
+        <LampiranField
+          key={kunciBerkas}
+          berkas={berkas}
+          onChange={setBerkas}
+          disabled={status === "loading"}
+        />
         <SubmitButton isSubmitting={status === "loading"}>Kirim balasan</SubmitButton>
       </form>
     </SectionCard>

@@ -84,6 +84,7 @@ function bangunPrisma() {
       updateMany: rekam("tiket.updateMany", { count: 1 }),
     },
     tiketEntri: { create: rekam("tiketEntri.create", { id: "e-baru" }) },
+    tiketLampiran: { createMany: rekam("tiketLampiran.createMany", { count: 1 }) },
     tiketBacaan: { upsert: rekam("tiketBacaan.upsert", {}) },
     auditLog: { create: rekam("auditLog.create", {}) },
   };
@@ -109,6 +110,7 @@ describe("PrismaTiketStore.buatTiket", () => {
       satkerId: "kab",
       jalur: "SATKER",
       dikecualikanPegawaiIds: [],
+      lampiran: [],
       pada: PADA,
       audit: {
         actorUserId: "u1",
@@ -130,6 +132,107 @@ describe("PrismaTiketStore.buatTiket", () => {
     assert.equal(auditData.catatan, null);
     assert.equal(auditData.entity, "tiket");
     assert.equal(auditData.actorId, "u1");
+  });
+});
+
+const LAMPIRAN = {
+  namaTampil: "sk.pdf",
+  mimeType: "application/pdf",
+  ukuran: 5,
+  sha256: "a".repeat(64),
+  isi: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]),
+};
+
+function dataLampiran(w: ReturnType<typeof bangunPrisma>) {
+  return (w.tx.tiketLampiran.createMany.mock.calls as unknown as Array<[{ data: unknown[] }]>)[0][0].data;
+}
+
+describe("PrismaTiketStore lampiran", () => {
+  const buat = {
+    laci: "KONSULTASI" as const,
+    judul: "Judul",
+    uraian: null,
+    pemilikPegawaiId: "pemilik",
+    dibuatOlehPegawaiId: "pemilik",
+    satkerId: "kab",
+    jalur: "SATKER" as const,
+    dikecualikanPegawaiIds: [],
+    lampiran: [LAMPIRAN],
+    pada: PADA,
+    audit: { actorUserId: "u1", action: "CREATE" as const, before: null, after: null },
+  };
+
+  it("buatTiket: lampiran ditulis sesudah entri pembuka, di transaksi yang sama", async () => {
+    const w = bangunPrisma();
+    await w.store.buatTiket(buat);
+    assert.deepEqual(w.urutan, [
+      "tiket.create",
+      "tiketEntri.create",
+      "tiketLampiran.createMany",
+      "tiketBacaan.upsert",
+      "auditLog.create",
+    ]);
+    assert.deepEqual(dataLampiran(w), [{ tiketId: "t-baru", entriId: "e-baru", ...LAMPIRAN }]);
+  });
+
+  it("buatTiket tanpa lampiran: createMany tidak dipanggil", async () => {
+    const w = bangunPrisma();
+    await w.store.buatTiket({ ...buat, uraian: "Isi", lampiran: [] });
+    assert.equal(w.tx.tiketLampiran.createMany.mock.calls.length, 0);
+  });
+
+  it("tulisPadaTiketTerbuka: lampiran menempel pada entri baru; kalah CAS tidak menulis lampiran", async () => {
+    const tulis = {
+      tiketId: "t1",
+      penulisPegawaiId: "peg-1",
+      entri: { jenis: "PESAN" as const, isi: null },
+      lampiran: [LAMPIRAN],
+      set: { aktivitasPemilikTerakhir: "now" as const },
+      pada: PADA,
+    };
+    const w = bangunPrisma();
+    await w.store.tulisPadaTiketTerbuka(tulis);
+    assert.deepEqual(w.urutan, [
+      "tiket.updateMany",
+      "tiketEntri.create",
+      "tiketLampiran.createMany",
+      "tiketBacaan.upsert",
+    ]);
+    assert.deepEqual(dataLampiran(w), [{ tiketId: "t1", entriId: "e-baru", ...LAMPIRAN }]);
+
+    const kalah = bangunPrisma();
+    kalah.tx.tiket.updateMany.mockImplementationOnce(async () => ({ count: 0 }));
+    assert.equal(await kalah.store.tulisPadaTiketTerbuka(tulis), null);
+    assert.equal(kalah.tx.tiketLampiran.createMany.mock.calls.length, 0);
+  });
+
+  it("muatUtas memuat metadata lampiran tanpa isi berkas", async () => {
+    const findMany = vi.fn(async () => [
+      {
+        id: "e1",
+        jenis: "PESAN",
+        isi: null,
+        statusLama: null,
+        statusBaru: null,
+        createdAt: PADA,
+        pengirim: { id: "p1", namaLengkap: "Ani" },
+        lampiran: [{ id: "l1", namaTampil: "sk.pdf", mimeType: "application/pdf", ukuran: 5 }],
+      },
+    ]);
+    const prisma = { tiketEntri: { findMany } } as unknown as PrismaClient;
+    const utas = await new PrismaTiketStore(prisma).muatUtas("t1");
+    const [{ select }] = findMany.mock.calls[0] as unknown as [{ select: { lampiran: { select: object } } }];
+    assert.deepEqual(select.lampiran.select, { id: true, namaTampil: true, mimeType: true, ukuran: true });
+    assert.deepEqual(utas[0].lampiran, [{ id: "l1", namaTampil: "sk.pdf", mimeType: "application/pdf", ukuran: 5 }]);
+  });
+
+  it("ambilLampiran mencocokkan id dan tiketId sekaligus, dan memuat isi", async () => {
+    const findFirst = vi.fn(async () => null);
+    const prisma = { tiketLampiran: { findFirst } } as unknown as PrismaClient;
+    assert.equal(await new PrismaTiketStore(prisma).ambilLampiran("t1", "l1"), null);
+    const [{ where, select }] = findFirst.mock.calls[0] as unknown as [{ where: object; select: Record<string, unknown> }];
+    assert.deepEqual(where, { id: "l1", tiketId: "t1" });
+    assert.equal(select.isi, true);
   });
 });
 

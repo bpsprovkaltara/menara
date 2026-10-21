@@ -19,6 +19,27 @@ export interface TiketRow {
   updatedAt: Date;
 }
 
+/** Metadata lampiran tanpa isi berkas (ADR 0015: query daftar/detail tidak memuat `isi`). */
+export interface LampiranMeta {
+  id: string;
+  namaTampil: string;
+  mimeType: string;
+  ukuran: number;
+}
+
+/** Lampiran yang sudah lolos `validasiLampiran` dan sudah di-hash infrastruktur. */
+export interface LampiranBaru {
+  namaTampil: string;
+  mimeType: string;
+  ukuran: number;
+  sha256: string;
+  isi: Uint8Array<ArrayBuffer>;
+}
+
+export interface LampiranBerisi extends LampiranMeta {
+  isi: Uint8Array<ArrayBuffer>;
+}
+
 export interface EntriRow {
   id: string;
   jenis: "PESAN" | "PERUBAHAN_STATUS";
@@ -27,6 +48,7 @@ export interface EntriRow {
   statusBaru: StatusTiket | null;
   createdAt: Date;
   pengirim: { pegawaiId: string; nama: string };
+  lampiran: LampiranMeta[];
 }
 
 export interface DaftarTiketItem
@@ -65,12 +87,14 @@ export type ModeDaftarTiket = "SAYA" | "ANTREAN";
 export interface BuatTiketData {
   laci: LaciTiket;
   judul: string;
-  uraian: string;
+  uraian: string | null;
   pemilikPegawaiId: string;
   dibuatOlehPegawaiId: string;
   satkerId: string;
   jalur: JalurTiket;
   dikecualikanPegawaiIds: readonly string[];
+  /** Dilampirkan pada entri PESAN pembuka. */
+  lampiran: readonly LampiranBaru[];
   pada: Date;
   audit: AuditTiket;
 }
@@ -84,6 +108,8 @@ export interface TulisPadaTiketTerbuka {
     statusLama?: StatusTiket;
     statusBaru?: StatusTiket;
   };
+  /** Hanya untuk entri PESAN. */
+  lampiran?: readonly LampiranBaru[];
   set: {
     menungguPetugasSejak?: StempelWaktu;
     aktivitasPemilikTerakhir?: "now";
@@ -108,15 +134,17 @@ export interface ITiketStore {
     mode: ModeDaftarTiket,
     filter: { kelompok: KelompokTiket; skip: number; take: number },
   ): Promise<{ rows: DaftarTiketItem[]; total: number }>;
-  /** Satu transaksi: tiket + entri PESAN pertama + bacaan pembuat + audit. */
+  /** Satu transaksi: tiket + entri PESAN pertama + lampiran + bacaan pembuat + audit. */
   buatTiket(input: BuatTiketData): Promise<{ id: string }>;
   /**
    * Satu transaksi dengan CAS `WHERE id AND status = 'TERBUKA'` lebih dulu (spec §7.4).
-   * Nol baris berubah: `null` dan tidak ada yang ditulis.
+   * Nol baris berubah: `null` dan tidak ada yang ditulis. Lampiran ikut transaksi yang sama.
    */
   tulisPadaTiketTerbuka(
     input: TulisPadaTiketTerbuka,
   ): Promise<{ entriId: string } | null>;
+  /** Satu-satunya query yang memuat `isi` berkas. `null` bila lampiran bukan milik tiket itu. */
+  ambilLampiran(tiketId: string, lampiranId: string): Promise<LampiranBerisi | null>;
   /** Upsert `tiket_bacaan`. */
   tandaiDibaca(tiketId: string, pegawaiId: string, pada: Date): Promise<void>;
   hitungPemberitahuan(

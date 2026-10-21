@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { AuthorizationError, NotFoundError } from "@/core/errors/domain-error";
+import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
 import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
 import { TandaiTiketDibaca } from "@/core/use-cases/layanan/TandaiTiketDibaca";
@@ -39,13 +40,21 @@ const ORANG = {
 } as const;
 type Orang = keyof typeof ORANG;
 
+const BERKAS = { id: "lamp-1", namaTampil: "sk.pdf", mimeType: "application/pdf", ukuran: 5, isi: new Uint8Array(5) };
+
 function dunia(jalur: "SATKER" | "PROVINSI") {
-  const fake = buatFakeTiketStore([
-    tiketFake({
-      jalur,
-      dikecualikanPegawaiIds: jalur === "PROVINSI" ? ["ptg-kab"] : [],
-    }),
-  ]);
+  const fake = buatFakeTiketStore(
+    [
+      tiketFake({
+        jalur,
+        dikecualikanPegawaiIds: jalur === "PROVINSI" ? ["ptg-kab"] : [],
+      }),
+      tiketFake({ id: "tiket-2" }),
+    ],
+    {},
+    undefined,
+    { "tiket-1/lamp-1": BERKAS, "tiket-2/lamp-2": { ...BERKAS, id: "lamp-2" } },
+  );
   const deps = {
     tiket: fake.store,
     pembaca: buatFakePembacaQuery(ORANG),
@@ -58,6 +67,7 @@ function dunia(jalur: "SATKER" | "PROVINSI") {
     balas: new BalasTiket(deps),
     status: new UbahStatusTiket(deps),
     dibaca: new TandaiTiketDibaca(deps),
+    unduh: new AmbilLampiran(deps),
   };
 }
 
@@ -119,8 +129,28 @@ for (const [nama, jalur, matriks] of [
           "selesai",
         );
         assert.equal(kode(await dunia(jalur).dibaca.execute({ userId, tiketId: idTiket })), d, "dibaca");
+        // Pembaca berkas sama dengan pembaca tiket (spec lampiran §2).
+        assert.equal(
+          kode(await dunia(jalur).unduh.execute({ userId, tiketId: idTiket, lampiranId: "lamp-1" })),
+          g,
+          "unduh",
+        );
       });
     }
+
+    it("lampiran milik tiket lain: 404 dengan pesan yang sama seperti tiket terlarang", async () => {
+      const w = dunia(jalur);
+      const silang = await w.unduh.execute({ userId: "pemilik", tiketId: "tiket-1", lampiranId: "lamp-2" });
+      const terlarang = await w.unduh.execute({ userId: "lain", tiketId: "tiket-1", lampiranId: "lamp-1" });
+      assert.ok(!silang.ok && !terlarang.ok);
+      assert.ok(silang.error instanceof NotFoundError);
+      assert.equal(silang.error.message, terlarang.error.message);
+    });
+
+    it("pembaca yang berhak menerima metadata dan isi berkas", async () => {
+      const hasil = await dunia(jalur).unduh.execute({ userId: "pemilik", tiketId: "tiket-1", lampiranId: "lamp-1" });
+      assert.deepEqual(hasil, { ok: true, value: BERKAS });
+    });
 
     it("tiket yang tidak ada sama dengan tiket yang tidak boleh dilihat (pesan seragam)", async () => {
       const w = dunia(jalur);

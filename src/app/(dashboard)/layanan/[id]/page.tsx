@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, Paperclip } from "lucide-react";
 import { Alert, AlertDescription, SectionCard, StatusBadge } from "@bpsprovkaltara/design-system";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/shared/lib/roles";
@@ -13,6 +13,7 @@ import {
   LACI_LABEL,
   TEKS_GERBANG_KOSONG,
   TEKS_TIKET_DITUTUP,
+  fmtUkuran,
   fmtWaktuWita,
   kodePendek,
   labelMenunggu,
@@ -83,7 +84,27 @@ export default async function DetailTiketPage({ params }: Params) {
                   <span className="font-medium text-foreground">{e.pengirim.nama}</span>
                   <time dateTime={e.createdAt.toISOString()}>{fmtWaktuWita(e.createdAt)}</time>
                 </div>
-                <p className="whitespace-pre-wrap break-words text-sm">{e.isi}</p>
+                {e.isi !== null && (
+                  <p className="whitespace-pre-wrap break-words text-sm">{e.isi}</p>
+                )}
+                {e.lampiran.length > 0 && (
+                  <ul className="mt-2 space-y-1" aria-label="Lampiran">
+                    {e.lampiran.map((l) => (
+                      <li key={l.id} className="flex items-center gap-2 text-sm">
+                        <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                        {/* Unduhan API biasa: bukan navigasi in-app, jadi tidak lewat ds-link. */}
+                        <a
+                          href={`/api/v1/layanan/tiket/${tiket.id}/lampiran/${l.id}`}
+                          download={l.namaTampil}
+                          className="min-w-0 truncate font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {l.namaTampil}
+                        </a>
+                        <span className="shrink-0 text-xs text-muted-foreground">{fmtUkuran(l.ukuran)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ),
           )}

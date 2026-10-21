@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { AuthorizationError, ConflictError } from "@/core/errors/domain-error";
+import { AuthorizationError, ConflictError, ValidationError } from "@/core/errors/domain-error";
 import type { PembacaTiket } from "@/core/services/gerbang-layanan";
 import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
 import {
@@ -13,6 +13,7 @@ import {
   buatFakePembacaQuery,
   buatFakeTiketStore,
   jam,
+  lampiranFake,
   pembaca,
 } from "./helpers/layanan-fakes";
 
@@ -126,5 +127,39 @@ describe("BuatTiket", () => {
     const { useCase } = bangun({ kandidat: [PETUGAS_KANDIDAT] });
     const hasil = await useCase.execute({ userId: "pemilik", ...masukan, kirimKeProvinsi: true });
     assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+  });
+
+  it("pesan pembuka hanya-lampiran sah; lampiran diteruskan ke store", async () => {
+    const { useCase, fake } = bangun();
+    const l = lampiranFake();
+    const hasil = await useCase.execute({ userId: "pemilik", ...masukan, uraian: null, lampiran: [l] });
+    assert.equal(hasil.ok, true);
+    assert.equal(fake.dibuat[0].uraian, null);
+    assert.deepEqual(fake.dibuat[0].lampiran, [l]);
+  });
+
+  it("tanpa lampiran, store menerima daftar kosong", async () => {
+    const { useCase, fake } = bangun();
+    await useCase.execute({ userId: "pemilik", ...masukan });
+    assert.deepEqual(fake.dibuat[0].lampiran, []);
+  });
+
+  it("tanpa teks dan tanpa lampiran: PESAN_KOSONG, store tidak dipanggil", async () => {
+    const { useCase, fake } = bangun();
+    const hasil = await useCase.execute({ userId: "pemilik", ...masukan, uraian: null });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "PESAN_KOSONG" });
+    assert.equal(fake.dibuat.length, 0);
+  });
+
+  it("lebih dari 3 lampiran: LAMPIRAN_TERLALU_BANYAK, store tidak dipanggil", async () => {
+    const { useCase, fake } = bangun();
+    const hasil = await useCase.execute({
+      userId: "pemilik",
+      ...masukan,
+      lampiran: [lampiranFake(), lampiranFake(), lampiranFake(), lampiranFake()],
+    });
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "LAMPIRAN_TERLALU_BANYAK" });
+    assert.equal(fake.dibuat.length, 0);
   });
 });

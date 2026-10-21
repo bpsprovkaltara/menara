@@ -1,7 +1,7 @@
 # ADR: Lampiran Tiket Layanan Disimpan sebagai `bytea` di PostgreSQL
 
 - Tanggal: 2026-10-13
-- Status: Diterima, belum diimplementasikan
+- Status: Diterima, diimplementasikan di R4 (migrasi `20261021090000_layanan_r4_lampiran`)
 
 ## Konteks
 

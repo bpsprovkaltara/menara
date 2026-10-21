@@ -7,6 +7,8 @@ import type {
   DaftarTiketItem,
   EntriRow,
   ITiketStore,
+  LampiranBaru,
+  LampiranBerisi,
   TiketRow,
   TulisPadaTiketTerbuka,
 } from "@/core/repositories/ITiketStore";
@@ -102,6 +104,8 @@ export function buatFakeTiketStore(
     tanggapanUntukPemilik: 0,
     menungguPenjawab: 0,
   },
+  /** Kunci `${tiketId}/${lampiranId}`. */
+  lampiran: Record<string, LampiranBerisi> = {},
 ) {
   const tiket = new Map(awal.map((t) => [t.id, { ...t }]));
   const daftarArgs: Array<{ mode: "SAYA" | "ANTREAN"; kelompok: string; skip: number; take: number }> = [];
@@ -158,6 +162,9 @@ export function buatFakeTiketStore(
       urut += 1;
       return { entriId: `entri-${urut}` };
     },
+    async ambilLampiran(tiketId, lampiranId) {
+      return lampiran[`${tiketId}/${lampiranId}`] ?? null;
+    },
     async tandaiDibaca(tiketId, pegawaiId, pada) {
       dibaca.push({ tiketId, pegawaiId, pada });
     },
@@ -166,6 +173,17 @@ export function buatFakeTiketStore(
     },
   };
   return { store, tiket, tulis, dibuat, dibaca, daftarArgs };
+}
+
+export function lampiranFake(sebagian: Partial<LampiranBaru> = {}): LampiranBaru {
+  return {
+    namaTampil: "sk.pdf",
+    mimeType: "application/pdf",
+    ukuran: 5,
+    sha256: "0".repeat(64),
+    isi: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]),
+    ...sebagian,
+  };
 }
 
 export const JAM_TETAP = new Date("2026-10-15T03:00:00Z");

@@ -23,6 +23,7 @@ const ENTRI: EntriRow = {
   statusBaru: null,
   createdAt: new Date("2026-10-01T00:00:00Z"),
   pengirim: { pegawaiId: "pemilik", nama: "Pemilik Uji" },
+  lampiran: [],
 };
 
 function bangun(

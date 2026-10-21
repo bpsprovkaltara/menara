@@ -50,13 +50,16 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 
 | Endpoint | Body | Sukses |
 |---|---|---|
-| `POST /api/v1/layanan/tiket` | `buatTiketSchema`: `laci: "KONSULTASI"`, `judul` 5–150, `uraian` 1–5000, `kirimKeProvinsi` | 201 `{ id }` |
-| `POST /api/v1/layanan/tiket/:id/balasan` | `balasTiketSchema`: `isi` 1–5000 | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke: "SELESAI"`, `catatan` opsional 1–2000 | 200 `{ status }` |
 | `POST /api/v1/layanan/tiket/:id/dibaca` | – | 204 |
+| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | – | 200 biner, `Content-Disposition: attachment`, `nosniff`, `Cache-Control: private, no-store` |
 | `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, label hanya angka |
 
-Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `KEPALA_SUBBAGIAN_KOSONG`, `JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA`, `TIM_SDM_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
+Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG dari magic bytes, 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
+
+Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `KEPALA_SUBBAGIAN_KOSONG`, `JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA`, `TIM_SDM_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
 
 ## Inventaris endpoint
 
@@ -100,6 +103,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/v1/layanan/pemberitahuan` | `requireSession` |
 | POST | `/api/v1/layanan/tiket/:id/balasan` | `requireSession` |
 | POST | `/api/v1/layanan/tiket/:id/dibaca` | `requireSession` |
+| GET | `/api/v1/layanan/tiket/:id/lampiran/:lampiranId` | `requireSession` |
 | POST | `/api/v1/layanan/tiket/:id/status` | `requireSession` |
 | POST | `/api/v1/layanan/tiket` | `requireSession` |
 | GET | `/api/v1/notifikasi` | `requireScoped` |

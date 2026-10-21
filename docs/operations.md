@@ -119,11 +119,14 @@ L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 a
 
 Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
 
-**Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
+**Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Setelah rilis, pantau berkala `SELECT pg_size_pretty(pg_total_relation_size('tiket_lampiran'));` dan tinjau jalur keluar ke object storage bila pertumbuhannya mengganggu backup. Reverse proxy di depan aplikasi harus menerima badan permintaan paling sedikit 16 MB untuk `/api/v1/layanan/tiket*`. `experimental.proxyClientMaxBodySize: "16mb"` di `next.config.ts` berlaku untuk semua route yang dicocokkan `proxy.ts`, bukan hanya route tiket; impor ABK/PAK yang mengizinkan 20 MB tetap terpotong di atas 16 MB.
+
+**Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`, `tiket_lampiran`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
 
 - catat sebelum akses: alasan insiden, waktu, operator, dan tabel yang dibuka; jangan catat judul, isi, atau NIP;
 - baca seminimal mungkin, utamakan kolom metadata (`id`, `status`, stempel) daripada `judul` dan `isi`;
-- jangan `UPDATE`/`DELETE` `tiket_entri` (append-only) dan jangan mengubah `jalur` atau `dikecualikan_pegawai_ids`;
+- jangan `UPDATE`/`DELETE` `tiket_entri` atau `tiket_lampiran` (append-only) dan jangan mengubah `jalur` atau `dikecualikan_pegawai_ids`;
+- jangan membaca kolom `tiket_lampiran.isi` maupun `nama_tampil` kecuali insiden memang menyangkut berkas itu;
 - jangan menyalin isi ke tiket insiden, chat, atau log.
 
 Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.

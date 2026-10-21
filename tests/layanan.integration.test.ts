@@ -6,6 +6,8 @@
  *   ADMIN provinsi dengan `petugasDiSatkerId = null` (spec §7.3, §12).
  * - CAS: balasan paralel dengan penutupan tidak pernah menghasilkan PESAN
  *   sesudah entri status akhir; dua penutupan paralel → satu sukses.
+ * - R4 lampiran: round-trip bytea, CHECK migrasi `layanan_r4_lampiran`, dan
+ *   atomisitas entri + lampiran (butuh migrasi R4 sudah diterapkan ke menara_test).
  *
  * Hanya aktif untuk host localhost/127.0.0.1 dengan database persis
  * `menara_test`; tanpa itu suite di-skip.
@@ -92,6 +94,7 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
       satkerId,
       jalur,
       dikecualikanPegawaiIds: dikecualikan,
+      lampiran: [],
       pada: new Date(),
       audit: {
         actorUserId: "uji",
@@ -227,6 +230,7 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
       .deleteMany({ where: { entity: "tiket", entityId: { in: tiketUji } } })
       .catch(() => {});
     await prisma.tiketBacaan.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
+    await prisma.tiketLampiran.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
     await prisma.tiketEntri.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
     await prisma.tiket.deleteMany({ where: { satkerId: { in: satker } } }).catch(() => {});
     await prisma.keanggotaanTim.deleteMany({ where: { pegawaiId: { in: pegawaiIds } } }).catch(() => {});
@@ -408,5 +412,68 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
     const hasil = await Promise.all([tutup(), tutup()]);
     expect(hasil.filter((h) => h === null)).toHaveLength(1);
     expect(hasil.filter((h) => h !== null)).toHaveLength(1);
+  });
+
+  describe("lampiran R4", () => {
+    const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+    const lampiran = (sebagian: Record<string, unknown> = {}) => ({
+      namaTampil: "sk.pdf",
+      mimeType: "application/pdf",
+      ukuran: PDF.length,
+      sha256: "a".repeat(64),
+      isi: PDF,
+      ...sebagian,
+    });
+    const balas = (tiketId: string, l: ReturnType<typeof lampiran>) =>
+      store.tulisPadaTiketTerbuka({
+        tiketId,
+        penulisPegawaiId: peg.pemilikKab,
+        entri: { jenis: "PESAN", isi: null },
+        lampiran: [l],
+        set: { aktivitasPemilikTerakhir: "now" },
+        pada: new Date(),
+      });
+
+    it("pesan hanya-lampiran: utas memuat metadata, ambilLampiran mengembalikan bytes yang sama", async () => {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const tulis = await balas(id, lampiran());
+      expect(tulis).not.toBeNull();
+      const entri = (await store.muatUtas(id)).find((e) => e.id === tulis!.entriId)!;
+      expect(entri.isi).toBeNull();
+      expect(entri.lampiran).toHaveLength(1);
+      expect(entri.lampiran[0]).not.toHaveProperty("isi");
+      const berkas = await store.ambilLampiran(id, entri.lampiran[0].id);
+      expect(Array.from(berkas!.isi)).toEqual(Array.from(PDF));
+      const lain = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      expect(await store.ambilLampiran(lain, entri.lampiran[0].id)).toBeNull();
+    });
+
+    it("CHECK menolak tipe di luar allowlist dan ukuran yang tidak sama dengan isi; entri ikut batal", async () => {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const sebelum = (await store.muatUtas(id)).length;
+      await expect(balas(id, lampiran({ mimeType: "image/gif" }))).rejects.toThrow();
+      await expect(balas(id, lampiran({ ukuran: PDF.length + 1 }))).rejects.toThrow();
+      expect(await store.muatUtas(id)).toHaveLength(sebelum);
+    });
+
+    it("buatTiket dengan lampiran tidak sah tidak meninggalkan tiket", async () => {
+      const judul = `${uji} atomik`;
+      await expect(
+        store.buatTiket({
+          laci: "KONSULTASI",
+          judul,
+          uraian: null,
+          pemilikPegawaiId: peg.pemilikKab,
+          dibuatOlehPegawaiId: peg.pemilikKab,
+          satkerId: satkerKab,
+          jalur: "SATKER",
+          dikecualikanPegawaiIds: [],
+          lampiran: [lampiran({ mimeType: "text/html" })],
+          pada: new Date(),
+          audit: { actorUserId: "uji", action: "CREATE", before: null, after: null },
+        }),
+      ).rejects.toThrow();
+      expect(await prisma.tiket.count({ where: { judul } })).toBe(0);
+    });
   });
 });

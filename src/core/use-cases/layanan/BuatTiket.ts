@@ -8,16 +8,18 @@ import {
   gerbangAntrean,
   tetapkanJalurTiket,
 } from "@/core/services/gerbang-layanan";
+import type { LampiranBaru } from "@/core/repositories/ITiketStore";
 import type { LaciTiket } from "@/core/services/tiket-transisi";
 import { err, ok, type Result } from "@/shared-kernel/result";
-import { jamSekarang, type DepsTiket } from "./deps";
+import { jamSekarang, periksaPesan, type DepsTiket } from "./deps";
 
 export interface BuatTiketInput {
   userId: string;
   laci: LaciTiket;
   judul: string;
-  uraian: string;
+  uraian: string | null;
   kirimKeProvinsi: boolean;
+  lampiran?: readonly LampiranBaru[];
 }
 
 function tertutup(alasan: string, pesan: string) {
@@ -29,6 +31,10 @@ export class BuatTiket {
   constructor(private readonly deps: DepsTiket) {}
 
   async execute(input: BuatTiketInput): Promise<Result<{ id: string }, DomainError>> {
+    const lampiran = input.lampiran ?? [];
+    const pesanSalah = periksaPesan(input.uraian, lampiran);
+    if (pesanSalah) return err(pesanSalah);
+
     const pembaca = await this.deps.pembaca.muatPembaca(input.userId);
     const { pegawaiId, satkerId } = pembaca;
     if (pegawaiId === null) {
@@ -69,6 +75,7 @@ export class BuatTiket {
       satkerId,
       jalur: ringkas.jalur,
       dikecualikanPegawaiIds: ringkas.dikecualikanPegawaiIds,
+      lampiran,
       pada: jamSekarang(this.deps),
       audit: {
         actorUserId: input.userId,
