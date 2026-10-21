@@ -98,9 +98,10 @@ async function simpanLampiran(
 ) {
   if (lampiran.length === 0) return;
   await tx.tiketLampiran.createMany({
-    data: lampiran.map((l) => ({
+    data: lampiran.map((l, urutan) => ({
       tiketId,
       entriId,
+      urutan,
       namaTampil: l.namaTampil,
       mimeType: l.mimeType,
       ukuran: l.ukuran,
@@ -133,7 +134,7 @@ export class PrismaTiketStore implements ITiketStore {
   async muatUtas(tiketId: string): Promise<EntriRow[]> {
     const entri = await this.prisma.tiketEntri.findMany({
       where: { tiketId },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      orderBy: { urutan: "asc" },
       select: {
         id: true,
         jenis: true,
@@ -142,7 +143,7 @@ export class PrismaTiketStore implements ITiketStore {
         statusBaru: true,
         createdAt: true,
         pengirim: { select: { id: true, namaLengkap: true } },
-        lampiran: { select: SELECT_LAMPIRAN_META, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+        lampiran: { select: SELECT_LAMPIRAN_META, orderBy: { urutan: "asc" } },
       },
     });
     return entri.map((e) => ({
@@ -276,8 +277,8 @@ export class PrismaTiketStore implements ITiketStore {
         });
       }
 
-      // createdAt diambil setelah kunci baris didapat, supaya urutan utas
-      // mengikuti urutan commit (balas ∥ tutup tidak pernah terbalik).
+      // INSERT setelah kunci baris CAS didapat: `urutan` (sequence) diambil dalam
+      // urutan commit, jadi balas ∥ tutup tidak pernah terbalik di utas.
       const entri = await tx.tiketEntri.create({
         data: {
           tiketId: input.tiketId,

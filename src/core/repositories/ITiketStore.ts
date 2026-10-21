@@ -123,7 +123,7 @@ export interface TulisPadaTiketTerbuka {
 
 export interface ITiketStore {
   cariTiket(id: string): Promise<TiketRow | null>;
-  /** ORDER BY createdAt, id. */
+  /** ORDER BY urutan (sequence, diambil di bawah kunci CAS = urutan commit). */
   muatUtas(tiketId: string): Promise<EntriRow[]>;
   /**
    * `ANTREAN`: `menungguPetugasSejak ASC NULLS LAST, createdAt ASC`. `SAYA`: `updatedAt DESC`.

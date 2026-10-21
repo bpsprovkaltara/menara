@@ -448,6 +448,21 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
       expect(await store.ambilLampiran(lain, entri.lampiran[0].id)).toBeNull();
     });
 
+    it("tiga lampiran satu pesan tampil sesuai urutan unggah", async () => {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const nama = ["c.pdf", "a.pdf", "b.pdf"];
+      const tulis = await store.tulisPadaTiketTerbuka({
+        tiketId: id,
+        penulisPegawaiId: peg.pemilikKab,
+        entri: { jenis: "PESAN", isi: null },
+        lampiran: nama.map((namaTampil) => lampiran({ namaTampil })),
+        set: { aktivitasPemilikTerakhir: "now" },
+        pada: new Date(),
+      });
+      const entri = (await store.muatUtas(id)).find((e) => e.id === tulis!.entriId)!;
+      expect(entri.lampiran.map((l) => l.namaTampil)).toEqual(nama);
+    });
+
     it("CHECK menolak tipe di luar allowlist dan ukuran yang tidak sama dengan isi; entri ikut batal", async () => {
       const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
       const sebelum = (await store.muatUtas(id)).length;

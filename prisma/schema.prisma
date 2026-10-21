@@ -1144,6 +1144,9 @@ model TiketEntri {
   statusLama        StatusTiket?    @map("status_lama")
   statusBaru        StatusTiket?    @map("status_baru")
   createdAt         DateTime        @default(now()) @map("created_at")
+  /// Penentu urutan utas. Diambil saat INSERT di bawah kunci baris CAS tiket,
+  /// sehingga per tiket sama dengan urutan commit; `createdAt` hanya informasi.
+  urutan            BigInt          @default(autoincrement())
 
   tiket    Tiket           @relation(fields: [tiketId], references: [id], onDelete: Restrict)
   pengirim Pegawai         @relation("TiketEntriPengirim", fields: [pengirimPegawaiId], references: [id], onDelete: Restrict)
@@ -1151,7 +1154,7 @@ model TiketEntri {
 
   /// Target composite FK `tiket_lampiran (entri_id, tiket_id)`: lampiran selalu satu tiket dengan entrinya.
   @@unique([id, tiketId])
-  @@index([tiketId, createdAt])
+  @@index([tiketId, urutan])
   @@map("tiket_entri")
 }
 
@@ -1166,11 +1169,13 @@ model TiketLampiran {
   sha256     String   @db.VarChar(64)
   isi        Bytes
   createdAt  DateTime @default(now()) @map("created_at")
+  /// Posisi 0-based dalam pesan (urutan unggah); `createdAt` seri dalam satu transaksi.
+  urutan     Int      @db.SmallInt
 
   entri TiketEntri @relation(fields: [entriId, tiketId], references: [id, tiketId], onDelete: Restrict)
   tiket Tiket      @relation(fields: [tiketId], references: [id], onDelete: Restrict)
 
-  @@index([entriId])
+  @@unique([entriId, urutan])
   @@index([tiketId])
   @@map("tiket_lampiran")
 }

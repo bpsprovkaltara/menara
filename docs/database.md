@@ -350,11 +350,11 @@ Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([sat
 
 ### `tiket_entri` — `TiketEntri`
 
-Utas tiket, append-only: tanpa update, tanpa `deletedAt`. Jenis `PESAN` (isi teks, boleh `NULL` bila berlampiran) atau `PERUBAHAN_STATUS` (status lama/baru).
+Utas tiket, append-only: tanpa update, tanpa `deletedAt`. Jenis `PESAN` (isi teks, boleh `NULL` bila berlampiran) atau `PERUBAHAN_STATUS` (status lama/baru). Utas diurutkan `urutan` (`BIGSERIAL`), bukan `created_at` yang berpresisi milidetik dan bisa seri. Sequence dibagikan saat `INSERT`, bukan saat commit; urutan utas sama dengan urutan commit karena setiap penulisan entri terjadi di bawah kunci baris CAS tiket (`tulisPadaTiketTerbuka`). Penulis entri baru wajib melewati kunci yang sama.
 
 PK/unique field: `id                String          @id @default(uuid())`.
 
-Constraint/index eksplisit: `@@unique([id, tiketId])` (target FK `tiket_lampiran`, R4); `@@index([tiketId, createdAt])`; CHECK `tiket_entri_bentuk` (dilonggarkan migrasi `layanan_r4_lampiran`): `(jenis::text = 'PESAN' AND status_baru IS NULL) OR (jenis::text = 'PERUBAHAN_STATUS' AND status_baru IS NOT NULL)`. Syarat "teks atau lampiran" ditegakkan use case.
+Constraint/index eksplisit: `@@unique([id, tiketId])` (target FK `tiket_lampiran`, R4); `@@index([tiketId, urutan])`; CHECK `tiket_entri_bentuk` (dilonggarkan migrasi `layanan_r4_lampiran`): `(jenis::text = 'PESAN' AND status_baru IS NULL) OR (jenis::text = 'PERUBAHAN_STATUS' AND status_baru IS NOT NULL)`. Syarat "teks atau lampiran" ditegakkan use case.
 
 ### `tiket_lampiran` — `TiketLampiran`
 
@@ -362,7 +362,7 @@ Lampiran pesan tiket (R4), append-only dan tanpa `deletedAt`. Isi berkas di kolo
 
 PK/unique field: `id         String   @id @default(uuid())`.
 
-Constraint/index eksplisit: `@@index([entriId])`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png')`.
+Constraint/index eksplisit: `@@unique([entriId, urutan])` (`urutan` = posisi unggah 0-based; `created_at` seri dalam satu transaksi), CHECK `tiket_lampiran_urutan`: `urutan BETWEEN 0 AND 2`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png')`.
 
 ### `tiket_bacaan` — `TiketBacaan`
 

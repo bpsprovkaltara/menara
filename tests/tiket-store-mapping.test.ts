@@ -172,7 +172,17 @@ describe("PrismaTiketStore lampiran", () => {
       "tiketBacaan.upsert",
       "auditLog.create",
     ]);
-    assert.deepEqual(dataLampiran(w), [{ tiketId: "t-baru", entriId: "e-baru", ...LAMPIRAN }]);
+    assert.deepEqual(dataLampiran(w), [{ tiketId: "t-baru", entriId: "e-baru", urutan: 0, ...LAMPIRAN }]);
+  });
+
+  it("urutan lampiran = urutan unggah (created_at satu transaksi selalu seri)", async () => {
+    const w = bangunPrisma();
+    const tiga = ["a.pdf", "b.pdf", "c.pdf"].map((namaTampil) => ({ ...LAMPIRAN, namaTampil }));
+    await w.store.buatTiket({ ...buat, lampiran: tiga });
+    assert.deepEqual(
+      (dataLampiran(w) as Array<{ namaTampil: string; urutan: number }>).map((l) => [l.namaTampil, l.urutan]),
+      [["a.pdf", 0], ["b.pdf", 1], ["c.pdf", 2]],
+    );
   });
 
   it("buatTiket tanpa lampiran: createMany tidak dipanggil", async () => {
@@ -198,7 +208,7 @@ describe("PrismaTiketStore lampiran", () => {
       "tiketLampiran.createMany",
       "tiketBacaan.upsert",
     ]);
-    assert.deepEqual(dataLampiran(w), [{ tiketId: "t1", entriId: "e-baru", ...LAMPIRAN }]);
+    assert.deepEqual(dataLampiran(w), [{ tiketId: "t1", entriId: "e-baru", urutan: 0, ...LAMPIRAN }]);
 
     const kalah = bangunPrisma();
     kalah.tx.tiket.updateMany.mockImplementationOnce(async () => ({ count: 0 }));
@@ -221,8 +231,12 @@ describe("PrismaTiketStore lampiran", () => {
     ]);
     const prisma = { tiketEntri: { findMany } } as unknown as PrismaClient;
     const utas = await new PrismaTiketStore(prisma).muatUtas("t1");
-    const [{ select }] = findMany.mock.calls[0] as unknown as [{ select: { lampiran: { select: object } } }];
+    const [{ select, orderBy }] = findMany.mock.calls[0] as unknown as [
+      { select: { lampiran: { select: object; orderBy: unknown } }; orderBy: unknown },
+    ];
     assert.deepEqual(select.lampiran.select, { id: true, namaTampil: true, mimeType: true, ukuran: true });
+    assert.deepEqual(orderBy, { urutan: "asc" });
+    assert.deepEqual(select.lampiran.orderBy, { urutan: "asc" });
     assert.deepEqual(utas[0].lampiran, [{ id: "l1", namaTampil: "sk.pdf", mimeType: "application/pdf", ukuran: 5 }]);
   });
 
