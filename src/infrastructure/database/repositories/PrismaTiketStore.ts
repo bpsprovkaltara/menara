@@ -1,0 +1,364 @@
+/**
+ * Modul: Infrastructure: PrismaTiketStore.ts
+ * Tanggung jawab: Persistensi tiket layanan (spec §7). Setiap tulisan pada tiket
+ * yang ada berjalan dalam satu transaksi dengan CAS `WHERE status = 'TERBUKA'`
+ * lebih dulu; baru setelah lolos entri, bacaan, dan audit ditulis (spec §7.4).
+ * Tidak ada tulis ke Pegawai, tidak ada update/hapus entri (append-only).
+ * Lampiran (ADR 0015): `isi` hanya dibaca oleh `ambilLampiran`; query lain
+ * memakai `SELECT_LAMPIRAN_META`.
+ */
+
+import type {
+  AuditTiket,
+  BuatTiketData,
+  DaftarTiketItem,
+  EntriRow,
+  ITiketStore,
+  KelompokTiket,
+  LampiranBaru,
+  LampiranBerisi,
+  ModeDaftarTiket,
+  TiketRow,
+  TulisPadaTiketTerbuka,
+} from "@/core/repositories/ITiketStore";
+import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
+import { recordAuditLog } from "@/core/services/audit-log";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+
+const SELECT_TIKET = {
+  id: true,
+  laci: true,
+  judul: true,
+  pemilikPegawaiId: true,
+  satkerId: true,
+  jalur: true,
+  dikecualikanPegawaiIds: true,
+  status: true,
+  menungguPetugasSejak: true,
+  aktivitasPemilikTerakhir: true,
+  aktivitasPetugasTerakhir: true,
+  ditutupPada: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+/** Metadata lampiran. Jangan menambah `isi` di sini (test `layanan-arsitektur`). */
+const SELECT_LAMPIRAN_META = {
+  id: true,
+  namaTampil: true,
+  mimeType: true,
+  ukuran: true,
+} as const;
+
+/**
+ * Filter akses daftar (spec §7.3). `null` berarti hasil kosong tanpa query.
+ * Jebakan NULL: bila `petugasDiSatkerId` null, klausa `satkerId` dihilangkan;
+ * `satkerId: { not: null }` tidak boleh ditulis.
+ */
+export function petakanWhereAkses(
+  k: KriteriaAksesTiket,
+  mode: ModeDaftarTiket,
+): Prisma.TiketWhereInput | null {
+  if (mode === "SAYA") return { pemilikPegawaiId: k.pegawaiId };
+  if (k.tertutup) return null;
+
+  const cabang: Prisma.TiketWhereInput[] = [];
+  if (k.adminProvinsi) cabang.push({ jalur: "SATKER" });
+  if (k.petugasDiSatkerId !== null) {
+    cabang.push({ jalur: "SATKER", satkerId: k.petugasDiSatkerId });
+  }
+  if (k.adminProvinsi) {
+    cabang.push({
+      jalur: "PROVINSI",
+      NOT: { dikecualikanPegawaiIds: { has: k.pegawaiId } },
+      ...(k.petugasDiSatkerId !== null
+        ? { satkerId: { not: k.petugasDiSatkerId } }
+        : {}),
+    });
+  }
+  if (cabang.length === 0) return null;
+  return { pemilikPegawaiId: { not: k.pegawaiId }, OR: cabang };
+}
+
+type Tx = Prisma.TransactionClient;
+
+async function catatBacaan(tx: Tx, tiketId: string, pegawaiId: string, pada: Date) {
+  await tx.tiketBacaan.upsert({
+    where: { tiketId_pegawaiId: { tiketId, pegawaiId } },
+    create: { tiketId, pegawaiId, terakhirDibacaPada: pada },
+    update: { terakhirDibacaPada: pada },
+  });
+}
+
+async function simpanLampiran(
+  tx: Tx,
+  tiketId: string,
+  entriId: string,
+  lampiran: readonly LampiranBaru[],
+) {
+  if (lampiran.length === 0) return;
+  await tx.tiketLampiran.createMany({
+    data: lampiran.map((l, urutan) => ({
+      tiketId,
+      entriId,
+      urutan,
+      namaTampil: l.namaTampil,
+      mimeType: l.mimeType,
+      ukuran: l.ukuran,
+      sha256: l.sha256,
+      isi: l.isi,
+    })),
+  });
+}
+
+/** Audit tanpa isi tiket (spec §13). */
+async function catatAudit(tx: Tx, tiketId: string, audit: AuditTiket) {
+  await recordAuditLog(tx, {
+    entity: "tiket",
+    entityId: tiketId,
+    action: audit.action,
+    actorId: audit.actorUserId,
+    before: audit.before,
+    after: audit.after,
+    catatan: null,
+  });
+}
+
+export class PrismaTiketStore implements ITiketStore {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async cariTiket(id: string): Promise<TiketRow | null> {
+    return this.prisma.tiket.findUnique({ where: { id }, select: SELECT_TIKET });
+  }
+
+  async muatUtas(tiketId: string): Promise<EntriRow[]> {
+    const entri = await this.prisma.tiketEntri.findMany({
+      where: { tiketId },
+      orderBy: { urutan: "asc" },
+      select: {
+        id: true,
+        jenis: true,
+        isi: true,
+        statusLama: true,
+        statusBaru: true,
+        createdAt: true,
+        pengirim: { select: { id: true, namaLengkap: true } },
+        lampiran: { select: SELECT_LAMPIRAN_META, orderBy: { urutan: "asc" } },
+      },
+    });
+    return entri.map((e) => ({
+      id: e.id,
+      jenis: e.jenis,
+      isi: e.isi,
+      statusLama: e.statusLama,
+      statusBaru: e.statusBaru,
+      createdAt: e.createdAt,
+      pengirim: { pegawaiId: e.pengirim.id, nama: e.pengirim.namaLengkap },
+      lampiran: e.lampiran,
+    }));
+  }
+
+  async ambilLampiran(tiketId: string, lampiranId: string): Promise<LampiranBerisi | null> {
+    return this.prisma.tiketLampiran.findFirst({
+      where: { id: lampiranId, tiketId },
+      select: { ...SELECT_LAMPIRAN_META, isi: true },
+    });
+  }
+
+  async daftarTiket(
+    kriteria: KriteriaAksesTiket,
+    mode: ModeDaftarTiket,
+    filter: { kelompok: KelompokTiket; skip: number; take: number },
+  ): Promise<{ rows: DaftarTiketItem[]; total: number }> {
+    const akses = petakanWhereAkses(kriteria, mode);
+    if (!akses) return { rows: [], total: 0 };
+    const where: Prisma.TiketWhereInput = {
+      ...akses,
+      status: filter.kelompok === "TERBUKA" ? "TERBUKA" : { not: "TERBUKA" },
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.tiket.findMany({
+        where,
+        orderBy:
+          mode === "ANTREAN"
+            ? [{ menungguPetugasSejak: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }]
+            : [{ updatedAt: "desc" }],
+        skip: filter.skip,
+        take: filter.take,
+        select: {
+          id: true,
+          laci: true,
+          judul: true,
+          status: true,
+          jalur: true,
+          satkerId: true,
+          pemilikPegawaiId: true,
+          dikecualikanPegawaiIds: true,
+          menungguPetugasSejak: true,
+          createdAt: true,
+          updatedAt: true,
+          pemilik: { select: { namaLengkap: true } },
+          satker: { select: { name: true } },
+        },
+      }),
+      this.prisma.tiket.count({ where }),
+    ]);
+    return {
+      total,
+      rows: rows.map(({ pemilik, satker, ...baris }) => ({
+        ...baris,
+        pemilikNama: pemilik.namaLengkap,
+        satkerNama: satker.name,
+      })),
+    };
+  }
+
+  async buatTiket(
+    input: BuatTiketData,
+  ): Promise<{ id: string }> {
+    return this.prisma.$transaction(async (tx) => {
+      const tiket = await tx.tiket.create({
+        data: {
+          laci: input.laci,
+          judul: input.judul,
+          pemilikPegawaiId: input.pemilikPegawaiId,
+          dibuatOlehPegawaiId: input.dibuatOlehPegawaiId,
+          satkerId: input.satkerId,
+          jalur: input.jalur,
+          dikecualikanPegawaiIds: [...input.dikecualikanPegawaiIds],
+          status: "TERBUKA",
+          menungguPetugasSejak: input.pada,
+          aktivitasPemilikTerakhir: input.pada,
+          aktivitasPetugasTerakhir: null,
+        },
+        select: { id: true },
+      });
+      const entri = await tx.tiketEntri.create({
+        data: {
+          tiketId: tiket.id,
+          pengirimPegawaiId: input.dibuatOlehPegawaiId,
+          jenis: "PESAN",
+          isi: input.uraian,
+          createdAt: input.pada,
+        },
+        select: { id: true },
+      });
+      await simpanLampiran(tx, tiket.id, entri.id, input.lampiran);
+      await catatBacaan(tx, tiket.id, input.dibuatOlehPegawaiId, input.pada);
+      await catatAudit(tx, tiket.id, input.audit);
+      return { id: tiket.id };
+    });
+  }
+
+  async tulisPadaTiketTerbuka(
+    input: TulisPadaTiketTerbuka,
+  ): Promise<{ entriId: string } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const { set, pada } = input;
+      // CAS: baris dikunci sampai transaksi selesai, sehingga tulisan lain menunggu.
+      const cas = await tx.tiket.updateMany({
+        where: { id: input.tiketId, status: "TERBUKA" },
+        data: {
+          ...(set.menungguPetugasSejak === null ? { menungguPetugasSejak: null } : {}),
+          ...(set.menungguPetugasSejak === "now" ? { menungguPetugasSejak: pada } : {}),
+          ...(set.aktivitasPemilikTerakhir ? { aktivitasPemilikTerakhir: pada } : {}),
+          ...(set.aktivitasPetugasTerakhir ? { aktivitasPetugasTerakhir: pada } : {}),
+          ...(set.status ? { status: set.status } : {}),
+          ...(set.ditutupPada ? { ditutupPada: pada } : {}),
+        },
+      });
+      if (cas.count === 0) return null;
+
+      if (set.menungguPetugasSejak === "coalesce-now") {
+        // COALESCE(lama, now): hanya mengisi bila masih kosong.
+        await tx.tiket.updateMany({
+          where: { id: input.tiketId, menungguPetugasSejak: null },
+          data: { menungguPetugasSejak: pada },
+        });
+      }
+
+      // INSERT setelah kunci baris CAS didapat: `urutan` (sequence) diambil dalam
+      // urutan commit, jadi balas ∥ tutup tidak pernah terbalik di utas.
+      const entri = await tx.tiketEntri.create({
+        data: {
+          tiketId: input.tiketId,
+          pengirimPegawaiId: input.penulisPegawaiId,
+          jenis: input.entri.jenis,
+          isi: input.entri.isi,
+          statusLama: input.entri.statusLama ?? null,
+          statusBaru: input.entri.statusBaru ?? null,
+          createdAt: new Date(),
+        },
+        select: { id: true },
+      });
+      await simpanLampiran(tx, input.tiketId, entri.id, input.lampiran ?? []);
+      await catatBacaan(tx, input.tiketId, input.penulisPegawaiId, pada);
+      if (input.audit) await catatAudit(tx, input.tiketId, input.audit);
+      return { entriId: entri.id };
+    });
+  }
+
+  async tandaiDibaca(tiketId: string, pegawaiId: string, pada: Date): Promise<void> {
+    await this.prisma.tiketBacaan.upsert({
+      where: { tiketId_pegawaiId: { tiketId, pegawaiId } },
+      create: { tiketId, pegawaiId, terakhirDibacaPada: pada },
+      update: { terakhirDibacaPada: pada },
+    });
+  }
+
+  /**
+   * Satu query berparameter (spec §12). `tanggapan`: tiket milik sendiri yang
+   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket TERBUKA yang dapat
+   * dijawab pembaca dan dibalas pemilik setelah terakhir dibaca.
+   */
+  async hitungPemberitahuan(
+    k: KriteriaAksesTiket,
+  ): Promise<{ tanggapanUntukPemilik: number; menungguPenjawab: number }> {
+    const belumDibaca = (kolom: Prisma.Sql) =>
+      Prisma.sql`${kolom} > COALESCE(b.terakhir_dibaca_pada, '-infinity'::timestamp)`;
+
+    const tanggapan = Prisma.sql`t.pemilik_pegawai_id = ${k.pegawaiId}
+      AND t.aktivitas_petugas_terakhir IS NOT NULL
+      AND ${belumDibaca(Prisma.sql`t.aktivitas_petugas_terakhir`)}`;
+
+    const cabang: Prisma.Sql[] = [];
+    if (k.petugasDiSatkerId !== null) {
+      cabang.push(
+        Prisma.sql`(t.jalur::text = 'SATKER' AND t.satker_id = ${k.petugasDiSatkerId})`,
+      );
+    }
+    if (k.adminProvinsi) {
+      cabang.push(
+        Prisma.sql`(t.jalur::text = 'PROVINSI'
+          AND NOT (${k.pegawaiId} = ANY(t.dikecualikan_pegawai_ids))
+          ${
+            k.petugasDiSatkerId !== null
+              ? Prisma.sql`AND t.satker_id IS DISTINCT FROM ${k.petugasDiSatkerId}`
+              : Prisma.empty
+          })`,
+      );
+    }
+    const menunggu =
+      k.tertutup || cabang.length === 0
+        ? Prisma.sql`FALSE`
+        : Prisma.sql`t.pemilik_pegawai_id <> ${k.pegawaiId}
+            AND t.status::text = 'TERBUKA'
+            AND t.menunggu_petugas_sejak IS NOT NULL
+            AND ${belumDibaca(Prisma.sql`t.aktivitas_pemilik_terakhir`)}
+            AND (${Prisma.join(cabang, " OR ")})`;
+
+    const [baris] = await this.prisma.$queryRaw<
+      Array<{ tanggapan: number; menunggu: number }>
+    >(Prisma.sql`
+      SELECT
+        (COUNT(*) FILTER (WHERE ${tanggapan}))::int AS tanggapan,
+        (COUNT(*) FILTER (WHERE ${menunggu}))::int AS menunggu
+      FROM tiket t
+      LEFT JOIN tiket_bacaan b ON b.tiket_id = t.id AND b.pegawai_id = ${k.pegawaiId}
+    `);
+    return {
+      tanggapanUntukPemilik: baris?.tanggapan ?? 0,
+      menungguPenjawab: baris?.menunggu ?? 0,
+    };
+  }
+}

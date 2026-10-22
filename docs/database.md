@@ -29,6 +29,10 @@ erDiagram
   TimKerja ||--o{ KeanggotaanTim : sejarah
   UnitKerja ||--o{ KeanggotaanTim : satker
   Pegawai ||--o{ KeanggotaanTim : anggota
+  Pegawai ||--o{ Tiket : pemilik
+  UnitKerja ||--o{ Tiket : satker
+  Tiket ||--o{ TiketEntri : utas
+  Tiket ||--o{ TiketBacaan : bacaan
 ```
 
 ERD meringkas relasi utama; semua FK, onDelete dan nullability tetap dibaca di schema, bukan diasumsikan dari gambar.
@@ -336,6 +340,38 @@ PK/unique field: `id                 String            @id @default(uuid())`.
 
 Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([timKerjaId])`; `@@index([unitKerjaId])`.
 
+### `tiket` — `Tiket`
+
+Tiket layanan kepegawaian (R1: laci `KONSULTASI`). Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
+
+PK/unique field: `id                       String      @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text = 'TERBUKA') = (ditutup_pada IS NULL)`.
+
+### `tiket_entri` — `TiketEntri`
+
+Utas tiket, append-only: tanpa update, tanpa `deletedAt`. Jenis `PESAN` (isi teks, boleh `NULL` bila berlampiran) atau `PERUBAHAN_STATUS` (status lama/baru). Utas diurutkan `urutan` (`BIGSERIAL`), bukan `created_at` yang berpresisi milidetik dan bisa seri. Sequence dibagikan saat `INSERT`, bukan saat commit; urutan utas sama dengan urutan commit karena setiap penulisan entri terjadi di bawah kunci baris CAS tiket (`tulisPadaTiketTerbuka`). Penulis entri baru wajib melewati kunci yang sama.
+
+PK/unique field: `id                String          @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([id, tiketId])` (target FK `tiket_lampiran`, R4); `@@index([tiketId, urutan])`; CHECK `tiket_entri_bentuk` (dilonggarkan migrasi `layanan_r4_lampiran`): `(jenis::text = 'PESAN' AND status_baru IS NULL) OR (jenis::text = 'PERUBAHAN_STATUS' AND status_baru IS NOT NULL)`. Syarat "teks atau lampiran" ditegakkan use case.
+
+### `tiket_lampiran` — `TiketLampiran`
+
+Lampiran pesan tiket (R4), append-only dan tanpa `deletedAt`. Isi berkas di kolom `isi` (`bytea`) pada tabel terpisah dari metadata ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)); query daftar/detail memakai `SELECT_LAMPIRAN_META` dan hanya `ambilLampiran` yang memuat `isi`. `tiket_id` disimpan ganda (selain lewat entri) supaya pemeriksaan izin unduhan tidak perlu join; composite FK `(entri_id, tiket_id)` → `tiket_entri (id, tiket_id)` menjamin keduanya selalu sama. `nama_tampil` sudah dibersihkan (NFKC, tanpa path dan karakter kontrol, ≤ 120 karakter).
+
+PK/unique field: `id         String   @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@unique([entriId, urutan])` (`urutan` = posisi unggah 0-based; `created_at` seri dalam satu transaksi), CHECK `tiket_lampiran_urutan`: `urutan BETWEEN 0 AND 2`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png')`.
+
+### `tiket_bacaan` — `TiketBacaan`
+
+Waktu terakhir tiket dibaca per pegawai; dibandingkan dengan stempel aktivitas untuk angka lonceng. Ditulis lewat `POST .../dibaca` dan oleh penulis entri.
+
+PK/unique field: `@@id([tiketId, pegawaiId])`.
+
+Constraint/index eksplisit: `@@index([pegawaiId])`.
+
 ### Konsep lintas modul
 
 Referensi numerik/regulasi berada pada tabel, bukan konstanta kode. Data tahunan long format: menambah tahun menambah baris, bukan kolom. Nama pegawai/jabatan workbook menjadi FK; jabatan asing menjadi blocker, bukan katalog baru otomatis.
@@ -350,7 +386,7 @@ Proyeksi PAK bulanan dihitung dari anchor + AK, tidak menyimpan tabel hasil proy
 
 ## Enums
 
-Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Tiket R1: LaciTiket = KONSULTASI, StatusTiket = TERBUKA/SELESAI, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; R2 menambah nilai, sehingga CHECK membandingkan enum lewat `::text`. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
 
 ## Indexing strategy
 
@@ -401,6 +437,8 @@ Direktori kronologis di `prisma/migrations/`:
 - `20260922092000_rekomendasi_kepala_per_pengusul`
 - `20260922093000_jabatan_cabut_kepala_satker`
 - `20260922094000_tim_kerja_jabatan_ketua`
+- `20261009153103_layanan_r1_konsultasi`
+- `20261021090000_layanan_r4_lampiran`
 
 ```bash
 pnpm db:migrate

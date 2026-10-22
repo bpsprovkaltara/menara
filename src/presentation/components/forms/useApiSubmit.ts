@@ -43,12 +43,14 @@ export function useApiSubmit<TInput, TOutput = unknown>({
       try {
         const target = typeof url === "function" ? url(input) : url;
         const withBody = method !== "DELETE" || sendBodyOnDelete;
+        // FormData (unggahan berkas): peramban yang menetapkan boundary multipart.
+        const multipart = input instanceof FormData;
         const res = await fetch(target, {
           method,
-          headers: withBody
+          headers: withBody && !multipart
             ? { "Content-Type": "application/json" }
             : undefined,
-          body: withBody ? JSON.stringify(input) : undefined,
+          body: withBody ? (multipart ? input : JSON.stringify(input)) : undefined,
         });
         const json = (await res.json().catch(() => ({}))) as {
           success?: boolean;

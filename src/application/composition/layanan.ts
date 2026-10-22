@@ -1,12 +1,74 @@
 /**
  * Modul: Composition: layanan.ts
- * Tanggung jawab: Wiring use case gerbang layanan kepegawaian.
+ * Tanggung jawab: Wiring use case layanan kepegawaian (gerbang dan tiket
+ * konsultasi) ke adapter Prisma. Route dan halaman tidak membuat repository sendiri.
  */
 
+import type { DepsTiket } from "@/core/use-cases/layanan/deps";
+import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
+import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
+import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
+import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
+import { KapasitasLayanan } from "@/core/use-cases/layanan/KapasitasLayanan";
+import { ListAntreanTiket } from "@/core/use-cases/layanan/ListAntreanTiket";
+import { ListTiketSaya } from "@/core/use-cases/layanan/ListTiketSaya";
 import { NilaiGerbangLayanan } from "@/core/use-cases/layanan/NilaiGerbangLayanan";
+import { RingkasanPemberitahuanLayanan } from "@/core/use-cases/layanan/RingkasanPemberitahuanLayanan";
+import { TandaiTiketDibaca } from "@/core/use-cases/layanan/TandaiTiketDibaca";
+import { UbahStatusTiket } from "@/core/use-cases/layanan/UbahStatusTiket";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaGerbangLayananQuery } from "@/infrastructure/database/repositories/PrismaGerbangLayananQuery";
+import { PrismaPembacaTiketQuery } from "@/infrastructure/database/repositories/PrismaPembacaTiketQuery";
+import { PrismaTiketStore } from "@/infrastructure/database/repositories/PrismaTiketStore";
 
 export function resolveNilaiGerbangLayananUseCase(): NilaiGerbangLayanan {
   return new NilaiGerbangLayanan(new PrismaGerbangLayananQuery(prisma));
+}
+
+function depsTiket(): DepsTiket {
+  return {
+    tiket: new PrismaTiketStore(prisma),
+    pembaca: new PrismaPembacaTiketQuery(prisma),
+    gerbang: new PrismaGerbangLayananQuery(prisma),
+  };
+}
+
+export function resolveKapasitasLayananUseCase(): KapasitasLayanan {
+  return new KapasitasLayanan(depsTiket());
+}
+
+export function resolveBuatTiketUseCase(): BuatTiket {
+  return new BuatTiket(depsTiket());
+}
+
+export function resolveBalasTiketUseCase(): BalasTiket {
+  return new BalasTiket(depsTiket());
+}
+
+export function resolveUbahStatusTiketUseCase(): UbahStatusTiket {
+  return new UbahStatusTiket(depsTiket());
+}
+
+export function resolveGetTiketUseCase(): GetTiket {
+  return new GetTiket(depsTiket());
+}
+
+export function resolveListTiketSayaUseCase(): ListTiketSaya {
+  return new ListTiketSaya(depsTiket());
+}
+
+export function resolveListAntreanTiketUseCase(): ListAntreanTiket {
+  return new ListAntreanTiket(depsTiket());
+}
+
+export function resolveTandaiTiketDibacaUseCase(): TandaiTiketDibaca {
+  return new TandaiTiketDibaca(depsTiket());
+}
+
+export function resolveRingkasanPemberitahuanLayananUseCase(): RingkasanPemberitahuanLayanan {
+  return new RingkasanPemberitahuanLayanan(depsTiket());
+}
+
+export function resolveAmbilLampiranUseCase(): AmbilLampiran {
+  return new AmbilLampiran(depsTiket());
 }

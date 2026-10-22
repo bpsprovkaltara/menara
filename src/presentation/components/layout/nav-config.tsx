@@ -15,6 +15,7 @@ import {
   KeyRound,
   Crown,
   Settings,
+  MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
 import { AppRole } from "@/generated/prisma/enums";
@@ -57,7 +58,8 @@ export type NavIconKey =
   | "audit"
   | "kesehatan"
   | "kepala"
-  | "sistem";
+  | "sistem"
+  | "layanan";
 
 /**
  * Dipakai sidebar (via `icon` string di `NavItem`) DAN `ModuleNav` (icon
@@ -82,6 +84,7 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   kesehatan: Activity,
   kepala: Crown,
   sistem: Settings,
+  layanan: MessagesSquare,
 };
 
 const HR_ROLES = [AppRole.SUPER_ADMIN, AppRole.ADMIN];
@@ -112,6 +115,7 @@ const NAV_DEFS: NavDef[] = [
   { href: "/kepala/kandidat", label: "Kandidat Mutasi & TB", icon: "kandidat", group: "proses", roles: KEPALA_ONLY },
   { href: "/kepala/abk", label: "Kondisi ABK", icon: "abk", group: "proses", roles: KEPALA_ONLY },
   { href: "/saya", label: "Data Saya", icon: "saya", group: "kepegawaian", roles: [AppRole.PEGAWAI] },
+  { href: "/layanan", label: "Layanan Kepegawaian", icon: "layanan", group: "kepegawaian", roles: null },
   { href: "/sistem/pengguna", label: "Kelola Pengguna", icon: "pengguna", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/api-client", label: "API Client", icon: "apiClient", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/audit", label: "Log Audit", icon: "audit", group: "sistem", roles: SUPERADMIN_ONLY },

@@ -1,0 +1,494 @@
+/**
+ * Integration test: tiket layanan di `menara_test`.
+ *
+ * - Kesetaraan filter SQL (`daftarTiket`, `hitungPemberitahuan`) dengan
+ *   `bolehMelihatTiket`/`bolehMenjawabTiket` atas matriks fixture, termasuk
+ *   ADMIN provinsi dengan `petugasDiSatkerId = null` (spec §7.3, §12).
+ * - CAS: balasan paralel dengan penutupan tidak pernah menghasilkan PESAN
+ *   sesudah entri status akhir; dua penutupan paralel → satu sukses.
+ * - R4 lampiran: round-trip bytea, CHECK migrasi `layanan_r4_lampiran`, dan
+ *   atomisitas entri + lampiran (butuh migrasi R4 sudah diterapkan ke menara_test).
+ *
+ * Hanya aktif untuk host localhost/127.0.0.1 dengan database persis
+ * `menara_test`; tanpa itu suite di-skip.
+ */
+
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
+import {
+  kriteriaAksesTiket,
+  petugasDiSatker,
+  type KriteriaAksesTiket,
+} from "@/core/services/akses-tiket";
+import {
+  bolehMelihatTiket,
+  bolehMenjawabTiket,
+  gerbangAntrean,
+  KODE_EKSTERNAL_SUBBAGIAN_UMUM,
+  KODE_EKSTERNAL_TIM_SDM,
+  KODE_FUNGSI_TIM_SDM,
+  type GerbangAntrean,
+  type PembacaTiket,
+} from "@/core/services/gerbang-layanan";
+import { PrismaGerbangLayananQuery } from "@/infrastructure/database/repositories/PrismaGerbangLayananQuery";
+import { PrismaTiketStore } from "@/infrastructure/database/repositories/PrismaTiketStore";
+import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
+
+const databaseUrl = safeTestDatabaseUrl();
+
+const TERTUTUP: GerbangAntrean = {
+  terbuka: false,
+  alasan: "TIM_SDM_KOSONG",
+  petugas: [],
+};
+
+describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
+  let prisma: PrismaClient;
+  let store: PrismaTiketStore;
+  let gerbangQuery: PrismaGerbangLayananQuery;
+
+  const uji = `uji-${randomUUID()}`;
+  const satkerProv = randomUUID();
+  const satkerKab = randomUUID();
+  const peg = {
+    pemilikKab: randomUUID(),
+    kasub: randomUUID(),
+    anggotaSdm: randomUUID(),
+    adminProv: randomUUID(),
+    kasubLama: randomUUID(),
+  };
+  const alamat: Record<string, string> = {
+    [peg.pemilikKab]: satkerKab,
+    [peg.kasub]: satkerKab,
+    [peg.anggotaSdm]: satkerProv,
+    [peg.adminProv]: satkerProv,
+    [peg.kasubLama]: satkerProv,
+  };
+  const dibuat = {
+    jabatanIds: [] as string[],
+    timIds: [] as string[],
+    fungsiIds: [] as string[],
+    jabatanPenugasanId: randomUUID(),
+  };
+  const tiketUji: string[] = [];
+
+  async function gerbangSatker(satkerId: string): Promise<GerbangAntrean> {
+    const konteks = await gerbangQuery.muatKonteks(satkerId);
+    return konteks ? gerbangAntrean(konteks) : TERTUTUP;
+  }
+
+  async function buat(
+    pemilik: string,
+    satkerId: string,
+    jalur: "SATKER" | "PROVINSI",
+    dikecualikan: string[] = [],
+  ): Promise<string> {
+    const { id } = await store.buatTiket({
+      laci: "KONSULTASI",
+      judul: `${uji} tiket`,
+      uraian: "Isi uji",
+      pemilikPegawaiId: pemilik,
+      dibuatOlehPegawaiId: pemilik,
+      satkerId,
+      jalur,
+      dikecualikanPegawaiIds: dikecualikan,
+      lampiran: [],
+      pada: new Date(),
+      audit: {
+        actorUserId: "uji",
+        action: "CREATE",
+        before: null,
+        after: { laci: "KONSULTASI", jenisPermintaan: null },
+      },
+    });
+    tiketUji.push(id);
+    return id;
+  }
+
+  beforeAll(async () => {
+    prisma = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: databaseUrl! }),
+    });
+    store = new PrismaTiketStore(prisma);
+    gerbangQuery = new PrismaGerbangLayananQuery(prisma);
+
+    await prisma.unitKerja.createMany({
+      data: [
+        { id: satkerProv, code: `${uji}-prov`, name: `${uji} prov`, jenisSatker: "PROVINSI" },
+        { id: satkerKab, code: `${uji}-kab`, name: `${uji} kab`, jenisSatker: "KABUPATEN" },
+      ],
+    });
+
+    // PrismaGerbangLayananQuery mencari tim Subbagian Umum berkode tetap.
+    // Pakai tim yang sudah ada bila ada; bila tidak, buat sementara.
+    const subbagian = await prisma.timKerja.findFirst({
+      where: { kodeEksternal: KODE_EKSTERNAL_SUBBAGIAN_UMUM, deletedAt: null },
+      select: { jabatanKetuaId: true },
+    });
+    let jabatanKasub = subbagian?.jabatanKetuaId ?? null;
+    if (!subbagian) {
+      const jabatan = await prisma.jabatan.create({
+        data: { nama: `${uji} Kasubbag`, rumpun: `${uji} Kasubbag`, jenisJabatan: "PENGAWAS" },
+        select: { id: true },
+      });
+      dibuat.jabatanIds.push(jabatan.id);
+      jabatanKasub = jabatan.id;
+      const tim = await prisma.timKerja.create({
+        data: {
+          nama: `${uji} Subbagian Umum`,
+          kodeEksternal: KODE_EKSTERNAL_SUBBAGIAN_UMUM,
+          jabatanKetuaId: jabatan.id,
+          berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN", "KOTA"],
+        },
+        select: { id: true },
+      });
+      dibuat.timIds.push(tim.id);
+    }
+
+    await prisma.pegawai.createMany({
+      data: Object.entries(peg).map(([nama, id]) => ({
+        id,
+        unitKerjaId: alamat[id],
+        nip: `${uji}-${nama}`.slice(0, 60),
+        namaLengkap: `${uji} ${nama}`,
+        email: `${nama}.${id}@uji.invalid`,
+        jabatan: nama,
+        jabatanId: nama === "kasub" ? jabatanKasub : null,
+        jenisJabatan: "PELAKSANA" as const,
+        golongan: "III/a",
+        status: nama === "pemilikKab" ? ("CUTI" as const) : ("AKTIF" as const),
+        tanggalMasuk: new Date(Date.UTC(2020, 0, 1)),
+      })),
+    });
+
+    // menara_test bisa sudah di-seed: pakai fungsi SDM dan Tim SDM yang ada,
+    // buat hanya bila belum ada, dan catat hanya ID yang dibuat test ini.
+    let timSdm = await prisma.timKerja.findFirst({
+      where: {
+        kodeEksternal: KODE_EKSTERNAL_TIM_SDM,
+        deletedAt: null,
+        fungsi: { is: { kode: KODE_FUNGSI_TIM_SDM, deletedAt: null } },
+      },
+      select: { id: true },
+    });
+    if (!timSdm) {
+      let fungsi = await prisma.fungsiTim.findFirst({
+        where: { kode: KODE_FUNGSI_TIM_SDM, deletedAt: null },
+        select: { id: true },
+      });
+      if (!fungsi) {
+        fungsi = await prisma.fungsiTim.create({
+          data: { kode: KODE_FUNGSI_TIM_SDM, nama: `${uji} SDM` },
+          select: { id: true },
+        });
+        dibuat.fungsiIds.push(fungsi.id);
+      }
+      timSdm = await prisma.timKerja.create({
+        data: {
+          nama: `${uji} Tim SDM`,
+          kodeEksternal: KODE_EKSTERNAL_TIM_SDM,
+          fungsiTimId: fungsi.id,
+          berlakuPadaJenisSatker: ["PROVINSI"],
+        },
+        select: { id: true },
+      });
+      dibuat.timIds.push(timSdm.id);
+    }
+    // Slot berkode unik milik test; selalu dibuat dan dibersihkan.
+    await prisma.jabatanPenugasan.create({
+      data: { id: dibuat.jabatanPenugasanId, kode: uji, nama: `${uji} anggota` },
+    });
+    await prisma.keanggotaanTim.create({
+      data: {
+        timKerjaId: timSdm.id,
+        unitKerjaId: satkerProv,
+        pegawaiId: peg.anggotaSdm,
+        jabatanPenugasanId: dibuat.jabatanPenugasanId,
+        tglMulai: new Date(Date.UTC(2020, 0, 1)),
+      },
+    });
+
+    // Matriks tiket: satker × jalur × snapshot × pemilik.
+    for (const satkerId of [satkerKab, satkerProv]) {
+      for (const jalur of ["SATKER", "PROVINSI"] as const) {
+        for (const snapshot of [[], [peg.kasubLama]]) {
+          for (const pemilik of [peg.pemilikKab, peg.kasub]) {
+            await buat(pemilik, satkerId, jalur, snapshot);
+          }
+        }
+      }
+    }
+  });
+
+  afterAll(async () => {
+    if (!prisma) return;
+    const satker = [satkerProv, satkerKab];
+    const pegawaiIds = Object.values(peg);
+    await prisma.auditLog
+      .deleteMany({ where: { entity: "tiket", entityId: { in: tiketUji } } })
+      .catch(() => {});
+    await prisma.tiketBacaan.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
+    await prisma.tiketLampiran.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
+    await prisma.tiketEntri.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
+    await prisma.tiket.deleteMany({ where: { satkerId: { in: satker } } }).catch(() => {});
+    await prisma.keanggotaanTim.deleteMany({ where: { pegawaiId: { in: pegawaiIds } } }).catch(() => {});
+    await prisma.timKerja.deleteMany({ where: { id: { in: dibuat.timIds } } }).catch(() => {});
+    await prisma.fungsiTim.deleteMany({ where: { id: { in: dibuat.fungsiIds } } }).catch(() => {});
+    await prisma.jabatanPenugasan.deleteMany({ where: { id: dibuat.jabatanPenugasanId } }).catch(() => {});
+    await prisma.pegawai.deleteMany({ where: { id: { in: pegawaiIds } } }).catch(() => {});
+    await prisma.jabatan.deleteMany({ where: { id: { in: dibuat.jabatanIds } } }).catch(() => {});
+    await prisma.unitKerja.deleteMany({ where: { id: { in: satker } } }).catch(() => {});
+    await prisma.$disconnect();
+  });
+
+  async function pembacaUji(): Promise<Array<{ p: PembacaTiket; k: KriteriaAksesTiket }>> {
+    const hasil: Array<{ p: PembacaTiket; k: KriteriaAksesTiket }> = [];
+    for (const pegawaiId of Object.values(peg)) {
+      const petugasDi = petugasDiSatker(
+        { pegawaiId, satkerId: alamat[pegawaiId] },
+        await gerbangSatker(alamat[pegawaiId]),
+      );
+      for (const flags of [
+        {},
+        { adminProvinsi: true },
+        { adminProvinsi: true, kepalaBagianUmum: true },
+      ]) {
+        const p = {
+          pegawaiId,
+          adminProvinsi: false,
+          superAdmin: false,
+          kepalaSatker: false,
+          kepalaBagianUmum: false,
+          ...flags,
+        };
+        const k = kriteriaAksesTiket({ ...p, petugasDiSatkerId: petugasDi });
+        hasil.push({ p, k: k! });
+      }
+    }
+    return hasil;
+  }
+
+  it("daftarTiket SAYA/ANTREAN setara dengan fungsi per objek", async () => {
+    const tiket = await prisma.tiket.findMany({
+      where: { id: { in: tiketUji } },
+      select: { id: true, pemilikPegawaiId: true, satkerId: true, jalur: true, dikecualikanPegawaiIds: true },
+    });
+    const gerbang = new Map<string, GerbangAntrean>();
+    for (const satkerId of [satkerProv, satkerKab]) {
+      gerbang.set(satkerId, await gerbangSatker(satkerId));
+    }
+    for (const { p, k } of await pembacaUji()) {
+      for (const mode of ["SAYA", "ANTREAN"] as const) {
+        const { rows } = await store.daftarTiket(k, mode, {
+          kelompok: "TERBUKA",
+          skip: 0,
+          take: 1000,
+        });
+        const dariDb = rows.map((r) => r.id).filter((id) => tiketUji.includes(id)).sort();
+        const harapan = tiket
+          .filter((t) =>
+            mode === "SAYA"
+              ? t.pemilikPegawaiId === p.pegawaiId
+              : t.pemilikPegawaiId !== p.pegawaiId &&
+                bolehMelihatTiket(t, p, gerbang.get(t.satkerId)!),
+          )
+          .map((t) => t.id)
+          .sort();
+        expect(dariDb, JSON.stringify({ p, k, mode })).toEqual(harapan);
+      }
+    }
+  });
+
+  it("hitungPemberitahuan setara dengan rumus spec §12", async () => {
+    // Petugas satker kab membalas satu tiket SATKER milik pemilik kab.
+    const target = await prisma.tiket.findFirstOrThrow({
+      where: { id: { in: tiketUji }, satkerId: satkerKab, jalur: "SATKER", pemilikPegawaiId: peg.pemilikKab },
+      select: { id: true },
+    });
+    const gerbangKab = await gerbangSatker(satkerKab);
+    if (gerbangKab.petugas.some((x) => x.pegawaiId === peg.kasub)) {
+      await store.tulisPadaTiketTerbuka({
+        tiketId: target.id,
+        penulisPegawaiId: peg.kasub,
+        entri: { jenis: "PESAN", isi: "jawab" },
+        set: { menungguPetugasSejak: null, aktivitasPetugasTerakhir: "now" },
+        pada: new Date(),
+      });
+    }
+
+    const semua = await prisma.tiket.findMany({
+      select: {
+        id: true,
+        pemilikPegawaiId: true,
+        satkerId: true,
+        jalur: true,
+        dikecualikanPegawaiIds: true,
+        status: true,
+        menungguPetugasSejak: true,
+        aktivitasPemilikTerakhir: true,
+        aktivitasPetugasTerakhir: true,
+      },
+    });
+    const gerbang = new Map<string, GerbangAntrean>();
+    for (const t of semua) {
+      if (!gerbang.has(t.satkerId)) gerbang.set(t.satkerId, await gerbangSatker(t.satkerId));
+    }
+    for (const { p, k } of await pembacaUji()) {
+      const bacaan = new Map(
+        (
+          await prisma.tiketBacaan.findMany({
+            where: { pegawaiId: k.pegawaiId },
+            select: { tiketId: true, terakhirDibacaPada: true },
+          })
+        ).map((b) => [b.tiketId, b.terakhirDibacaPada.getTime()]),
+      );
+      const dibaca = (id: string) => bacaan.get(id) ?? -Infinity;
+      const harapan = {
+        tanggapanUntukPemilik: semua.filter(
+          (t) =>
+            t.pemilikPegawaiId === k.pegawaiId &&
+            t.aktivitasPetugasTerakhir !== null &&
+            t.aktivitasPetugasTerakhir.getTime() > dibaca(t.id),
+        ).length,
+        menungguPenjawab: semua.filter(
+          (t) =>
+            bolehMenjawabTiket(t, p, gerbang.get(t.satkerId)!) &&
+            t.status === "TERBUKA" &&
+            t.menungguPetugasSejak !== null &&
+            t.aktivitasPemilikTerakhir.getTime() > dibaca(t.id),
+        ).length,
+      };
+      expect(await store.hitungPemberitahuan(k), JSON.stringify({ p, k })).toEqual(harapan);
+    }
+  });
+
+  it("balas ∥ tutup: tidak ada PESAN sesudah entri status akhir", async () => {
+    for (let i = 0; i < 20; i++) {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      await Promise.all([
+        store.tulisPadaTiketTerbuka({
+          tiketId: id,
+          penulisPegawaiId: peg.pemilikKab,
+          entri: { jenis: "PESAN", isi: `balas ${i}` },
+          set: { menungguPetugasSejak: "coalesce-now", aktivitasPemilikTerakhir: "now" },
+          pada: new Date(),
+        }),
+        store.tulisPadaTiketTerbuka({
+          tiketId: id,
+          penulisPegawaiId: peg.kasub,
+          entri: { jenis: "PERUBAHAN_STATUS", isi: null, statusLama: "TERBUKA", statusBaru: "SELESAI" },
+          set: {
+            menungguPetugasSejak: null,
+            aktivitasPetugasTerakhir: "now",
+            status: "SELESAI",
+            ditutupPada: "now",
+          },
+          pada: new Date(),
+        }),
+      ]);
+      const utas = await store.muatUtas(id);
+      const akhir = utas.filter((e) => e.jenis === "PERUBAHAN_STATUS");
+      expect(akhir).toHaveLength(1);
+      const posisiAkhir = utas.indexOf(akhir[0]);
+      expect(utas.slice(posisiAkhir + 1).filter((e) => e.jenis === "PESAN")).toEqual([]);
+      for (const e of utas.filter((x) => x.jenis === "PESAN")) {
+        expect(e.createdAt.getTime()).toBeLessThanOrEqual(akhir[0].createdAt.getTime());
+      }
+    }
+  });
+
+  it("tutup ∥ tutup: tepat satu sukses", async () => {
+    const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+    const tutup = () =>
+      store.tulisPadaTiketTerbuka({
+        tiketId: id,
+        penulisPegawaiId: peg.kasub,
+        entri: { jenis: "PERUBAHAN_STATUS", isi: null, statusLama: "TERBUKA", statusBaru: "SELESAI" },
+        set: { menungguPetugasSejak: null, aktivitasPetugasTerakhir: "now", status: "SELESAI", ditutupPada: "now" },
+        pada: new Date(),
+      });
+    const hasil = await Promise.all([tutup(), tutup()]);
+    expect(hasil.filter((h) => h === null)).toHaveLength(1);
+    expect(hasil.filter((h) => h !== null)).toHaveLength(1);
+  });
+
+  describe("lampiran R4", () => {
+    const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+    const lampiran = (sebagian: Record<string, unknown> = {}) => ({
+      namaTampil: "sk.pdf",
+      mimeType: "application/pdf",
+      ukuran: PDF.length,
+      sha256: "a".repeat(64),
+      isi: PDF,
+      ...sebagian,
+    });
+    const balas = (tiketId: string, l: ReturnType<typeof lampiran>) =>
+      store.tulisPadaTiketTerbuka({
+        tiketId,
+        penulisPegawaiId: peg.pemilikKab,
+        entri: { jenis: "PESAN", isi: null },
+        lampiran: [l],
+        set: { aktivitasPemilikTerakhir: "now" },
+        pada: new Date(),
+      });
+
+    it("pesan hanya-lampiran: utas memuat metadata, ambilLampiran mengembalikan bytes yang sama", async () => {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const tulis = await balas(id, lampiran());
+      expect(tulis).not.toBeNull();
+      const entri = (await store.muatUtas(id)).find((e) => e.id === tulis!.entriId)!;
+      expect(entri.isi).toBeNull();
+      expect(entri.lampiran).toHaveLength(1);
+      expect(entri.lampiran[0]).not.toHaveProperty("isi");
+      const berkas = await store.ambilLampiran(id, entri.lampiran[0].id);
+      expect(Array.from(berkas!.isi)).toEqual(Array.from(PDF));
+      const lain = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      expect(await store.ambilLampiran(lain, entri.lampiran[0].id)).toBeNull();
+    });
+
+    it("tiga lampiran satu pesan tampil sesuai urutan unggah", async () => {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const nama = ["c.pdf", "a.pdf", "b.pdf"];
+      const tulis = await store.tulisPadaTiketTerbuka({
+        tiketId: id,
+        penulisPegawaiId: peg.pemilikKab,
+        entri: { jenis: "PESAN", isi: null },
+        lampiran: nama.map((namaTampil) => lampiran({ namaTampil })),
+        set: { aktivitasPemilikTerakhir: "now" },
+        pada: new Date(),
+      });
+      const entri = (await store.muatUtas(id)).find((e) => e.id === tulis!.entriId)!;
+      expect(entri.lampiran.map((l) => l.namaTampil)).toEqual(nama);
+    });
+
+    it("CHECK menolak tipe di luar allowlist dan ukuran yang tidak sama dengan isi; entri ikut batal", async () => {
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const sebelum = (await store.muatUtas(id)).length;
+      await expect(balas(id, lampiran({ mimeType: "image/gif" }))).rejects.toThrow();
+      await expect(balas(id, lampiran({ ukuran: PDF.length + 1 }))).rejects.toThrow();
+      expect(await store.muatUtas(id)).toHaveLength(sebelum);
+    });
+
+    it("buatTiket dengan lampiran tidak sah tidak meninggalkan tiket", async () => {
+      const judul = `${uji} atomik`;
+      await expect(
+        store.buatTiket({
+          laci: "KONSULTASI",
+          judul,
+          uraian: null,
+          pemilikPegawaiId: peg.pemilikKab,
+          dibuatOlehPegawaiId: peg.pemilikKab,
+          satkerId: satkerKab,
+          jalur: "SATKER",
+          dikecualikanPegawaiIds: [],
+          lampiran: [lampiran({ mimeType: "text/html" })],
+          pada: new Date(),
+          audit: { actorUserId: "uji", action: "CREATE", before: null, after: null },
+        }),
+      ).rejects.toThrow();
+      expect(await prisma.tiket.count({ where: { judul } })).toBe(0);
+    });
+  });
+});

@@ -23,18 +23,18 @@
 2. HEAD lokal `fbd3e47` berada satu commit di depan `origin/main`. Pemilik yang memutuskan push.
 3. Gunakan worktree baru, misalnya `git worktree add ../menara-layanan -b feature/layanan-r1 main`. Jangan checkout di tree yang kotor.
 4. Berkas yang [KOTOR] dan perlu koordinasi dengan pemiliknya: `docs/layanan-kepegawaian.md`, `AGENTS.md`, `README.md`. Selain itu, semua berkas yang disentuh di bawah bersih per `git status --short` pada 2026-10-06.
-5. KT1 dibatalkan (2026-10-13): R1 boleh di-merge tanpa lampiran, tetapi gerbang tidak diaktifkan untuk pegawai sebelum R4 (lampiran) selesai.
+5. KT1 dibatalkan (2026-10-13). Mekanisme gerbang (2026-10-18): R1 tidak di-merge sendirian. R1 dan R4 di-merge dan dirilis bersama beserta migrasinya, tanpa flag env, karena kategori kepegawaian Suaraku ditutup pada hari yang sama (kontrak §12). Tanpa migrasi, lonceng memanggil `/api/v1/layanan/pemberitahuan` di setiap pindah halaman dan gagal di server.
 
 ## 1. Irisan dan titik berhenti
 
 | Irisan | Cabang | ⛔ sebelum mulai | ⛔ di tengah | ⛔ sebelum merge |
 |---|---|---|---|---|
-| R1 Konsultasi | `feature/layanan-r1` | – | Migrasi `layanan_r1_konsultasi` dijalankan pemilik | Prasyarat data §5 |
-| R4 Lampiran | – | Spec lampiran terpisah (ADR 0015 sudah memutuskan penyimpanan) | Migrasi lampiran | Gerbang produksi dibuka bersama rilis ini |
+| R1 Konsultasi | `feature/layanan-r1` | – | Migrasi `layanan_r1_konsultasi` dijalankan pemilik | Prasyarat data §5; di-merge bersama R4 |
+| R4 Lampiran | `feature/layanan-r4`, ditumpuk di atas R1 | Spec lampiran terpisah (ADR 0015 sudah memutuskan penyimpanan) | Migrasi lampiran | Gerbang produksi dibuka bersama rilis ini |
 | R2 Perubahan data | `feature/layanan-r2` | Entri kontrak §11 (sudah ditulis 2026-10-13) di-merge | Migrasi `layanan_r2_permintaan` | – |
 | R3 Nomor SK | `feature/layanan-r3` | Pengecekan tata naskah dinas (§5 spec) | Migrasi `layanan_r3_buku_nomor` | Seed buku 6500 dijalankan pemilik |
 
-Urutan: R1 → R4 → R2 → R3. Satu irisan dikerjakan setelah irisan sebelumnya di-merge.
+Urutan: R1 → R4 → R2 → R3. R4 ditumpuk di atas R1 dan keduanya di-merge bersama; irisan berikutnya dikerjakan setelah irisan sebelumnya di-merge.
 
 **Prosedur migrasi** (berlaku untuk setiap irisan, memenuhi audit T2):
 
@@ -309,7 +309,7 @@ Sebelum menulis route dan halaman, baca dokumentasi versi terpasang:
 
 ### R1.11 Dokumen
 
-- `docs/adr/0015-layanan-tiket.md` **[BARU]**, format ADR 0001. Isinya: rewrite PR #13 di atas gerbang, D7 (tanpa scope KEPALA), D12 (tanpa kode tahunan), D13 (CAS), D14 (pemberitahuan turunan), D22/D23 (sumber peran), dan penggantian `PengelolaSapaSdm` oleh gerbang.
+- `docs/adr/0016-layanan-tiket.md` **[BARU]** (0015 sudah dipakai ADR lampiran bytea), format ADR 0001. Isinya: rewrite PR #13 di atas gerbang, D7 (tanpa scope KEPALA), D12 (tanpa kode tahunan), D13 (CAS), D14 (pemberitahuan turunan), D22/D23 (sumber peran), dan penggantian `PengelolaSapaSdm` oleh gerbang, serta bagian "Hubungan dengan Suaraku" (kontrak §12).
 - `docs/database.md` **[UBAH]**: tabel `tiket`, `tiket_entri` (append-only), `tiket_bacaan`, dan CHECK constraint.
 - `docs/api.md` **[UBAH]**: lima endpoint R1.
 - `docs/operations.md` **[UBAH]**: prasyarat data (§5 di bawah) dan prosedur akses DB langsung ke tabel tiket yang harus tercatat (§4 kontrak).
@@ -398,7 +398,7 @@ Repo tidak punya E2E.
    - Tautan asal dan turunan di `[id]/page.tsx` **[UBAH]**.
    - Presenter **[UBAH]**: label dan variant untuk empat status baru dan kategori. Test di `tests/layanan-presenter.test.ts` **[UBAH]**.
 9. **Integrasi:** `tests/layanan.integration.test.ts` **[UBAH]**: CHECK `tiket_diteruskan_hanya_perubahan_data` menolak insert mentah `DITERUSKAN` untuk konsultasi.
-10. **Dokumen:** `docs/api.md`, `docs/database.md`, dan ADR 0015 **[UBAH]**: kolom R2 dan endpoint permintaan.
+10. **Dokumen:** `docs/api.md`, `docs/database.md`, dan ADR 0016 **[UBAH]**: kolom R2 dan endpoint permintaan.
 
 **Verifikasi R2:**
 
@@ -519,7 +519,7 @@ pnpm test && pnpm type-check && pnpm lint && git diff --check
     - `docs/database.md` **[UBAH]**: partial unique, tanpa `deletedAt`.
     - `docs/api.md` **[UBAH]**: tiga endpoint.
     - `docs/operations.md` **[UBAH]**: larangan menghapus `nomor_sk` lewat DB, dan prosedur koreksi (batal lalu catat pengganti).
-    - ADR 0015 **[UBAH]**.
+    - ADR 0016 **[UBAH]**.
     - `docs/glossary.md` **[UBAH]**: buku nomor SK.
 
 **Verifikasi R3:**
@@ -568,12 +568,11 @@ Pemeriksaan manual:
 
 Urutan:
 1. Refactor `requireScoped`.
-2. R1, dengan ⛔ migrasi dan prasyarat §5. Gerbang belum diaktifkan untuk pegawai.
-3. ⛔ Entri kontrak §11 (PR dokumen; sudah ditulis 2026-10-13, perlu di-merge).
-4. R4 (lampiran), dengan ⛔ migrasi; spec terpisah lebih dulu. Gerbang produksi dibuka.
-5. R2, dengan ⛔ migrasi.
-6. ⛔ Pengecekan tata naskah dinas.
-7. R3, dengan ⛔ migrasi dan seed.
+2. ⛔ Entri kontrak §11 (PR dokumen; sudah ditulis 2026-10-13, perlu di-merge).
+3. R1 dan R4 (lampiran) di-merge dan dirilis bersama, masing-masing dengan ⛔ migrasinya, setelah prasyarat §5 terpenuhi. Gerbang produksi terbuka saat rilis ini; kategori kepegawaian Suaraku ditutup di hari yang sama (kontrak §12).
+4. R2, dengan ⛔ migrasi.
+5. ⛔ Pengecekan tata naskah dinas.
+6. R3, dengan ⛔ migrasi dan seed.
 
 Rollback:
 - Revert PR irisan untuk menghapus route, halaman, dan menu. Tabel dan data tetap utuh.

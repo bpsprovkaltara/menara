@@ -27,6 +27,7 @@ const ENTITAS_LABEL: Record<string, string> = {
   unit_kerja: "Unit Kerja",
   rekomendasi_kepala: "Rekomendasi Kepala",
   user_role: "Peran Pengguna",
+  tiket: "Tiket Layanan",
 };
 
 function fmtDateTime(d: Date): string {

@@ -21,3 +21,33 @@ export function created<T>(data: T): NextResponse {
 export function noContent(): NextResponse {
   return new NextResponse(null, { status: 204 });
 }
+
+/** RFC 6266/5987: fallback ASCII ditambah `filename*` UTF-8 yang di-percent-encode. */
+function contentDisposition(nama: string): string {
+  const ascii = nama.replace(/[^\x20-\x7e]|["\\%]/g, "_");
+  const utf8 = encodeURIComponent(nama).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`;
+}
+
+/**
+ * Adapter HTTP: unduhan biner (lampiran tiket). Selalu `attachment` dan `nosniff`
+ * supaya peramban tidak merender berkas; tipe dari server, bukan dari klien.
+ */
+export function binary(
+  body: Uint8Array<ArrayBuffer>,
+  opsi: { mimeType: string; namaTampil: string },
+): NextResponse {
+  return new NextResponse(body, {
+    status: 200,
+    headers: {
+      "Content-Type": opsi.mimeType,
+      "Content-Length": String(body.byteLength),
+      "Content-Disposition": contentDisposition(opsi.namaTampil),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

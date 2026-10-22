@@ -2,51 +2,57 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { NotificationPopover } from "@bpsprovkaltara/design-system";
+import {
+  EVENT_LONCENG_SEGARKAN,
+  gabungNotifikasi,
+  type RingkasanLonceng,
+} from "./notification-bell-helpers";
 
-interface NotifikasiItem {
-  key: string;
-  label: string;
-  count: number;
-  href: string;
+/** Sumber gagal (403, galat jaringan, envelope tak sah) → `null`. */
+async function ambil(url: string): Promise<RingkasanLonceng | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const body = (await res.json()) as { success?: boolean; data?: RingkasanLonceng };
+    return body.success && body.data ? body.data : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * Lonceng notifikasi in-app — ringkasan DERIVED (bukan tabel notifikasi
- * tersimpan), diambil sekali saat mount. Fail-silent: 403/error jaringan →
- * tombol tetap tampil tanpa badge/item, tak pernah melempar ke UI.
+ * tersimpan). Dua sumber: `/api/v1/notifikasi` (hanya peran dashboard) dan
+ * `/api/v1/layanan/pemberitahuan` (semua peran). Diambil ulang tiap pindah
+ * halaman dan setelah tiket ditandai dibaca. Fail-silent: sumber yang
+ * gagal dianggap kosong, tak pernah melempar ke UI.
  */
 export function NotificationBell({ role }: { role: string }) {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<NotifikasiItem[]>([]);
-  const [total, setTotal] = useState(0);
+  const [{ items, total }, setRingkasan] = useState<RingkasanLonceng>({ items: [], total: 0 });
+  const pathname = usePathname();
+  const [segar, setSegar] = useState(0);
 
   useEffect(() => {
-    if (role === "PEGAWAI") return;
+    const tambah = () => setSegar((n) => n + 1);
+    window.addEventListener(EVENT_LONCENG_SEGARKAN, tambah);
+    return () => window.removeEventListener(EVENT_LONCENG_SEGARKAN, tambah);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
-    fetch("/api/v1/notifikasi")
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          body: {
-            success?: boolean;
-            data?: { items: NotifikasiItem[]; total: number };
-          } | null
-        ) => {
-          if (cancelled || !body?.success || !body.data) return;
-          setItems(body.data.items);
-          setTotal(body.data.total);
-        }
-      )
-      .catch(() => {
-        // ponytail: fail-silent by design — lihat spec fitur notifikasi.
-      });
+    Promise.all([
+      role === "PEGAWAI" ? null : ambil("/api/v1/notifikasi"),
+      ambil("/api/v1/layanan/pemberitahuan"),
+    ]).then(([a, b]) => {
+      if (!cancelled) setRingkasan(gabungNotifikasi(a, b));
+    });
     return () => {
       cancelled = true;
     };
-  }, [role]);
-
-  if (role === "PEGAWAI") return null;
+  }, [role, pathname, segar]);
 
   return (
     <NotificationPopover

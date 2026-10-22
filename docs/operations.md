@@ -108,6 +108,29 @@ Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas sch
 
 L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 administrator infrastruktur untuk DB/network/host adalah rancangan eskalasi historis; nama, kontak dan target waktunya belum dipelihara — diisi operator.
 
+## Layanan kepegawaian
+
+**Prasyarat data sebelum gerbang dibuka di produksi** (diperiksa operator, bukan agent):
+
+1. Tim SDM (`tim_kerja.kode_eksternal = 'TIM_SDM'`) punya minimal satu anggota berlaku di satker provinsi.
+2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan anggota Tim SDM. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari Tim SDM tidak punya pembaca.
+3. Setiap satker kab/kota punya pemangku jabatan Kepala Subbagian Umum berstatus `AKTIF`, yaitu jabatan `jabatanKetuaId` milik tim organik Subbagian Umum (`tim_kerja.kode_eksternal = '92810'`). Bila tidak, layanan satker itu tampil "belum dibuka".
+4. Tidak ada anggota Tim SDM yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+
+Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
+
+**Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Setelah rilis, pantau berkala `SELECT pg_size_pretty(pg_total_relation_size('tiket_lampiran'));` dan tinjau jalur keluar ke object storage bila pertumbuhannya mengganggu backup. Reverse proxy di depan aplikasi harus menerima badan permintaan paling sedikit 16 MB untuk `/api/v1/layanan/tiket*`. `experimental.proxyClientMaxBodySize: "16mb"` di `next.config.ts` berlaku untuk semua route yang dicocokkan `proxy.ts`, bukan hanya route tiket; impor ABK/PAK yang mengizinkan 20 MB tetap terpotong di atas 16 MB.
+
+**Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`, `tiket_lampiran`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
+
+- catat sebelum akses: alasan insiden, waktu, operator, dan tabel yang dibuka; jangan catat judul, isi, atau NIP;
+- baca seminimal mungkin, utamakan kolom metadata (`id`, `status`, stempel) daripada `judul` dan `isi`;
+- jangan `UPDATE`/`DELETE` `tiket_entri` atau `tiket_lampiran` (append-only) dan jangan mengubah `jalur` atau `dikecualikan_pegawai_ids`;
+- jangan membaca kolom `tiket_lampiran.isi` maupun `nama_tampil` kecuali insiden memang menyangkut berkas itu;
+- jangan menyalin isi ke tiket insiden, chat, atau log.
+
+Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
+
 ## Recovery
 
 Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui pnpm db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.

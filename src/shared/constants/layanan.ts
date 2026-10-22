@@ -1,0 +1,110 @@
+/**
+ * Presenter layanan kepegawaian (spec §11): label, variant, dan teks layar.
+ * Murni, tanpa Prisma; dipakai Server dan Client Component.
+ */
+
+import type { AlasanGerbangTertutup } from "@/core/use-cases/layanan/KapasitasLayanan";
+import type { PeranSaya } from "@/core/use-cases/layanan/muat-tiket-berizin";
+import type { LaciTiket, StatusTiket } from "@/core/services/tiket-transisi";
+
+export const LACI_LABEL: Record<LaciTiket, string> = {
+  KONSULTASI: "Konsultasi",
+};
+
+export function statusTiketLabel(status: StatusTiket): string {
+  return status === "TERBUKA" ? "Terbuka" : "Selesai";
+}
+
+/** Subset `VariantKey` StatusBadge (tests memeriksa kecocokannya). */
+export function statusTiketVariant(status: StatusTiket): "pending" | "approved" {
+  return status === "TERBUKA" ? "pending" : "approved";
+}
+
+/** Siapa yang ditunggu, dilihat dari kursi pembaca. */
+export function labelMenunggu(
+  t: { status: StatusTiket; menungguPetugasSejak: Date | null },
+  peranSaya: PeranSaya,
+): string {
+  if (t.status !== "TERBUKA") return "Ditutup";
+  if (t.menungguPetugasSejak) {
+    return peranSaya === "PENJAWAB" ? "Menunggu Anda" : "Menunggu petugas";
+  }
+  return peranSaya === "PEMILIK" ? "Menunggu Anda" : "Menunggu pemilik";
+}
+
+export function kodePendek(id: string): string {
+  return `#${id.slice(0, 8)}`;
+}
+
+const WITA = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Makassar",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+export function fmtWaktuWita(d: Date): string {
+  return `${WITA.format(d)} WITA`;
+}
+
+export const ALASAN_GERBANG_LABEL: Record<AlasanGerbangTertutup, string> = {
+  KEPALA_SUBBAGIAN_KOSONG:
+    "Kepala Subbagian Umum di satuan kerja Anda belum ditetapkan, sehingga belum ada petugas yang dapat menjawab.",
+  JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA:
+    "Jabatan Kepala Subbagian Umum di satuan kerja Anda belum terdata, sehingga belum ada petugas yang dapat menjawab.",
+  TIM_SDM_KOSONG:
+    "Tim SDM BPS Provinsi belum memiliki anggota, sehingga belum ada petugas yang dapat menjawab.",
+  SATKER_TIDAK_TERDATA:
+    "Data satuan kerja Anda belum lengkap, sehingga layanan belum dapat dibuka.",
+};
+
+export const TEKS_HUBUNGI_ADMIN = "Hubungi admin kepegawaian untuk melengkapinya.";
+
+export const TEKS_CUTI =
+  "Cuti diajukan di SIPECUT; ajukan konsultasi bila butuh bantuan memakai SIPECUT.";
+
+export const TEKS_PEMBACA_TIKET =
+  "Tiket dibaca petugas kepegawaian satuan kerja Anda; ADMIN BPS Provinsi dapat membacanya tanpa menjawab. Bila Anda sendiri petugas, tiket otomatis dikirim ke provinsi.";
+
+export const TEKS_KIRIM_PROVINSI =
+  "Tiket dikirim langsung ke ADMIN BPS Provinsi. Petugas satuan kerja Anda tidak dapat membacanya.";
+
+export const TEKS_BANTUAN_ADMIN_PROVINSI =
+  "Sebagai ADMIN provinsi, Anda menjawab tiket yang dikirim ke provinsi. Tiket satuan kerja berlabel Membaca hanya dapat Anda baca; jawabannya dari petugas satuan kerja itu. Tiket provinsi hanya terbaca selama peran aktif Anda ADMIN: bila Anda beralih peran dan tidak ada ADMIN provinsi lain, tiket itu menunggu sampai Anda kembali ke peran ADMIN.";
+
+export const TEKS_JANGAN_NIP =
+  "Jangan menulis NIP atau data pribadi pegawai lain di uraian.";
+
+export const TEKS_GERBANG_KOSONG =
+  "Petugas satuan kerja sedang kosong; balasan akan dijawab setelah petugas ditetapkan.";
+
+export const TEKS_TIKET_DITUTUP =
+  "Tiket ini sudah ditutup. Ajukan tiket baru untuk urusan lanjutan.";
+
+export const TEKS_TANPA_PEGAWAI = "Akun ini tidak tertaut data pegawai.";
+
+export function tabLayanan(k: { bolehAntrean: boolean }): Array<{ href: string; label: string }> {
+  const tabs = [{ href: "/layanan", label: "Tiket Saya" }];
+  if (k.bolehAntrean) tabs.push({ href: "/layanan/antrean", label: "Antrean" });
+  return tabs;
+}
+
+/**
+ * Detail tiket (/layanan/[id]) dibuka dari Tiket Saya atau Antrean; tautan di
+ * Antrean membawa `?dari=antrean` agar tab Antrean tetap menyala. Hanya
+ * presentasi: otorisasi tiket tetap di use case.
+ */
+export function pathTabLayanan(pathname: string, dari: string | null): string {
+  return dari === "antrean" && /^\/layanan\/(?!antrean(?:\/|$)|baru(?:\/|$))[^/]+$/.test(pathname)
+    ? "/layanan/antrean"
+    : pathname;
+}
+
+export const TEKS_BATAS_LAMPIRAN = "PDF, JPEG, atau PNG; maks. 5 MB per berkas; paling banyak 3 berkas.";
+export const TEKS_LAMPIRAN_ORANG_LAIN =
+  "Jangan melampirkan dokumen pegawai lain kecuali memang diperlukan. Berkas tidak dapat dihapus setelah terkirim.";
+
+/** Ukuran berkas untuk tampilan, misal "340 KB" atau "1,2 MB". */
+export function fmtUkuran(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
+}
