@@ -192,7 +192,10 @@ export const DateInput = forwardRef<
       <input
         {...props}
         ref={setRefs}
-        type="hidden"
+        // Not type="hidden": there defaultValue IS the value, so React reset the
+        // picked date on every re-render and RHF `required` saw an empty field.
+        type="text"
+        hidden
         id={id}
         name={name}
         disabled={disabled}
