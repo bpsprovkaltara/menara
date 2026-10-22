@@ -21,18 +21,28 @@ const teksPesan = z
 
 const judul = teks(BATAS_TIKET.judulMin, BATAS_TIKET.judulMaks);
 const catatan = teks(1, 2000);
+const kategoriPerubahanData = z.enum(["PRESENSI", "DATA_KEPEGAWAIAN"]);
 
-// R1 hanya konsultasi. R2 menambah perubahan data, R3 nomor SK (spec §10.3).
-const konsultasi = z
+const umum = { judul, uraian: teksPesan, kirimKeProvinsi: z.boolean() };
+const konsultasi = z.object({ laci: z.literal("KONSULTASI"), ...umum }).strict();
+const perubahanData = z
   .object({
-    laci: z.literal("KONSULTASI"),
-    judul,
-    uraian: teksPesan,
-    kirimKeProvinsi: z.boolean(),
+    laci: z.literal("PERMINTAAN"),
+    jenisPermintaan: z.literal("PERUBAHAN_DATA"),
+    kategoriPerubahanData,
+    ...umum,
   })
   .strict();
+// SALINAN_SK masuk R2 (keputusan pemilik 2026-10-22); tanpa kategori.
+const salinanSk = z
+  .object({ laci: z.literal("PERMINTAAN"), jenisPermintaan: z.literal("SALINAN_SK"), ...umum })
+  .strict();
 
-export const buatTiketSchema = konsultasi;
+// R3 menambah nomorSk (spec §10.3).
+export const buatTiketSchema = z.union([
+  konsultasi,
+  z.discriminatedUnion("jenisPermintaan", [perubahanData, salinanSk]),
+]);
 export type BuatTiketInput = z.infer<typeof buatTiketSchema>;
 
 export const balasTiketSchema = z.object({ isi: teksPesan }).strict();
@@ -40,8 +50,19 @@ export type BalasTiketInput = z.infer<typeof balasTiketSchema>;
 
 export const ubahStatusTiketSchema = z
   .object({
-    ke: z.literal("SELESAI"), // R2: DIKABULKAN, DITOLAK, DITERUSKAN, DIBATALKAN
+    ke: z.enum(["SELESAI", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]),
     catatan: catatan.optional(),
   })
   .strict();
 export type UbahStatusTiketInput = z.infer<typeof ubahStatusTiketSchema>;
+
+/** Penjawab membuka permintaan dari konsultasi; entri pertama dari penjawab, wajib teks. */
+export const bukaPermintaanSchema = z
+  .object({
+    jenisPermintaan: z.literal("PERUBAHAN_DATA"),
+    kategoriPerubahanData,
+    judul,
+    uraian: teks(1, BATAS_TIKET.isiMaks),
+  })
+  .strict();
+export type BukaPermintaanInput = z.infer<typeof bukaPermintaanSchema>;

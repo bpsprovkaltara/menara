@@ -1,7 +1,7 @@
 # ADR: Tiket Layanan Kepegawaian Dibangun Ulang di Atas Gerbang Petugas
 
 - Tanggal: 2026-10-19
-- Status: Diterima; R1 (Konsultasi) diimplementasikan, migrasi diterapkan di development; rilis produksi bersama R4
+- Status: Diterima; R1 (Konsultasi) dan R4 (lampiran) di-merge; R2 (Permintaan) diimplementasikan di `feature/layanan-r2`, migrasi `layanan_r2_permintaan`
 
 ## Konteks
 
@@ -65,6 +65,26 @@ Lainnya:
 - `tiket_entri` append-only.
 - Tiket tidak pernah menulis `Pegawai` (D21), jadi Sync API dan outbox tidak berubah.
 
+### Permintaan (R2)
+
+- Laci `PERMINTAAN` memakai tabel `tiket` yang sama, dengan `jenis_permintaan`
+  (`PERUBAHAN_DATA`, `SALINAN_SK`) dan, khusus perubahan data, `kategori_perubahan_data`
+  (`PRESENSI`, `DATA_KEPEGAWAIAN`). Kecocokan laci, jenis, kategori, dan status dijaga
+  CHECK di DB, bukan hanya di use case.
+- Status akhir permintaan: `DIKABULKAN`, `DITOLAK`, `DITERUSKAN` (khusus perubahan
+  data, D26), `DIBATALKAN` (oleh pemilik). Aturan aktor, catatan wajib, dan syarat ada
+  di satu tabel data `TRANSISI_TIKET`.
+- `SALINAN_SK` ikut R2 (keputusan pemilik 2026-10-22): dikabulkan tanpa catatan wajib,
+  tetapi hanya bila petugas sudah melampirkan berkas pada tiket itu
+  (`LAMPIRAN_PETUGAS_WAJIB`). Pemeriksaan sebelum CAS tetap benar karena lampiran tidak
+  bisa dihapus (ADR 0015).
+- Penjawab dapat membuka permintaan perubahan data dari konsultasi TERBUKA
+  (`asal_tiket_id`, FK RESTRICT ke `tiket`). Permintaan mewarisi pemilik, satker, jalur,
+  dan snapshot pengecualian, sehingga konsultasi jalur PROVINSI tidak bocor ke petugas
+  satker. Tautan dua arah di detail disaring `bolehMelihatTiket` per tiket.
+- Tiket tetap tidak menulis `Pegawai`: "dikabulkan" berarti petugas mencatat di mana
+  perubahan dilakukan (D27).
+
 ### Hubungan dengan Suaraku
 
 Kontrak §12: Menara satu-satunya kanal layanan kepegawaian yang beridentitas.
@@ -86,9 +106,9 @@ dirilis bersama.
 
 - Pemeriksaan pembaca membaca ulang DB pada setiap use case.
 - Hitungan lonceng memakai SQL mentah berparameter yang harus setara dengan aturan
-  akses di TypeScript. Kesetaraannya akan dijaga test integrasi `menara_test` (plan
-  R1.5; belum ditulis, menunggu migrasi). Sampai itu, yang ada hanya test pemetaan
-  SQL di `tests/tiket-store-mapping.test.ts`.
+  akses di TypeScript. Kesetaraannya dijaga test integrasi `menara_test`
+  (`tests/layanan.integration.test.ts`, berjalan di CI) dan test pemetaan SQL di
+  `tests/tiket-store-mapping.test.ts`.
 - Jalur PROVINSI bisa tidak terbaca sementara bila satu-satunya ADMIN provinsi sedang
   berperan lain (D23).
 

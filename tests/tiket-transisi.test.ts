@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import {
   STATUS_AKHIR,
   bolehMembalasTiket,
+  catatanWajib,
   periksaTransisiTiket,
   transisiTersedia,
 } from "@/core/services/tiket-transisi";
@@ -68,7 +69,110 @@ describe("transisiTersedia dan bolehMembalasTiket", () => {
     assert.equal(bolehMembalasTiket("SELESAI"), false);
   });
 
-  it("STATUS_AKHIR memuat SELESAI saja pada R1", () => {
-    assert.deepEqual([...STATUS_AKHIR], ["SELESAI"]);
+  it("STATUS_AKHIR memuat semua status selain TERBUKA", () => {
+    assert.deepEqual(
+      [...STATUS_AKHIR].sort(),
+      ["DIBATALKAN", "DIKABULKAN", "DITERUSKAN", "DITOLAK", "SELESAI"],
+    );
+  });
+});
+
+const permintaan = (jenis: "PERUBAHAN_DATA" | "SALINAN_SK") =>
+  ({ laci: "PERMINTAAN", jenis, dari: "TERBUKA" }) as const;
+
+describe("periksaTransisiTiket (R2 permintaan)", () => {
+  it("PERUBAHAN_DATA: penjawab mengabulkan atau meneruskan dengan catatan", () => {
+    for (const ke of ["DIKABULKAN", "DITERUSKAN", "DITOLAK"] as const) {
+      assert.equal(
+        periksaTransisiTiket({ ...permintaan("PERUBAHAN_DATA"), ke, aktor: "PENJAWAB", catatan: "di SIMPEG" }),
+        null,
+      );
+    }
+  });
+
+  it("DIKABULKAN, DITERUSKAN, dan DITOLAK tanpa catatan: CATATAN_WAJIB", () => {
+    for (const ke of ["DIKABULKAN", "DITERUSKAN", "DITOLAK"] as const) {
+      assert.equal(
+        periksaTransisiTiket({ ...permintaan("PERUBAHAN_DATA"), ke, aktor: "PENJAWAB", catatan: "  " }),
+        "CATATAN_WAJIB",
+      );
+    }
+  });
+
+  it("DITERUSKAN hanya untuk PERUBAHAN_DATA; konsultasi dan SALINAN_SK tidak terdaftar", () => {
+    assert.equal(
+      periksaTransisiTiket({ ...dasar, ke: "DITERUSKAN", aktor: "PENJAWAB", catatan: "x" }),
+      "TIDAK_TERDAFTAR",
+    );
+    assert.equal(
+      periksaTransisiTiket({ ...permintaan("SALINAN_SK"), ke: "DITERUSKAN", aktor: "PENJAWAB", catatan: "x" }),
+      "TIDAK_TERDAFTAR",
+    );
+  });
+
+  it("permintaan tidak bisa SELESAI; konsultasi tidak bisa DIKABULKAN", () => {
+    assert.equal(
+      periksaTransisiTiket({ ...permintaan("PERUBAHAN_DATA"), ke: "SELESAI", aktor: "PENJAWAB" }),
+      "TIDAK_TERDAFTAR",
+    );
+    assert.equal(
+      periksaTransisiTiket({ ...dasar, ke: "DIKABULKAN", aktor: "PENJAWAB", catatan: "x" }),
+      "TIDAK_TERDAFTAR",
+    );
+  });
+
+  it("DIBATALKAN hanya oleh pemilik, tanpa catatan wajib", () => {
+    assert.equal(
+      periksaTransisiTiket({ ...permintaan("PERUBAHAN_DATA"), ke: "DIBATALKAN", aktor: "PEMILIK" }),
+      null,
+    );
+    assert.equal(
+      periksaTransisiTiket({ ...permintaan("SALINAN_SK"), ke: "DIBATALKAN", aktor: "PENJAWAB" }),
+      "AKTOR",
+    );
+  });
+
+  it("pemilik tidak mengabulkan atau menolak permintaannya sendiri", () => {
+    assert.equal(
+      periksaTransisiTiket({ ...permintaan("PERUBAHAN_DATA"), ke: "DITOLAK", aktor: "PEMILIK", catatan: "x" }),
+      "AKTOR",
+    );
+  });
+
+  it("SALINAN_SK DIKABULKAN tanpa catatan, tetapi wajib lampiran petugas", () => {
+    const dasarSk = { ...permintaan("SALINAN_SK"), ke: "DIKABULKAN", aktor: "PENJAWAB" } as const;
+    assert.equal(periksaTransisiTiket({ ...dasarSk, adaLampiranPetugas: true }), null);
+    assert.equal(periksaTransisiTiket({ ...dasarSk, adaLampiranPetugas: false }), "LAMPIRAN_PETUGAS_WAJIB");
+    assert.equal(periksaTransisiTiket(dasarSk), "LAMPIRAN_PETUGAS_WAJIB");
+  });
+
+  it("status akhir permintaan tidak punya transisi keluar", () => {
+    for (const dari of ["DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"] as const) {
+      assert.equal(
+        periksaTransisiTiket({ ...permintaan("PERUBAHAN_DATA"), dari, ke: "DIBATALKAN", aktor: "PEMILIK" }),
+        "TIKET_DITUTUP",
+      );
+    }
+  });
+});
+
+describe("transisiTersedia (R2)", () => {
+  it("penjawab PERUBAHAN_DATA: kabulkan, teruskan, tolak; pemilik: batalkan", () => {
+    assert.deepEqual(
+      transisiTersedia("PERMINTAAN", "PERUBAHAN_DATA", "TERBUKA", "PENJAWAB"),
+      ["DIKABULKAN", "DITERUSKAN", "DITOLAK"],
+    );
+    assert.deepEqual(transisiTersedia("PERMINTAAN", "PERUBAHAN_DATA", "TERBUKA", "PEMILIK"), ["DIBATALKAN"]);
+  });
+
+  it("penjawab SALINAN_SK: kabulkan dan tolak", () => {
+    assert.deepEqual(transisiTersedia("PERMINTAAN", "SALINAN_SK", "TERBUKA", "PENJAWAB"), ["DIKABULKAN", "DITOLAK"]);
+  });
+
+  it("catatanWajib mengikuti tabel", () => {
+    assert.equal(catatanWajib("PERMINTAAN", "PERUBAHAN_DATA", "DIKABULKAN"), true);
+    assert.equal(catatanWajib("PERMINTAAN", "SALINAN_SK", "DIKABULKAN"), false);
+    assert.equal(catatanWajib("PERMINTAAN", "SALINAN_SK", "DITOLAK"), true);
+    assert.equal(catatanWajib("KONSULTASI", null, "SELESAI"), false);
   });
 });

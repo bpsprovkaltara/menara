@@ -21,7 +21,7 @@ export interface TiketBerizin {
   peranSaya: PeranSaya;
 }
 
-const GERBANG_TERTUTUP: GerbangAntrean = {
+export const GERBANG_TERTUTUP: GerbangAntrean = {
   terbuka: false,
   alasan: "TIM_SDM_KOSONG",
   petugas: [],

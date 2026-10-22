@@ -9,18 +9,36 @@ import {
   tetapkanJalurTiket,
 } from "@/core/services/gerbang-layanan";
 import type { LampiranBaru } from "@/core/repositories/ITiketStore";
-import type { LaciTiket } from "@/core/services/tiket-transisi";
+import type { KategoriPerubahanData } from "@/core/services/tiket-transisi";
 import { err, ok, type Result } from "@/shared-kernel/result";
 import { jamSekarang, periksaPesan, type DepsTiket } from "./deps";
 
-export interface BuatTiketInput {
+/** Jenis tiket baru. Bentuk union menjamin kategori hanya ada (dan wajib) untuk perubahan data. */
+export type JenisTiketBaru =
+  | { laci: "KONSULTASI" }
+  | {
+      laci: "PERMINTAAN";
+      jenisPermintaan: "PERUBAHAN_DATA";
+      kategoriPerubahanData: KategoriPerubahanData;
+    }
+  | { laci: "PERMINTAAN"; jenisPermintaan: "SALINAN_SK" };
+
+export function uraikanJenis(jenis: JenisTiketBaru) {
+  return {
+    laci: jenis.laci,
+    jenisPermintaan: jenis.laci === "PERMINTAAN" ? jenis.jenisPermintaan : null,
+    kategoriPerubahanData:
+      "kategoriPerubahanData" in jenis ? jenis.kategoriPerubahanData : null,
+  };
+}
+
+export type BuatTiketInput = JenisTiketBaru & {
   userId: string;
-  laci: LaciTiket;
   judul: string;
   uraian: string | null;
   kirimKeProvinsi: boolean;
   lampiran?: readonly LampiranBaru[];
-}
+};
 
 function tertutup(alasan: string, pesan: string) {
   return err(new ConflictError(pesan, { alasan }));
@@ -66,8 +84,10 @@ export class BuatTiket {
       );
     }
 
+    const jenis = uraikanJenis(input);
     const hasil = await this.deps.tiket.buatTiket({
-      laci: input.laci,
+      ...jenis,
+      asalTiketId: null,
       judul: input.judul,
       uraian: input.uraian,
       pemilikPegawaiId: pegawaiId,
@@ -81,7 +101,7 @@ export class BuatTiket {
         actorUserId: input.userId,
         action: "CREATE",
         before: null,
-        after: { laci: input.laci, jenisPermintaan: null },
+        after: { laci: jenis.laci, jenisPermintaan: jenis.jenisPermintaan },
       },
     });
     return ok(hasil);

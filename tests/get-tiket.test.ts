@@ -53,7 +53,7 @@ describe("GetTiket", () => {
     assert.equal(hasil.value.peranSaya, "PENJAWAB");
     assert.deepEqual(hasil.value.utas, [ENTRI]);
     assert.equal(hasil.value.bolehMembalas, true);
-    assert.deepEqual(hasil.value.transisi, ["SELESAI"]);
+    assert.deepEqual(hasil.value.transisi, [{ ke: "SELESAI", catatanWajib: false }]);
     assert.equal(hasil.value.gerbangKosong, false);
   });
 
@@ -98,5 +98,78 @@ describe("GetTiket", () => {
   it("orang luar mendapat 404", async () => {
     const hasil = await ambil(bangun(), "luar");
     assert.ok(!hasil.ok && hasil.error instanceof NotFoundError);
+  });
+});
+
+describe("GetTiket (R2)", () => {
+  function bangunTautan() {
+    const fake = buatFakeTiketStore([
+      tiketFake({ id: "asal" }),
+      tiketFake({
+        id: "minta",
+        laci: "PERMINTAAN",
+        jenisPermintaan: "PERUBAHAN_DATA",
+        kategoriPerubahanData: "PRESENSI",
+        asalTiketId: "asal",
+      }),
+      // Turunan jalur PROVINSI yang mengecualikan petugas satker: tidak boleh tampil baginya.
+      tiketFake({
+        id: "minta-prov",
+        laci: "PERMINTAAN",
+        jenisPermintaan: "PERUBAHAN_DATA",
+        kategoriPerubahanData: "PRESENSI",
+        asalTiketId: "asal",
+        jalur: "PROVINSI",
+        dikecualikanPegawaiIds: ["ptg-kab"],
+      }),
+    ]);
+    return new GetTiket({
+      tiket: fake.store,
+      pembaca: buatFakePembacaQuery({
+        pemilik: pembaca("pemilik", KAB),
+        "ptg-kab": pembaca("ptg-kab", KAB),
+      }),
+      gerbang: buatFakeGerbangQuery({ [KAB]: KONTEKS_KAB_TERBUKA }),
+    });
+  }
+
+  it("tautan asal dan turunan disaring bolehMelihatTiket", async () => {
+    const uc = bangunTautan();
+    const asal = await uc.execute({ userId: "ptg-kab", tiketId: "asal" });
+    assert.ok(asal.ok);
+    assert.deepEqual(asal.value.tautan.turunan.map((t) => t.id), ["minta"]);
+    assert.equal(asal.value.tautan.asal, null);
+
+    const pemilik = await uc.execute({ userId: "pemilik", tiketId: "asal" });
+    assert.ok(pemilik.ok);
+    assert.deepEqual(pemilik.value.tautan.turunan.map((t) => t.id), ["minta", "minta-prov"]);
+
+    const minta = await uc.execute({ userId: "ptg-kab", tiketId: "minta" });
+    assert.ok(minta.ok);
+    assert.equal(minta.value.tautan.asal?.id, "asal");
+  });
+
+  it("penjawab permintaan: transisi dengan tanda catatan wajib; pemilik: batalkan", async () => {
+    const uc = bangunTautan();
+    const ptg = await uc.execute({ userId: "ptg-kab", tiketId: "minta" });
+    assert.ok(ptg.ok);
+    assert.deepEqual(ptg.value.transisi, [
+      { ke: "DIKABULKAN", catatanWajib: true },
+      { ke: "DITERUSKAN", catatanWajib: true },
+      { ke: "DITOLAK", catatanWajib: true },
+    ]);
+    assert.equal(ptg.value.bolehBukaPermintaan, false);
+    const pemilik = await uc.execute({ userId: "pemilik", tiketId: "minta" });
+    assert.ok(pemilik.ok);
+    assert.deepEqual(pemilik.value.transisi, [{ ke: "DIBATALKAN", catatanWajib: false }]);
+  });
+
+  it("bolehBukaPermintaan hanya untuk penjawab konsultasi terbuka", async () => {
+    const uc = bangunTautan();
+    const ptg = await uc.execute({ userId: "ptg-kab", tiketId: "asal" });
+    const pemilik = await uc.execute({ userId: "pemilik", tiketId: "asal" });
+    assert.ok(ptg.ok && pemilik.ok);
+    assert.equal(ptg.value.bolehBukaPermintaan, true);
+    assert.equal(pemilik.value.bolehBukaPermintaan, false);
   });
 });

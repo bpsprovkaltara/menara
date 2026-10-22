@@ -1,10 +1,18 @@
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import type { JalurTiket } from "@/core/services/gerbang-layanan";
-import type { LaciTiket, StatusTiket } from "@/core/services/tiket-transisi";
+import type {
+  JenisPermintaan,
+  KategoriPerubahanData,
+  LaciTiket,
+  StatusTiket,
+} from "@/core/services/tiket-transisi";
 
 export interface TiketRow {
   id: string;
   laci: LaciTiket;
+  jenisPermintaan: JenisPermintaan | null;
+  kategoriPerubahanData: KategoriPerubahanData | null;
+  asalTiketId: string | null;
   judul: string;
   pemilikPegawaiId: string;
   satkerId: string;
@@ -56,6 +64,7 @@ export interface DaftarTiketItem
     TiketRow,
     | "id"
     | "laci"
+    | "jenisPermintaan"
     | "judul"
     | "status"
     | "jalur"
@@ -69,6 +78,20 @@ export interface DaftarTiketItem
   pemilikNama: string;
   satkerNama: string;
 }
+
+/** Tiket di ujung lain tautan asal/turunan, cukup untuk `bolehMelihatTiket` dan tampilan. */
+export type TiketRingkasTautan = Pick<
+  TiketRow,
+  | "id"
+  | "judul"
+  | "laci"
+  | "jenisPermintaan"
+  | "status"
+  | "pemilikPegawaiId"
+  | "jalur"
+  | "dikecualikanPegawaiIds"
+  | "satkerId"
+>;
 
 /** Audit tanpa isi: tidak ada judul, uraian, atau catatan (spec §13). */
 export interface AuditTiket {
@@ -86,6 +109,11 @@ export type ModeDaftarTiket = "SAYA" | "ANTREAN";
 
 export interface BuatTiketData {
   laci: LaciTiket;
+  jenisPermintaan?: JenisPermintaan | null;
+  kategoriPerubahanData?: KategoriPerubahanData | null;
+  asalTiketId?: string | null;
+  /** Permintaan yang dibuka penjawab dari konsultasi (spec §7.4): pemilik diberi tahu. */
+  aktivitasPetugasTerakhir?: "now";
   judul: string;
   uraian: string | null;
   pemilikPegawaiId: string;
@@ -134,6 +162,10 @@ export interface ITiketStore {
     mode: ModeDaftarTiket,
     filter: { kelompok: KelompokTiket; skip: number; take: number },
   ): Promise<{ rows: DaftarTiketItem[]; total: number }>;
+  /** Tautan dua arah. Penyaringan `bolehMelihatTiket` dilakukan use case. */
+  muatTautan(
+    tiketId: string,
+  ): Promise<{ asal: TiketRingkasTautan | null; turunan: TiketRingkasTautan[] }>;
   /** Satu transaksi: tiket + entri PESAN pertama + lampiran + bacaan pembuat + audit. */
   buatTiket(input: BuatTiketData): Promise<{ id: string }>;
   /**

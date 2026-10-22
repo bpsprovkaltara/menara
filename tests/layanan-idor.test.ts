@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import { AuthorizationError, NotFoundError } from "@/core/errors/domain-error";
 import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
 import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
+import { BukaPermintaanDariKonsultasi } from "@/core/use-cases/layanan/BukaPermintaanDariKonsultasi";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
 import { TandaiTiketDibaca } from "@/core/use-cases/layanan/TandaiTiketDibaca";
 import { UbahStatusTiket } from "@/core/use-cases/layanan/UbahStatusTiket";
@@ -160,5 +161,102 @@ for (const [nama, jalur, matriks] of [
       assert.equal(tidakAda.error.message, terlarang.error.message);
       assert.equal(tidakAda.error.code, terlarang.error.code);
     });
+  });
+}
+
+/** Spec §8.1 baris R2. Tiket `minta` = PERUBAHAN_DATA TERBUKA; `teruskan` = sudah DITERUSKAN. */
+function duniaR2(jalur: "SATKER" | "PROVINSI") {
+  const dikecualikanPegawaiIds = jalur === "PROVINSI" ? ["ptg-kab"] : [];
+  const permintaan = {
+    jalur,
+    dikecualikanPegawaiIds,
+    laci: "PERMINTAAN" as const,
+    jenisPermintaan: "PERUBAHAN_DATA" as const,
+    kategoriPerubahanData: "PRESENSI" as const,
+  };
+  const fake = buatFakeTiketStore([
+    tiketFake({ jalur, dikecualikanPegawaiIds }),
+    tiketFake({ ...permintaan, id: "minta" }),
+    tiketFake({ ...permintaan, id: "teruskan", status: "DITERUSKAN" }),
+  ]);
+  const deps = {
+    tiket: fake.store,
+    pembaca: buatFakePembacaQuery(ORANG),
+    gerbang: buatFakeGerbangQuery({ [KAB]: KONTEKS_KAB_TERBUKA, [PROV]: KONTEKS_PROV }),
+    jam,
+  };
+  return { get: new GetTiket(deps), status: new UbahStatusTiket(deps), buka: new BukaPermintaanDariKonsultasi(deps) };
+}
+
+/** Urutan: get permintaan, tolak, batalkan, buka permintaan dari konsultasi, get tiket DITERUSKAN. */
+type BarisR2 = [Hasil, Hasil, Hasil, Hasil, Hasil];
+const TERTUTUP_R2: BarisR2 = ["404", "404", "404", "404", "404"];
+
+const MATRIKS_R2_SATKER: Record<Orang, BarisR2> = {
+  pemilik: ["OK", "403", "OK", "403", "OK"],
+  "ptg-kab": ["OK", "OK", "403", "OK", "OK"],
+  "kepala-kab": TERTUTUP_R2,
+  "kepala-prov": TERTUTUP_R2,
+  kabag: TERTUTUP_R2,
+  "admin-nonsdm": ["OK", "403", "403", "403", "OK"],
+  "admin-sdm": ["OK", "403", "403", "403", "OK"],
+  super: TERTUTUP_R2,
+  lain: TERTUTUP_R2,
+};
+
+const MATRIKS_R2_PROVINSI: Record<Orang, BarisR2> = {
+  pemilik: ["OK", "403", "OK", "403", "OK"],
+  "ptg-kab": TERTUTUP_R2,
+  "kepala-kab": TERTUTUP_R2,
+  "kepala-prov": TERTUTUP_R2,
+  kabag: TERTUTUP_R2,
+  "admin-nonsdm": ["OK", "OK", "403", "OK", "OK"],
+  "admin-sdm": ["OK", "OK", "403", "OK", "OK"],
+  super: TERTUTUP_R2,
+  lain: TERTUTUP_R2,
+};
+
+for (const [nama, jalur, matriks] of [
+  ["jalur SATKER", "SATKER", MATRIKS_R2_SATKER],
+  ["jalur PROVINSI", "PROVINSI", MATRIKS_R2_PROVINSI],
+] as const) {
+  describe(`IDOR permintaan R2 ${nama}`, () => {
+    for (const orang of Object.keys(ORANG) as Orang[]) {
+      it(`${orang}: get/tolak/batal/buka/get-diteruskan = ${matriks[orang].join(" ")}`, async () => {
+        const [g, tolak, batal, buka, diteruskan] = matriks[orang];
+        const userId = orang;
+        assert.equal(kode(await duniaR2(jalur).get.execute({ userId, tiketId: "minta" })), g, "get");
+        assert.equal(
+          kode(await duniaR2(jalur).status.execute({ userId, tiketId: "minta", ke: "DITOLAK", catatan: "x" })),
+          tolak,
+          "tolak",
+        );
+        assert.equal(
+          kode(await duniaR2(jalur).status.execute({ userId, tiketId: "minta", ke: "DIBATALKAN" })),
+          batal,
+          "batal",
+        );
+        assert.equal(
+          kode(
+            await duniaR2(jalur).buka.execute({
+              userId,
+              tiketId: "tiket-1",
+              jenisPermintaan: "PERUBAHAN_DATA",
+              kategoriPerubahanData: "PRESENSI",
+              judul: "Perbaikan presensi",
+              uraian: "Dinas luar.",
+            }),
+          ),
+          buka,
+          "buka",
+        );
+        // Diteruskan tidak membuka akses: Kepala tetap tidak membaca (spec §8.1).
+        assert.equal(
+          kode(await duniaR2(jalur).get.execute({ userId, tiketId: "teruskan" })),
+          diteruskan,
+          "get-diteruskan",
+        );
+      });
+    }
   });
 }

@@ -26,6 +26,7 @@ import { labelSingkatSatker } from "@/shared/utils/satker";
 import {
   fmtWaktuWita,
   kodePendek,
+  labelJenisTiket,
   labelMenunggu,
   statusTiketLabel,
   statusTiketVariant,
@@ -110,7 +111,10 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
                   <div className="font-medium">{t.pemilikNama}</div>
                   <div className="text-xs text-muted-foreground">{labelSingkatSatker(t.satkerNama)}</div>
                 </TableCell>
-                <TableCell>{t.judul}</TableCell>
+                <TableCell>
+                  <div>{t.judul}</div>
+                  <div className="text-xs text-muted-foreground">{labelJenisTiket(t)}</div>
+                </TableCell>
                 <TableCell>
                   <div className="flex flex-col items-start gap-1">
                     <StatusBadge variant={statusTiketVariant(t.status)}>

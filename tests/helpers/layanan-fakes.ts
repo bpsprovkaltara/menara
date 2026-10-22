@@ -80,6 +80,9 @@ export function tiketFake(sebagian: Partial<TiketRow> = {}): TiketRow {
   return {
     id: "tiket-1",
     laci: "KONSULTASI",
+    jenisPermintaan: null,
+    kategoriPerubahanData: null,
+    asalTiketId: null,
     judul: "Judul tiket",
     pemilikPegawaiId: "pemilik",
     satkerId: KAB,
@@ -136,6 +139,14 @@ export function buatFakeTiketStore(
         .map((t) => ({ ...t, pemilikNama: `Nama ${t.pemilikPegawaiId}`, satkerNama: `Satker ${t.satkerId}` }));
       return { rows, total: cocok.length };
     },
+    async muatTautan(tiketId) {
+      const semua = [...tiket.values()];
+      const asalId = tiket.get(tiketId)?.asalTiketId;
+      return {
+        asal: (asalId && tiket.get(asalId)) || null,
+        turunan: semua.filter((t) => t.asalTiketId === tiketId),
+      };
+    },
     async buatTiket(input) {
       dibuat.push(input);
       urut += 1;
@@ -145,6 +156,9 @@ export function buatFakeTiketStore(
         tiketFake({
           id,
           laci: input.laci,
+          jenisPermintaan: input.jenisPermintaan ?? null,
+          kategoriPerubahanData: input.kategoriPerubahanData ?? null,
+          asalTiketId: input.asalTiketId ?? null,
           judul: input.judul,
           pemilikPegawaiId: input.pemilikPegawaiId,
           satkerId: input.satkerId,

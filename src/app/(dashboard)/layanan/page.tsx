@@ -25,7 +25,7 @@ import { AppLinkButton, AppTablePagination, RowDetail, renderNavLink } from "@/p
 import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
 import {
   ALASAN_GERBANG_LABEL,
-  LACI_LABEL,
+  labelJenisTiket,
   TEKS_HUBUNGI_ADMIN,
   TEKS_TANPA_PEGAWAI,
   fmtWaktuWita,
@@ -98,7 +98,7 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
           <TableHeader>
             <TableRow>
               <TableHead>Kode</TableHead>
-              <TableHead>Laci</TableHead>
+              <TableHead>Jenis</TableHead>
               <TableHead>Judul</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="hidden md:table-cell">Diperbarui</TableHead>
@@ -122,7 +122,7 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
             {daftar.rows.map((t) => (
               <TableRow key={t.id}>
                 <TableCell className="font-mono text-xs">{kodePendek(t.id)}</TableCell>
-                <TableCell>{LACI_LABEL[t.laci]}</TableCell>
+                <TableCell>{labelJenisTiket(t)}</TableCell>
                 <TableCell className="font-medium">{t.judul}</TableCell>
                 <TableCell>
                   <div className="flex flex-col items-start gap-1">

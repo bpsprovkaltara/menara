@@ -282,7 +282,7 @@ ALTER TABLE tiket_entri ADD CONSTRAINT tiket_entri_bentuk
 
 - `enum LaciTiket` ditambah nilai `PERMINTAAN`.
 - `enum StatusTiket` ditambah nilai `DIKABULKAN`, `DITOLAK`, `DITERUSKAN`, `DIBATALKAN`.
-- Enum baru: `enum JenisPermintaan { PERUBAHAN_DATA }` dan `enum KategoriPerubahanData { PRESENSI DATA_KEPEGAWAIAN }`.
+- Enum baru: `enum JenisPermintaan { PERUBAHAN_DATA SALINAN_SK }` (`SALINAN_SK` ikut R2, keputusan pemilik 2026-10-22) dan `enum KategoriPerubahanData { PRESENSI DATA_KEPEGAWAIAN }`.
 - Kolom baru di `Tiket`: `jenisPermintaan JenisPermintaan? @map("jenis_permintaan")`, `kategoriPerubahanData KategoriPerubahanData? @map("kategori_perubahan_data")`, `asalTiketId String? @map("asal_tiket_id")`.
 - Relasi `asal Tiket? @relation("TiketAsal", fields: [asalTiketId], references: [id], onDelete: Restrict)` dan `turunan Tiket[] @relation("TiketAsal")`.
 - Indeks `@@index([asalTiketId])`.
@@ -553,6 +553,7 @@ Tidak ada batas volume (audit C2). Penyalahgunaan oleh pegawai terautentikasi di
 | PERMINTAAN `PERUBAHAN_DATA` | TERBUKA | DITERUSKAN | PENJAWAB | ya: ke siapa dan bagaimana (D26) | – | R2 |
 | PERMINTAAN (semua jenis) | TERBUKA | DITOLAK | PENJAWAB | ya | – | R2 |
 | PERMINTAAN (semua jenis) | TERBUKA | DIBATALKAN | PEMILIK | tidak | – | R2 |
+| PERMINTAAN `SALINAN_SK` | TERBUKA | DIKABULKAN | PENJAWAB | tidak | paling sedikit satu lampiran dari selain pemilik pada tiket itu, selain itu `LAMPIRAN_PETUGAS_WAJIB` (spec lampiran §8) | R2 |
 | PERMINTAAN `NOMOR_SK` | TERBUKA | DIKABULKAN | PENJAWAB | tidak (entri otomatis berisi nomor) | **hanya lewat `CatatNomorSk`**; lewat `UbahStatusTiket` ditolak `GUNAKAN_CATAT_NOMOR` | R3 |
 
 Urutan pemeriksaan di `periksaTransisiTiket({ laci, jenis, dari, ke, aktor, catatan, lewatCatatNomor })`:
@@ -562,6 +563,7 @@ Urutan pemeriksaan di `periksaTransisiTiket({ laci, jenis, dari, ke, aktor, cata
 3. `ke = DIKABULKAN`, `jenis = NOMOR_SK`, dan `!lewatCatatNomor` → `GUNAKAN_CATAT_NOMOR`.
 4. Aktor tidak sesuai → `AKTOR`.
 5. Catatan wajib tetapi kosong setelah trim → `CATATAN_WAJIB`.
+5a. Baris mensyaratkan lampiran petugas tetapi belum ada → `LAMPIRAN_PETUGAS_WAJIB`.
 6. Lolos → `null`.
 
 Aturan tambahan:
@@ -700,7 +702,7 @@ Batas atas tanggal (hari ini WITA + 30) diperiksa di use case dengan jam yang di
 | Alasan (`details.alasan`) | Kelas error | HTTP |
 |---|---|---|
 | (Zod gagal) | `ValidationError` | 400 |
-| `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `ALASAN_WAJIB`, `TANGGAL_DI_LUAR_JENDELA` | `ValidationError` | 400 |
+| `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB`, `ALASAN_WAJIB`, `TANGGAL_DI_LUAR_JENDELA` | `ValidationError` | 400 |
 | (tanpa sesi / akun nonaktif) | `AuthenticationError` | 401 |
 | `AKTOR`; akun tanpa pegawai; bukan pemegang buku (padahal boleh melihat) | `AuthorizationError` | 403 |
 | objek tidak ada **atau** tidak boleh dilihat | `NotFoundError("Tiket tidak ditemukan")` / `("Nomor tidak ditemukan")` | 404 |
