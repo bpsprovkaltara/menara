@@ -21,9 +21,6 @@ import { FormDialog } from "@bpsprovkaltara/design-system";
 type FormInput = z.input<typeof createPenetapanPakSchema>;
 type FormOutput = z.output<typeof createPenetapanPakSchema>;
 
-const dateOrNull = (v: unknown): string | null =>
-  typeof v === "string" && v.trim() ? v : null;
-
 export function PenetapanPakForm({
   pegawaiId,
   golonganOptions,
@@ -73,7 +70,6 @@ export function PenetapanPakForm({
         submit({
           ...data,
           golonganId: data.golonganId || null,
-          tanggalPak: dateOrNull(data.tanggalPak),
         })
       )}
       className="space-y-3"

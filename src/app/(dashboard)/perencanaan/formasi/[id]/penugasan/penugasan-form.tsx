@@ -18,9 +18,6 @@ type FormInput = z.input<typeof createPenugasanJabatanSchema>;
 type FormOutput = z.output<typeof createPenugasanJabatanSchema>;
 
 /** Tanggal kosong dari DateInput harus dijadikan null sebelum dikirim. */
-const dateOrNull = (v: unknown): string | null =>
-  typeof v === "string" && v.trim() ? v : null;
-
 export function PenugasanForm({
   formasiId,
   pegawaiOptions,
@@ -52,13 +49,8 @@ export function PenugasanForm({
 
   return (
     <form
-      onSubmit={handleSubmit((data) =>
-        submit({
-          ...data,
-          tglMulai: dateOrNull(data.tglMulai),
-          tglSelesai: dateOrNull(data.tglSelesai),
-        })
-      )}
+      // Resolver output is already Date | null; submit it as is.
+      onSubmit={handleSubmit((data) => submit(data))}
       className="space-y-4"
     >
       <StatusBanner status={status} error={error} />
