@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { tanggalWajib } from "./tanggal";
 
 export const createPenetapanPakSchema = z.object({
   pegawaiId: z.string().uuid(),
   golonganId: z.string().uuid().nullable().optional(),
-  tanggalPak: z.coerce.date(),
+  tanggalPak: tanggalWajib(),
   nilaiPakLama: z.coerce.number().min(0),
   nilaiAkIntegrasi: z.coerce.number().min(0).optional(),
   bahanDinilai: z.string().max(500).nullable().optional(),
@@ -11,7 +12,7 @@ export const createPenetapanPakSchema = z.object({
 
 export const updatePenetapanPakSchema = z.object({
   golonganId: z.string().uuid().nullable().optional(),
-  tanggalPak: z.coerce.date().optional(),
+  tanggalPak: tanggalWajib().optional(),
   nilaiPakLama: z.coerce.number().min(0).optional(),
   nilaiAkIntegrasi: z.coerce.number().min(0).optional(),
   bahanDinilai: z.string().max(500).nullable().optional(),

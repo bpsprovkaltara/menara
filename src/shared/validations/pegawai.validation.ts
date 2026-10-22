@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tanggalWajib } from "./tanggal";
 import {
   JenisJabatan,
   JenisKelamin,
@@ -36,7 +37,7 @@ export const createPegawaiSchema = z.object({
   tmtCpns: z.coerce.date().nullable().optional(),
   tmtGolongan: z.coerce.date().nullable().optional(),
   tmtJabatan: z.coerce.date().nullable().optional(),
-  tanggalMasuk: z.coerce.date(),
+  tanggalMasuk: tanggalWajib(),
   foto: z.string().url().nullable().optional(),
 });
 
@@ -68,7 +69,7 @@ export const updatePegawaiSchema = z.object({
   tmtCpns: z.coerce.date().nullable().optional(),
   tmtGolongan: z.coerce.date().nullable().optional(),
   tmtJabatan: z.coerce.date().nullable().optional(),
-  tanggalMasuk: z.coerce.date().optional(),
+  tanggalMasuk: tanggalWajib().optional(),
   foto: z.string().url().nullable().optional(),
 });
 

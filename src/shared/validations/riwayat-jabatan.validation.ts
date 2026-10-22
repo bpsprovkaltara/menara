@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { tanggalWajib } from "./tanggal";
 
 export const createRiwayatJabatanSchema = z.object({
   pegawaiId: z.string().uuid(),
   unitKerjaId: z.string().uuid(),
   jabatan: z.string().min(1).max(255),
   golongan: z.string().max(10).nullable().optional(),
-  tglMulai: z.coerce.date(),
+  tglMulai: tanggalWajib(),
   tglSelesai: z.coerce.date().nullable().optional(),
   keterangan: z.string().max(1000).nullable().optional(),
 });
@@ -14,7 +15,7 @@ export const updateRiwayatJabatanSchema = z.object({
   unitKerjaId: z.string().uuid().optional(),
   jabatan: z.string().min(1).max(255).optional(),
   golongan: z.string().max(10).nullable().optional(),
-  tglMulai: z.coerce.date().optional(),
+  tglMulai: tanggalWajib().optional(),
   tglSelesai: z.coerce.date().nullable().optional(),
   keterangan: z.string().max(1000).nullable().optional(),
 });
