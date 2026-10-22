@@ -192,7 +192,10 @@ export const DateInput = forwardRef<
       <input
         {...props}
         ref={setRefs}
-        type="hidden"
+        // Not type="hidden": there defaultValue IS the value, so React reset the
+        // picked date on every re-render and RHF `required` saw an empty field.
+        type="text"
+        hidden
         id={id}
         name={name}
         disabled={disabled}
@@ -320,7 +323,13 @@ export const SelectInput = forwardRef<
       </select>
       <Select
         value={toRadixValue(selectedValue)}
-        onValueChange={(nextValue: string) => notifyChange(fromRadixValue(nextValue))}
+        onValueChange={(nextValue: string) => {
+          // Radix items never carry "" (the empty choice uses emptyValue), so a raw ""
+          // is Radix's hidden native select resetting before its options register,
+          // e.g. an edit dialog opening with a non-first default. Ignore it.
+          if (nextValue === "") return;
+          notifyChange(fromRadixValue(nextValue));
+        }}
         disabled={disabled}
       >
         <SelectTrigger
