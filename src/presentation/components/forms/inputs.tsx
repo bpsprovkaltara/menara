@@ -323,7 +323,13 @@ export const SelectInput = forwardRef<
       </select>
       <Select
         value={toRadixValue(selectedValue)}
-        onValueChange={(nextValue: string) => notifyChange(fromRadixValue(nextValue))}
+        onValueChange={(nextValue: string) => {
+          // Radix items never carry "" (the empty choice uses emptyValue), so a raw ""
+          // is Radix's hidden native select resetting before its options register,
+          // e.g. an edit dialog opening with a non-first default. Ignore it.
+          if (nextValue === "") return;
+          notifyChange(fromRadixValue(nextValue));
+        }}
         disabled={disabled}
       >
         <SelectTrigger
