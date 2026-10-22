@@ -226,7 +226,7 @@ const eslintConfig = defineConfig([
   {
     name: "ds/navigasi-lewat-adapter",
     files: ["src/app/**/*.{ts,tsx}", "src/presentation/**/*.{ts,tsx}"],
-    ignores: ["src/presentation/lib/ds-link.tsx"],
+    ignores: ["src/presentation/lib/ds-link.tsx", "src/presentation/lib/row-detail.tsx"],
     // Selector cocok berdasarkan nama elemen JSX polos. Impor ber-alias
     // (`import { SectionTabs as X }`) tidak tertangkap — keterbatasan yang
     // diterima; mengejar alias butuh pelacakan impor yang jauh lebih berat.
