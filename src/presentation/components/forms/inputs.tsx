@@ -370,6 +370,7 @@ export const Checkbox = forwardRef<
   ref
 ) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const checkboxId = useId();
   const isControlled = checked !== undefined;
   const [uncontrolled, setUncontrolled] = useState(Boolean(defaultChecked));
   const isChecked = isControlled ? Boolean(checked) : uncontrolled;
@@ -429,21 +430,20 @@ export const Checkbox = forwardRef<
         onBlur={onBlur}
       />
       <DsCheckbox
+        id={checkboxId}
         checked={isChecked}
         disabled={disabled}
         className={className}
-        aria-label={label}
         onCheckedChange={(next: boolean | "indeterminate") => setChecked(next === true)}
       />
+      {/* <label>, bukan <button>: satu tab stop, klik label tetap mencentang. */}
       {label ? (
-        <button
-          type="button"
-          disabled={disabled}
-          className="cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={() => setChecked(!isChecked)}
+        <label
+          htmlFor={checkboxId}
+          className="cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
         >
           {label}
-        </button>
+        </label>
       ) : null}
     </div>
   );
