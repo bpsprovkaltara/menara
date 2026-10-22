@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import {
   LinkButton,
-  RowDetailLink,
   TablePagination,
   type PaginationLinkRenderProps,
   type TablePaginationProps,
@@ -27,13 +26,7 @@ export function renderPaginationLink({
   );
 }
 
-export function RowDetail({ href, label }: { href: string; label: string }) {
-  return (
-    <RowDetailLink asChild label={label}>
-      <Link href={href} />
-    </RowDetailLink>
-  );
-}
+export { RowDetail } from "./row-detail";
 
 type AppLinkButtonProps = {
   href: string;
