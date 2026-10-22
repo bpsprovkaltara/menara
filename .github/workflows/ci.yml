@@ -34,44 +34,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
 
+      # vitest dan next berjalan di Node lewat `bun run`.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
 
-      # pnpm >= 11.5.3 tidak mengekspansi ${VAR} di .npmrc proyek; token
-      # harus ditulis ke auth file tingkat user.
       - name: Authenticate GitHub Packages
-        run: pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
+        run: echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> .npmrc
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       # src/generated tidak di-commit; lint dan type-check butuh client-nya.
       - name: Generate Prisma client
-        run: pnpm db:generate
+        run: bun run db:generate
 
       - name: Lint
-        run: pnpm lint
+        run: bun run lint
 
       - name: Type-check
-        run: pnpm type-check
+        run: bun run type-check
 
       - name: Apply migrations to test database
-        run: pnpm exec prisma migrate deploy
+        run: bunx prisma migrate deploy
 
       - name: Unit tests
-        run: pnpm test
+        run: bun run test
 
       - name: Sync outbox concurrency test
-        run: pnpm test:sync:concurrency
+        run: bun run test:sync:concurrency
 
       - name: Sync coverage gate
-        run: pnpm test:sync:coverage
+        run: bun run test:sync:coverage
 
       - name: Build
-        run: pnpm build
+        run: bun run build
