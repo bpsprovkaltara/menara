@@ -23,7 +23,7 @@ import {
   SumberDataPak,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../src/shared/utils/password";
 import {
   poinDariLabel,
   poinDariRentang,
@@ -1118,7 +1118,7 @@ async function main() {
     create: {
       id: "00000000-0000-0000-0000-000000000001",
       email: adminEmail,
-      password: await bcrypt.hash(adminPassword, 12),
+      password: await hashPassword(adminPassword),
       name: "Super Admin",
       legacyRole: AdminRole.SUPER_ADMIN,
       activeRole: AppRole.SUPER_ADMIN,
@@ -1459,7 +1459,7 @@ async function main() {
         create: {
           id: "00000000-0000-0000-0000-000000000002",
           email: "pegawai@menara.dev",
-          password: await bcrypt.hash("Pegawai123!", 12),
+          password: await hashPassword("Pegawai123!"),
           name: demoPegawai.namaLengkap,
           legacyRole: AdminRole.EMPLOYEE,
           activeRole: AppRole.PEGAWAI,

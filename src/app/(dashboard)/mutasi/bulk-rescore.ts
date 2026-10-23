@@ -11,7 +11,7 @@ type RescoreOutcome =
 export async function requestBulkRescore(
   endpoint: string,
   periode: string,
-  fetcher: typeof fetch = fetch,
+  fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
 ): Promise<RescoreOutcome> {
   try {
     const response = await fetcher(endpoint, {
