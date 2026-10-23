@@ -3,6 +3,8 @@
 FROM node:22-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 COPY --from=oven/bun:1.3.14-slim /usr/local/bin/bun /usr/local/bin/bun
+# bunx is only a symlink to bun in the oven/bun image; the preinstall script calls it.
+RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
 WORKDIR /app
 
 FROM base AS deps
