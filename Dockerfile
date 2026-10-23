@@ -1,10 +1,8 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-slim AS base
+# Semua stage memakai Bun; tidak ada Node di image.
+FROM oven/bun:1.3.14-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
-COPY --from=oven/bun:1.3.14-slim /usr/local/bin/bun /usr/local/bin/bun
-# Hanya binary yang disalin; bunx (dipakai preinstall) adalah symlink ke bun.
-RUN ln -s bun /usr/local/bin/bunx
 WORKDIR /app
 
 FROM base AS deps
@@ -32,11 +30,7 @@ RUN bun run db:bundle-scripts
 # tidak ada koneksi nyata yang dibuka saat build.
 RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" bun run build
 
-# Build tetap di Node: `bun --bun next build` gagal prerender (useContext
-# null). Server standalone dan CLI prisma berjalan di Bun.
-FROM oven/bun:1.3.14-slim AS runner
-RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
+FROM base AS runner
 ENV NODE_ENV=production
 
 COPY --from=builder /app/public ./public
