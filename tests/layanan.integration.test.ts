@@ -232,6 +232,10 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
     await prisma.tiketBacaan.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
     await prisma.tiketLampiran.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
     await prisma.tiketEntri.deleteMany({ where: { tiket: { satkerId: { in: satker } } } }).catch(() => {});
+    // FK asal RESTRICT dicek per baris: hapus turunan dulu.
+    await prisma.tiket
+      .deleteMany({ where: { satkerId: { in: satker }, asalTiketId: { not: null } } })
+      .catch(() => {});
     await prisma.tiket.deleteMany({ where: { satkerId: { in: satker } } }).catch(() => {});
     await prisma.keanggotaanTim.deleteMany({ where: { pegawaiId: { in: pegawaiIds } } }).catch(() => {});
     await prisma.timKerja.deleteMany({ where: { id: { in: dibuat.timIds } } }).catch(() => {});
@@ -489,6 +493,72 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
         }),
       ).rejects.toThrow();
       expect(await prisma.tiket.count({ where: { judul } })).toBe(0);
+    });
+  });
+  describe("permintaan R2", () => {
+    const permintaanDari = (asalTiketId: string | null, jenis: "PERUBAHAN_DATA" | "SALINAN_SK") =>
+      store.buatTiket({
+        laci: "PERMINTAAN",
+        jenisPermintaan: jenis,
+        kategoriPerubahanData: jenis === "PERUBAHAN_DATA" ? "PRESENSI" : null,
+        asalTiketId,
+        judul: `${uji} permintaan`,
+        uraian: "Isi uji",
+        pemilikPegawaiId: peg.pemilikKab,
+        dibuatOlehPegawaiId: peg.kasub,
+        satkerId: satkerKab,
+        jalur: "SATKER",
+        dikecualikanPegawaiIds: [],
+        lampiran: [],
+        aktivitasPetugasTerakhir: "now",
+        pada: new Date(),
+        audit: { actorUserId: "uji", action: "CREATE", before: null, after: null },
+      }).then(({ id }) => (tiketUji.push(id), id));
+
+    it("buka permintaan dari konsultasi: tautan dua arah dan stempel petugas", async () => {
+      const asal = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const minta = await permintaanDari(asal, "PERUBAHAN_DATA");
+      const t = await store.cariTiket(minta);
+      expect(t).toMatchObject({
+        laci: "PERMINTAAN",
+        jenisPermintaan: "PERUBAHAN_DATA",
+        kategoriPerubahanData: "PRESENSI",
+        asalTiketId: asal,
+      });
+      expect(t!.aktivitasPetugasTerakhir).not.toBeNull();
+      expect((await store.muatTautan(asal)).turunan.map((x) => x.id)).toEqual([minta]);
+      expect((await store.muatTautan(minta)).asal?.id).toBe(asal);
+    });
+
+    it("CHECK: DITERUSKAN hanya untuk PERUBAHAN_DATA; status sesuai laci", async () => {
+      const konsultasi = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const salinan = await permintaanDari(null, "SALINAN_SK");
+      const ubah = (id: string, status: string) =>
+        prisma.$executeRawUnsafe(
+          `UPDATE tiket SET status = $1::"StatusTiket", ditutup_pada = now() WHERE id = $2`,
+          status,
+          id,
+        );
+      await expect(ubah(konsultasi, "DITERUSKAN")).rejects.toThrow(/tiket_/);
+      await expect(ubah(salinan, "DITERUSKAN")).rejects.toThrow(/tiket_diteruskan_hanya_perubahan_data/);
+      await expect(ubah(salinan, "SELESAI")).rejects.toThrow(/tiket_status_sesuai_laci/);
+      expect(await ubah(salinan, "DIKABULKAN")).toBe(1);
+    });
+
+    it("CHECK: jenis dan kategori sesuai laci; asal hanya pada permintaan", async () => {
+      const konsultasi = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const lain = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      const set = (sql: string, ...nilai: unknown[]) => prisma.$executeRawUnsafe(sql, ...nilai);
+      await expect(
+        set(`UPDATE tiket SET jenis_permintaan = 'SALINAN_SK' WHERE id = $1`, konsultasi),
+      ).rejects.toThrow(/tiket_jenis_sesuai_laci/);
+      await expect(
+        set(`UPDATE tiket SET asal_tiket_id = $1 WHERE id = $2`, lain, konsultasi),
+      ).rejects.toThrow(/tiket_asal_hanya_permintaan/);
+      const salinan = await permintaanDari(null, "SALINAN_SK");
+      await expect(
+        set(`UPDATE tiket SET kategori_perubahan_data = 'PRESENSI' WHERE id = $1`, salinan),
+      ).rejects.toThrow(/tiket_kategori_sesuai_jenis/);
     });
   });
 });

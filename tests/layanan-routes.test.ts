@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   dibaca: vi.fn(),
   ringkasan: vi.fn(),
   unduh: vi.fn(),
+  buka: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({ requireSession: mocks.requireSession }));
@@ -29,6 +30,7 @@ vi.mock("@/application/composition/layanan", () => ({
   resolveTandaiTiketDibacaUseCase: () => ({ execute: mocks.dibaca }),
   resolveRingkasanPemberitahuanLayananUseCase: () => ({ execute: mocks.ringkasan }),
   resolveAmbilLampiranUseCase: () => ({ execute: mocks.unduh }),
+  resolveBukaPermintaanDariKonsultasiUseCase: () => ({ execute: mocks.buka }),
 }));
 
 import { POST as POST_TIKET } from "../src/app/api/v1/layanan/tiket/route";
@@ -36,6 +38,7 @@ import { POST as POST_BALASAN } from "../src/app/api/v1/layanan/tiket/[id]/balas
 import { POST as POST_STATUS } from "../src/app/api/v1/layanan/tiket/[id]/status/route";
 import { POST as POST_DIBACA } from "../src/app/api/v1/layanan/tiket/[id]/dibaca/route";
 import { GET as GET_PEMBERITAHUAN } from "../src/app/api/v1/layanan/pemberitahuan/route";
+import { POST as POST_PERMINTAAN } from "../src/app/api/v1/layanan/tiket/[id]/permintaan/route";
 import { GET as GET_LAMPIRAN } from "../src/app/api/v1/layanan/tiket/[id]/lampiran/[lampiranId]/route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -84,6 +87,13 @@ interface Kasus {
   argumen: Record<string, unknown>;
 }
 
+const BUKA_SAH = {
+  jenisPermintaan: "PERUBAHAN_DATA",
+  kategoriPerubahanData: "PRESENSI",
+  judul: "Perbaikan presensi",
+  uraian: "Dinas luar.",
+};
+
 const KASUS: Kasus[] = [
   {
     nama: "POST /tiket",
@@ -111,6 +121,15 @@ const KASUS: Kasus[] = [
     suksesStatus: 200,
     suksesValue: { status: "SELESAI" },
     argumen: { userId: "user-1", tiketId: ID, ke: "SELESAI" },
+  },
+  {
+    nama: "POST /tiket/[id]/permintaan",
+    panggil: (b, m) => POST_PERMINTAAN(post(b, m), ctx),
+    mock: mocks.buka,
+    body: BUKA_SAH,
+    suksesStatus: 201,
+    suksesValue: { id: ID },
+    argumen: { userId: "user-1", tiketId: ID, ...BUKA_SAH },
   },
 ];
 
@@ -163,19 +182,40 @@ describe.each(KASUS)("$nama", (k) => {
   });
 });
 
-describe("POST /tiket/[id]/status (R1)", () => {
-  it("hanya menerima ke: SELESAI", async () => {
-    const res = await POST_STATUS(post({ ke: "DIKABULKAN" }), ctx);
-    expect(res.status).toBe(400);
-    expect(mocks.status).not.toHaveBeenCalled();
+describe("POST /tiket/[id]/status", () => {
+  it("menerima status akhir R2 dan menolak TERBUKA", async () => {
+    mocks.status.mockResolvedValue(ok({ status: "DITERUSKAN" }));
+    const res = await POST_STATUS(post({ ke: "DITERUSKAN", catatan: "Ke Kepala" }), ctx);
+    expect(res.status).toBe(200);
+    expect(mocks.status).toHaveBeenCalledWith({
+      userId: "user-1",
+      tiketId: ID,
+      ke: "DITERUSKAN",
+      catatan: "Ke Kepala",
+    });
+    expect((await POST_STATUS(post({ ke: "TERBUKA" }), ctx)).status).toBe(400);
   });
 });
 
 describe("POST /tiket", () => {
-  it("laci PERMINTAAN ditolak pada R1", async () => {
+  it("laci PERMINTAAN tanpa jenis ditolak", async () => {
     const res = await POST_TIKET(form({ ...BUAT_SAH, laci: "PERMINTAAN" }));
     expect(res.status).toBe(400);
     expect(mocks.buat).not.toHaveBeenCalled();
+  });
+
+  it("permintaan PERUBAHAN_DATA lewat multipart diteruskan dengan kategori", async () => {
+    mocks.buat.mockResolvedValue(ok({ id: ID }));
+    const body = {
+      ...BUAT_SAH,
+      laci: "PERMINTAAN",
+      jenisPermintaan: "PERUBAHAN_DATA",
+      kategoriPerubahanData: "DATA_KEPEGAWAIAN",
+    };
+    expect((await POST_TIKET(form(body))).status).toBe(201);
+    expect(mocks.buat).toHaveBeenCalledWith({ userId: "user-1", ...body, lampiran: [] });
+    const cuti = { ...body, jenisPermintaan: "CUTI_IZIN" };
+    expect((await POST_TIKET(form(cuti))).status).toBe(400);
   });
 
   it("kirimKeProvinsi hanya 'true'/'false'; nilai lain 400", async () => {
@@ -318,6 +358,7 @@ describe("berkas route layanan", () => {
     "tiket/route.ts",
     "tiket/[id]/balasan/route.ts",
     "tiket/[id]/status/route.ts",
+    "tiket/[id]/permintaan/route.ts",
     "tiket/[id]/dibaca/route.ts",
     "tiket/[id]/lampiran/[lampiranId]/route.ts",
     "pemberitahuan/route.ts",

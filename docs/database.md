@@ -33,6 +33,7 @@ erDiagram
   UnitKerja ||--o{ Tiket : satker
   Tiket ||--o{ TiketEntri : utas
   Tiket ||--o{ TiketBacaan : bacaan
+  Tiket |o--o{ Tiket : asal
 ```
 
 ERD meringkas relasi utama; semua FK, onDelete dan nullability tetap dibaca di schema, bukan diasumsikan dari gambar.
@@ -342,11 +343,11 @@ Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([timKerjaId])`; `@@
 
 ### `tiket` — `Tiket`
 
-Tiket layanan kepegawaian (R1: laci `KONSULTASI`). Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
+Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_permintaan` `PERUBAHAN_DATA`/`SALINAN_SK`; `kategori_perubahan_data` hanya untuk perubahan data). `asal_tiket_id` menautkan permintaan ke konsultasi asal, FK RESTRICT ke `tiket` sendiri. Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
 
 PK/unique field: `id                       String      @id @default(uuid())`.
 
-Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text = 'TERBUKA') = (ditutup_pada IS NULL)`.
+Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; `@@index([asalTiketId])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text = 'TERBUKA') = (ditutup_pada IS NULL)`. CHECK R2 (migrasi `layanan_r2_permintaan`): `tiket_jenis_sesuai_laci` (jenis terisi tepat bila laci `PERMINTAAN`), `tiket_kategori_sesuai_jenis` (kategori terisi tepat bila `PERUBAHAN_DATA`), `tiket_status_sesuai_laci` (konsultasi hanya `TERBUKA`/`SELESAI`; permintaan `TERBUKA`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`), `tiket_diteruskan_hanya_perubahan_data`, `tiket_asal_hanya_permintaan`.
 
 ### `tiket_entri` — `TiketEntri`
 
@@ -386,7 +387,7 @@ Proyeksi PAK bulanan dihitung dari anchor + AK, tidak menyimpan tabel hasil proy
 
 ## Enums
 
-Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Tiket R1: LaciTiket = KONSULTASI, StatusTiket = TERBUKA/SELESAI, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; R2 menambah nilai, sehingga CHECK membandingkan enum lewat `::text`. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN, JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
 
 ## Indexing strategy
 

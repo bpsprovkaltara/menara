@@ -132,6 +132,39 @@ describe("PrismaTiketStore.buatTiket", () => {
     assert.equal(auditData.catatan, null);
     assert.equal(auditData.entity, "tiket");
     assert.equal(auditData.actorId, "u1");
+    const tiketData = (w.tx.tiket.create.mock.calls as unknown as Array<[{ data: Record<string, unknown> }]>)[0][0].data;
+    assert.equal(tiketData.jenisPermintaan, null);
+    assert.equal(tiketData.aktivitasPetugasTerakhir, null);
+  });
+
+  it("R2: permintaan dari konsultasi menyimpan jenis, kategori, asal, dan stempel petugas", async () => {
+    const w = bangunPrisma();
+    await w.store.buatTiket({
+      laci: "PERMINTAAN",
+      jenisPermintaan: "PERUBAHAN_DATA",
+      kategoriPerubahanData: "PRESENSI",
+      asalTiketId: "asal",
+      aktivitasPetugasTerakhir: "now",
+      judul: "Judul",
+      uraian: "Isi",
+      pemilikPegawaiId: "pemilik",
+      dibuatOlehPegawaiId: "ptg",
+      satkerId: "kab",
+      jalur: "SATKER",
+      dikecualikanPegawaiIds: [],
+      lampiran: [],
+      pada: PADA,
+      audit: { actorUserId: "u1", action: "CREATE", before: null, after: { laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA" } },
+    });
+    const tiketData = (w.tx.tiket.create.mock.calls as unknown as Array<[{ data: Record<string, unknown> }]>)[0][0].data;
+    assert.equal(tiketData.laci, "PERMINTAAN");
+    assert.equal(tiketData.jenisPermintaan, "PERUBAHAN_DATA");
+    assert.equal(tiketData.kategoriPerubahanData, "PRESENSI");
+    assert.equal(tiketData.asalTiketId, "asal");
+    assert.equal(tiketData.aktivitasPetugasTerakhir, PADA);
+    // Bacaan untuk pembuat (penjawab), bukan pemilik: pemilik tetap diberi tahu.
+    const bacaan = (w.tx.tiketBacaan.upsert.mock.calls as unknown as Array<[{ create: Record<string, unknown> }]>)[0][0].create;
+    assert.equal(bacaan.pegawaiId, "ptg");
   });
 });
 

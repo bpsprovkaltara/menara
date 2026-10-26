@@ -5,19 +5,64 @@
 
 import type { AlasanGerbangTertutup } from "@/core/use-cases/layanan/KapasitasLayanan";
 import type { PeranSaya } from "@/core/use-cases/layanan/muat-tiket-berizin";
-import type { LaciTiket, StatusTiket } from "@/core/services/tiket-transisi";
+import type {
+  JenisPermintaan,
+  KategoriPerubahanData,
+  LaciTiket,
+  StatusTiket,
+} from "@/core/services/tiket-transisi";
 
 export const LACI_LABEL: Record<LaciTiket, string> = {
   KONSULTASI: "Konsultasi",
+  PERMINTAAN: "Permintaan",
+};
+
+export const JENIS_PERMINTAAN_LABEL: Record<JenisPermintaan, string> = {
+  PERUBAHAN_DATA: "Perubahan data",
+  SALINAN_SK: "Salinan SK",
+};
+
+export const KATEGORI_PERUBAHAN_DATA_LABEL: Record<KategoriPerubahanData, string> = {
+  PRESENSI: "Presensi",
+  DATA_KEPEGAWAIAN: "Data kepegawaian",
+};
+
+export const PILIHAN_KATEGORI = (
+  Object.entries(KATEGORI_PERUBAHAN_DATA_LABEL) as Array<[KategoriPerubahanData, string]>
+).map(([value, label]) => ({ value, label }));
+
+/** "Konsultasi", "Permintaan · Salinan SK", "Permintaan · Perubahan data (presensi)". */
+export function labelJenisTiket(t: {
+  laci: LaciTiket;
+  jenisPermintaan: JenisPermintaan | null;
+  kategoriPerubahanData?: KategoriPerubahanData | null;
+}): string {
+  if (!t.jenisPermintaan) return LACI_LABEL[t.laci];
+  const kategori = t.kategoriPerubahanData
+    ? ` (${KATEGORI_PERUBAHAN_DATA_LABEL[t.kategoriPerubahanData].toLowerCase()})`
+    : "";
+  return `${LACI_LABEL[t.laci]} · ${JENIS_PERMINTAAN_LABEL[t.jenisPermintaan]}${kategori}`;
+}
+
+const STATUS_TIKET: Record<
+  StatusTiket,
+  { label: string; variant: "pending" | "approved" | "destructive" | "secondary" | "outline" }
+> = {
+  TERBUKA: { label: "Terbuka", variant: "pending" },
+  SELESAI: { label: "Selesai", variant: "approved" },
+  DIKABULKAN: { label: "Dikabulkan", variant: "approved" },
+  DITOLAK: { label: "Ditolak", variant: "destructive" },
+  DITERUSKAN: { label: "Diteruskan", variant: "secondary" },
+  DIBATALKAN: { label: "Dibatalkan", variant: "outline" },
 };
 
 export function statusTiketLabel(status: StatusTiket): string {
-  return status === "TERBUKA" ? "Terbuka" : "Selesai";
+  return STATUS_TIKET[status].label;
 }
 
 /** Subset `VariantKey` StatusBadge (tests memeriksa kecocokannya). */
-export function statusTiketVariant(status: StatusTiket): "pending" | "approved" {
-  return status === "TERBUKA" ? "pending" : "approved";
+export function statusTiketVariant(status: StatusTiket) {
+  return STATUS_TIKET[status].variant;
 }
 
 /** Siapa yang ditunggu, dilihat dari kursi pembaca. */
@@ -58,6 +103,12 @@ export const ALASAN_GERBANG_LABEL: Record<AlasanGerbangTertutup, string> = {
 };
 
 export const TEKS_HUBUNGI_ADMIN = "Hubungi admin kepegawaian untuk melengkapinya.";
+
+export const TEKS_PRESENSI =
+  "Pengajuan resmi tetap di aplikasi presensi BPS; tiket ini agar tim Kepegawaian tahu dan dapat meneruskan.";
+
+export const TEKS_SALINAN_SK =
+  "Petugas akan melampirkan salinan SK pada tiket ini. Sebutkan nomor, tanggal, atau perihal SK bila Anda tahu.";
 
 export const TEKS_CUTI =
   "Cuti diajukan di SIPECUT; ajukan konsultasi bila butuh bantuan memakai SIPECUT.";

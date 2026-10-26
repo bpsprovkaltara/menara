@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   balasTiketSchema,
+  bukaPermintaanSchema,
   buatTiketSchema,
   ubahStatusTiketSchema,
 } from "@/shared/validations/layanan.validation";
@@ -20,7 +21,7 @@ describe("buatTiketSchema (R1)", () => {
     assert.equal(hasil.data?.judul, "Judul sah");
   });
 
-  it("menolak laci PERMINTAAN pada R1", () => {
+  it("menolak laci PERMINTAAN tanpa jenis", () => {
     assert.equal(
       buatTiketSchema.safeParse({ ...sah, laci: "PERMINTAAN" }).success,
       false,
@@ -80,12 +81,12 @@ describe("balasTiketSchema", () => {
   });
 });
 
-describe("ubahStatusTiketSchema (R1)", () => {
-  it("hanya menerima ke: SELESAI", () => {
-    assert.equal(ubahStatusTiketSchema.safeParse({ ke: "SELESAI" }).success, true);
-    for (const ke of ["TERBUKA", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]) {
-      assert.equal(ubahStatusTiketSchema.safeParse({ ke }).success, false, ke);
+describe("ubahStatusTiketSchema", () => {
+  it("menerima lima status akhir, menolak TERBUKA", () => {
+    for (const ke of ["SELESAI", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]) {
+      assert.equal(ubahStatusTiketSchema.safeParse({ ke }).success, true, ke);
     }
+    assert.equal(ubahStatusTiketSchema.safeParse({ ke: "TERBUKA" }).success, false);
   });
 
   it("catatan opsional dan dibatasi", () => {
@@ -97,5 +98,67 @@ describe("ubahStatusTiketSchema (R1)", () => {
       ubahStatusTiketSchema.safeParse({ ke: "SELESAI", catatan: "a".repeat(2001) }).success,
       false,
     );
+  });
+});
+
+const tanpaKategori = <T extends { kategoriPerubahanData?: unknown }>(o: T) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => k !== "kategoriPerubahanData"));
+
+const permintaan = {
+  ...sah,
+  laci: "PERMINTAAN",
+  jenisPermintaan: "PERUBAHAN_DATA",
+  kategoriPerubahanData: "PRESENSI",
+};
+
+describe("buatTiketSchema (R2 permintaan)", () => {
+  it("menerima PERUBAHAN_DATA dengan kategori dan SALINAN_SK tanpa kategori", () => {
+    assert.equal(buatTiketSchema.safeParse(permintaan).success, true);
+    assert.equal(
+      buatTiketSchema.safeParse({ ...permintaan, kategoriPerubahanData: "DATA_KEPEGAWAIAN" }).success,
+      true,
+    );
+    assert.equal(
+      buatTiketSchema.safeParse({ ...tanpaKategori(permintaan), jenisPermintaan: "SALINAN_SK" }).success,
+      true,
+    );
+  });
+
+  it("PERUBAHAN_DATA wajib kategori; SALINAN_SK menolak kategori", () => {
+    assert.equal(buatTiketSchema.safeParse(tanpaKategori(permintaan)).success, false);
+    assert.equal(
+      buatTiketSchema.safeParse({ ...permintaan, jenisPermintaan: "SALINAN_SK" }).success,
+      false,
+    );
+  });
+
+  it("jenis di luar daftar ditolak: CUTI_IZIN, PERBAIKAN_PRESENSI, NOMOR_SK (R3)", () => {
+    for (const jenisPermintaan of ["CUTI_IZIN", "PERBAIKAN_PRESENSI", "NOMOR_SK"]) {
+      assert.equal(buatTiketSchema.safeParse({ ...permintaan, jenisPermintaan }).success, false, jenisPermintaan);
+    }
+  });
+
+  it("konsultasi menolak jenis permintaan", () => {
+    assert.equal(buatTiketSchema.safeParse({ ...sah, jenisPermintaan: "PERUBAHAN_DATA" }).success, false);
+  });
+});
+
+describe("bukaPermintaanSchema", () => {
+  const sahBuka = {
+    jenisPermintaan: "PERUBAHAN_DATA",
+    kategoriPerubahanData: "PRESENSI",
+    judul: "Perbaikan presensi",
+    uraian: "Dinas luar.",
+  };
+
+  it("menerima perubahan data; uraian wajib", () => {
+    assert.equal(bukaPermintaanSchema.safeParse(sahBuka).success, true);
+    assert.equal(bukaPermintaanSchema.safeParse({ ...sahBuka, uraian: "  " }).success, false);
+  });
+
+  it("menolak SALINAN_SK, field tambahan, dan kategori kosong", () => {
+    assert.equal(bukaPermintaanSchema.safeParse({ ...sahBuka, jenisPermintaan: "SALINAN_SK" }).success, false);
+    assert.equal(bukaPermintaanSchema.safeParse({ ...sahBuka, pemilikPegawaiId: "x" }).success, false);
+    assert.equal(bukaPermintaanSchema.safeParse(tanpaKategori(sahBuka)).success, false);
   });
 });

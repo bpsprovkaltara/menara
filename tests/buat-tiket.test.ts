@@ -163,3 +163,49 @@ describe("BuatTiket", () => {
     assert.equal(fake.dibuat.length, 0);
   });
 });
+
+describe("BuatTiket (R2 permintaan)", () => {
+  it("PERUBAHAN_DATA: jenis dan kategori ke store, audit hanya laci dan jenis", async () => {
+    const { useCase, fake } = bangun();
+    const hasil = await useCase.execute({
+      userId: "pemilik",
+      ...masukan,
+      laci: "PERMINTAAN",
+      jenisPermintaan: "PERUBAHAN_DATA",
+      kategoriPerubahanData: "PRESENSI",
+    });
+    assert.equal(hasil.ok, true);
+    const dibuat = fake.dibuat[0];
+    assert.equal(dibuat.laci, "PERMINTAAN");
+    assert.equal(dibuat.jenisPermintaan, "PERUBAHAN_DATA");
+    assert.equal(dibuat.kategoriPerubahanData, "PRESENSI");
+    assert.equal(dibuat.asalTiketId, null);
+    assert.equal(dibuat.aktivitasPetugasTerakhir, undefined);
+    assert.deepEqual(dibuat.audit.after, { laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA" });
+  });
+
+  it("SALINAN_SK: tanpa kategori", async () => {
+    const { useCase, fake } = bangun();
+    await useCase.execute({
+      userId: "pemilik",
+      ...masukan,
+      laci: "PERMINTAAN",
+      jenisPermintaan: "SALINAN_SK",
+    });
+    assert.equal(fake.dibuat[0].jenisPermintaan, "SALINAN_SK");
+    assert.equal(fake.dibuat[0].kategoriPerubahanData, null);
+  });
+
+  it("konsultasi: jenis dan kategori null", async () => {
+    const { useCase, fake } = bangun();
+    await useCase.execute({ userId: "pemilik", ...masukan });
+    assert.equal(fake.dibuat[0].jenisPermintaan, null);
+    assert.equal(fake.dibuat[0].kategoriPerubahanData, null);
+  });
+
+  it("PERUBAHAN_DATA tanpa kategori tidak bisa ditulis (tipe)", () => {
+    const { useCase } = bangun();
+    // @ts-expect-error kategoriPerubahanData wajib untuk PERUBAHAN_DATA
+    void useCase.execute({ userId: "pemilik", ...masukan, laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA" });
+  });
+});

@@ -8,20 +8,22 @@ import { resolveGetTiketUseCase } from "@/application/composition/layanan";
 import { NotFoundError } from "@/core/errors/domain-error";
 import { isErr } from "@/shared-kernel/result";
 import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { AppLinkButton } from "@/presentation/lib/ds-link";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
-  LACI_LABEL,
   TEKS_GERBANG_KOSONG,
   TEKS_TIKET_DITUTUP,
   fmtUkuran,
   fmtWaktuWita,
   kodePendek,
+  labelJenisTiket,
   labelMenunggu,
   statusTiketLabel,
   statusTiketVariant,
 } from "@/shared/constants/layanan";
 import { AksiStatus } from "./aksi-status";
 import { BalasForm } from "./balas-form";
+import { BukaPermintaan } from "./buka-permintaan";
 import { TandaiDibaca } from "./tandai-dibaca";
 
 type Params = { params: Promise<{ id: string }> };
@@ -31,7 +33,12 @@ export default async function DetailTiketPage({ params }: Params) {
   const { id } = await params;
   const hasil = await resolveGetTiketUseCase().execute({ userId: session.user.id, tiketId: id });
   if (isErr(hasil) && hasil.error instanceof NotFoundError) notFound();
-  const { tiket, utas, peranSaya, bolehMembalas, transisi, gerbangKosong } = unwrap(hasil);
+  const { tiket, utas, peranSaya, bolehMembalas, transisi, gerbangKosong, bolehBukaPermintaan, tautan } =
+    unwrap(hasil);
+  const tertaut = [
+    ...(tautan.asal ? [{ ...tautan.asal, peran: "Konsultasi asal" }] : []),
+    ...tautan.turunan.map((t) => ({ ...t, peran: "Permintaan dari konsultasi ini" })),
+  ];
   const terbuka = tiket.status === "TERBUKA";
 
   return (
@@ -42,7 +49,7 @@ export default async function DetailTiketPage({ params }: Params) {
 
       <DetailHero
         title={tiket.judul}
-        subtitle={`${kodePendek(tiket.id)} · ${LACI_LABEL[tiket.laci]}${tiket.jalur === "PROVINSI" ? " · dikirim ke provinsi" : ""}`}
+        subtitle={`${kodePendek(tiket.id)} · ${labelJenisTiket(tiket)}${tiket.jalur === "PROVINSI" ? " · dikirim ke provinsi" : ""}`}
         icon={<MessagesSquare className="h-6 w-6" aria-hidden />}
         badges={
           <>
@@ -60,6 +67,22 @@ export default async function DetailTiketPage({ params }: Params) {
         </Alert>
       )}
 
+      {tertaut.length > 0 && (
+        <SectionCard title="Tiket tertaut">
+          <ul className="space-y-2">
+            {tertaut.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted-foreground">{t.peran}:</span>
+                <AppLinkButton href={`/layanan/${t.id}`} variant="link" className="h-auto p-0">
+                  {kodePendek(t.id)} {t.judul}
+                </AppLinkButton>
+                <StatusBadge variant={statusTiketVariant(t.status)}>{statusTiketLabel(t.status)}</StatusBadge>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+
       <SectionCard title="Percakapan">
         <ol className="space-y-4">
           {utas.map((e) =>
@@ -72,6 +95,12 @@ export default async function DetailTiketPage({ params }: Params) {
               >
                 {e.pengirim.nama} menandai tiket {statusTiketLabel(e.statusBaru ?? tiket.status).toLowerCase()}{" "}
                 · <time dateTime={e.createdAt.toISOString()}>{fmtWaktuWita(e.createdAt)}</time>
+                {/* Catatan status (R2: di mana perubahan dilakukan / ke siapa diteruskan). */}
+                {e.isi !== null && (
+                  <p className="mx-auto mt-1 max-w-prose whitespace-pre-wrap break-words text-sm text-foreground">
+                    {e.isi}
+                  </p>
+                )}
               </li>
             ) : (
               <li
@@ -114,6 +143,7 @@ export default async function DetailTiketPage({ params }: Params) {
       {terbuka ? (
         <>
           {transisi.length > 0 && <AksiStatus tiketId={tiket.id} transisi={transisi} />}
+          {bolehBukaPermintaan && <BukaPermintaan tiketId={tiket.id} judulAsal={tiket.judul} />}
           {bolehMembalas && <BalasForm tiketId={tiket.id} />}
         </>
       ) : (

@@ -366,7 +366,7 @@ Repo tidak punya E2E.
 
    Implementasi di `src/core/services/tiket-transisi.ts` **[UBAH]**:
    - `LaciTiket` ditambah `"PERMINTAAN"`.
-   - `JenisPermintaan = "PERUBAHAN_DATA"`.
+   - `JenisPermintaan = "PERUBAHAN_DATA" | "SALINAN_SK"` (keputusan pemilik 2026-10-22; `SALINAN_SK` DIKABULKAN wajib lampiran petugas, `LAMPIRAN_PETUGAS_WAJIB`).
    - `KategoriPerubahanData = "PRESENSI" | "DATA_KEPEGAWAIAN"`.
    - `StatusTiket` ditambah empat status.
 2. **Skema dan migrasi:** `prisma/schema.prisma` **[UBAH]** sesuai spec §7.1 R2. Jalankan ⛔ prosedur migrasi dengan `layanan_r2_permintaan`.

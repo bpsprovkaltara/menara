@@ -6,6 +6,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/core/errors/domain-error";
+import type { EntriRow } from "@/core/repositories/ITiketStore";
 import { UbahStatusTiket } from "@/core/use-cases/layanan/UbahStatusTiket";
 import {
   KAB,
@@ -119,5 +120,103 @@ describe("UbahStatusTiket (R1)", () => {
     const hasil = await useCase.execute(selesai("ptg-kab"));
     assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
     assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "STATUS_SUDAH_BERUBAH" });
+  });
+});
+
+function bangunPermintaan(
+  jenis: "PERUBAHAN_DATA" | "SALINAN_SK",
+  utas: EntriRow[] = [],
+) {
+  const fake = buatFakeTiketStore(
+    [
+      tiketFake({
+        laci: "PERMINTAAN",
+        jenisPermintaan: jenis,
+        kategoriPerubahanData: jenis === "PERUBAHAN_DATA" ? "PRESENSI" : null,
+      }),
+    ],
+    { "tiket-1": utas },
+  );
+  const useCase = new UbahStatusTiket({
+    tiket: fake.store,
+    pembaca: buatFakePembacaQuery({
+      pemilik: pembaca("pemilik", KAB),
+      "ptg-kab": pembaca("ptg-kab", KAB),
+    }),
+    gerbang: buatFakeGerbangQuery({ [KAB]: KONTEKS_KAB_TERBUKA }),
+    jam,
+  });
+  return { useCase, fake };
+}
+
+const entriBerlampiran = (pengirim: string): EntriRow => ({
+  id: `e-${pengirim}`,
+  jenis: "PESAN",
+  isi: null,
+  statusLama: null,
+  statusBaru: null,
+  createdAt: new Date(),
+  pengirim: { pegawaiId: pengirim, nama: pengirim },
+  lampiran: [{ id: "l1", namaTampil: "sk.pdf", mimeType: "application/pdf", ukuran: 5 }],
+});
+
+describe("UbahStatusTiket (R2 permintaan)", () => {
+  it("penjawab meneruskan perubahan data: catatan di entri, stempel petugas, status akhir", async () => {
+    const { useCase, fake } = bangunPermintaan("PERUBAHAN_DATA");
+    const hasil = await useCase.execute({
+      userId: "ptg-kab",
+      tiketId: "tiket-1",
+      ke: "DITERUSKAN",
+      catatan: "Diteruskan ke Kepala lewat aplikasi presensi",
+    });
+    assert.deepEqual(hasil.ok && hasil.value, { status: "DITERUSKAN" });
+    assert.equal(fake.tulis[0].entri.isi, "Diteruskan ke Kepala lewat aplikasi presensi");
+    assert.deepEqual(fake.tulis[0].set, {
+      menungguPetugasSejak: null,
+      aktivitasPetugasTerakhir: "now",
+      status: "DITERUSKAN",
+      ditutupPada: "now",
+    });
+  });
+
+  it("DIKABULKAN perubahan data tanpa catatan: 400 CATATAN_WAJIB", async () => {
+    const { useCase, fake } = bangunPermintaan("PERUBAHAN_DATA");
+    const hasil = await useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DIKABULKAN" });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "CATATAN_WAJIB" });
+    assert.equal(fake.tulis.length, 0);
+  });
+
+  it("pemilik membatalkan: stempel pemilik, bukan petugas (spec §7.4)", async () => {
+    const { useCase, fake } = bangunPermintaan("PERUBAHAN_DATA");
+    const hasil = await useCase.execute({ userId: "pemilik", tiketId: "tiket-1", ke: "DIBATALKAN" });
+    assert.deepEqual(hasil.ok && hasil.value, { status: "DIBATALKAN" });
+    assert.deepEqual(fake.tulis[0].set, {
+      menungguPetugasSejak: null,
+      aktivitasPemilikTerakhir: "now",
+      status: "DIBATALKAN",
+      ditutupPada: "now",
+    });
+  });
+
+  it("penjawab tidak boleh membatalkan: 403 AKTOR", async () => {
+    const { useCase } = bangunPermintaan("PERUBAHAN_DATA");
+    const hasil = await useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DIBATALKAN" });
+    assert.ok(!hasil.ok && hasil.error instanceof AuthorizationError);
+  });
+
+  it("SALINAN_SK dikabulkan tanpa lampiran petugas: 400 LAMPIRAN_PETUGAS_WAJIB", async () => {
+    // Lampiran dari pemilik tidak dihitung.
+    const { useCase, fake } = bangunPermintaan("SALINAN_SK", [entriBerlampiran("pemilik")]);
+    const hasil = await useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DIKABULKAN" });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "LAMPIRAN_PETUGAS_WAJIB" });
+    assert.equal(fake.tulis.length, 0);
+  });
+
+  it("SALINAN_SK dikabulkan setelah petugas melampirkan salinan, tanpa catatan", async () => {
+    const { useCase } = bangunPermintaan("SALINAN_SK", [entriBerlampiran("ptg-kab")]);
+    const hasil = await useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DIKABULKAN" });
+    assert.deepEqual(hasil.ok && hasil.value, { status: "DIKABULKAN" });
   });
 });

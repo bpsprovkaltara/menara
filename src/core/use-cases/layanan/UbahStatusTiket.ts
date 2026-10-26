@@ -6,6 +6,7 @@ import {
 } from "@/core/errors/domain-error";
 import {
   periksaTransisiTiket,
+  wajibLampiranPetugas,
   type AlasanTransisiDitolak,
   type StatusTiket,
 } from "@/core/services/tiket-transisi";
@@ -23,6 +24,8 @@ function petakanAlasan(alasan: AlasanTransisiDitolak): DomainError {
     case "TIDAK_TERDAFTAR":
     case "CATATAN_WAJIB":
       return new ValidationError("Perubahan status tidak valid", details);
+    case "LAMPIRAN_PETUGAS_WAJIB":
+      return new ValidationError("Lampirkan salinan SK lebih dulu", details);
   }
 }
 
@@ -41,15 +44,23 @@ export class UbahStatusTiket {
 
     // PEMBACA tidak punya aktor: periksaTransisiTiket menolaknya sebagai AKTOR.
     const aktor = peranSaya === "PEMBACA" ? null : peranSaya;
+    // Lampiran tidak bisa dihapus (ADR 0015), jadi cek sebelum CAS tetap benar.
+    const adaLampiranPetugas = wajibLampiranPetugas(tiket.laci, tiket.jenisPermintaan, input.ke)
+      ? (await this.deps.tiket.muatUtas(tiket.id)).some(
+          (e) => e.pengirim.pegawaiId !== tiket.pemilikPegawaiId && e.lampiran.length > 0,
+        )
+      : undefined;
     const ditolak = periksaTransisiTiket({
       laci: tiket.laci,
-      jenis: null,
+      jenis: tiket.jenisPermintaan,
       dari: tiket.status,
       ke: input.ke,
       aktor,
       catatan: input.catatan,
+      adaLampiranPetugas,
     });
     if (ditolak) return err(petakanAlasan(ditolak));
+    const olehPemilik = aktor === "PEMILIK";
 
     const hasil = await this.deps.tiket.tulisPadaTiketTerbuka({
       tiketId: tiket.id,
@@ -62,7 +73,9 @@ export class UbahStatusTiket {
       },
       set: {
         menungguPetugasSejak: null,
-        aktivitasPetugasTerakhir: "now",
+        ...(olehPemilik
+          ? { aktivitasPemilikTerakhir: "now" as const }
+          : { aktivitasPetugasTerakhir: "now" as const }),
         status: input.ke,
         ditutupPada: "now",
       },

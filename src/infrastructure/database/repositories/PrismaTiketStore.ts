@@ -18,6 +18,7 @@ import type {
   LampiranBaru,
   LampiranBerisi,
   ModeDaftarTiket,
+  TiketRingkasTautan,
   TiketRow,
   TulisPadaTiketTerbuka,
 } from "@/core/repositories/ITiketStore";
@@ -28,6 +29,9 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 const SELECT_TIKET = {
   id: true,
   laci: true,
+  jenisPermintaan: true,
+  kategoriPerubahanData: true,
+  asalTiketId: true,
   judul: true,
   pemilikPegawaiId: true,
   satkerId: true,
@@ -40,6 +44,18 @@ const SELECT_TIKET = {
   ditutupPada: true,
   createdAt: true,
   updatedAt: true,
+} as const;
+
+const SELECT_TAUTAN = {
+  id: true,
+  judul: true,
+  laci: true,
+  jenisPermintaan: true,
+  status: true,
+  pemilikPegawaiId: true,
+  jalur: true,
+  dikecualikanPegawaiIds: true,
+  satkerId: true,
 } as const;
 
 /** Metadata lampiran. Jangan menambah `isi` di sini (test `layanan-arsitektur`). */
@@ -188,6 +204,7 @@ export class PrismaTiketStore implements ITiketStore {
         select: {
           id: true,
           laci: true,
+          jenisPermintaan: true,
           judul: true,
           status: true,
           jalur: true,
@@ -213,6 +230,19 @@ export class PrismaTiketStore implements ITiketStore {
     };
   }
 
+  async muatTautan(
+    tiketId: string,
+  ): Promise<{ asal: TiketRingkasTautan | null; turunan: TiketRingkasTautan[] }> {
+    const tiket = await this.prisma.tiket.findUnique({
+      where: { id: tiketId },
+      select: {
+        asal: { select: SELECT_TAUTAN },
+        turunan: { select: SELECT_TAUTAN, orderBy: { createdAt: "asc" } },
+      },
+    });
+    return { asal: tiket?.asal ?? null, turunan: tiket?.turunan ?? [] };
+  }
+
   async buatTiket(
     input: BuatTiketData,
   ): Promise<{ id: string }> {
@@ -220,6 +250,9 @@ export class PrismaTiketStore implements ITiketStore {
       const tiket = await tx.tiket.create({
         data: {
           laci: input.laci,
+          jenisPermintaan: input.jenisPermintaan ?? null,
+          kategoriPerubahanData: input.kategoriPerubahanData ?? null,
+          asalTiketId: input.asalTiketId ?? null,
           judul: input.judul,
           pemilikPegawaiId: input.pemilikPegawaiId,
           dibuatOlehPegawaiId: input.dibuatOlehPegawaiId,
@@ -229,7 +262,7 @@ export class PrismaTiketStore implements ITiketStore {
           status: "TERBUKA",
           menungguPetugasSejak: input.pada,
           aktivitasPemilikTerakhir: input.pada,
-          aktivitasPetugasTerakhir: null,
+          aktivitasPetugasTerakhir: input.aktivitasPetugasTerakhir ? input.pada : null,
         },
         select: { id: true },
       });

@@ -16,8 +16,8 @@ export default async function AjukanTiketPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Ajukan Konsultasi"
-        description="Pertanyaan Anda dijawab oleh petugas kepegawaian satuan kerja Anda."
+        title="Ajukan Layanan"
+        description="Konsultasi dan permintaan Anda dijawab oleh petugas kepegawaian satuan kerja Anda."
       />
       <BuatTiketForm />
     </div>

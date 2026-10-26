@@ -1006,7 +1006,7 @@ model FungsiTim {
 /// Katalog jabatan penugasan. Bukan enum — admin menambah tanpa migrasi.
 model JabatanPenugasan {
   id        String    @id @default(uuid())
-  kode      String    // immutable setelah create; pola FungsiTim.kode
+  kode      String // immutable setelah create; pola FungsiTim.kode
   nama      String
   deskripsi String?
   sortOrder Float     @default(65535) @map("sort_order")
@@ -1036,8 +1036,8 @@ model TimKerja {
   updatedAt              DateTime      @updatedAt @map("updated_at")
   deletedAt              DateTime?     @map("deleted_at")
 
-  fungsi       FungsiTim?             @relation(fields: [fungsiTimId], references: [id])
-  jabatanKetua Jabatan?               @relation("TimKerjaJabatanKetua", fields: [jabatanKetuaId], references: [id], onDelete: Restrict)
+  fungsi       FungsiTim?            @relation(fields: [fungsiTimId], references: [id])
+  jabatanKetua Jabatan?              @relation("TimKerjaJabatanKetua", fields: [jabatanKetuaId], references: [id], onDelete: Restrict)
   slot         TimJabatanPenugasan[]
   keanggotaan  KeanggotaanTim[]
 
@@ -1087,11 +1087,26 @@ model KeanggotaanTim {
 
 enum LaciTiket {
   KONSULTASI
+  PERMINTAAN
 }
 
 enum StatusTiket {
   TERBUKA
   SELESAI
+  DIKABULKAN
+  DITOLAK
+  DITERUSKAN
+  DIBATALKAN
+}
+
+enum JenisPermintaan {
+  PERUBAHAN_DATA
+  SALINAN_SK
+}
+
+enum KategoriPerubahanData {
+  PRESENSI
+  DATA_KEPEGAWAIAN
 }
 
 enum JalurTiket {
@@ -1105,32 +1120,39 @@ enum JenisEntriTiket {
 }
 
 model Tiket {
-  id                       String      @id @default(uuid())
+  id                       String                 @id @default(uuid())
   laci                     LaciTiket
-  judul                    String      @db.VarChar(150)
-  pemilikPegawaiId         String      @map("pemilik_pegawai_id")
-  dibuatOlehPegawaiId      String      @map("dibuat_oleh_pegawai_id")
-  satkerId                 String      @map("satker_id")
+  jenisPermintaan          JenisPermintaan?       @map("jenis_permintaan")
+  kategoriPerubahanData    KategoriPerubahanData? @map("kategori_perubahan_data")
+  /// Konsultasi asal bila permintaan dibuka penjawab dari konsultasi (R2).
+  asalTiketId              String?                @map("asal_tiket_id")
+  judul                    String                 @db.VarChar(150)
+  pemilikPegawaiId         String                 @map("pemilik_pegawai_id")
+  dibuatOlehPegawaiId      String                 @map("dibuat_oleh_pegawai_id")
+  satkerId                 String                 @map("satker_id")
   jalur                    JalurTiket
   /// Snapshot petugas saat tiket dibuat. Tidak pernah dikurangi.
-  dikecualikanPegawaiIds   String[]    @default([]) @map("dikecualikan_pegawai_ids")
-  status                   StatusTiket @default(TERBUKA)
-  menungguPetugasSejak     DateTime?   @map("menunggu_petugas_sejak")
-  aktivitasPemilikTerakhir DateTime    @map("aktivitas_pemilik_terakhir")
-  aktivitasPetugasTerakhir DateTime?   @map("aktivitas_petugas_terakhir")
-  ditutupPada              DateTime?   @map("ditutup_pada")
-  createdAt                DateTime    @default(now()) @map("created_at")
-  updatedAt                DateTime    @updatedAt @map("updated_at")
+  dikecualikanPegawaiIds   String[]               @default([]) @map("dikecualikan_pegawai_ids")
+  status                   StatusTiket            @default(TERBUKA)
+  menungguPetugasSejak     DateTime?              @map("menunggu_petugas_sejak")
+  aktivitasPemilikTerakhir DateTime               @map("aktivitas_pemilik_terakhir")
+  aktivitasPetugasTerakhir DateTime?              @map("aktivitas_petugas_terakhir")
+  ditutupPada              DateTime?              @map("ditutup_pada")
+  createdAt                DateTime               @default(now()) @map("created_at")
+  updatedAt                DateTime               @updatedAt @map("updated_at")
 
-  pemilik    Pegawai       @relation("TiketPemilik", fields: [pemilikPegawaiId], references: [id], onDelete: Restrict)
-  dibuatOleh Pegawai       @relation("TiketDibuatOleh", fields: [dibuatOlehPegawaiId], references: [id], onDelete: Restrict)
-  satker     UnitKerja     @relation("TiketSatker", fields: [satkerId], references: [id], onDelete: Restrict)
+  pemilik    Pegawai         @relation("TiketPemilik", fields: [pemilikPegawaiId], references: [id], onDelete: Restrict)
+  dibuatOleh Pegawai         @relation("TiketDibuatOleh", fields: [dibuatOlehPegawaiId], references: [id], onDelete: Restrict)
+  satker     UnitKerja       @relation("TiketSatker", fields: [satkerId], references: [id], onDelete: Restrict)
+  asal       Tiket?          @relation("TiketAsal", fields: [asalTiketId], references: [id], onDelete: Restrict)
+  turunan    Tiket[]         @relation("TiketAsal")
   entri      TiketEntri[]
   bacaan     TiketBacaan[]
   lampiran   TiketLampiran[]
 
   @@index([pemilikPegawaiId, status])
   @@index([satkerId, jalur, status, menungguPetugasSejak])
+  @@index([asalTiketId])
   @@map("tiket")
 }
 

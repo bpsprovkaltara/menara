@@ -4,6 +4,7 @@ import {
   TEKS_CUTI,
   fmtWaktuWita,
   kodePendek,
+  labelJenisTiket,
   labelMenunggu,
   pathTabLayanan,
   statusTiketLabel,
@@ -18,6 +19,30 @@ describe("presenter layanan", () => {
     expect(statusTiketLabel("SELESAI")).toBe("Selesai");
     const v: VariantKey[] = [statusTiketVariant("TERBUKA"), statusTiketVariant("SELESAI")];
     expect(v).toEqual(["pending", "approved"]);
+  });
+
+  it("label dan variant status permintaan R2", () => {
+    const status = ["DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"] as const;
+    expect(status.map(statusTiketLabel)).toEqual(["Dikabulkan", "Ditolak", "Diteruskan", "Dibatalkan"]);
+    const v: VariantKey[] = status.map(statusTiketVariant);
+    expect(v).toEqual(["approved", "destructive", "secondary", "outline"]);
+  });
+
+  it("labelJenisTiket: laci, jenis, dan kategori", () => {
+    expect(labelJenisTiket({ laci: "KONSULTASI", jenisPermintaan: null })).toBe("Konsultasi");
+    expect(labelJenisTiket({ laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA" })).toBe(
+      "Permintaan · Perubahan data",
+    );
+    expect(
+      labelJenisTiket({
+        laci: "PERMINTAAN",
+        jenisPermintaan: "PERUBAHAN_DATA",
+        kategoriPerubahanData: "PRESENSI",
+      }),
+    ).toBe("Permintaan · Perubahan data (presensi)");
+    expect(labelJenisTiket({ laci: "PERMINTAAN", jenisPermintaan: "SALINAN_SK" })).toBe(
+      "Permintaan · Salinan SK",
+    );
   });
 
   it("labelMenunggu menurut status, stempel, dan peran", () => {

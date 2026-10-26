@@ -8,6 +8,7 @@ import type { DepsTiket } from "@/core/use-cases/layanan/deps";
 import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
 import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
 import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
+import { BukaPermintaanDariKonsultasi } from "@/core/use-cases/layanan/BukaPermintaanDariKonsultasi";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
 import { KapasitasLayanan } from "@/core/use-cases/layanan/KapasitasLayanan";
 import { ListAntreanTiket } from "@/core/use-cases/layanan/ListAntreanTiket";
@@ -47,6 +48,10 @@ export function resolveBalasTiketUseCase(): BalasTiket {
 
 export function resolveUbahStatusTiketUseCase(): UbahStatusTiket {
   return new UbahStatusTiket(depsTiket());
+}
+
+export function resolveBukaPermintaanDariKonsultasiUseCase(): BukaPermintaanDariKonsultasi {
+  return new BukaPermintaanDariKonsultasi(depsTiket());
 }
 
 export function resolveGetTiketUseCase(): GetTiket {
