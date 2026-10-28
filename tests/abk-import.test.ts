@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it } from "vitest";
+import { seedDataPath } from "../prisma/seed-data-path";
 import {
   parseAbkWorkbookFile,
 } from "../src/infrastructure/abk/parse-abk-workbook";
@@ -15,21 +15,16 @@ import {
   stableAbkUuid,
   type AbkDatabaseSnapshot,
 } from "../src/core/use-cases/abk/import-build-plan";
-import type { MatchedAbkWorkbook } from "../src/core/use-cases/abk/import-types";
+import type {
+  MatchedAbkWorkbook,
+  ParsedAbkWorkbook,
+} from "../src/core/use-cases/abk/import-types";
 import { StatusPegawai } from "../src/generated/prisma/enums";
 import { applyAbkDatabaseImport } from "../src/infrastructure/abk/import-abk-database";
 
-const root = join(__dirname, "..");
-const workbookPath = join(
-  root,
-  "docs",
-  "resources",
-  "Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx"
-);
-
-function loadJson<T>(path: string): T {
-  return JSON.parse(readFileSync(join(root, path), "utf8")) as T;
-}
+// Workbook dan roster asli hanya ada lokal di prisma/seed-data/private/.
+const abkWorkbook = seedDataPath("Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx");
+const workbookPath = abkWorkbook.path;
 
 function getSatker<
   TWorkbook extends { satker: Array<{ kodeBps: string }> },
@@ -39,7 +34,7 @@ function getSatker<
   return satker;
 }
 
-describe("ABK Kepka 182 workbook parser", () => {
+describe.skipIf(!abkWorkbook.isPrivate)("ABK Kepka 182 workbook parser", () => {
   it("parses all six sheets through JU MLAH and aggregates canonical formasi", () => {
     const parsed = parseAbkWorkbookFile(workbookPath);
 
@@ -110,37 +105,41 @@ describe("ABK Kepka 182 workbook parser", () => {
 
     assert.ok(!nunukan.jabatan.some((row) => row.nama === "Tugas Belajar"));
     assert.equal(nunukan.diLuarFormasi.length, 1);
-    assert.deepEqual(nunukan.diLuarFormasi[0].definitif, [
-      {
-        sourceRow: 67,
-        namaSumber: "Rahadyan Saktyo Arzaqi, S.Tr.Stat.",
-        catatan: null,
-      },
-    ]);
+    const tugasBelajar = nunukan.diLuarFormasi[0].definitif;
+    assert.equal(tugasBelajar.length, 1);
+    assert.equal(tugasBelajar[0].sourceRow, 67);
+    assert.equal(tugasBelajar[0].catatan, null);
+    assert.ok(tugasBelajar[0].namaSumber.trim().length > 0);
 
     const bulungan = getSatker(parsed, "6502");
     const pengolah = bulungan.jabatan.find(
       (row) => row.nama === "Pengolah Data"
     );
-    const idhamsyah = pengolah?.definitif.find(
-      (row) => row.namaSumber === "Idhamsyah"
+    const bendahara = pengolah?.definitif.find(
+      (row) => row.catatan === "Bendahara"
     );
-    assert.equal(idhamsyah?.catatan, "Bendahara");
+    assert.ok(bendahara, "catatan Bendahara harus terbaca dari kolom keterangan");
     assert.ok(
       !pengolah?.definitif.some((row) => row.namaSumber === "Bendahara")
     );
   });
 });
 
-describe("ABK employee matcher", () => {
+// Pencocokan nama hanya bermakna antara workbook dan roster asli.
+const realRoster = seedDataPath("pegawai.json");
+
+describe.skipIf(!realRoster.isPrivate || !abkWorkbook.isPrivate)("ABK employee matcher (roster asli)", () => {
+  const loadRoster = () =>
+    JSON.parse(readFileSync(realRoster.path, "utf8")) as AbkEmployeeRosterRow[];
+  const loadOverrides = () =>
+    JSON.parse(
+      readFileSync(seedDataPath("kepka-182-name-overrides.json").path, "utf8")
+    ) as AbkNameOverride[];
+
   it("uses exact same-satker matches, explicit overrides, and no fuzzy writes", () => {
     const parsed = parseAbkWorkbookFile(workbookPath);
-    const roster = loadJson<AbkEmployeeRosterRow[]>(
-      "prisma/seed-data/pegawai.json"
-    );
-    const overrides = loadJson<AbkNameOverride[]>(
-      "prisma/seed-data/kepka-182-name-overrides.json"
-    );
+    const roster = loadRoster();
+    const overrides = loadOverrides();
 
     const matched = matchAbkEmployees(parsed, roster, overrides);
 
@@ -152,43 +151,117 @@ describe("ABK employee matcher", () => {
     });
     assert.equal(matched.conflicts.length, 0);
 
-    const sodiq = getSatker(matched, "6500").jabatan
+    const override = overrides.find((row) => row.kodeBps === "6500");
+    assert.ok(override, "fixture override 6500 harus ada");
+    const overridden = getSatker(matched, "6500").jabatan
       .flatMap((row) => row.definitif)
-      .find((row) => row.namaSumber === "Sodiq");
-    assert.equal(sodiq?.matchStatus, "OVERRIDE");
-    assert.equal(sodiq?.nip, "199308042025211046");
+      .find((row) => row.namaSumber === override.namaSumber);
+    assert.equal(overridden?.matchStatus, "OVERRIDE");
+    assert.equal(overridden?.nip, override.nip);
   });
 
-  // Roster nyata sudah bebas konflik sejak Intan dan Sonny pindah ke BPS
-  // Provinsi (2026-05-01). Deteksi konfliknya tetap harus terbukti, jadi
-  // wilayah satu pegawai dikembalikan ke satker lamanya di memori — bukan
-  // mengandalkan kebetulan isi berkas roster.
+  // Roster asli bebas konflik satker. Deteksinya tetap harus terbukti, jadi
+  // wilayah satu pegawai yang cocok di 6500 dipindah ke Nunukan di memori.
   it("flags a satker conflict when the roster puts the employee elsewhere", () => {
     const parsed = parseAbkWorkbookFile(workbookPath);
-    const roster = loadJson<AbkEmployeeRosterRow[]>(
-      "prisma/seed-data/pegawai.json"
-    ).map((row) =>
-      row.nip === "199908152022012002"
-        ? { ...row, wilayah: "Kab. Nunukan" }
-        : row
-    );
-    const overrides = loadJson<AbkNameOverride[]>(
-      "prisma/seed-data/kepka-182-name-overrides.json"
+    const target = getSatker(
+      matchAbkEmployees(parsed, loadRoster(), loadOverrides()),
+      "6500"
+    )
+      .jabatan.flatMap((row) => row.definitif)
+      .find((row) => row.matchStatus === "EXACT");
+    assert.ok(target?.nip, "satker 6500 harus punya pencocokan exact");
+    const roster = loadRoster().map((row) =>
+      row.nip === target.nip ? { ...row, wilayah: "Kab. Nunukan" } : row
     );
 
-    const matched = matchAbkEmployees(parsed, roster, overrides);
+    const matched = matchAbkEmployees(parsed, roster, loadOverrides());
 
     assert.equal(matched.stats.satkerConflict, 1);
     const conflict = matched.conflicts.find(
-      (row) => row.namaSumber === "Intan Putri Lestyani, S.Tr.Stat."
+      (row) => row.namaSumber === target.namaSumber
     );
     assert.equal(conflict?.kodeBpsSumber, "6500");
     assert.equal(conflict?.kodeBpsPegawai, "6504");
 
     const baris = getSatker(matched, "6500")
       .jabatan.flatMap((row) => row.definitif)
-      .find((row) => row.namaSumber === "Intan Putri Lestyani, S.Tr.Stat.");
+      .find((row) => row.namaSumber === target.namaSumber);
     assert.equal(baris?.matchStatus, "SATKER_CONFLICT");
+  });
+});
+
+describe("ABK employee matcher (sintetis)", () => {
+  const definitif = (sourceRow: number, namaSumber: string) => ({
+    sourceRow,
+    namaSumber,
+    catatan: null,
+  });
+  const parsed: ParsedAbkWorkbook = {
+    source: { regulation: "test", workbook: "test.xlsx" },
+    satker: [
+      {
+        kodeBps: "6500",
+        jabatan: [
+          {
+            nama: "Statistisi Ahli Pertama",
+            sourceRows: [10, 11, 12],
+            snapshot: { kebutuhan: 3 },
+            tahun: [],
+            definitif: [
+              definitif(10, "Uji Satu, S.Tr.Stat."),
+              definitif(11, "Uji Dua Gelar Menempel SE"),
+              definitif(12, "Uji Tiga"),
+            ],
+          },
+        ],
+        diLuarFormasi: [],
+      },
+    ],
+    stats: { numberedRows: 3, definitifNames: 3, tugasBelajarNames: 0 },
+  };
+  const roster: AbkEmployeeRosterRow[] = [
+    { nip: "199001012099011001", nama: "Uji Satu", wilayah: "Prov. Kalimantan Utara" },
+    { nip: "199002012099012002", nama: "Uji Dua", wilayah: "Prov. Kalimantan Utara" },
+    { nip: "199003012099011003", nama: "Uji Tiga", wilayah: "Kab. Nunukan" },
+  ];
+  const overrides: AbkNameOverride[] = [
+    {
+      kodeBps: "6500",
+      namaSumber: "Uji Dua Gelar Menempel SE",
+      nip: "199002012099012002",
+      alasan: "test",
+    },
+  ];
+
+  it("matches exact names in the same satker, applies overrides, and flags other satkers", () => {
+    const matched = matchAbkEmployees(parsed, roster, overrides);
+
+    assert.deepEqual(matched.stats, {
+      exact: 1,
+      override: 1,
+      satkerConflict: 1,
+      unmatched: 0,
+    });
+    const rows = getSatker(matched, "6500").jabatan[0].definitif;
+    assert.deepEqual(
+      rows.map((row) => [row.matchStatus, row.nip]),
+      [
+        ["EXACT", "199001012099011001"],
+        ["OVERRIDE", "199002012099012002"],
+        ["SATKER_CONFLICT", "199003012099011003"],
+      ]
+    );
+  });
+
+  it("rejects an override that points to a NIP missing from the roster", () => {
+    assert.throws(
+      () =>
+        matchAbkEmployees(parsed, roster, [
+          { ...overrides[0], nip: "199009012099019999" },
+        ]),
+      /tidak ada/
+    );
   });
 });
 

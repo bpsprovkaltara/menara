@@ -12,6 +12,7 @@ import {
   planAbkDatabaseImport,
 } from "../src/infrastructure/abk/import-abk-database";
 import { loadAbkFixture } from "../src/infrastructure/abk/load-abk-fixture";
+import { seedDataPath } from "../prisma/seed-data-path";
 
 interface CliOptions {
   apply: boolean;
@@ -61,19 +62,9 @@ async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
   const root = process.cwd();
   const fixture = loadAbkFixture({
-    workbook: join(
-      root,
-      "docs",
-      "resources",
-      "Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx"
-    ),
-    roster: join(root, "prisma", "seed-data", "pegawai.json"),
-    overrides: join(
-      root,
-      "prisma",
-      "seed-data",
-      "kepka-182-name-overrides.json"
-    ),
+    workbook: seedDataPath("Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx").path,
+    roster: seedDataPath("pegawai.json").path,
+    overrides: seedDataPath("kepka-182-name-overrides.json").path,
   });
 
   if (options.writeFixture) {

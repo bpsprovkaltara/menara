@@ -6,9 +6,11 @@ import { describe, it } from "vitest";
 import * as XLSX from "@e965/xlsx";
 
 import { parsePakWorkbookFile } from "../src/infrastructure/pak/parse-pak-workbook";
+import { seedDataPath } from "../prisma/seed-data-path";
 
-const projectRoot = join(__dirname, "..");
-const realWorkbook = join(projectRoot, "docs", "resources", "Proyeksi PAK.xlsx");
+// Workbook asli hanya ada lokal di prisma/seed-data/private/.
+const real = seedDataPath("Proyeksi PAK.xlsx");
+const realWorkbook = real.path;
 
 type SyntheticOptions = {
   invalidAnchors?: boolean;
@@ -162,7 +164,7 @@ function withTempWorkbook<T>(workbook: XLSX.WorkBook, run: (path: string) => T):
 }
 
 describe("Proyeksi PAK workbook parser", () => {
-  it("captures the real workbook contract and reports known source anomalies", () => {
+  it.skipIf(!real.isPrivate)("captures the real workbook contract and reports known source anomalies", () => {
     const parsed = parsePakWorkbookFile(realWorkbook);
 
     assert.deepEqual(

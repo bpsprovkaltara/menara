@@ -31,8 +31,8 @@ describe("pegawai Excel sync", () => {
     const row = normalizeRosterRow(
       {
         "NIP BPS": "340016185",
-        NIP: "197712082000121002",
-        Nama: "Dr. Mustaqim, SST., SE., M.Si.",
+        NIP: "197102012099011001",
+        Nama: "Dr. Uji Pegawai, SST., SE., M.Si.",
         "Kode.Org": "92000",
         Jabatan: "Statistisi Ahli Madya BPS Provinsi",
         Wilayah: "Prov. Kalimantan Utara",
@@ -46,14 +46,14 @@ describe("pegawai Excel sync", () => {
         "Tempat Lahir": "Pati",
         "Tgl.Lahir": "12-08-1977",
         Agama: "Islam",
-        Username: "mustaqim",
+        Username: "uji.pegawai",
       },
       2
     );
 
     assert.equal(row.nipBps, "340016185");
-    assert.equal(row.nip, "197712082000121002");
-    assert.equal(row.nama, "Dr. Mustaqim, SST., SE., M.Si.");
+    assert.equal(row.nip, "197102012099011001");
+    assert.equal(row.nama, "Dr. Uji Pegawai, SST., SE., M.Si.");
     assert.equal(row.golongan, "IV/c");
     assert.equal(row.tmtGolongan?.toISOString().slice(0, 10), "2026-05-01");
     assert.equal(row.statusKepegawaian, StatusKepegawaian.PNS);
@@ -62,8 +62,8 @@ describe("pegawai Excel sync", () => {
   it("builds a non-destructive full sync plan", () => {
     const existing: ExistingPegawaiSnapshot[] = [
       {
-        nip: "197712082000121002",
-        email: "old.mustaqim@bps.go.id",
+        nip: "197102012099011001",
+        email: "old.uji.pegawai@test.local",
         status: StatusPegawai.NON_AKTIF,
       },
       {
@@ -78,13 +78,13 @@ describe("pegawai Excel sync", () => {
       rows: [
         normalizeRosterRow(
           {
-            NIP: "197712082000121002",
-            Nama: "Dr. Mustaqim, SST., SE., M.Si.",
+            NIP: "197102012099011001",
+            Nama: "Dr. Uji Pegawai, SST., SE., M.Si.",
             Jabatan: "Statistisi Ahli Madya BPS Provinsi",
             Wilayah: "Prov. Kalimantan Utara",
             "Gol.Akhir": "IV/c",
             Status: "PNS",
-            Username: "mustaqim",
+            Username: "uji.pegawai",
             "TMT CPNS": "12-01-2000",
           },
           2
@@ -111,7 +111,7 @@ describe("pegawai Excel sync", () => {
           rows: [
             normalizeRosterRow(
               {
-                NIP: "197712082000121002",
+                NIP: "197102012099011001",
                 Nama: "Pegawai Tanpa Wilayah",
                 Jabatan: "Fungsional Umum",
                 "Gol.Akhir": "III/a",
@@ -147,8 +147,8 @@ describe("pegawai Excel sync", () => {
       rows: [
         normalizeRosterRow(
           {
-            NIP: "197712082000121002",
-            Nama: "Dr. Mustaqim",
+            NIP: "197102012099011001",
+            Nama: "Dr. Uji Pegawai",
             Jabatan: "Statistisi Ahli Madya BPS Provinsi",
             Wilayah: "Prov. Kalimantan Utara",
             "Gol.Akhir": "IV/c",
@@ -160,8 +160,8 @@ describe("pegawai Excel sync", () => {
       references: refs,
       existingPegawai: [
         {
-          nip: "197712082000121002",
-          email: "mustaqim@bps.go.id",
+          nip: "197102012099011001",
+          email: "uji.pegawai@test.local",
           status: StatusPegawai.AKTIF,
         },
         {
@@ -181,7 +181,7 @@ describe("pegawai Excel sync", () => {
       rows: [
         normalizeRosterRow(
           {
-            NIP: "197712082000121002",
+            NIP: "197102012099011001",
             Nama: "Nama Baru",
             Jabatan: "Statistisi Ahli Madya BPS Provinsi",
             Wilayah: "Prov. Kalimantan Utara",
@@ -193,7 +193,7 @@ describe("pegawai Excel sync", () => {
       references: refs,
       existingPegawai: [
         {
-          nip: "197712082000121002",
+          nip: "197102012099011001",
           email: "alamat.manual@bps.go.id",
           status: StatusPegawai.CUTI,
         },
@@ -215,8 +215,8 @@ describe("pegawai Excel sync", () => {
         rows: [
           normalizeRosterRow(
             {
-              NIP: "197712082000121002",
-              Nama: "Dr. Mustaqim",
+              NIP: "197102012099011001",
+              Nama: "Dr. Uji Pegawai",
               Jabatan: "Statistisi Ahli Madya BPS Provinsi",
               Wilayah: "Prov. Kalimantan Utara",
               "Gol.Akhir": "IV/c",
@@ -227,8 +227,8 @@ describe("pegawai Excel sync", () => {
         references: refs,
         existingPegawai: [
           {
-            nip: "197712082000121002",
-            email: "mustaqim@bps.go.id",
+            nip: "197102012099011001",
+            email: "uji.pegawai@test.local",
             status,
           },
         ],

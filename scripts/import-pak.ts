@@ -1,6 +1,6 @@
 /** Audited PAK workbook importer. Dry-run is the default. */
 import "dotenv/config";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { parsePakWorkbookFile } from "../src/infrastructure/pak/parse-pak-workbook";
@@ -9,6 +9,7 @@ import {
   planPakDatabaseImport,
   sha256File,
 } from "../src/infrastructure/pak/import-pak-database";
+import { seedDataPath } from "../prisma/seed-data-path";
 
 interface CliOptions {
   apply: boolean;
@@ -25,7 +26,7 @@ function parseOptions(argv: string[]): CliOptions {
   const workbook =
     pathIndex >= 0
       ? args[pathIndex + 1]
-      : join(process.cwd(), "docs", "resources", "Proyeksi PAK.xlsx");
+      : seedDataPath("Proyeksi PAK.xlsx").path;
   const consumed = new Set([
     "--apply",
     "--dry-run",
