@@ -59,8 +59,13 @@ Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. R
 
 ```sh
 SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' node prisma/seed.mjs
+# roster asli tidak ada di image; siapkan dulu, mis. dari host:
+#   docker exec <container> mkdir -p /app/prisma/seed-data/private
+#   docker cp pegawai.json <container>:/app/prisma/seed-data/private/pegawai.json
 node prisma/import-pegawai.mjs
 ```
+
+Image hanya membawa roster sintetis. Di `NODE_ENV=production` `import-pegawai.mjs` menolak berjalan tanpa `prisma/seed-data/private/pegawai.json`, supaya pegawai "Uji …" tidak masuk database produksi.
 
 Bundel ada dari db:bundle-scripts, tidak perlu tsx/source di runner. Bootstrap memakai data instansi dan mengubah DB; hindari seed ulang tanpa meninjau dampak. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
 

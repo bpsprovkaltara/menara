@@ -71,3 +71,8 @@ docs/resources/*.pdf
 /docs/refactor/
 /.impeccable/
 /specs/
+
+# Data pegawai asli: lokal saja, tidak pernah di-commit (TESTING.md §4).
+prisma/seed-data/private/
+docs/resources/*.xls
+docs/resources/*.xlsx

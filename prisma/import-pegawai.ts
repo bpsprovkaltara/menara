@@ -8,7 +8,6 @@
  */
 import "dotenv/config";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   PrismaClient,
@@ -27,15 +26,10 @@ import {
   normalisasiAlias,
 } from "../src/shared/utils/jabatan";
 import { recordPegawaiChange } from "../src/core/services/pegawai-change-log";
+import { seedDataPath } from "./seed-data-path";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
-
-function load<T>(name: string): T {
-  return JSON.parse(
-    readFileSync(join(__dirname, "seed-data", name), "utf-8")
-  ) as T;
-}
 
 type RosterRow = {
   nipBps: string | null;
@@ -129,7 +123,15 @@ async function main() {
   };
   const tanpaKatalog = new Map<string, number>();
 
-  const roster = load<RosterRow[]>("pegawai.json");
+  const rosterFile = seedDataPath("pegawai.json");
+  // Roster sintetis ("Uji …") tidak boleh masuk database produksi.
+  if (process.env.NODE_ENV === "production" && !rosterFile.isPrivate) {
+    throw new Error(
+      "Roster asli tidak ditemukan di prisma/seed-data/private/pegawai.json; impor produksi dibatalkan."
+    );
+  }
+  console.log(`Roster: ${rosterFile.isPrivate ? "private (asli)" : "sintetis"}`);
+  const roster = JSON.parse(readFileSync(rosterFile.path, "utf-8")) as RosterRow[];
   const usedEmail = new Set<string>();
   let ok = 0;
   let skip = 0;

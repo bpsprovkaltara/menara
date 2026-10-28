@@ -14,6 +14,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "bun prisma/seed.ts",
     "db:import": "bun prisma/import-pegawai.ts",
+    "db:generate-synthetic-pegawai": "bun scripts/generate-synthetic-pegawai.ts",
     "db:bundle-scripts": "bun scripts/bundle-db-scripts.mjs",
     "db:import-abk": "bun scripts/import-abk.ts",
     "db:backfill-katalog-jabatan": "bun scripts/backfill-katalog-jabatan.ts",

@@ -24,6 +24,12 @@ pnpm dev
 
 Development berjalan http://localhost:3002; `pnpm start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
 
+## Data pegawai
+
+Repo hanya memuat roster sintetis: `prisma/seed-data/pegawai.json` berisi "Uji Pegawai NNN" dengan NIP palsu berformat valid (TMT CPNS 2099-01); kolom jabatan, wilayah, kodeOrg, golongan, status, dan pendidikan sama dengan roster asli supaya test katalog jabatan tetap bermakna. Data asli disimpan lokal di `prisma/seed-data/private/` (di-gitignore, jangan di-commit): `pegawai.json`, `Daftar Pegawai_*.xls`, dan workbook sumber `Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx`, `Proyeksi PAK.xlsx`, `Profile SDM Kaltara.xlsx`, `Database Pegawai BPS Se-Kaltara Revisi.xlsx`. Minta salinannya dari pengelola lewat kanal privat.
+
+`db:import`, `db:import-abk`, dan `db:import-pak` memakai berkas di `private/` bila ada; roster jatuh ke versi sintetis, workbook tidak punya pengganti. Test yang membaca workbook atau roster asli (parser ABK, pencocokan ABK, parser buffer, kontrak workbook PAK) di-skip tanpa berkas private, termasuk di CI. Setelah roster asli berubah, jalankan `bun run db:generate-synthetic-pegawai` lalu commit `pegawai.json` hasilnya. `prisma/seed-data/kepka-182-abk.json` dan `kepka-182-name-overrides.json` masih memuat data asli karena dibaca runtime; keduanya dipindah ke database oleh tiket impor via UI.
+
 ## Environment
 
 Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah `postgresql://localhost:5432/menara_dev?schema=public`. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev harus port 3002 meskipun template deployment port 3001. .env.test.example disalin ke .env.test untuk integrasi; nama database persis menara_test dan host localhost/127.0.0.1. Lihat [operations](operations.md) untuk environment deployment.
