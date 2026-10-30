@@ -338,6 +338,17 @@ test tetap sumber keputusan akhir.
 
 Dokumen operasional: [development](docs/development.md), [testing](docs/testing.md), [operations](docs/operations.md), [database](docs/database.md), [arsitektur](docs/architecture.md), [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md).
 
+Dokumen lain di `docs/`:
+
+- [API](docs/api.md) — endpoint `/api/v1` dan `/api/sync/v1`, envelope sukses/error, dan status auth per route.
+- [Sync API](docs/sync-api.md) — kontrak snapshot/changes untuk konsumen replika data pegawai.
+- [Glosarium](docs/glossary.md) — istilah domain yang dipakai di nama use case, tipe, dan variabel.
+- [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) — catatan keputusan kepemilikan fakta pegawai dan jabatan; status implementasi di dalamnya bisa tertinggal dari kode.
+- [Layanan kepegawaian](docs/layanan-kepegawaian.md) — catatan keputusan kontrak produk layanan (antrean, konsultasi, permintaan, pustaka); status implementasi di dalamnya bisa tertinggal dari kode.
+- [`docs/modules/`](docs/modules/) — spec dan catatan per modul; berkas `*-plan.md` adalah artefak rencana, bukan kontrak.
+- [`docs/adr/`](docs/adr/) — keputusan arsitektur; ADR yang digantikan tetap disimpan sebagai riwayat.
+- [`docs/agents/`](docs/agents/) — konfigurasi skill Matt: issue tracker, label triage, dan dokumen domain.
+
 <!-- SKILL-ROUTING:START -->
 ## Skills
 
