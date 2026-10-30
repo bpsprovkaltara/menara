@@ -51,6 +51,7 @@ Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-
 | `pnpm test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
 | `pnpm test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
 | `pnpm test:watch` | `vitest` |
+| `bun run test:e2e` | `playwright test` |
 
 Semua perintah dijalankan dari root repositori. Prasyarat: Node.js 22, pnpm 12.6.0, PostgreSQL di host (database pengembangan `menara` dan DB uji per worktree terpisah), serta token GitHub scope `read:packages` untuk memasang `@bpsprovkaltara/design-system`. Langkah salin environment ada di `README.md` dan `docs/development.md`.
 
@@ -302,7 +303,7 @@ melanjutkan.
 | Sync payload/route/outbox | contract/route test + `pnpm test:sync:coverage`; bila locking/transaksi berubah, `pnpm test:sync:concurrency` |
 | ABK/PAK import | parser, plan, boundary, database-import test; verifikasi preview/apply, blocker, idempotensi, transaksi, masking PII |
 | Role/scope KEPALA | `tests/authz.test.ts`, `tests/roles.test.ts`, actor/scope test, dan empty-scope behavior |
-| UI/chart/form | test presenter/helper relevan, lint + type-check, pemeriksaan manual responsif/keyboard/loading/empty/error; jangan mengarang script E2E yang tidak ada |
+| UI/chart/form | test presenter/helper relevan, lint + type-check, pemeriksaan manual responsif/keyboard/loading/empty/error; perubahan peran/navigasi: `bun run test:e2e` (smoke matriks peran) |
 | Lintas fitur | pemeriksaan terarah dulu, lalu `pnpm test`, `pnpm type-check`, `pnpm lint` |
 
 `vitest.sync.config.ts` benar-benar menegakkan threshold 80%

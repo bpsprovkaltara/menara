@@ -59,8 +59,9 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `pnpm test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
 | `pnpm test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
 | `pnpm test:watch` | `vitest` |
+| `bun run test:e2e` | `playwright test` |
 
-dev/build/start menjalankan Next; type-check/lint memeriksa source; test/test:watch Vitest; sync:coverage gate 80% hanya tiga file sync; sync:concurrency memakai database uji nyata. generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
+dev/build/start menjalankan Next; type-check/lint memeriksa source; test/test:watch Vitest; test:e2e Playwright headless ([testing](testing.md)); sync:coverage gate 80% hanya tiga file sync; sync:concurrency memakai database uji nyata. generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
 
 ## Branching dan commit
 

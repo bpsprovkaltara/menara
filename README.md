@@ -147,6 +147,7 @@ di-log, atau di-commit.
 | `pnpm lint` | ESLint |
 | `pnpm type-check` | `tsc --noEmit` |
 | `pnpm test` / `pnpm test:watch` | Vitest |
+| `bun run test:e2e` | Playwright E2E headless (smoke matriks peran) |
 | `pnpm test:sync:concurrency` | Uji konkurensi outbox pegawai |
 | `pnpm test:sync:coverage` | Coverage khusus jalur sync (gate 80%) |
 | `pnpm db:generate` | Generate Prisma client |

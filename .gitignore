@@ -47,6 +47,9 @@ next-env.d.ts
 # artefak lokal
 /graphify-out/
 /.playwright-mcp/
+/e2e/.auth/
+/test-results/
+/playwright-report/
 /dashboard-*.png
 /.codegraph/
 /.claude/

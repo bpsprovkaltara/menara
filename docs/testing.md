@@ -11,6 +11,7 @@ headless) ada di `TESTING.md` workspace dan tidak disalin di sini.
 | Konkurensi outbox sync | `bun run test:sync:concurrency` |
 | Gate coverage sync 80% | `bun run test:sync:coverage` |
 | Type-check / lint | `bun run type-check` / `bun run lint` |
+| E2E Playwright | `bun run test:e2e` (`E2E_SKIP_BUILD=1` memakai `.next` yang ada) |
 
 ## Basis data test
 
@@ -51,3 +52,19 @@ bukan `menara`, `*_dev`, `*_test`. Seed produksi tetap bisa bootstrap admin deng
 Bootstrap `admin@menara.dev` / `Admin123!` tetap ada untuk kompatibilitas
 setup lama; akun `pegawai@menara.dev` tidak lagi dibuat dan tautan
 pegawainya dipindahkan ke `pegawai@test.local`.
+
+## E2E
+
+- Pasang browser sekali: `bunx playwright install chromium`.
+- `playwright.config.ts` memilih port bebas, lalu webServer
+  (`reuseExistingServer: false`) menjalankan `e2e/siapkan-db.ts` (DB
+  `menara_<slug>_e2e_test` dari templat worktree, lalu `db:seed` dengan data
+  demo dan akun uji), `bun run build`, dan `next start`. Secret auth dibuat
+  acak per run.
+- Project `setup` (`e2e/auth.setup.ts`) login UI sekali per akun aktif dan
+  menyimpan `storageState` di `e2e/.auth/` (di-gitignore).
+- `e2e/matriks-peran.spec.ts`: tiap akun membuka halaman utamanya lalu
+  di-redirect `requirePageRole` saat membuka halaman peran lain; akun
+  `nonaktif` tidak bisa masuk.
+- Chromium headless; trace, screenshot, dan video hanya disimpan saat gagal
+  di `test-results/`. Job CI `e2e` mengunggahnya sebagai artefak `e2e-trace`.
