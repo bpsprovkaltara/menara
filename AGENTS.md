@@ -21,7 +21,7 @@ Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan 
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.4.3 |
 | pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
-| Runtime / PostgreSQL | Docker Node 22 / Postgres 17; CI Node 22 / Postgres 16 |
+| Runtime / PostgreSQL | Docker Node 22 / Postgres 16; CI Node 22 / Postgres 16 |
 
 Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
@@ -52,7 +52,7 @@ Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-
 | `pnpm test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
 | `pnpm test:watch` | `vitest` |
 
-Semua perintah dijalankan dari root repositori. Prasyarat: Node.js 22, pnpm 12.6.0, PostgreSQL di host (database pengembangan dan `menara_test` terpisah), serta token GitHub scope `read:packages` untuk memasang `@bpsprovkaltara/design-system`. Langkah salin environment ada di `README.md` dan `docs/development.md`.
+Semua perintah dijalankan dari root repositori. Prasyarat: Node.js 22, pnpm 12.6.0, PostgreSQL di host (database pengembangan `menara` dan DB uji per worktree terpisah), serta token GitHub scope `read:packages` untuk memasang `@bpsprovkaltara/design-system`. Langkah salin environment ada di `README.md` dan `docs/development.md`.
 
 `db:migrate`, `db:push`, seed/import/backfill, dan pembuatan API client
 **mengubah state eksternal**. Terdaftar di sini bukan berarti boleh dijalankan;
@@ -226,8 +226,10 @@ log, outbox, dan perubahan status yang saling terkait harus atomik. Error publik
 tidak boleh membocorkan stack, SQL, credential, atau PII; detail diagnostik
 hanya di server dan tetap tanpa PII.
 
-Integration test database hanya di localhost/127.0.0.1 dengan nama **persis
-`menara_test`** — bukan development bersama, bukan production.
+Integration test database hanya di localhost/127.0.0.1, bernama
+`menara_<slug>_test` yang diturunkan globalSetup dari worktree
+(`tests/helpers/menara-test-db.ts`, guard `^[a-z0-9_]+_test$`) — bukan
+development bersama, bukan production. Lihat `docs/testing.md`.
 
 UI: bangun dari `@bpsprovkaltara/design-system`, composite lokal di
 `src/presentation/components/ui/`, chrome layout di
@@ -296,7 +298,7 @@ melanjutkan.
 |---|---|
 | Pure helper/entity/use case | test unit terarah + invalid/boundary case; `pnpm type-check` |
 | Route, validation, authz | test route/guard, status dan envelope error/success; `pnpm type-check`; `pnpm lint` |
-| Prisma repository/schema/migrasi | test mapping/integritas; `db:generate` bila schema berubah; integration hanya ke `menara_test`; review SQL migrasi |
+| Prisma repository/schema/migrasi | test mapping/integritas; `db:generate` bila schema berubah; integration hanya ke DB uji worktree; review SQL migrasi |
 | Sync payload/route/outbox | contract/route test + `pnpm test:sync:coverage`; bila locking/transaksi berubah, `pnpm test:sync:concurrency` |
 | ABK/PAK import | parser, plan, boundary, database-import test; verifikasi preview/apply, blocker, idempotensi, transaksi, masking PII |
 | Role/scope KEPALA | `tests/authz.test.ts`, `tests/roles.test.ts`, actor/scope test, dan empty-scope behavior |
@@ -333,7 +335,7 @@ data, API, kontrak Sync API, glosarium domain, dokumen per modul, dan ADR.
 Kontrak sync lengkap ada di `docs/sync-api.md`, tetapi implementasi dan contract
 test tetap sumber keputusan akhir.
 
-Dokumen operasional: [development](docs/development.md), [operations](docs/operations.md), [database](docs/database.md), [arsitektur](docs/architecture.md), [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md).
+Dokumen operasional: [development](docs/development.md), [testing](docs/testing.md), [operations](docs/operations.md), [database](docs/database.md), [arsitektur](docs/architecture.md), [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md).
 
 <!-- SKILL-ROUTING:START -->
 ## Skills

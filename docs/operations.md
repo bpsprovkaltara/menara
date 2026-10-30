@@ -4,9 +4,9 @@
 
 | Lingkungan | URL / port | Database / runtime |
 |---|---|---|
-| Lokal | http://localhost:3002 | PostgreSQL host-local menara_dev |
-| Test CI | tanpa deployment | Node22, PostgreSQL16, menara_test |
-| Compose deployment | http://localhost:3001 bila tanpa proxy | Node22, PostgreSQL17, service db |
+| Lokal | http://localhost:3002 | PostgreSQL host-local menara |
+| Test CI | tanpa deployment | Node22, PostgreSQL16, menara_main_test (globalSetup) |
+| Compose deployment | http://localhost:3001 bila tanpa proxy | Node22, PostgreSQL16, service db |
 | Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
 
 Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL staging, pemilik host, dan SLA belum dipelihara — diisi operator. Compose adalah surface staging/production, bukan DB lokal/test. Host mapping DB Compose 127.0.0.1:5434 → db:5432, volume db-data persisten.

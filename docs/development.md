@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Node 22 mengikuti Docker/CI, pnpm 12.6.0 mengikuti packageManager, PostgreSQL host-local untuk menara_dev dan menara_test. Docker dipakai deployment. Versi PostgreSQL deployment 17 dan CI 16; kesetaraan versi lokal diperiksa operator. Verifikasi dengan `node --version`, `pnpm --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
+Node 22 mengikuti Docker/CI, pnpm 12.6.0 mengikuti packageManager, PostgreSQL 16 host-local untuk DB dev `menara` dan DB uji per worktree. Docker dipakai deployment. PostgreSQL 16 dipakai native, Compose, dan CI. Verifikasi dengan `node --version`, `pnpm --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
 
 ## Setup lokal
 
@@ -14,15 +14,14 @@ cp .env.example .env
 # GITHUB_TOKEN sudah diekspor privat ke environment
 pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
 pnpm install --frozen-lockfile
-createdb menara_dev
-createdb menara_test
+createdb menara
 pnpm db:generate
 pnpm exec prisma migrate deploy
 pnpm db:seed
 pnpm dev
 ```
 
-Development berjalan http://localhost:3002; `pnpm start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
+Development berjalan http://localhost:3002; `pnpm start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Seed dev juga menanam akun uji seragam `<peran>@test.local` / `Test1234!` ([testing](testing.md)) dan menolak berjalan bila host DB bukan localhost atau nama DB bukan `menara`, `*_dev`, atau `*_test`. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
 
 ## Data pegawai
 
@@ -32,7 +31,7 @@ Repo hanya memuat roster sintetis: `prisma/seed-data/pegawai.json` berisi "Uji P
 
 ## Environment
 
-Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah `postgresql://localhost:5432/menara_dev?schema=public`. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev harus port 3002 meskipun template deployment port 3001. .env.test.example disalin ke .env.test untuk integrasi; nama database persis menara_test dan host localhost/127.0.0.1. Lihat [operations](operations.md) untuk environment deployment.
+Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah `postgresql://localhost:5432/menara?schema=public`. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev harus port 3002 meskipun template deployment port 3001. .env.test.example disalin ke .env.test untuk integrasi; nama database persis menara_test dan host localhost/127.0.0.1. Lihat [operations](operations.md) untuk environment deployment.
 
 ## Scripts
 
@@ -91,21 +90,19 @@ pnpm lint
 pnpm test:sync:coverage
 ```
 
-Untuk test DB pilih file nyata dan muat environment dedicated:
+Untuk test DB isi `TEST_DATABASE_URL` di `.env.test` sekali; globalSetup
+membacanya sendiri dan menyiapkan DB uji worktree ([testing](testing.md)):
 
 ```bash
-cp .env.test.example .env.test
-set -a
-source .env.test
-set +a
-pnpm test:sync:concurrency
+cp .env.test.example .env.test   # ganti <user>
+bun run test:sync:concurrency
 ```
 
-Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau pathname bukan /menara_test. Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; target coverage kode berubah bukan gate global. CI memakai Node22/Postgres16 dan menjalankan generate, lint, type-check, migrate deploy ke menara_test, unit, concurrency, sync coverage, build.
+Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tidak cocok `^[a-z0-9_]+_test$` ([testing](testing.md)). Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; target coverage kode berubah bukan gate global. CI memakai Node22/Postgres16 dan menjalankan generate, lint, type-check, unit (globalSetup memigrasikan templat menara_main_tmpl_test), concurrency, sync coverage, build.
 
 ## Debugging
 
-- DB tidak terhubung: pg_isready, periksa host/nama DATABASE_URL secara privat, pastikan menara_dev tersedia.
+- DB tidak terhubung: pg_isready, periksa host/nama DATABASE_URL secara privat, pastikan DB dev `menara` tersedia.
 - Client generated hilang/drift: pnpm db:generate; restart dev setelah perubahan generated.
 - Port dev 3002 sibuk: identifikasi proses dengan lsof -i :3002; hentikan proses milik sendiri secara tertib.
 - Login/session: secret konsisten, URL sesuai port/domain; reverse proxy produksi memerlukan AUTH_TRUST_HOST=true. Akun nonaktif/soft-deleted dan role tidak diizinkan tetap ditolak.

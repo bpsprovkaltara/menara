@@ -53,7 +53,7 @@ database dan menolak pengguna nonaktif atau ter-soft-delete.
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.4.3 |
 | pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
-| Runtime / PostgreSQL | Docker Node 22 / Postgres 17; CI Node 22 / Postgres 16 |
+| Runtime / PostgreSQL | Docker Node 22 / Postgres 16; CI Node 22 / Postgres 16 |
 
 Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
@@ -104,20 +104,19 @@ Prasyarat di atas cukup untuk mengembangkan repo dari clone di direktori mana pu
 
 ```bash
 cp .env.example .env
-# Isi DATABASE_URL=postgresql://localhost:5432/menara_dev?schema=public
+# Isi DATABASE_URL=postgresql://localhost:5432/menara?schema=public
 # Isi NEXTAUTH_SECRET, INTERNAL_API_KEY, NEXTAUTH_URL=http://localhost:3002
 # Ekspor GITHUB_TOKEN privat terlebih dahulu:
 pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
 pnpm install --frozen-lockfile
-createdb menara_dev
-createdb menara_test
+createdb menara
 pnpm db:generate
 pnpm exec prisma migrate deploy
 pnpm db:seed
 pnpm dev
 ```
 
-Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001**. Buat secret melalui `openssl rand -base64 32` / `openssl rand -hex 32`. Setup/seed ini hanya ke DB lokal milik sendiri. Login awal seed dev `admin@menara.dev` / `Admin123!`; ganti melalui SEED_ADMIN_EMAIL/PASSWORD, yang wajib pada production. Detail setup dan script lengkap: [development](docs/development.md).
+Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001**. Buat secret melalui `openssl rand -base64 32` / `openssl rand -hex 32`. Setup/seed ini hanya ke DB lokal milik sendiri. Login awal seed dev `admin@menara.dev` / `Admin123!` (ganti melalui SEED_ADMIN_EMAIL/PASSWORD, wajib pada production), plus akun uji seragam `<peran>@test.local` / `Test1234!` — lihat [testing](docs/testing.md). Detail setup dan script lengkap: [development](docs/development.md).
 
 ### Variabel lingkungan
 
@@ -133,8 +132,8 @@ Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | tidak | — | Dipakai deployment container |
 
 Database pengembangan dan pengujian harus host-local dan terpisah. Untuk
-pengujian, salin `.env.test.example` menjadi `.env.test` yang di-ignore; nama
-databasenya harus tetap persis `menara_test`.
+pengujian, salin `.env.test.example` menjadi `.env.test` yang di-ignore dan
+isi `TEST_DATABASE_URL` (server saja); nama DB uji diturunkan dari worktree.
 
 Secret hanya boleh datang dari environment — jangan di-hardcode, ditampilkan,
 di-log, atau di-commit.
@@ -259,7 +258,7 @@ pnpm lint
 |---|---|
 | Entity / helper / use case | Unit test terarah termasuk input invalid dan boundary; `type-check` |
 | Route / validasi / auth | Test route dan guard: status, envelope, typed error; type-check dan lint |
-| Prisma / skema / migrasi | Test mapper dan integritas; generate bila skema berubah; integrasi hanya pada `menara_test`; review SQL |
+| Prisma / skema / migrasi | Test mapper dan integritas; generate bila skema berubah; integrasi hanya pada DB uji worktree; review SQL |
 | Sync / outbox | Contract dan route test; `pnpm test:sync:coverage`; uji konkurensi bila lock atau transaksi berubah |
 | ABK / PAK | Parser, plan, boundary, impor database; preview/apply, blocker, idempotensi, atomisitas, masking PII |
 | KEPALA | Authz, peran, transisi actor, cakupan subtree, dan uji empty-scope eksplisit |
@@ -272,11 +271,11 @@ snapshot/changes. Konfigurasi umum tidak punya threshold global — target ≥80
 berlaku untuk kode baru atau berubah, tapi jangan mengklaim ada gate global.
 
 Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
-persis `menara_test`.
+`menara_<slug>_test` (lihat [testing](docs/testing.md)).
 
 ## Deployment
 
-Dockerfile standalone menjalankan Node 22 di port 3001; Compose menyediakan PostgreSQL 17. Production yang tercatat memakai Coolify dan domain `https://menara.kaltarastats.id`. Rincian, migrasi saat startup, health, backup, dan rollback: [operations](docs/operations.md).
+Dockerfile standalone menjalankan Node 22 di port 3001; Compose menyediakan PostgreSQL 16. Production yang tercatat memakai Coolify dan domain `https://menara.kaltarastats.id`. Rincian, migrasi saat startup, health, backup, dan rollback: [operations](docs/operations.md).
 
 ## Kontribusi
 
@@ -313,7 +312,7 @@ Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi belum dipeliha
 | [Arsitektur](docs/architecture.md) | Lapisan, request, integrasi, kontrak lint |
 | [API](docs/api.md), [Sync API](docs/sync-api.md) | Endpoint dan protokol konsumen |
 | [Database](docs/database.md) | Model, relasi, indeks, migrasi, akses data |
-| [Development](docs/development.md), [Operations](docs/operations.md) | Setup/kontribusi dan deploy/insiden |
+| [Development](docs/development.md), [Testing](docs/testing.md), [Operations](docs/operations.md) | Setup/kontribusi, DB uji/akun uji, dan deploy/insiden |
 | [Glosarium](docs/glossary.md) | Istilah domain |
 | [Profil SDM](docs/modules/profil-sdm.md) | Model dan alur profil/statistik |
 | [Perencanaan ABK](docs/modules/perencanaan-abk.md) | Formasi, kebutuhan, pengisian, periode |

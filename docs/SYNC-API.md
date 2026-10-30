@@ -143,9 +143,8 @@ berarti konsumen mempertahankan nilai lokal, sedangkan `null` mengosongkannya.
 `tests/pegawai-outbox-concurrency.integration.test.ts` memakai dua koneksi
 PostgreSQL nyata untuk membuktikan transaksi kedua menunggu commit transaksi
 pertama sebelum mengalokasikan cursor. Test fail-closed dan hanya aktif untuk
-host `localhost`/`127.0.0.1` dengan nama database persis `menara_test`:
+host `localhost`/`127.0.0.1` pada DB uji worktree yang disiapkan globalSetup ([testing](testing.md)):
 
 ```bash
-set -a; source .env.test; set +a
-pnpm test:sync:concurrency
+bun run test:sync:concurrency   # TEST_DATABASE_URL dari env atau .env.test
 ```

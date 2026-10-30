@@ -7,9 +7,8 @@
  * baris PenugasanJabatan baru (bukan dua). Kalah yang throw di dalam
  * $transaction di-rollback Prisma — tidak ada tulisan parsial.
  *
- * Hanya aktif untuk host localhost/127.0.0.1 dengan database persis
- * `menara_test` (invariant repo: integration test tidak pernah mengarah ke
- * DB dev/produksi).
+ * Hanya aktif bila globalSetup menyiapkan DB uji worktree
+ * (`tests/helpers/menara-test-db.ts`); tidak pernah mengarah ke DB dev/produksi.
  */
 
 import { randomUUID } from "node:crypto";
@@ -18,15 +17,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
 import { ConflictError } from "@/core/errors/domain-error";
-
-function safeTestDatabaseUrl(): string | null {
-  const value = process.env.DATABASE_URL;
-  if (!value) return null;
-  const url = new URL(value);
-  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
-  const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  return isLocal && database === "menara_test" ? value : null;
-}
+import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 
 const databaseUrl = safeTestDatabaseUrl();
 
