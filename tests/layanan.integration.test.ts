@@ -1,5 +1,5 @@
 /**
- * Integration test: tiket layanan di `menara_test`.
+ * Integration test: tiket layanan di DB uji worktree.
  *
  * - Kesetaraan filter SQL (`daftarTiket`, `hitungPemberitahuan`) dengan
  *   `bolehMelihatTiket`/`bolehMenjawabTiket` atas matriks fixture, termasuk
@@ -7,10 +7,10 @@
  * - CAS: balasan paralel dengan penutupan tidak pernah menghasilkan PESAN
  *   sesudah entri status akhir; dua penutupan paralel → satu sukses.
  * - R4 lampiran: round-trip bytea, CHECK migrasi `layanan_r4_lampiran`, dan
- *   atomisitas entri + lampiran (butuh migrasi R4 sudah diterapkan ke menara_test).
+ *   atomisitas entri + lampiran (migrasi R4 diterapkan ke templat oleh globalSetup).
  *
- * Hanya aktif untuk host localhost/127.0.0.1 dengan database persis
- * `menara_test`; tanpa itu suite di-skip.
+ * Hanya aktif bila globalSetup menyiapkan DB uji worktree
+ * (`tests/helpers/menara-test-db.ts`); tanpa itu suite di-skip.
  */
 
 import { randomUUID } from "node:crypto";
@@ -44,7 +44,7 @@ const TERTUTUP: GerbangAntrean = {
   petugas: [],
 };
 
-describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
+describe.runIf(databaseUrl)("layanan tiket (DB uji)", () => {
   let prisma: PrismaClient;
   let store: PrismaTiketStore;
   let gerbangQuery: PrismaGerbangLayananQuery;
@@ -163,7 +163,7 @@ describe.runIf(databaseUrl)("layanan tiket (menara_test)", () => {
       })),
     });
 
-    // menara_test bisa sudah di-seed: pakai fungsi SDM dan Tim SDM yang ada,
+    // DB uji bisa sudah di-seed: pakai fungsi SDM dan Tim SDM yang ada,
     // buat hanya bila belum ada, dan catat hanya ID yang dibuat test ini.
     let timSdm = await prisma.timKerja.findFirst({
       where: {

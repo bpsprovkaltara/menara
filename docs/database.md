@@ -461,7 +461,7 @@ migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang suda
 - PAK anchor/audit/batch dan ABK formasi/kebutuhan/detail/penugasan satu transaksi; SHA-256 APPLIED idempoten. Preview/laporan masking NIP/PII.
 - kepalaId ditulis hanya TetapkanKepalaUnit, tervalidasi aktif/unit/jabatan resmi dan diaudit. Slot tim hanya subset definisi; cabut slot ditolak bila anggota aktif.
 - Query Prisma/SQL parameterized, pilih field minimum bagi client/konsumen. Client import generated sesuai schema.
-- Integrasi mutasi hanya DB localhost/127.0.0.1 bernama menara_test; jangan DB development bersama/production.
+- Integrasi mutasi hanya DB localhost/127.0.0.1 bernama menara_<slug>_test (docs/testing.md); jangan DB development bersama/production.
 
 ## Migration notes
 

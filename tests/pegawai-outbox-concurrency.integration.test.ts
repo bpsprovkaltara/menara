@@ -2,15 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 import { PEGAWAI_OUTBOX_ADVISORY_LOCK_ID } from "../src/core/services/pegawai-change-log";
-
-function safeTestDatabaseUrl(): string | null {
-  const value = process.env.DATABASE_URL;
-  if (!value) return null;
-  const url = new URL(value);
-  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
-  const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  return isLocal && database === "menara_test" ? value : null;
-}
+import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 
 const databaseUrl = safeTestDatabaseUrl();
 

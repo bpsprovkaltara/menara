@@ -24,6 +24,7 @@ import {
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "../src/shared/utils/password";
+import { AKUN_UJI, TEST_PASSWORD, alasanTolakSeedUji } from "./akun-uji";
 import {
   poinDariLabel,
   poinDariRentang,
@@ -1098,8 +1099,51 @@ async function seedDemoTimKerja(input: {
   });
 }
 
+/** Upsert akun uji; idempoten dan mengembalikan peran/status/sandi ke nilai fixture. */
+async function seedAkunUji() {
+  const legacy = { SUPER_ADMIN: AdminRole.SUPER_ADMIN, ADMIN: AdminRole.HR_VIEWER, KEPALA: AdminRole.HR_VIEWER, PEGAWAI: AdminRole.EMPLOYEE } as const;
+  const passwordHash = await hashPassword(TEST_PASSWORD);
+  for (const akun of AKUN_UJI) {
+    const pegawaiId = akun.pegawai ? DEMO_IDS[akun.pegawai] : null;
+    // pegawai_id unik: lepaskan dari akun demo lama (mis. pegawai@menara.dev).
+    if (pegawaiId) {
+      await prisma.user.updateMany({
+        where: { pegawaiId, email: { not: akun.email } },
+        data: { pegawaiId: null },
+      });
+    }
+    const data = {
+      name: akun.nama,
+      password: passwordHash,
+      legacyRole: legacy[akun.peran],
+      activeRole: AppRole[akun.peran],
+      isActive: akun.aktif,
+      pegawaiId,
+    };
+    const user = await prisma.user.upsert({
+      where: { email: akun.email, deletedAt: null },
+      update: data,
+      create: { id: akun.id, email: akun.email, ...data },
+    });
+    await prisma.userRole.deleteMany({ where: { userId: user.id, role: { not: AppRole[akun.peran] } } });
+    await prisma.userRole.upsert({
+      where: { userId_role: { userId: user.id, role: AppRole[akun.peran] } },
+      update: {},
+      create: { userId: user.id, role: AppRole[akun.peran] },
+    });
+  }
+  console.log(`  ✓ akun uji: ${AKUN_UJI.length} (sandi ${TEST_PASSWORD})`);
+}
+
 async function main() {
   console.log("Seeding Menara — data referensi dan contoh modul...");
+
+  // Data demo dan akun uji hanya untuk DB lokal (TESTING.md §4); diperiksa
+  // sebelum tulisan pertama. Bootstrap tanpa demo tetap jalan di produksi.
+  const alasanTolak = shouldSeedDemoData() ? alasanTolakSeedUji(process.env) : null;
+  if (alasanTolak) {
+    throw new Error(`Seed data demo/akun uji ditolak: ${alasanTolak}. Set SEED_DEMO_DATA=false untuk bootstrap saja.`);
+  }
 
   // Override kredensial admin dari env untuk produksi; fallback ke nilai dev.
   if (process.env.NODE_ENV === "production" && !process.env.SEED_ADMIN_PASSWORD) {
@@ -1442,42 +1486,8 @@ async function main() {
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
     await seedDemoData(admin.id);
 
-    // 10. Seed user EMPLOYEE — tautkan ke pegawai demo agar login selalu tersedia
-    const demoPegawai = await prisma.pegawai.findFirst({
-      where: { nip: DEMO_NIP.statistisiMuda, deletedAt: null },
-    });
-    if (demoPegawai) {
-      const emp = await prisma.user.upsert({
-        where: { email: "pegawai@menara.dev", deletedAt: null },
-        update: {
-          name: demoPegawai.namaLengkap,
-          legacyRole: AdminRole.EMPLOYEE,
-          activeRole: AppRole.PEGAWAI,
-          isActive: true,
-          pegawaiId: demoPegawai.id,
-        },
-        create: {
-          id: "00000000-0000-0000-0000-000000000002",
-          email: "pegawai@menara.dev",
-          password: await hashPassword("Pegawai123!"),
-          name: demoPegawai.namaLengkap,
-          legacyRole: AdminRole.EMPLOYEE,
-          activeRole: AppRole.PEGAWAI,
-          isActive: true,
-          pegawaiId: demoPegawai.id,
-        },
-      });
-      await prisma.userRole.upsert({
-        where: {
-          userId_role: { userId: emp.id, role: AppRole.PEGAWAI },
-        },
-        update: {},
-        create: { userId: emp.id, role: AppRole.PEGAWAI },
-      });
-      console.log(`  ✓ employee: ${emp.email} → ${demoPegawai.namaLengkap}`);
-    } else {
-      console.log("  ~ employee user skipped (pegawai demo tidak ditemukan)");
-    }
+    // 10. Akun uji seragam, sebagian ditautkan ke pegawai demo.
+    await seedAkunUji();
   } else {
     console.log("  ~ demo data skipped (SEED_DEMO_DATA=false)");
   }
@@ -1487,7 +1497,7 @@ async function main() {
     `Login admin    : ${adminEmail} / ${process.env.SEED_ADMIN_PASSWORD ? "<from SEED_ADMIN_PASSWORD>" : adminPassword}`,
   );
   if (shouldSeedDemoData()) {
-    console.log("Login employee : pegawai@menara.dev / Pegawai123!");
+    console.log(`Akun uji       : ${AKUN_UJI.map((a) => a.email).join(", ")} / ${TEST_PASSWORD}`);
   }
   console.log("Opsional       : `npm run db:import` untuk impor roster pegawai produksi.");
 }
