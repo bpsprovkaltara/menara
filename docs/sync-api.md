@@ -22,7 +22,7 @@ ada di `API_SCOPES` (`src/core/use-cases/api-client/CreateApiClient.ts`).
 Pencabutan mempertahankan baris untuk jejak audit (`revokedAt` terisi, bukan
 dihapus); rotasi mengganti materi key tanpa membatalkan pencabutan.
 
-Script `pnpm api-client:create <nama> [scope ...]` tetap ada sebagai jalur
+Script `bun run api-client:create <nama> [scope ...]` tetap ada sebagai jalur
 darurat bila UI atau login SUPER_ADMIN tak bisa dipakai, tetapi sengaja
 create-only — menjalankannya dengan nama yang sudah terdaftar akan gagal
 (unique constraint), bukan menimpa key yang ada. Untuk mengganti key client
@@ -134,7 +134,7 @@ berarti konsumen mempertahankan nilai lokal, sedangkan `null` mengosongkannya.
   Penulisan diserialkan dengan advisory transaction lock sehingga urutan cursor
   juga merupakan urutan commit.
   Helper: `src/core/services/pegawai-change-log.ts`.
-- Setelah deploy pertama, jalankan sekali: `pnpm db:backfill-changelog`.
+- Setelah deploy pertama, jalankan sekali: `bun run db:backfill-changelog`.
 - Endpoint legacy `GET /api/internal/pegawai` (lookup by nip/ids) kini juga
   menerima Bearer key; header `X-Internal-Api-Key` deprecated.
 

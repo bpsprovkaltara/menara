@@ -52,10 +52,10 @@ database dan menolak pengguna nonaktif atau ter-soft-delete.
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.4.3 |
-| pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
-| Runtime / PostgreSQL | Docker Node 22 / Postgres 16; CI Node 22 / Postgres 16 |
+| Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
+| Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
 
-Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
+Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
 ### Arsitektur
 
@@ -90,13 +90,12 @@ atau `noContent()` di dalam `withErrorMapping()`.
 
 ### Prasyarat
 
-- Node.js 22 dan pnpm 12.6.0 (versi pasti di `packageManager`, `package.json`).
+- Bun 1.3.14 (versi pasti di `packageManager`, `package.json`).
 - PostgreSQL di host, dengan database pengembangan dan pengujian terpisah.
 - Token GitHub (scope `read:packages`) untuk mengambil paket
-  `@bpsprovkaltara/design-system` dari GitHub Packages. pnpm ≥11.5.3 tidak
-  membaca `${VAR}` dari `.npmrc` proyek, jadi simpan token di auth tingkat
-  user sekali saja:
-  `pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"`.
+  `@bpsprovkaltara/design-system` dari GitHub Packages. `.npmrc` proyek hanya
+  memuat registry; simpan token di `~/.npmrc` user sekali saja (Bun membacanya):
+  `echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> ~/.npmrc`.
 
 Prasyarat di atas cukup untuk mengembangkan repo dari clone di direktori mana pun. Workflow atau layout folder di luar repo ini tidak diperlukan.
 
@@ -107,16 +106,16 @@ cp .env.example .env
 # Isi DATABASE_URL=postgresql://localhost:5432/menara?schema=public
 # Isi NEXTAUTH_SECRET, INTERNAL_API_KEY, NEXTAUTH_URL=http://localhost:3002
 # Ekspor GITHUB_TOKEN privat terlebih dahulu:
-pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
-pnpm install --frozen-lockfile
+echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> ~/.npmrc   # sekali per mesin
+bun install --frozen-lockfile
 createdb menara
-pnpm db:generate
-pnpm exec prisma migrate deploy
-pnpm db:seed
-pnpm dev
+bun run db:generate
+bunx prisma migrate deploy
+bun run db:seed
+bun run dev
 ```
 
-Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001**. Buat secret melalui `openssl rand -base64 32` / `openssl rand -hex 32`. Setup/seed ini hanya ke DB lokal milik sendiri. Login awal seed dev `admin@menara.dev` / `Admin123!` (ganti melalui SEED_ADMIN_EMAIL/PASSWORD, wajib pada production), plus akun uji seragam `<peran>@test.local` / `Test1234!` — lihat [testing](docs/testing.md). Detail setup dan script lengkap: [development](docs/development.md).
+Dev server berjalan **http://localhost:3002**; `bun run start` produksi port **3001**. Buat secret melalui `openssl rand -base64 32` / `openssl rand -hex 32`. Setup/seed ini hanya ke DB lokal milik sendiri. Login awal seed dev `admin@menara.dev` / `Admin123!` (ganti melalui SEED_ADMIN_EMAIL/PASSWORD, wajib pada production), plus akun uji seragam `<peran>@test.local` / `Test1234!` — lihat [testing](docs/testing.md). Detail setup dan script lengkap: [development](docs/development.md).
 
 ### Variabel lingkungan
 
@@ -124,7 +123,7 @@ Dev server berjalan **http://localhost:3002**; `pnpm start` produksi port **3001
 |---|---|---|---|
 | `DATABASE_URL` | ya | — | Koneksi PostgreSQL |
 | `NEXTAUTH_SECRET` | ya | — | Kunci penandatangan JWT (`openssl rand -base64 32`) |
-| `NEXTAUTH_URL` | ya | — | URL kanonis. Untuk `pnpm dev` isi `http://localhost:3002`. `.env.example` memakai `http://localhost:3001` karena itu port `pnpm start` dan image |
+| `NEXTAUTH_URL` | ya | — | URL kanonis. Untuk `bun run dev` isi `http://localhost:3002`. `.env.example` memakai `http://localhost:3001` karena itu port `bun run start` dan image |
 | `INTERNAL_API_KEY` | ya | — | Secret bersama untuk panggilan service-to-service |
 | `GITHUB_TOKEN` | ya saat install | — | Akses GitHub Packages untuk design system |
 | `NODE_ENV` | tidak | `development` | `development` / `production` |
@@ -142,23 +141,23 @@ di-log, atau di-commit.
 
 | Perintah | Kegunaan |
 |---|---|
-| `pnpm dev` | Dev server pada port 3002 |
-| `pnpm build` / `pnpm start` | Build dan jalankan produksi (port 3001) |
-| `pnpm lint` | ESLint |
-| `pnpm type-check` | `tsc --noEmit` |
-| `pnpm test` / `pnpm test:watch` | Vitest |
+| `bun run dev` | Dev server pada port 3002 |
+| `bun run build` / `bun run start` | Build dan jalankan produksi (port 3001) |
+| `bun run lint` | ESLint |
+| `bun run type-check` | `tsc --noEmit` |
+| `bun run test` / `bun run test:watch` | Vitest |
 | `bun run test:e2e` | Playwright E2E headless (smoke matriks peran) |
-| `pnpm test:sync:concurrency` | Uji konkurensi outbox pegawai |
-| `pnpm test:sync:coverage` | Coverage khusus jalur sync (gate 80%) |
-| `pnpm db:generate` | Generate Prisma client |
-| `pnpm db:push` / `pnpm db:migrate` | Terapkan skema |
-| `pnpm db:seed` | Isi data awal |
-| `pnpm db:studio` | Prisma Studio |
-| `pnpm db:import` | Impor pegawai |
-| `pnpm db:import-abk` / `pnpm db:import-pak` | Impor workbook ABK / PAK |
-| `pnpm db:backfill-changelog` | Backfill `PegawaiChangeLog` |
-| `pnpm db:migrate-skp` | Migrasi SKP ke AK bulanan |
-| `pnpm api-client:create` | Buat API client beserta kuncinya |
+| `bun run test:sync:concurrency` | Uji konkurensi outbox pegawai |
+| `bun run test:sync:coverage` | Coverage khusus jalur sync (gate 80%) |
+| `bun run db:generate` | Generate Prisma client |
+| `bun run db:push` / `bun run db:migrate` | Terapkan skema |
+| `bun run db:seed` | Isi data awal |
+| `bun run db:studio` | Prisma Studio |
+| `bun run db:import` | Impor pegawai |
+| `bun run db:import-abk` / `bun run db:import-pak` | Impor workbook ABK / PAK |
+| `bun run db:backfill-changelog` | Backfill `PegawaiChangeLog` |
+| `bun run db:migrate-skp` | Migrasi SKP ke AK bulanan |
+| `bun run api-client:create` | Buat API client beserta kuncinya |
 
 > Perintah database dan `api-client:create` **mengubah state**. Verifikasi target
 > database sebelum menjalankannya.
@@ -249,10 +248,10 @@ NIP dan PII dimasking pada preview maupun laporan tersimpan.
 ### Pengujian
 
 ```bash
-pnpm test
-pnpm test:sync:coverage
-pnpm type-check
-pnpm lint
+bun run test
+bun run test:sync:coverage
+bun run type-check
+bun run lint
 ```
 
 | Jenis perubahan | Verifikasi |
@@ -260,11 +259,11 @@ pnpm lint
 | Entity / helper / use case | Unit test terarah termasuk input invalid dan boundary; `type-check` |
 | Route / validasi / auth | Test route dan guard: status, envelope, typed error; type-check dan lint |
 | Prisma / skema / migrasi | Test mapper dan integritas; generate bila skema berubah; integrasi hanya pada DB uji worktree; review SQL |
-| Sync / outbox | Contract dan route test; `pnpm test:sync:coverage`; uji konkurensi bila lock atau transaksi berubah |
+| Sync / outbox | Contract dan route test; `bun run test:sync:coverage`; uji konkurensi bila lock atau transaksi berubah |
 | ABK / PAK | Parser, plan, boundary, impor database; preview/apply, blocker, idempotensi, atomisitas, masking PII |
 | KEPALA | Authz, peran, transisi actor, cakupan subtree, dan uji empty-scope eksplisit |
 | UI / chart / form | Test presenter dan helper; type-check/lint; cek manual responsif, keyboard, loading, empty, error |
-| Lintas fitur | Uji terarah dulu, lalu `pnpm test`, `pnpm type-check`, `pnpm lint` |
+| Lintas fitur | Uji terarah dulu, lalu `bun run test`, `bun run type-check`, `bun run lint` |
 
 `vitest.sync.config.ts` menegakkan threshold 80% (lines/functions/statements/
 branches) **hanya** pada `pegawai-change-log.ts` dan route sync
@@ -276,7 +275,7 @@ Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
 
 ## Deployment
 
-Dockerfile standalone menjalankan Node 22 di port 3001; Compose menyediakan PostgreSQL 16. Production yang tercatat memakai Coolify dan domain `https://menara.kaltarastats.id`. Rincian, migrasi saat startup, health, backup, dan rollback: [operations](docs/operations.md).
+Dockerfile standalone menjalankan Bun (`oven/bun:1.3.14-slim`) di port 3001; Compose menyediakan PostgreSQL 16. Production yang tercatat memakai Coolify dan domain `https://menara.kaltarastats.id`. Rincian, migrasi saat startup, health, backup, dan rollback: [operations](docs/operations.md).
 
 ## Kontribusi
 

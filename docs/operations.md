@@ -5,8 +5,8 @@
 | Lingkungan | URL / port | Database / runtime |
 |---|---|---|
 | Lokal | http://localhost:3002 | PostgreSQL host-local menara |
-| Test CI | tanpa deployment | Node22, PostgreSQL16, menara_main_test (globalSetup) |
-| Compose deployment | http://localhost:3001 bila tanpa proxy | Node22, PostgreSQL16, service db |
+| Test CI | tanpa deployment | Bun 1.3.14, PostgreSQL16, menara_main_test (globalSetup) |
+| Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.3.14-slim`, PostgreSQL16, service db |
 | Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
 
 Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL staging, pemilik host, dan SLA belum dipelihara — diisi operator. Compose adalah surface staging/production, bukan DB lokal/test. Host mapping DB Compose 127.0.0.1:5434 → db:5432, volume db-data persisten.
@@ -29,7 +29,7 @@ Jangan mencetak environment/URL bercredential. Token paket bukan API key sync. N
 
 ## Build dan image
 
-Dockerfile tahap deps → builder → runner, Node22-slim. deps mengambil GITHUB_TOKEN Build Secret (fallback ARG), memasang pnpm frozen lock, lalu menghapus auth user dalam RUN sama. builder generate Prisma, bundle scripts seed/import, Next standalone. Build DATABASE_URL dummy hanya untuk eager initialization, tidak membuka DB nyata. Runner non-root nextjs, global Prisma7.8.0, generated client dan prisma/*.mjs, EXPOSE3001. Health tiap30s, timeout5s, grace20s, retry3.
+Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps mengambil GITHUB_TOKEN Build Secret (fallback ARG), memasang `bun install --frozen-lockfile`, lalu menghapus auth user dalam RUN sama. builder generate Prisma, bundle scripts seed/import, Next standalone. Build DATABASE_URL dummy hanya untuk eager initialization, tidak membuka DB nyata. Runner non-root nextjs, global Prisma7.8.0, generated client dan prisma/*.mjs, EXPOSE3001. Health tiap30s, timeout5s, grace20s, retry3.
 
 ## Deploy procedure
 
@@ -51,7 +51,7 @@ docker compose ps
 curl --fail http://localhost:3001/api/health
 ```
 
-Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server. Kegagalan migration menggagalkan startup. Jangan db:push pada produksi. Untuk deployment non-image gunakan pnpm install --frozen-lockfile, pnpm db:generate, pnpm build, lalu pnpm start setelah migrate deploy dengan environment yang tepat.
+Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server. Kegagalan migration menggagalkan startup. Jangan db:push pada produksi. Untuk deployment non-image gunakan bun install --frozen-lockfile, bun run db:generate, bun run build, lalu bun run start setelah migrate deploy dengan environment yang tepat.
 
 ### Coolify
 
@@ -138,4 +138,4 @@ Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
 
 ## Recovery
 
-Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui pnpm db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.
+Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui bun run db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.

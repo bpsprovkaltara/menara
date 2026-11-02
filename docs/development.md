@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Node 22 mengikuti Docker/CI, pnpm 12.6.0 mengikuti packageManager, PostgreSQL 16 host-local untuk DB dev `menara` dan DB uji per worktree. Docker dipakai deployment. PostgreSQL 16 dipakai native, Compose, dan CI. Verifikasi dengan `node --version`, `pnpm --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
+Bun 1.3.14 mengikuti packageManager (Docker dan CI memakai versi sama), PostgreSQL 16 host-local untuk DB dev `menara` dan DB uji per worktree. Docker dipakai deployment. PostgreSQL 16 dipakai native, Compose, dan CI. Verifikasi dengan `bun --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
 
 ## Setup lokal
 
@@ -12,16 +12,16 @@ cd menara
 cp .env.example .env
 # Isi DATABASE_URL lokal, secret, NEXTAUTH_URL=http://localhost:3002
 # GITHUB_TOKEN sudah diekspor privat ke environment
-pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
-pnpm install --frozen-lockfile
+echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> ~/.npmrc   # sekali per mesin
+bun install --frozen-lockfile
 createdb menara
-pnpm db:generate
-pnpm exec prisma migrate deploy
-pnpm db:seed
-pnpm dev
+bun run db:generate
+bunx prisma migrate deploy
+bun run db:seed
+bun run dev
 ```
 
-Development berjalan http://localhost:3002; `pnpm start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Seed dev juga menanam akun uji seragam `<peran>@test.local` / `Test1234!` ([testing](testing.md)) dan menolak berjalan bila host DB bukan localhost atau nama DB bukan `menara`, `*_dev`, atau `*_test`. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
+Development berjalan http://localhost:3002; `bun run start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Seed dev juga menanam akun uji seragam `<peran>@test.local` / `Test1234!` ([testing](testing.md)) dan menolak berjalan bila host DB bukan localhost atau nama DB bukan `menara`, `*_dev`, atau `*_test`. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
 
 ## Data pegawai
 
@@ -37,28 +37,28 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 
 | Script | Perintah verbatim |
 |---|---|
-| `pnpm dev` | `next dev -p 3002` |
-| `pnpm build` | `next build` |
-| `pnpm start` | `next start -p 3001` |
-| `pnpm lint` | `eslint` |
-| `pnpm type-check` | `tsc --noEmit` |
-| `pnpm db:generate` | `prisma generate` |
-| `pnpm db:push` | `prisma db push` |
-| `pnpm db:migrate` | `prisma migrate dev` |
-| `pnpm db:seed` | `tsx prisma/seed.ts` |
-| `pnpm db:import` | `tsx prisma/import-pegawai.ts` |
-| `pnpm db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
-| `pnpm db:import-abk` | `tsx scripts/import-abk.ts` |
-| `pnpm db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
-| `pnpm db:import-pak` | `tsx scripts/import-pak.ts` |
-| `pnpm db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
-| `pnpm db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
-| `pnpm api-client:create` | `tsx prisma/create-api-client.ts` |
-| `pnpm db:studio` | `prisma studio` |
-| `pnpm test` | `vitest run` |
-| `pnpm test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
-| `pnpm test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
-| `pnpm test:watch` | `vitest` |
+| `bun run dev` | `next dev -p 3002` |
+| `bun run build` | `next build` |
+| `bun run start` | `next start -p 3001` |
+| `bun run lint` | `eslint` |
+| `bun run type-check` | `tsc --noEmit` |
+| `bun run db:generate` | `prisma generate` |
+| `bun run db:push` | `prisma db push` |
+| `bun run db:migrate` | `prisma migrate dev` |
+| `bun run db:seed` | `tsx prisma/seed.ts` |
+| `bun run db:import` | `tsx prisma/import-pegawai.ts` |
+| `bun run db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
+| `bun run db:import-abk` | `tsx scripts/import-abk.ts` |
+| `bun run db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
+| `bun run db:import-pak` | `tsx scripts/import-pak.ts` |
+| `bun run db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
+| `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
+| `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
+| `bun run db:studio` | `prisma studio` |
+| `bun run test` | `vitest run` |
+| `bun run test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
+| `bun run test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
+| `bun run test:watch` | `vitest` |
 | `bun run test:e2e` | `playwright test` |
 
 dev/build/start menjalankan Next; type-check/lint memeriksa source; test/test:watch Vitest; test:e2e Playwright headless ([testing](testing.md)); sync:coverage gate 80% hanya tiga file sync; sync:concurrency memakai database uji nyata. generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
@@ -85,10 +85,10 @@ Domain memakai istilah Indonesia; teknis boleh Inggris. Alias @/* ke src/*. Enti
 ## Testing
 
 ```bash
-pnpm test
-pnpm type-check
-pnpm lint
-pnpm test:sync:coverage
+bun run test
+bun run type-check
+bun run lint
+bun run test:sync:coverage
 ```
 
 Untuk test DB isi `TEST_DATABASE_URL` di `.env.test` sekali; globalSetup
@@ -104,7 +104,7 @@ Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tid
 ## Debugging
 
 - DB tidak terhubung: pg_isready, periksa host/nama DATABASE_URL secara privat, pastikan DB dev `menara` tersedia.
-- Client generated hilang/drift: pnpm db:generate; restart dev setelah perubahan generated.
+- Client generated hilang/drift: bun run db:generate; restart dev setelah perubahan generated.
 - Port dev 3002 sibuk: identifikasi proses dengan lsof -i :3002; hentikan proses milik sendiri secara tertib.
 - Login/session: secret konsisten, URL sesuai port/domain; reverse proxy produksi memerlukan AUTH_TRUST_HOST=true. Akun nonaktif/soft-deleted dan role tidak diizinkan tetap ditolak.
 - Validasi API: periksa error/code/details; gunakan data sintetis. Logging SQL/auth dapat memuat PII; jangan mengaktifkan dump payload atau secret pada lingkungan berdata asli.

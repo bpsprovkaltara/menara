@@ -442,16 +442,16 @@ Direktori kronologis di `prisma/migrations/`:
 - `20261021090000_layanan_r4_lampiran`
 
 ```bash
-pnpm db:migrate
-pnpm db:generate
-pnpm exec prisma migrate deploy
+bun run db:migrate
+bun run db:generate
+bunx prisma migrate deploy
 ```
 
 migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang sudah direview. db:push hanya eksperimen lokal, tidak untuk produksi. Startup Docker menjalankan migrate deploy. Review SQL backfill, CHECK/partial index dan constraint NOT VALID; status validasi aktual dilihat DB operator, bukan diasumsikan dari file.
 
 ## Seeding
 
-`pnpm db:seed` mengisi referensi/bootstrap; roster lewat db:import, ABK/PAK lewat script yang memiliki dry-run/report dan apply. Backfill katalog dijalankan setelah peninjauan plan. Production membutuhkan SEED_ADMIN_PASSWORD, image membawa seed.mjs/import-pegawai.mjs. Detail setup [development](development.md), operasi [operations](operations.md). Tidak menjalankan impor/seed hanya untuk dokumentasi.
+`bun run db:seed` mengisi referensi/bootstrap; roster lewat db:import, ABK/PAK lewat script yang memiliki dry-run/report dan apply. Backfill katalog dijalankan setelah peninjauan plan. Production membutuhkan SEED_ADMIN_PASSWORD, image membawa seed.mjs/import-pegawai.mjs. Detail setup [development](development.md), operasi [operations](operations.md). Tidak menjalankan impor/seed hanya untuk dokumentasi.
 
 ## Aturan akses data
 
