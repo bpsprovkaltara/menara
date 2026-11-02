@@ -20,10 +20,10 @@ Kontrak arsitektur merujuk source saat ini, termasuk WIP; ADR menyimpan keputusa
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.4.3 |
-| pnpm | 12.6.0 (packageManager dan dokumen pertama lock) |
-| Runtime / PostgreSQL | Docker Node 22 / Postgres 17; CI Node 22 / Postgres 16 |
+| Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
+| Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 17; CI Bun 1.3.14 / Postgres 16 |
 
-Versi dependency di atas berasal dari importer runtime pada dokumen kedua `pnpm-lock.yaml`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
+Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
 
 ## System context
 
@@ -92,7 +92,7 @@ Proxy matcher: `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; se
 
 ## Integrasi eksternal
 
-- GitHub Packages menyediakan DS privat; build gagal 401 bila credential/read:packages tidak tersedia. Auth pnpm user mengikuti CI, bukan ekspansi token .npmrc proyek yang diabaikan pnpm baru.
+- GitHub Packages menyediakan DS privat; build gagal 401 bila credential/read:packages tidak tersedia. Lokal: token di `~/.npmrc` user (dibaca Bun); CI dan Docker menambah `_authToken` ke `.npmrc` hanya saat install.
 - Workbook gagal parsing, referensi tidak dikenal, konflik, atau canonical drift menjadi laporan/blocker sebelum apply.
 - Sync memakai snapshot state idempoten dan tombstone, bukan diff atau hard-delete; jangan advance cursor ketika transaksi replika gagal.
 - Database gagal memberi GET /api/health 503 degraded; endpoint publik ini tidak memakai envelope domain.
