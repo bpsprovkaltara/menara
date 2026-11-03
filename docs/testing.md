@@ -121,6 +121,28 @@ pegawainya dipindahkan ke `pegawai@test.local`.
   produksi di CI); tanpa webServer dan tanpa DB lokal. Akun uji harus sudah
   di-seed di server itu.
 
+## CI
+
+`.github/workflows/ci.yml` punya tiga job (`TESTING.md` §8 workspace):
+
+| Job | Isi |
+|---|---|
+| `quality` | lint tanpa warning (`--max-warnings 0`), typecheck, `test:coverage` terhadap service Postgres, build |
+| `e2e` | build image produksi dari `Dockerfile`, jalankan container (`--network host`, entrypoint menjalankan migrasi), seed akun uji dari checkout, lalu Playwright dengan `E2E_BASE_URL` ke container |
+| `security` | `bun audit --audit-level=critical`, gitleaks CLI (rentang PR; seluruh riwayat saat push ke main), zizmor |
+
+- Env produksi (`NODE_ENV=production`, secret fiktif per run) hanya ada di
+  `docker run -e`. Seed berjalan di host dengan `NODE_ENV=test`, karena seed
+  menolak produksi.
+- Kesiapan container dicek lewat `/api/health` (`status: ok`) lalu `/login`.
+  Saat gagal, job mencetak `docker logs` dan mengunggah `e2e-trace`.
+- Semua `uses:` dipin SHA dengan komentar versi; `concurrency` membatalkan run
+  PR yang tergantikan.
+- Ambang audit `critical` karena temuan `high` yang tersisa transitif; naikkan
+  ke `high` setelah dependency-nya diperbarui.
+- `.gitleaksignore` memuat fingerprint nilai fiktif di fixture test. Tambah
+  entri hanya untuk nilai yang terbukti bukan secret, dengan komentar alasan.
+
 ## Skill verifikasi
 
 `verify-menara` belum ada; dibuat di tiket fachriizzudin/project-rules#70 (`TESTING.md` §5d).

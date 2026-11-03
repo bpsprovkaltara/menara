@@ -1,0 +1,2 @@
+# Nilai fiktif untuk test, bukan secret nyata (INTERNAL_API_KEY palsu di fixture).
+ecf8bb5e4ff4b8b20ea2e1180d3b82d24e07e04e:tests/internal-pegawai-route.test.ts:generic-api-key:97

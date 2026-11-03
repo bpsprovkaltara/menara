@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Plus, Pencil } from "lucide-react";
 import { Button } from "@bpsprovkaltara/design-system";
 import { FormSheet } from "@bpsprovkaltara/design-system";
@@ -48,7 +48,7 @@ export function TimFormSheet({ options, row, trigger }: TimFormSheetProps) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     setError,
     clearErrors,
@@ -65,8 +65,8 @@ export function TimFormSheet({ options, row, trigger }: TimFormSheetProps) {
     refresh: true,
   });
 
-  const cakupan = watch("berlakuPadaJenisSatker");
-  const slotIds = watch("jabatanPenugasanIds");
+  const cakupan = useWatch({ control, name: "berlakuPadaJenisSatker" });
+  const slotIds = useWatch({ control, name: "jabatanPenugasanIds" });
 
   const toggleJenis = (jenis: JenisSatker, checked: boolean) => {
     const next = checked

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { JenisRencana } from "@/generated/prisma/enums";
 import { JENIS_RENCANA_LABELS } from "@/shared/constants";
@@ -103,7 +103,7 @@ function RencanaForm({
 }) {
   const {
     register,
-    watch,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<FormValues>({
@@ -114,8 +114,8 @@ function RencanaForm({
     },
   });
 
-  const jenis = watch("jenis");
-  const formasiJabatanId = watch("formasiJabatanId");
+  const jenis = useWatch({ control, name: "jenis" });
+  const formasiJabatanId = useWatch({ control, name: "formasiJabatanId" });
   const butuhPegawai = jenis !== JenisRencana.PEGAWAI_BARU;
   const butuhFormasi = jenis !== JenisRencana.KELUAR;
 
