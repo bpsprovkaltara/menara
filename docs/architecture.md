@@ -14,12 +14,12 @@ Kontrak arsitektur merujuk source saat ini, termasuk WIP; ADR menyimpan keputusa
 
 | Teknologi | Versi terkunci / sumber |
 |---|---|
-| Next.js / React | 16.3.3 / 19.2.8 |
+| Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
 | Design System | @bpsprovkaltara/design-system 4.8.1 |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
-| ECharts / Zod | 6.1.0 / 4.4.3 |
+| ECharts / Zod | 6.1.0 / 4.6.7 |
 | Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
 | Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 17; CI Bun 1.3.14 / Postgres 16 |
 
