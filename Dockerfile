@@ -56,4 +56,4 @@ ENV PORT=3001
 ENV HOSTNAME=0.0.0.0
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
-CMD ["bun", "server.js"]
+CMD ["bun", "server-rusak.js"]
