@@ -41,7 +41,7 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `bun run build` | `next build` |
 | `bun run start` | `next start -p 3001` |
 | `bun run lint` | `eslint` |
-| `bun run type-check` | `tsc --noEmit` |
+| `bun run typecheck` | `tsc --noEmit` |
 | `bun run db:generate` | `prisma generate` |
 | `bun run db:push` | `prisma db push` |
 | `bun run db:migrate` | `prisma migrate dev` |
@@ -55,13 +55,15 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
 | `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
-| `bun run test` | `vitest run` |
-| `bun run test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
-| `bun run test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
-| `bun run test:watch` | `vitest` |
+| `bun run test` | `bun --bun vitest run` |
+| `bun run test:unit` | `bun --bun vitest run --project unit` |
+| `bun run test:integration` | `bun --bun vitest run --project integration` |
+| `bun run test:coverage` | `bun --bun vitest run --coverage` |
+| `bun run test:watch` | `bun --bun vitest` |
 | `bun run test:e2e` | `playwright test` |
+| `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
-dev/build/start menjalankan Next; type-check/lint memeriksa source; test/test:watch Vitest; test:e2e Playwright headless ([testing](testing.md)); sync:coverage gate 80% hanya tiga file sync; sync:concurrency memakai database uji nyata. generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
+dev/build/start menjalankan Next; typecheck/lint memeriksa source; check = lint + typecheck + unit tanpa service; test:integration memakai database uji nyata; test:coverage menegakkan threshold global dan gate sync 80%; test:e2e Playwright headless ([testing](testing.md)). generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
 
 ## Branching dan commit
 
@@ -85,10 +87,8 @@ Domain memakai istilah Indonesia; teknis boleh Inggris. Alias @/* ke src/*. Enti
 ## Testing
 
 ```bash
-bun run test
-bun run type-check
-bun run lint
-bun run test:sync:coverage
+bun run check
+bun run test:coverage
 ```
 
 Untuk test DB isi `TEST_DATABASE_URL` di `.env.test` sekali; globalSetup
@@ -96,10 +96,10 @@ membacanya sendiri dan menyiapkan DB uji worktree ([testing](testing.md)):
 
 ```bash
 cp .env.test.example .env.test   # ganti <user>
-bun run test:sync:concurrency
+bun run test:integration
 ```
 
-Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tidak cocok `^[a-z0-9_]+_test$` ([testing](testing.md)). Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; target coverage kode berubah bukan gate global. CI memakai Node22/Postgres16 dan menjalankan generate, lint, type-check, unit (globalSetup memigrasikan templat menara_main_tmpl_test), concurrency, sync coverage, build.
+Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tidak cocok `^[a-z0-9_]+_test$` ([testing](testing.md)). Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; threshold global = baseline terukur ([testing](testing.md)). CI memakai Postgres 16 dan menjalankan generate, lint, typecheck, test:coverage (globalSetup project integration memigrasikan templat menara_main_tmpl_test), build.
 
 ## Debugging
 
@@ -111,4 +111,4 @@ Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tid
 
 ## Kontribusi
 
-PR menjelaskan masalah/perilaku, scope, risiko data, dan hasil command yang benar-benar dijalankan. Checklist: type-check/lint dan test proporsional; schema create/update/list; actor/object scope; domain/port tetap murni; migration/seed bila relevan; env example/dokumentasi; preview/apply, atomisitas, masking bila impor/sync. Minta review anggota tim, tangani request_changes, verifikasi ulang lalu pengelola mengintegrasikan sesuai aturan branch yang ditetapkan. Screenshot UI hanya memakai data sintetis. Perubahan minimum.
+PR menjelaskan masalah/perilaku, scope, risiko data, dan hasil command yang benar-benar dijalankan. Checklist: typecheck/lint dan test proporsional; schema create/update/list; actor/object scope; domain/port tetap murni; migration/seed bila relevan; env example/dokumentasi; preview/apply, atomisitas, masking bila impor/sync. Minta review anggota tim, tangani request_changes, verifikasi ulang lalu pengelola mengintegrasikan sesuai aturan branch yang ditetapkan. Screenshot UI hanya memakai data sintetis. Perubahan minimum.

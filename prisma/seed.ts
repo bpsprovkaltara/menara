@@ -23,7 +23,7 @@ import {
   SumberDataPak,
 } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { hashPassword } from "../src/shared/utils/password";
+import { BunPasswordHasher } from "../src/infrastructure/auth/BunPasswordHasher";
 import { AKUN_UJI, TEST_PASSWORD, alasanTolakSeedUji } from "./akun-uji";
 import {
   poinDariLabel,
@@ -47,6 +47,8 @@ import {
   type TimSdmSeedRow,
   type TimOrganikSeedRow,
 } from "./seed-tim-organik";
+
+const passwordHasher = new BunPasswordHasher();
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -1102,7 +1104,7 @@ async function seedDemoTimKerja(input: {
 /** Upsert akun uji; idempoten dan mengembalikan peran/status/sandi ke nilai fixture. */
 async function seedAkunUji() {
   const legacy = { SUPER_ADMIN: AdminRole.SUPER_ADMIN, ADMIN: AdminRole.HR_VIEWER, KEPALA: AdminRole.HR_VIEWER, PEGAWAI: AdminRole.EMPLOYEE } as const;
-  const passwordHash = await hashPassword(TEST_PASSWORD);
+  const passwordHash = await passwordHasher.hash(TEST_PASSWORD);
   for (const akun of AKUN_UJI) {
     const pegawaiId = akun.pegawai ? DEMO_IDS[akun.pegawai] : null;
     // pegawai_id unik: lepaskan dari akun demo lama (mis. pegawai@menara.dev).
@@ -1162,7 +1164,7 @@ async function main() {
     create: {
       id: "00000000-0000-0000-0000-000000000001",
       email: adminEmail,
-      password: await hashPassword(adminPassword),
+      password: await passwordHasher.hash(adminPassword),
       name: "Super Admin",
       legacyRole: AdminRole.SUPER_ADMIN,
       activeRole: AppRole.SUPER_ADMIN,

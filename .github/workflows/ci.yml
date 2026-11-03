@@ -49,24 +49,20 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # src/generated tidak di-commit; lint dan type-check butuh client-nya.
+      # src/generated tidak di-commit; lint dan typecheck butuh client-nya.
       - name: Generate Prisma client
         run: bun run db:generate
 
       - name: Lint
         run: bun run lint
 
-      - name: Type-check
-        run: bun run type-check
+      - name: Typecheck
+        run: bun run typecheck
 
-      - name: Unit tests
-        run: bun run test
-
-      - name: Sync outbox concurrency test
-        run: bun run test:sync:concurrency
-
-      - name: Sync coverage gate
-        run: bun run test:sync:coverage
+      # Unit + integration (termasuk konkurensi outbox) dengan threshold global
+      # dan gate sync 80% (vitest.config.ts).
+      - name: Tests with coverage gate
+        run: bun run test:coverage
 
       - name: Build
         run: bun run build

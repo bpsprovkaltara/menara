@@ -45,12 +45,14 @@ describe("periksaTransisiTiket (R1 konsultasi)", () => {
   });
 
   it("tidak menerima parameter peran: SUPER_ADMIN tidak punya bypass", () => {
-    periksaTransisiTiket({
+    const tanpaPeran = periksaTransisiTiket({ ...dasar, aktor: "PEMILIK" });
+    const denganPeran = periksaTransisiTiket({
       ...dasar,
       aktor: "PEMILIK",
       // @ts-expect-error periksaTransisiTiket sengaja tanpa parameter AppRole
       role: "SUPER_ADMIN",
     });
+    assert.equal(denganPeran, tanpaPeran);
   });
 });
 

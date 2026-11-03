@@ -11,7 +11,7 @@ import {
   resolveUpdatePegawaiAccountRolesUseCase,
 } from "@/application/composition/pegawai";
 import { requireWrite } from "@/shared/lib/authz";
-import { hashPassword } from "@/shared/utils/password";
+import { resolvePasswordHasher } from "@/application/composition/auth";
 import {
   canManageRole,
   defaultActiveRole,
@@ -75,7 +75,7 @@ export async function createPegawaiAccountAction(formData: FormData) {
     await resolveCreatePegawaiAccountUseCase().execute({
       email: parsed.data.email,
       name: parsed.data.name,
-      passwordHash: await hashPassword(parsed.data.password),
+      passwordHash: await resolvePasswordHasher().hash(parsed.data.password),
       pegawaiId: parsed.data.pegawaiId,
       roles,
       activeRole,
@@ -128,7 +128,7 @@ export async function resetPegawaiAccountPasswordAction(formData: FormData) {
     await resolveResetPegawaiAccountPasswordUseCase().execute({
       userId: parsed.data.userId,
       pegawaiId: parsed.data.pegawaiId,
-      passwordHash: await hashPassword(parsed.data.password),
+      passwordHash: await resolvePasswordHasher().hash(parsed.data.password),
       actorRole: actor.user.role,
       actorId: actor.user.id,
     })

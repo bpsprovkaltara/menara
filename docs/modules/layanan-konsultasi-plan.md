@@ -332,12 +332,12 @@ pnpm vitest run --coverage --coverage.include='src/core/services/{tiket-transisi
   --coverage.include='src/core/use-cases/layanan/**' tests/tiket-transisi.test.ts tests/akses-tiket.test.ts \
   tests/buat-tiket.test.ts tests/balas-tiket.test.ts tests/ubah-status-tiket.test.ts tests/get-tiket.test.ts tests/list-tiket.test.ts \
   tests/tandai-tiket-dibaca.test.ts tests/pemberitahuan-layanan.test.ts tests/kapasitas-layanan.test.ts tests/layanan-idor.test.ts
-pnpm test && pnpm type-check && pnpm lint && git diff --check
+bun run test && bun run typecheck && bun run lint && git diff --check
 git diff --stat main -- src/app/api/sync src/core/services/pegawai-change-log.ts proxy.ts src/shared/lib/authz.ts \
   src/presentation/lib/ds-link.tsx src/app/api/v1/notifikasi package.json pnpm-lock.yaml   # harus kosong
 ```
 
-Target cakupan ≥ 80% untuk kode baru. Angka ini dinilai, bukan gate config. `pnpm test:sync:coverage` tidak diwajibkan karena permukaan sync tidak disentuh; buktinya `git diff --stat` di atas.
+Target cakupan ≥ 80% untuk kode baru. Angka ini dinilai, bukan gate config. `bun run test:coverage` tidak diwajibkan karena permukaan sync tidak disentuh; buktinya `git diff --stat` di atas.
 
 Pemeriksaan manual dilakukan dengan `pnpm dev` (port 3002) lewat Chrome yang sudah terbuka:
 - lebar 390px dan 1366px;
@@ -408,7 +408,7 @@ pnpm vitest run tests/tiket-transisi.test.ts tests/buat-tiket.test.ts tests/ubah
   tests/get-tiket.test.ts tests/layanan-idor.test.ts tests/layanan-validation.test.ts tests/layanan-routes.test.ts \
   tests/layanan-presenter.test.ts tests/tiket-store-mapping.test.ts tests/layanan-arsitektur.test.ts
 DATABASE_URL=…/menara_test pnpm vitest run tests/layanan.integration.test.ts   # ⛔
-pnpm test && pnpm type-check && pnpm lint && git diff --check
+bun run test && bun run typecheck && bun run lint && git diff --check
 ```
 
 ---
@@ -531,7 +531,7 @@ pnpm vitest run tests/nomor-sk.test.ts tests/tiket-transisi.test.ts tests/buku-n
   tests/get-tiket.test.ts tests/kapasitas-layanan.test.ts tests/layanan-idor.test.ts tests/layanan-arsitektur.test.ts \
   tests/layanan-validation.test.ts tests/layanan-routes.test.ts tests/layanan-presenter.test.ts tests/buku-nomor-seed.test.ts
 DATABASE_URL=…/menara_test pnpm vitest run tests/layanan.integration.test.ts   # ⛔
-pnpm test && pnpm type-check && pnpm lint && git diff --check
+bun run test && bun run typecheck && bun run lint && git diff --check
 ```
 
 Pemeriksaan manual:

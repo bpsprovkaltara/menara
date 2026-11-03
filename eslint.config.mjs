@@ -1,6 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import vitest from "@vitest/eslint-plugin";
+import playwright from "eslint-plugin-playwright";
+import comments from "@eslint-community/eslint-plugin-eslint-comments";
 
 import {
   escapeGlob,
@@ -319,6 +322,48 @@ const eslintConfig = defineConfig([
         },
       ]
     : []),
+
+  // ---- Aturan test (TESTING.md §5b) --------------------------------------
+  // Test yang tak menegaskan apa pun, test fokus/skip, dan tunggu tetap
+  // adalah test palsu; aturan ini error, bukan warning.
+  {
+    name: "test/vitest",
+    files: ["tests/**/*.ts"],
+    plugins: { vitest },
+    rules: {
+      // node:assert dan helper expectCode juga menegaskan hasil.
+      "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*", "assert", "assert.*", "expectCode"] }],
+      "vitest/no-focused-tests": "error",
+      "vitest/no-disabled-tests": "error",
+      "vitest/no-conditional-expect": "error",
+      // Vitest menerima pesan kegagalan sebagai argumen kedua expect().
+      "vitest/valid-expect": ["error", { maxArgs: 2 }],
+      "vitest/no-identical-title": "error",
+    },
+  },
+  {
+    name: "test/playwright",
+    files: ["e2e/**/*.ts"],
+    ...playwright.configs["flat/recommended"],
+    rules: {
+      ...playwright.configs["flat/recommended"].rules,
+      "playwright/expect-expect": "error",
+      "playwright/no-wait-for-timeout": "error",
+      "playwright/no-force-option": "error",
+      "playwright/no-focused-test": "error",
+      "playwright/no-skipped-test": "error",
+      "playwright/no-networkidle": "error",
+      "playwright/prefer-web-first-assertions": "error",
+      "playwright/no-conditional-in-test": "error",
+    },
+  },
+  {
+    // Setiap eslint-disable di test wajib menyebut alasannya (dan issue bila skip).
+    name: "test/eslint-comments",
+    files: ["tests/**/*.ts", "e2e/**/*.ts"],
+    plugins: { "@eslint-community/eslint-comments": comments },
+    rules: { "@eslint-community/eslint-comments/require-description": "error" },
+  },
 ]);
 
 export default eslintConfig;

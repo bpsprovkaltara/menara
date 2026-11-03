@@ -155,7 +155,8 @@ describe("Scope use case langsung (tanpa route mock)", () => {
     ).execute({ id: "tim-provinsi", unitKerjaIds: ["unit-bulungan"] });
 
     const { NotFoundError: NF } = await import("../src/core/errors/domain-error");
-    if (!(!result.ok && result.error instanceof NF)) throw new Error("harusnya NotFoundError");
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toBeInstanceOf(NF);
   });
 });
 
@@ -224,10 +225,9 @@ describe("ListRiwayatTimPegawai scope (unitKerjaId)", () => {
       pegawaiRepo as never,
     ).execute({ pegawaiId: "pegawai-nunukan", unitKerjaIds: ["trk"] });
 
-    if (hasil.ok) throw new Error("harusnya ditolak — pegawai di luar scope satker");
-    if (!(hasil.error instanceof NotFoundError)) {
-      throw new Error("harusnya NotFoundError (object-level scope, bukan 403)");
-    }
+    // Ditolak sebagai NotFoundError (object-level scope, bukan 403).
+    expect(hasil.ok).toBe(false);
+    expect(!hasil.ok && hasil.error).toBeInstanceOf(NotFoundError);
   });
 });
 
@@ -246,8 +246,6 @@ describe("Adapter guard scope []", () => {
     };
     const repo = new PrismaTimKerjaRepository(boomPrisma as never);
     const hasil = await repo.findAll({ unitKerjaIds: [] });
-    if (hasil.rows.length !== 0 || hasil.total !== 0) {
-      throw new Error("harusnya {rows: [], total: 0}");
-    }
+    expect(hasil).toEqual({ rows: [], total: 0 });
   });
 });

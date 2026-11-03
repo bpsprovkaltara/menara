@@ -146,5 +146,5 @@ pertama sebelum mengalokasikan cursor. Test fail-closed dan hanya aktif untuk
 host `localhost`/`127.0.0.1` pada DB uji worktree yang disiapkan globalSetup ([testing](testing.md)):
 
 ```bash
-bun run test:sync:concurrency   # TEST_DATABASE_URL dari env atau .env.test
+bun run test:integration   # termasuk konkurensi outbox; TEST_DATABASE_URL dari env atau .env.test
 ```

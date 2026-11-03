@@ -33,7 +33,7 @@ Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi r
 | `bun run build` | `next build` |
 | `bun run start` | `next start -p 3001` |
 | `bun run lint` | `eslint` |
-| `bun run type-check` | `tsc --noEmit` |
+| `bun run typecheck` | `tsc --noEmit` |
 | `bun run db:generate` | `prisma generate` |
 | `bun run db:push` | `prisma db push` |
 | `bun run db:migrate` | `prisma migrate dev` |
@@ -47,11 +47,13 @@ Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi r
 | `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
 | `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
-| `bun run test` | `vitest run` |
-| `bun run test:sync:concurrency` | `vitest run tests/pegawai-outbox-concurrency.integration.test.ts` |
-| `bun run test:sync:coverage` | `vitest run --config vitest.sync.config.ts --coverage` |
-| `bun run test:watch` | `vitest` |
+| `bun run test` | `bun --bun vitest run` (project `unit` + `integration`) |
+| `bun run test:unit` | `bun --bun vitest run --project unit` |
+| `bun run test:integration` | `bun --bun vitest run --project integration` |
+| `bun run test:coverage` | `bun --bun vitest run --coverage` (gate yang dijalankan CI) |
+| `bun run test:watch` | `bun --bun vitest` |
 | `bun run test:e2e` | `playwright test` |
+| `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
 Semua perintah dijalankan dari root repositori. Prasyarat: Bun 1.3.14, PostgreSQL di host (database pengembangan `menara` dan DB uji per worktree terpisah), serta token GitHub scope `read:packages` untuk memasang `@bpsprovkaltara/design-system`. Langkah salin environment ada di `README.md` dan `docs/development.md`.
 
@@ -297,21 +299,22 @@ melanjutkan.
 
 | Perubahan | Verifikasi minimum |
 |---|---|
-| Pure helper/entity/use case | test unit terarah + invalid/boundary case; `bun run type-check` |
-| Route, validation, authz | test route/guard, status dan envelope error/success; `bun run type-check`; `bun run lint` |
-| Prisma repository/schema/migrasi | test mapping/integritas; `db:generate` bila schema berubah; integration hanya ke DB uji worktree; review SQL migrasi |
-| Sync payload/route/outbox | contract/route test + `bun run test:sync:coverage`; bila locking/transaksi berubah, `bun run test:sync:concurrency` |
+| Pure helper/entity/use case | test unit terarah + invalid/boundary case; `bun run check` |
+| Route, validation, authz | test route/guard, status dan envelope error/success; `bun run check` |
+| Prisma repository/schema/migrasi | test mapping/integritas; `db:generate` bila schema berubah; `bun run test:integration` hanya ke DB uji worktree; review SQL migrasi |
+| Sync payload/route/outbox | contract/route test + `bun run test:coverage` (gate sync 80%); bila locking/transaksi berubah, `bun run test:integration` |
 | ABK/PAK import | parser, plan, boundary, database-import test; verifikasi preview/apply, blocker, idempotensi, transaksi, masking PII |
 | Role/scope KEPALA | `tests/authz.test.ts`, `tests/roles.test.ts`, actor/scope test, dan empty-scope behavior |
-| UI/chart/form | test presenter/helper relevan, lint + type-check, pemeriksaan manual responsif/keyboard/loading/empty/error; perubahan peran/navigasi: `bun run test:e2e` (smoke matriks peran) |
-| Lintas fitur | pemeriksaan terarah dulu, lalu `bun run test`, `bun run type-check`, `bun run lint` |
+| UI/chart/form | test presenter/helper relevan, `bun run check`, pemeriksaan manual responsif/keyboard/loading/empty/error; perubahan peran/navigasi: `bun run test:e2e` (smoke matriks peran) |
+| Lintas fitur | pemeriksaan terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
-`vitest.sync.config.ts` benar-benar menegakkan threshold 80%
-lines/functions/statements/branches, tapi **hanya** pada
+`vitest.config.ts` menegakkan dua gate coverage lewat `bun run test:coverage`:
+threshold global untuk seluruh `src/` dan `proxy.ts` sebesar baseline terukur
+(lihat `docs/testing.md`; hanya boleh naik, target 80%), dan threshold 80%
+lines/functions/statements/branches khusus
 `src/core/services/pegawai-change-log.ts` dan
-`src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`. Config Vitest umum
-tidak menetapkan global threshold. Target >=80% berlaku untuk kode baru/berubah
-— jangan menyebutnya gate global yang sudah ditegakkan.
+`src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`. Target >=80%
+berlaku untuk kode baru/berubah; global 80% belum tercapai.
 
 
 Untuk dokumentasi saja: `git diff --check`, urutan heading, tautan di dalam repo, dan kecocokan perintah dengan manifest serta CI. Tidak perlu build atau test aplikasi.
@@ -323,7 +326,7 @@ boundary input, authorization, object scope, typed error, transaksi, dan data
 sensitif ditangani sesuai risiko · test baru/berubah mencakup happy path,
 invalid input, dan edge case relevan · target >=80% kode baru/berubah dinilai,
 dan gate sync 80% tetap hijau bila permukaan sync disentuh · test terarah lulus,
-type-check/lint/full test dijalankan sesuai matriks atau setiap skip dijelaskan ·
+typecheck/lint/full test dijalankan sesuai matriks atau setiap skip dijelaskan ·
 diff bebas whitespace error, secret, PII, generated noise, dan perubahan pihak
 lain · dokumentasi/ADR diperbarui bila kontrak atau keputusan arsitektur berubah ·
 tidak ada commit, push, merge, operasi destruktif, atau mutasi database oleh
