@@ -52,7 +52,11 @@ next-env.d.ts
 /playwright-report/
 /dashboard-*.png
 /.codegraph/
-/.claude/
+# Hanya skill verifikasi repo yang dilacak (TESTING.md §5d); nama persis, bukan glob.
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/verify-menara/
 
 # graphify-out: snapshot code graph, selalu dihasilkan ulang via `rtk graphify update .`.
 # Besar, noisy di diff, dan regenerable. Cukup lokal, jangan masuk repository.
