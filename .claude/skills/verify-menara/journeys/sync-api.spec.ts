@@ -16,9 +16,9 @@ test("sync-api: terbitkan client di UI lalu baca snapshot dengan Bearer", async 
   await page.goto("/sistem/api-client");
   await expect(page.getByRole("heading", { name: "API Client", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Terbitkan client" }).click();
-  // Dialog dan field Nama belum punya accessible name (lihat Gotchas sync-api.md): pegangan lewat heading dan placeholder.
+  // Dialog belum punya accessible name (lihat Gotchas sync-api.md): pegangan lewat heading.
   const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Terbitkan API Client" }) });
-  await dialog.getByRole("textbox", { name: "mis. suaraku" }).fill(nama);
+  await dialog.getByRole("textbox", { name: "Nama", exact: true }).fill(nama);
   await expect(dialog.getByRole("checkbox", { name: "pegawai:read" })).toBeChecked();
   await bukti.layar(page, "01-form", dialog);
   await dialog.getByRole("button", { name: "Terbitkan" }).click();

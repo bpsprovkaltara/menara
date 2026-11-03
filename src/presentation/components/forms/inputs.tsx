@@ -30,6 +30,7 @@ import {
   Textarea as DsTextarea,
   cn,
 } from "@bpsprovkaltara/design-system";
+import { useFormFieldProps } from "./FormField";
 
 type SelectOption = {
   key: Key;
@@ -93,7 +94,8 @@ function formatDateString(date: Date): string {
 export const TextInput = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
->(function TextInput({ className, type = "text", ...props }, ref) {
+>(function TextInput({ className, type = "text", ...rest }, ref) {
+  const props = useFormFieldProps(rest);
   return (
     <DsInput
       type={type}
@@ -107,7 +109,8 @@ export const TextInput = forwardRef<
 export const NumberInput = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
->(function NumberInput({ className, ...props }, ref) {
+>(function NumberInput({ className, ...rest }, ref) {
+  const props = useFormFieldProps(rest);
   return (
     <DsInput
       type="number"
@@ -221,7 +224,8 @@ export const DateInput = forwardRef<
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
->(function Textarea({ className, rows = 3, ...props }, ref) {
+>(function Textarea({ className, rows = 3, ...rest }, ref) {
+  const props = useFormFieldProps(rest);
   return (
     <DsTextarea
       rows={rows}
@@ -248,10 +252,17 @@ export const SelectInput = forwardRef<
     onChange,
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledby,
+    "aria-describedby": ariaDescribedby,
+    "aria-invalid": ariaInvalid,
     ...props
   },
   ref
 ) {
+  const field = useFormFieldProps({
+    id,
+    "aria-describedby": ariaDescribedby,
+    "aria-invalid": ariaInvalid,
+  });
   const emptyValue = `${useId()}-empty`;
   const hiddenRef = useRef<HTMLSelectElement | null>(null);
   const options = useMemo(() => getSelectOptions(children), [children]);
@@ -335,10 +346,12 @@ export const SelectInput = forwardRef<
         disabled={disabled}
       >
         <SelectTrigger
-          id={id}
+          id={field.id}
           // Nama aksesibel milik kontrol yang terlihat, bukan <select> tersembunyi.
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
+          aria-describedby={field["aria-describedby"]}
+          aria-invalid={field["aria-invalid"]}
           onBlur={notifyBlur}
           className={cn(
             "min-h-10 bg-background text-foreground shadow-none",
