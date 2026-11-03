@@ -45,11 +45,11 @@ Preconditions:
 ## Gotchas
 
 - Dialog (`FormDialog` dari `@bpsprovkaltara/design-system`) tidak punya
-  accessible name, dan label `Nama` dari `FormField` lokal tidak terhubung ke
-  input, sehingga field hanya bernama dari placeholder `mis. suaraku`. Journey
-  memakai heading dan placeholder sampai celah itu diperbaiki
-  (bpsprovkaltara/menara#43, bpsprovkaltara/design-system#31), lalu beralih ke
-  `getByRole("dialog", { name })` dan `getByLabel("Nama")`.
+  accessible name. Journey menemukan dialog lewat heading `Terbitkan API Client`
+  sampai bpsprovkaltara/design-system#31 diperbaiki, lalu beralih ke
+  `getByRole("dialog", { name })`. Field memakai
+  `getByRole("textbox", { name: "Nama", exact: true })`; `getByLabel` dengan
+  `exact` gagal karena mencocokkan teks label mentah `Nama*`.
 - Key plaintext tidak boleh masuk bukti: screenshot memakai `mask`, ARIA
   snapshot mengganti key dengan `<disamarkan>`, query DB memakai hash.
 - Run `sync-api` yang gagal menyimpan trace di `test-results/verify/.playwright/`
