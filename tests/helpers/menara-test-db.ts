@@ -10,6 +10,8 @@ export * from "./database-uji";
 declare module "vitest" {
   export interface ProvidedContext {
     menaraTestDatabaseUrl: string | null;
+    /** Project Vitest yang menjalankan berkas ini (`vitest.config.ts`). */
+    menaraTestProject: "unit" | "integration";
   }
 }
 
@@ -18,6 +20,10 @@ declare module "vitest" {
  * bila `TEST_DATABASE_URL` tidak diisi.
  */
 export function safeTestDatabaseUrl(): string | null {
+  // Project unit tidak punya globalSetup DB: test DB di sana akan skip diam-diam, jadi tolak.
+  if (inject("menaraTestProject") !== "integration") {
+    throw new Error("Test ini memakai DB uji: ganti nama berkasnya menjadi *.integration.test.ts.");
+  }
   const value = inject("menaraTestDatabaseUrl");
   if (!value) return null;
   const url = new URL(value);

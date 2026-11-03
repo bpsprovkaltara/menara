@@ -3,15 +3,56 @@
 Fakta testing Menara. Aturan universal (DB disposable, akun seragam, browser
 headless) ada di `TESTING.md` workspace dan tidak disalin di sini.
 
-## Perintah
+## Lane dan perintah
 
-| Lingkup | Perintah |
-|---|---|
-| Unit + integrasi | `bun run test` |
-| Konkurensi outbox sync | `bun run test:sync:concurrency` |
-| Gate coverage sync 80% | `bun run test:sync:coverage` |
-| Type-check / lint | `bun run type-check` / `bun run lint` |
-| E2E Playwright | `bun run test:e2e` (`E2E_SKIP_BUILD=1` memakai `.next` yang ada) |
+Lane Menara: server-bun, e2e, docker (`TESTING.md` §2a). Kode server dites
+di Bun (`bun --bun vitest`); Playwright berjalan di Node 24 (`.node-version`).
+
+| Tier | Perintah | Isi |
+|---|---|---|
+| Cepat, tanpa service | `bun run check` | lint + typecheck + `test:unit` |
+| Unit | `bun run test:unit` | project Vitest `unit`: semua `tests/**/*.test.ts` kecuali `*.integration.test.ts`; tanpa DB/Redis/jaringan |
+| Integrasi | `bun run test:integration` | project `integration`: `tests/**/*.integration.test.ts` terhadap DB uji worktree, termasuk konkurensi outbox sync |
+| Keduanya | `bun run test` | unit + integrasi |
+| Gate CI | `bun run test:coverage` | unit + integrasi dengan threshold coverage |
+| E2E | `bun run test:e2e` | Playwright, smoke matriks peran + axe (`E2E_SKIP_BUILD=1` memakai `.next` yang ada) |
+
+- Test yang memakai `safeTestDatabaseUrl()` wajib bernama
+  `*.integration.test.ts`; di project `unit` helper itu melempar error, jadi
+  salah tempat gagal, bukan skip diam-diam.
+- Project `integration` tanpa `TEST_DATABASE_URL` gagal di globalSetup.
+  `bun run check` tidak butuh DB.
+- Test workbook ABK/PAK nyata (9 test, `skipIf`) hanya jalan bila berkas
+  sumber tersedia di luar repo; data pegawai asli tidak masuk repo.
+
+## Coverage
+
+Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). `include`
+mencakup seluruh `src/` dan `proxy.ts`; exclude hanya client Prisma hasil
+generate dan berkas `*.d.ts` (`vitest.config.ts`, alasan per baris).
+
+| Metrik | Baseline | Threshold | Diukur | Tindak lanjut |
+|---|---|---|---|---|
+| lines | 41,30% | 41 | 2026-11-03 | menuju 80%, issue tindak lanjut |
+| functions | 31,85% | 31 | 2026-11-03 | menuju 80%, issue tindak lanjut |
+| branches | 37,21% | 37 | 2026-11-03 | menuju 80%, issue tindak lanjut |
+| statements | 40,92% | 40 | 2026-11-03 | menuju 80%, issue tindak lanjut |
+
+- Diukur tiga kali di DB uji worktree dengan `bun run test:coverage`; ketiga
+  run identik. Threshold = floor baseline dan hanya boleh naik.
+- Gate sync 80% (lines/functions/branches/statements) tetap berlaku khusus
+  `src/core/services/pegawai-change-log.ts` dan
+  `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`, kini dihitung
+  dari seluruh suite, bukan hanya test sync.
+
+## Aturan lint test
+
+`eslint.config.mjs` (blok `test/*`) menegakkan `TESTING.md` §5b sebagai
+error: `@vitest/eslint-plugin` di `tests/`, `eslint-plugin-playwright` di
+`e2e/`, dan `require-description` dari
+`@eslint-community/eslint-plugin-eslint-comments` di keduanya. `node:assert`
+dan helper `expectCode` dihitung sebagai assertion; `expect(nilai, pesan)`
+diizinkan.
 
 ## Basis data test
 
@@ -28,7 +69,7 @@ headless) ada di `TESTING.md` workspace dan tidak disalin di sini.
      hanya bila hash `prisma/migrations` berubah;
   4. DB run `menara_<slug>_test` dibuat ulang dari templat setiap run.
 - Dua worktree memakai dua DB sehingga suite integrasi dapat berjalan
-  bersamaan. Tanpa `TEST_DATABASE_URL`, suite integrasi skip.
+  bersamaan. Tanpa `TEST_DATABASE_URL`, project integrasi gagal.
 - `DATABASE_URL` aplikasi tidak pernah dipakai test. DB yatim (worktree sudah
   dihapus) didaftar `python3 scripts/gc-test-dbs.py` di workspace.
 
@@ -68,3 +109,18 @@ pegawainya dipindahkan ke `pegawai@test.local`.
   `nonaktif` tidak bisa masuk.
 - Chromium headless; trace, screenshot, dan video hanya disimpan saat gagal
   di `test-results/`. Job CI `e2e` mengunggahnya sebagai artefak `e2e-trace`.
+- Halaman utama tiap peran dipindai axe (`e2e/aksesibilitas.ts`, tag WCAG
+  2.0/2.1/2.2 A dan AA); pelanggaran serious/critical menggagalkan test.
+  Aturan `color-contrast`, `aria-valid-attr-value`, dan `aria-prohibited-attr`
+  dimatikan sementara karena pelanggarannya berasal dari design-system
+  (bpsprovkaltara/design-system#28, #29, #30). Hapus dari `ATURAN_DIMATIKAN`
+  saat issue-nya selesai.
+- Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1
+  hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
+- `E2E_BASE_URL` mengganti webServer lokal dengan server luar (mis. image
+  produksi di CI); tanpa webServer dan tanpa DB lokal. Akun uji harus sudah
+  di-seed di server itu.
+
+## Skill verifikasi
+
+`verify-menara` belum ada; dibuat di tiket fachriizzudin/project-rules#70 (`TESTING.md` §5d).

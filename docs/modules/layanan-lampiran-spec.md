@@ -87,7 +87,7 @@ Test terarah (Vitest), TDD:
 - IDOR: pembaca di luar tiket, petugas yang dikecualikan pada tiket tersembunyi, dan `lampiranId` milik tiket lain semuanya 404 seragam (`layanan-idor`).
 - Arsitektur: tidak ada query daftar/detail tiket yang memuat `isi`.
 - Integrasi hanya ke `menara_test`; migrasi diperiksa SQL-nya (CHECK, indeks).
-- Gerbang akhir: `pnpm type-check`, `pnpm lint`, `pnpm test`.
+- Gerbang akhir: `bun run typecheck`, `bun run lint`, `bun run test`.
 
 ## 8. Hubungan dengan `SALINAN_SK`
 

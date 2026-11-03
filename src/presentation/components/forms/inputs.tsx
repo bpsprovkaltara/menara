@@ -246,6 +246,8 @@ export const SelectInput = forwardRef<
     name,
     onBlur,
     onChange,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledby,
     ...props
   },
   ref
@@ -334,6 +336,9 @@ export const SelectInput = forwardRef<
       >
         <SelectTrigger
           id={id}
+          // Nama aksesibel milik kontrol yang terlihat, bukan <select> tersembunyi.
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledby}
           onBlur={notifyBlur}
           className={cn(
             "min-h-10 bg-background text-foreground shadow-none",

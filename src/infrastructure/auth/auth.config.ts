@@ -1,7 +1,7 @@
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/infrastructure/database/prisma/client";
-import { comparePassword } from "@/shared/utils/password";
+import { BunPasswordHasher } from "./BunPasswordHasher";
 import { AppRole } from "@/generated/prisma/client";
 import {
   defaultActiveRole,
@@ -10,6 +10,8 @@ import {
 } from "@/shared/lib/roles";
 import { z } from "zod";
 
+const passwordHasher = new BunPasswordHasher();
+
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -17,7 +19,7 @@ const loginSchema = z.object({
 
 /**
  * Hash bcrypt konstan (cost 12) untuk path "user tidak ada". Tetap menjalankan
- * `comparePassword` agar waktu respons login seragam antara email tak terdaftar
+ * `passwordHasher.verify` agar waktu respons login seragam antara email tak terdaftar
  * dan password salah — menutup user-enumeration via timing.
  */
 const DUMMY_PASSWORD_HASH =
@@ -54,11 +56,11 @@ export const authConfig: NextAuthConfig = {
 
         if (!user) {
           // Jalankan compare dummy agar waktu respons seragam (anti user-enumeration).
-          await comparePassword(password, DUMMY_PASSWORD_HASH);
+          await passwordHasher.verify(password, DUMMY_PASSWORD_HASH);
           return null;
         }
 
-        const valid = await comparePassword(password, user.password);
+        const valid = await passwordHasher.verify(password, user.password);
         if (!valid) return null;
 
         const roles = normalizeOwnedRoles(

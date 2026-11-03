@@ -4,6 +4,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { TEST_PASSWORD } from "../prisma/akun-uji";
+import { periksaAksesibilitas } from "./aksesibilitas";
 import { berkasStatus, masuk } from "./langkah";
 
 interface Baris {
@@ -34,11 +35,21 @@ for (const baris of MATRIKS) {
       await page.goto(baris.utama);
       await expect(page).toHaveURL((url) => url.pathname === baris.utama);
       await expect(page.getByText(baris.judul, { exact: true }).first()).toBeVisible();
-      if (baris.tanpa) await expect(page.getByText(baris.tanpa)).toHaveCount(0);
+      await periksaAksesibilitas(page);
 
       await page.goto(baris.asing);
       await expect(page).toHaveURL((url) => url.pathname === baris.mendarat);
     });
+
+    // Cabang di tingkat describe, bukan di dalam test: tiap test menegaskan hal yang sama setiap run.
+    const tanpa = baris.tanpa;
+    if (tanpa) {
+      test(`${baris.utama} tidak menampilkan "${tanpa}"`, async ({ page }) => {
+        await page.goto(baris.utama);
+        await expect(page.getByText(baris.judul, { exact: true }).first()).toBeVisible();
+        await expect(page.getByText(tanpa)).toHaveCount(0);
+      });
+    }
   });
 }
 

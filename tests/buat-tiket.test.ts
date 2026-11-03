@@ -203,6 +203,7 @@ describe("BuatTiket (R2 permintaan)", () => {
     assert.equal(fake.dibuat[0].kategoriPerubahanData, null);
   });
 
+  // eslint-disable-next-line vitest/expect-expect -- test tingkat tipe: `bun run typecheck` gagal bila @ts-expect-error di bawah tak lagi error
   it("PERUBAHAN_DATA tanpa kategori tidak bisa ditulis (tipe)", () => {
     const { useCase } = bangun();
     // @ts-expect-error kategoriPerubahanData wajib untuk PERUBAHAN_DATA

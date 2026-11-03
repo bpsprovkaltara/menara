@@ -144,11 +144,12 @@ di-log, atau di-commit.
 | `bun run dev` | Dev server pada port 3002 |
 | `bun run build` / `bun run start` | Build dan jalankan produksi (port 3001) |
 | `bun run lint` | ESLint |
-| `bun run type-check` | `tsc --noEmit` |
-| `bun run test` / `bun run test:watch` | Vitest |
-| `bun run test:e2e` | Playwright E2E headless (smoke matriks peran) |
-| `bun run test:sync:concurrency` | Uji konkurensi outbox pegawai |
-| `bun run test:sync:coverage` | Coverage khusus jalur sync (gate 80%) |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run check` | Lint + typecheck + unit test, tanpa service |
+| `bun run test:unit` / `bun run test:integration` | Vitest project `unit` / `integration` (DB uji) |
+| `bun run test` / `bun run test:watch` | Vitest, kedua project |
+| `bun run test:coverage` | Kedua project dengan gate coverage (dijalankan CI) |
+| `bun run test:e2e` | Playwright E2E headless (smoke matriks peran + axe) |
 | `bun run db:generate` | Generate Prisma client |
 | `bun run db:push` / `bun run db:migrate` | Terapkan skema |
 | `bun run db:seed` | Isi data awal |
@@ -190,7 +191,7 @@ menara/
 ├── tests/                     # Vitest
 ├── docs/                      # Dokumentasi + decisions/ (ADR) + modules/
 ├── scripts/                   # import-abk, import-pak, migrate-skp
-└── vitest.config.ts, vitest.sync.config.ts
+└── vitest.config.ts           # project unit + integration, coverage
 ```
 
 ### API
@@ -248,27 +249,25 @@ NIP dan PII dimasking pada preview maupun laporan tersimpan.
 ### Pengujian
 
 ```bash
-bun run test
-bun run test:sync:coverage
-bun run type-check
-bun run lint
+bun run check
+bun run test:coverage
 ```
 
 | Jenis perubahan | Verifikasi |
 |---|---|
-| Entity / helper / use case | Unit test terarah termasuk input invalid dan boundary; `type-check` |
-| Route / validasi / auth | Test route dan guard: status, envelope, typed error; type-check dan lint |
+| Entity / helper / use case | Unit test terarah termasuk input invalid dan boundary; `bun run check` |
+| Route / validasi / auth | Test route dan guard: status, envelope, typed error; `bun run check` |
 | Prisma / skema / migrasi | Test mapper dan integritas; generate bila skema berubah; integrasi hanya pada DB uji worktree; review SQL |
-| Sync / outbox | Contract dan route test; `bun run test:sync:coverage`; uji konkurensi bila lock atau transaksi berubah |
+| Sync / outbox | Contract dan route test; `bun run test:coverage` (gate sync 80%); `bun run test:integration` bila lock atau transaksi berubah |
 | ABK / PAK | Parser, plan, boundary, impor database; preview/apply, blocker, idempotensi, atomisitas, masking PII |
 | KEPALA | Authz, peran, transisi actor, cakupan subtree, dan uji empty-scope eksplisit |
-| UI / chart / form | Test presenter dan helper; type-check/lint; cek manual responsif, keyboard, loading, empty, error |
-| Lintas fitur | Uji terarah dulu, lalu `bun run test`, `bun run type-check`, `bun run lint` |
+| UI / chart / form | Test presenter dan helper; `bun run check`; cek manual responsif, keyboard, loading, empty, error |
+| Lintas fitur | Uji terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
-`vitest.sync.config.ts` menegakkan threshold 80% (lines/functions/statements/
-branches) **hanya** pada `pegawai-change-log.ts` dan route sync
-snapshot/changes. Konfigurasi umum tidak punya threshold global — target ≥80%
-berlaku untuk kode baru atau berubah, tapi jangan mengklaim ada gate global.
+`vitest.config.ts` menegakkan threshold global sebesar baseline terukur
+(`docs/testing.md`, hanya boleh naik menuju 80%) dan threshold 80%
+(lines/functions/statements/branches) khusus `pegawai-change-log.ts` serta
+route sync snapshot/changes. Global 80% belum tercapai.
 
 Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
 `menara_<slug>_test` (lihat [testing](docs/testing.md)).

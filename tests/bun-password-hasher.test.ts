@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { comparePassword, hashPassword } from "@/shared/utils/password";
+import { BunPasswordHasher } from "@/infrastructure/auth/BunPasswordHasher";
+
+// Adapter asli di bawah Bun (Vitest project unit, `bun --bun`), bukan mock.
+const hasher = new BunPasswordHasher(4);
+const comparePassword = (password: string, hash: string) => hasher.verify(password, hash);
 
 // Dibuat dengan bcryptjs 3 (cost 10) sebelum migrasi ke Bun.password.
 const long = "a".repeat(80);
@@ -10,7 +14,7 @@ const fixtures = [
   [long, "$2b$10$wLJjQXbIxNRT36b6vzK3nuGpL5JyY3G/VrSeb3/j9mOaBBJWEHmZS"],
 ] as const;
 
-describe("password", () => {
+describe("BunPasswordHasher", () => {
   test.each(fixtures)("memverifikasi hash bcryptjs lama untuk %j", async (password, hash) => {
     await expect(comparePassword(password, hash)).resolves.toBe(true);
     await expect(comparePassword("salah", hash)).resolves.toBe(false);
@@ -23,8 +27,9 @@ describe("password", () => {
   });
 
   test("hash baru berformat bcrypt dan terverifikasi", async () => {
-    const hash = await hashPassword("rahasia", 4);
+    const hash = await hasher.hash("rahasia");
     expect(hash).toMatch(/^\$2[ab]\$04\$/);
     await expect(comparePassword("rahasia", hash)).resolves.toBe(true);
+    await expect(comparePassword("rahasia salah", hash)).resolves.toBe(false);
   });
 });

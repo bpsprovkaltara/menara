@@ -47,6 +47,7 @@ export function PegawaiFilterBar({
       <FilterBar variant="surface" columns={3} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
         { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
         { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
+          aria-label="Jenis Jabatan"
           value={sp.get("jenisJabatan") ?? ""}
           onChange={(e) => navigate({ jenisJabatan: e.target.value })}
         >
@@ -58,6 +59,7 @@ export function PegawaiFilterBar({
           ))}
         </SelectInput> },
         { type: "custom", id: "pegawai-status", label: "Status", content: <SelectInput
+          aria-label="Status"
           value={sp.get("statusKepegawaian") ?? ""}
           onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
         >
