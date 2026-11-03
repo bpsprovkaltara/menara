@@ -145,4 +145,11 @@ pegawainya dipindahkan ke `pegawai@test.local`.
 
 ## Skill verifikasi
 
-`verify-menara` belum ada; dibuat di tiket fachriizzudin/project-rules#70 (`TESTING.md` §5d).
+[`verify-menara`](../.claude/skills/verify-menara/SKILL.md) menyetir aplikasi
+seperti pengguna (`TESTING.md` §5d): launch di port bebas dengan DB
+`menara_<slug>_verify_test`, Playwright headless memakai storage state
+`e2e/.auth/`, bukti di `test-results/verify/<feature-id>/`. Peta fitur di
+[`features/`](../.claude/skills/verify-menara/features/README.md). Tier
+complex dan high-risk menyetir fitur yang disentuh.
+
+- `bun run test:e2e` mengosongkan `test-results/`, termasuk bukti verify.

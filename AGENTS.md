@@ -355,8 +355,8 @@ Dokumen lain di `docs/`:
 <!-- SKILL-ROUTING:START -->
 ## Skills
 
-`.claude/skills/` tidak ikut clone. Blok ini dirawat manual. Pakai skill hanya
-jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
+`.claude/skills/` tidak ikut clone, kecuali `verify-menara` yang dilacak git.
+Blok ini dirawat manual. Pakai skill hanya jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
 Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan paket
 `@bpsprovkaltara/design-system`.
 
@@ -365,6 +365,7 @@ Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan paket
 | `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `bun run db:*` serta `docs/development.md`. Mutasi database tetap butuh permintaan eksplisit dan pemeriksaan `DATABASE_URL`. |
 | `prisma-client-api` | Query yang menyentuh relasi, `$transaction`, atau tipe hasil mengikuti adapter serta mapper yang ada dan `docs/database.md`. Jangan menyusunnya dari ingatan versi lain. |
 | `vercel-composition-patterns` | API komponen yang dipakai ulang lintas modul mengikuti komponen di `src/presentation/` dan `DESIGN.md`. |
+| `verify-menara` | Membuktikan fitur bekerja seperti dipakai pengguna: launch instance di port bebas dengan DB uji `_verify`, setir Playwright headless per peran, bukti di `test-results/verify/<feature-id>/`. Wajib untuk tier complex dan high-risk (`docs/testing.md`). Peta fitur di `.claude/skills/verify-menara/features/`. |
 | `vercel-react-best-practices` | Performa Server/Client Component: hindari waterfall fetch, re-render yang tidak perlu, dan bundle klien yang memuat kerja server. Ukur dari pola yang sudah ada di `src/app` dan `src/presentation`. |
 
 <!-- SKILL-ROUTING:END -->
