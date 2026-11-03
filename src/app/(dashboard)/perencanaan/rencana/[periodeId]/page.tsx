@@ -1,6 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { AppRole, JenisRencana } from "@/generated/prisma/enums";

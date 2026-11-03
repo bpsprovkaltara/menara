@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { Badge, Button } from "@bpsprovkaltara/design-system";
@@ -90,7 +90,7 @@ export function AnggotaDrawer({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     setError,
     clearErrors,
@@ -98,8 +98,8 @@ export function AnggotaDrawer({
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: EMPTY });
 
-  const unitKerjaId = watch("unitKerjaId");
-  const pegawaiIds = watch("pegawaiIds");
+  const unitKerjaId = useWatch({ control, name: "unitKerjaId" });
+  const pegawaiIds = useWatch({ control, name: "pegawaiIds" });
 
   const pegawaiList = useMemo(() => {
     if (!unitKerjaId) return [];

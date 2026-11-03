@@ -66,18 +66,6 @@ export default async function PetaJabatanPage({
     jabatan: result.jabatanOptions,
   };
 
-  const metrics = [
-    { label: "Pegawai aktif", value: result.ringkasan.pegawaiAktif },
-    { label: "Terpetakan", value: result.ringkasan.terpetakan },
-    { label: "Belum terpetakan", value: result.ringkasan.belumTerpetakan },
-    { label: "Konflik", value: result.ringkasan.konflik },
-    { label: "Tugas belajar", value: result.ringkasan.tugasBelajar },
-    {
-      label: "Status tidak lengkap",
-      value: result.ringkasan.statusTidakLengkap,
-    },
-  ];
-
   const namaSatkerAktif = result.satkerOptions.find(
     (option) => option.id === result.satkerAktif,
   )?.nama;

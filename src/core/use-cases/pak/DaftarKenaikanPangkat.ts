@@ -5,7 +5,6 @@ import { ok, type Result } from "@/shared-kernel/result";
 import { projectPakAnchor } from "@/core/use-cases/pak-import/project-pak-anchor";
 import {
   resolvePakAnchor,
-  startOfProjectionYear,
 } from "@/core/use-cases/pak/resolve-pak-anchor";
 
 /** Satu pegawai yang diproyeksikan naik pangkat pada tahun bersangkutan. */
