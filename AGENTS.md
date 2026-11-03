@@ -14,12 +14,12 @@ Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan 
 
 | Teknologi | Versi terkunci / sumber |
 |---|---|
-| Next.js / React | 16.3.3 / 19.2.8 |
+| Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
 | Design System | @bpsprovkaltara/design-system 4.8.1 |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
-| ECharts / Zod | 6.1.0 / 4.4.3 |
+| ECharts / Zod | 6.1.0 / 4.6.7 |
 | Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
 | Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
 
@@ -268,7 +268,7 @@ yang sama lewat perintah dan proses di repo ini.
   domain memang butuh) → test use case/helper → adapter Prisma + mapper →
   schema Zod → wiring di `application/composition/` → Route API → UI.
 - **Jangan menjawab dari ingatan API Next.js versi lama.** Versi terpasang
-  `16.3.3`. Sebelum menyentuh route handler, Server/Client Component,
+  `16.4.4`. Sebelum menyentuh route handler, Server/Client Component,
   cache/revalidation, proxy, navigation, atau build config: baca dokumentasi
   yang dikirim bersama versi terpasang di `node_modules/next/dist/docs/`, lalu
   periksa implementasi aktual di `src/app/api/`, `proxy.ts`, dan test. Bila
