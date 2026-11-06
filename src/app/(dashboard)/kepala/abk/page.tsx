@@ -15,8 +15,8 @@ import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { FilterChips } from "@bpsprovkaltara/design-system";
-import { InsightBand } from "@/presentation/components/ui/insight-band";
-import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
+import { InsightBand } from "@/presentation/components/app/insight-band";
+import { SelisihBadge } from "@/presentation/components/app/selisih-badge";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { renderNavLink } from "@/presentation/lib/ds-link";
 

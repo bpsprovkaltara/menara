@@ -31,8 +31,8 @@ import {
 import { Alert, AlertDescription, Button, StatusBadge } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { KpiCard } from "@bpsprovkaltara/design-system";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
 import { FormField } from "@/presentation/components/forms/FormField";

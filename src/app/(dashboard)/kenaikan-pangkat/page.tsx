@@ -18,7 +18,7 @@ import { PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 import { KpiCard } from "@bpsprovkaltara/design-system";
-import { InsightBand } from "@/presentation/components/ui/insight-band";
+import { InsightBand } from "@/presentation/components/app/insight-band";
 import { FilterChips } from "@bpsprovkaltara/design-system";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
@@ -31,7 +31,7 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { TermAbbr } from "@/presentation/components/ui/term-abbr";
+import { TermAbbr } from "@/presentation/components/app/term-abbr";
 import { AppTablePagination, renderNavLink } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;

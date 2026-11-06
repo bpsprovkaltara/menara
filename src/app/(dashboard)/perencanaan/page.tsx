@@ -43,7 +43,7 @@ import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { FilterChips } from "@bpsprovkaltara/design-system";
-import { InsightBand } from "@/presentation/components/ui/insight-band";
+import { InsightBand } from "@/presentation/components/app/insight-band";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KebocoranChips } from "./rantai-rekonsiliasi";
 import {

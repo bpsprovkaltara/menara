@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   renderHeroPattern,
   resolveHeroTheme,
-} from "@/presentation/components/ui/detail-hero-theme";
+} from "@/presentation/components/app/detail-hero-theme";
 
 describe("resolveHeroTheme", () => {
   it("returns a serializable theme for the Server-to-Client boundary", () => {

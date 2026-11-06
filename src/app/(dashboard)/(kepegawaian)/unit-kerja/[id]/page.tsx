@@ -22,7 +22,7 @@ import {
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { StatusPegawai } from "@/generated/prisma/enums";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {

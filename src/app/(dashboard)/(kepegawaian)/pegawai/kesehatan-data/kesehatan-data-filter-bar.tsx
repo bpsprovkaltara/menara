@@ -7,7 +7,7 @@ import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation"
 import {
   SatkerFilterChips,
   type SatkerChipItem,
-} from "@/presentation/components/ui/satker-filter-chips";
+} from "@/presentation/components/app/satker-filter-chips";
 import { STATUS_OPTIONS } from "./kesehatan-data-options";
 
 interface SatkerOption {

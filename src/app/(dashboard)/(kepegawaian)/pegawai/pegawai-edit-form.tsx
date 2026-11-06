@@ -8,7 +8,7 @@ import { Button } from "@bpsprovkaltara/design-system";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormStepper } from "@/presentation/components/ui/form-stepper";
+import { FormStepper } from "@/presentation/components/app/form-stepper";
 import {
   IdentitasStep,
   PendidikanStep,

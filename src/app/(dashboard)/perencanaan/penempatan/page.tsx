@@ -4,7 +4,7 @@ import { resolvePapanPenempatanUseCase } from "@/application/composition/penugas
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
-import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
+import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
 import { PapanPenempatanView } from "./papan-penempatan-view";
 
 /**

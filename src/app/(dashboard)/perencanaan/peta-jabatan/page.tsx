@@ -15,7 +15,7 @@ import {
 } from "../formasi/formasi-form-drawer";
 import { PetaJabatanFilterBar } from "./peta-jabatan-filter";
 import { PetaJabatanSatker } from "./peta-jabatan-view";
-import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
+import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
 
 function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;

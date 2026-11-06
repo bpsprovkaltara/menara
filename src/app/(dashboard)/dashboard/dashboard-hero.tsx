@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@bpsprovkaltara/design-system";
-import { SatkerFilterChips, type SatkerChipItem } from "@/presentation/components/ui/satker-filter-chips";
+import { SatkerFilterChips, type SatkerChipItem } from "@/presentation/components/app/satker-filter-chips";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { STATUS_KEPEGAWAIAN_LABELS } from "@/shared/constants";
 import { swapContent, staggerContainer, staggerItem, tapScale } from "@/shared/lib/motion";

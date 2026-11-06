@@ -22,7 +22,7 @@ import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
 import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { EventReveal } from "@/presentation/components/ui/event-reveal";
+import { EventReveal } from "@/presentation/components/app/event-reveal";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,

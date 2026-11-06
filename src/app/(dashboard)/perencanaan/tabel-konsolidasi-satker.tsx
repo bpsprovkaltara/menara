@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
 import { DataTableCard } from "@bpsprovkaltara/design-system";
 
-import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
+import { SelisihBadge } from "@/presentation/components/app/selisih-badge";
 import type { SatkerKonsolidasi } from "./abk-presenters";
 import { RowDetail } from "@/presentation/lib/ds-link";
 

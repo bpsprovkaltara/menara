@@ -4,8 +4,8 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetSimulasiSkenarioDataUseCase } from "@/application/composition/pak";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
   Card,

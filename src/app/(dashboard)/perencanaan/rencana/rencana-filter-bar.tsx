@@ -8,7 +8,7 @@ import { FilterBar } from "@bpsprovkaltara/design-system";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
-} from "@/presentation/components/ui/satker-filter-chips";
+} from "@/presentation/components/app/satker-filter-chips";
 
 interface SatkerOption {
   id: string;

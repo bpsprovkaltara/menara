@@ -14,8 +14,8 @@ import {
   DeletePenilaianMutasiButton,
   DeletePenilaianTbButton,
 } from "./score-actions";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
 import { SectionCard } from "@bpsprovkaltara/design-system";
 import { TableEmpty } from "@bpsprovkaltara/design-system";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";

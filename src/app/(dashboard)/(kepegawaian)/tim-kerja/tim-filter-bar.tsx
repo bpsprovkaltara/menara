@@ -6,7 +6,7 @@ import { SelectInput } from "@/presentation/components/forms/inputs";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
-} from "@/presentation/components/ui/satker-filter-chips";
+} from "@/presentation/components/app/satker-filter-chips";
 import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "./tim-form-shared";
 import { FilterBar } from "@bpsprovkaltara/design-system";
 

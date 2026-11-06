@@ -19,7 +19,7 @@ import {
 } from "@bpsprovkaltara/design-system";
 import { Checkbox } from "@/presentation/components/forms/inputs";
 import { FormDialog } from "@bpsprovkaltara/design-system";
-import { EventReveal } from "@/presentation/components/ui/event-reveal";
+import { EventReveal } from "@/presentation/components/app/event-reveal";
 import { staggerContainer, staggerItem } from "@/shared/lib/motion";
 import { motion } from "motion/react";
 
