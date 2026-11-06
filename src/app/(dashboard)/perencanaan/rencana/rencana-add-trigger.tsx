@@ -2,13 +2,13 @@
 
 import { useState, type ComponentProps } from "react";
 import { Plus } from "lucide-react";
+import { Button } from "@/presentation/components/ui/button";
 import {
-  Button,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/tooltip";
 import { RencanaFormSheet } from "./rencana-form-drawer";
 
 type RencanaFormSheetProps = ComponentProps<typeof RencanaFormSheet>;

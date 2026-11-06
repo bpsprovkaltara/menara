@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { MessagesSquare, Paperclip } from "lucide-react";
-import { Alert, AlertDescription, SectionCard, StatusBadge } from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";

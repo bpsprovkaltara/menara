@@ -5,9 +5,9 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  SidebarAccount,
-  cn,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/tooltip";
+import { SidebarAccount } from "@/presentation/components/ui/sidebar-account";
+import { cn } from "@/presentation/lib/utils";
 import { signOutAction, switchRoleAction } from "@/app/actions/auth";
 
 export type SidebarUser = {

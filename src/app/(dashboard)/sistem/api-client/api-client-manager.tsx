@@ -2,21 +2,22 @@
 
 import { useState, type FormEvent } from "react";
 import { Plus, RefreshCw } from "lucide-react";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { Button } from "@/presentation/components/ui/button";
 import {
-  Alert,
-  AlertDescription,
-  Button,
   ConfirmDialog,
-  StatusBadge,
+} from "@/presentation/components/ui/confirm-action-dialog";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
-import { FormDialog } from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { TextInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";

@@ -10,9 +10,11 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+} from "@/presentation/components/ui/breadcrumb";
+import {
   SectionTabs,
   type SectionTab,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/patterns/section-tabs";
 import { buildCrumbs } from "@/presentation/components/layout/breadcrumb-config";
 import { useBreadcrumbOverrides } from "@/presentation/components/layout/breadcrumb-context";
 import { isSectionTabPath } from "@/presentation/components/layout/section-tab-config";

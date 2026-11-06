@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 
 /** Hapus (soft-delete) formasi, lalu kembali ke Peta Jabatan. */
 export function DeleteFormasiButton({ formasiId }: { formasiId: string }) {

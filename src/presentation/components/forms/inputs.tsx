@@ -18,18 +18,18 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { Checkbox as DsCheckbox } from "@/presentation/components/ui/checkbox";
+import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { Input as DsInput } from "@/presentation/components/ui/input";
 import {
-  Checkbox as DsCheckbox,
-  DatePicker,
-  Input as DsInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea as DsTextarea,
-  cn,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/select";
+import { Textarea as DsTextarea } from "@/presentation/components/ui/textarea";
+import { cn } from "@/presentation/lib/utils";
 import { useFormFieldProps } from "./FormField";
 
 type SelectOption = {

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { STATUS_PENGISIAN_LABELS } from "@/shared/constants";

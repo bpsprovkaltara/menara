@@ -2,8 +2,8 @@
 
 import { useForm, useWatch } from "react-hook-form";
 import { Plus, Pencil } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
-import { FormSheet } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import { FormField } from "@/presentation/components/forms/FormField";
 import {
   Checkbox,

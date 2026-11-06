@@ -3,20 +3,22 @@
 import { Fragment, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Tag, Trash2 } from "lucide-react";
+import { Button } from "@/presentation/components/ui/button";
 import {
-  Button,
   ConfirmDialog,
-  StatusBadge,
+} from "@/presentation/components/ui/confirm-action-dialog";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
 import { TextInput } from "@/presentation/components/forms/inputs";
 import { FormField } from "@/presentation/components/forms/FormField";
-import { FormSheet } from "@bpsprovkaltara/design-system";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";

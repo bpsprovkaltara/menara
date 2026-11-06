@@ -4,7 +4,10 @@ import { useMemo } from "react";
 import { MotionConfig } from "motion/react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { AppShell, usePersistedCollapsed } from "@bpsprovkaltara/design-system";
+import { AppShell } from "@/presentation/components/ui/app-shell";
+import {
+  usePersistedCollapsed,
+} from "@/presentation/hooks/use-persisted-collapsed";
 import { renderNavLink } from "@/presentation/lib/ds-link";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";

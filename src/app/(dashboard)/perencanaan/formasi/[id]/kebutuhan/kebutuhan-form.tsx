@@ -11,7 +11,7 @@ import { NumberInput, SelectInput } from "@/presentation/components/forms/inputs
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 
 // `z.coerce` fields punya tipe input (unknown) ≠ output (number) di Zod 4.
 // RHF v7 menerima ini lewat generic ketiga `TTransformedValues`.

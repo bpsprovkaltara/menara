@@ -3,7 +3,7 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { resolveListPenggunaUseCase } from "@/application/composition/sistem";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { APP_ROLE_LABELS } from "@/shared/lib/roles";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { UserManagement, type ManagedUser } from "./user-management";
 
 const ROLE_OPTIONS = [

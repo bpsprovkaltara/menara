@@ -1,4 +1,5 @@
-import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePapanPenempatanUseCase } from "@/application/composition/penugasan-jabatan";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";

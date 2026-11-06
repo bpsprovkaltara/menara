@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, type ButtonProps } from "@bpsprovkaltara/design-system";
+import { Button, type ButtonProps } from "@/presentation/components/ui/button";
 
 type NativeButtonProps = Extract<ButtonProps, { asChild?: false }>;
 

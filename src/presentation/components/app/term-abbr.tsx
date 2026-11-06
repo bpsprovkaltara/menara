@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/tooltip";
 
 /**
  * Glossarium istilah/singkatan kepegawaian yang muncul di UI.

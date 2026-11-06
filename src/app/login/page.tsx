@@ -4,13 +4,10 @@ import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Button,
-  Input,
-  Label,
-  Alert,
-  AlertDescription,
-} from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/ui/input";
+import { Label } from "@/presentation/components/ui/label";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 
 function LoginForm() {
   const router = useRouter();

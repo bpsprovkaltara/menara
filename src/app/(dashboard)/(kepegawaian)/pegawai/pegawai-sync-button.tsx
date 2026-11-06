@@ -9,16 +9,16 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
+import { Button } from "@/presentation/components/ui/button";
+import { FileUpload } from "@/presentation/components/ui/file-upload";
+import { Label } from "@/presentation/components/ui/label";
+import { Progress } from "@/presentation/components/ui/progress";
 import {
-  Button,
-  FileUpload,
-  Label,
-  Progress,
   RadioGroup,
   RadioGroupItem,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/radio-group";
 import { Checkbox } from "@/presentation/components/forms/inputs";
-import { FormDialog } from "@bpsprovkaltara/design-system";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 import { EventReveal } from "@/presentation/components/app/event-reveal";
 import { staggerContainer, staggerItem } from "@/shared/lib/motion";
 import { motion } from "motion/react";

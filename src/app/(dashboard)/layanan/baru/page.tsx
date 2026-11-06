@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";

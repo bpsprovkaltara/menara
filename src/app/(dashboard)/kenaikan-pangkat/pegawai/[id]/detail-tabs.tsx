@@ -2,11 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@bpsprovkaltara/design-system";
+import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { swapContent } from "@/shared/lib/motion";
 
 /**

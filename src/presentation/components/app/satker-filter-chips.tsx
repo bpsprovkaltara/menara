@@ -1,7 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { Button, cn } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import { cn } from "@/presentation/lib/utils";
 import { labelSingkatSatker } from "@/shared/utils/satker";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 

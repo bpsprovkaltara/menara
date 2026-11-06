@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, AlertDescription } from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { EventReveal } from "@/presentation/components/app/event-reveal";
 
 export type SubmitStatus = "idle" | "loading" | "success" | "error";

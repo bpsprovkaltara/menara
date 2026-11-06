@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { TextInput, DateInput, Checkbox } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
-import { FormDialog } from "@bpsprovkaltara/design-system";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 

@@ -1,5 +1,5 @@
-import { EmptyState } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@bpsprovkaltara/design-system";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 
 /**
  * Empty state eksplisit saat KEPALA belum memiliki scope satker. Kondisi ini

@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { Button } from "@/presentation/components/ui/button";
 import {
-  Alert,
-  AlertDescription,
-  Button,
   ConfirmDialog,
-  FormSheet,
-  StatusBadge,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/confirm-action-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { SelectInput, TextInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";

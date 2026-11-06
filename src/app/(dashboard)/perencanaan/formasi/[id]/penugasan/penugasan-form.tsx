@@ -9,7 +9,7 @@ import { STATUS_PENGISIAN_LABELS } from "@/shared/constants";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { DateInput, SelectInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 

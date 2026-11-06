@@ -1,17 +1,19 @@
 import { redirect } from "next/navigation";
 import {
   DataTableCard,
-  FilterChips,
-  PageHeader,
-  StatusBadge,
+} from "@/presentation/components/patterns/data-table-card";
+import { FilterChips } from "@/presentation/components/patterns/filter-chips";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";

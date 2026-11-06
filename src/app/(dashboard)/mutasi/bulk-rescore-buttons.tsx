@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 import { EventReveal } from "@/presentation/components/app/event-reveal";
 import { requestBulkRescore } from "./bulk-rescore";
 

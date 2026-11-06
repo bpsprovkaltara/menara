@@ -1,4 +1,5 @@
-import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePohonUnitKerjaUseCase } from "@/application/composition/unit-kerja";
 import { requirePageRole } from "@/shared/lib/authz";

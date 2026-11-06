@@ -7,8 +7,8 @@ import {
   resolveOpsiFormPegawaiUseCase,
 } from "@/application/composition/pegawai";
 import { isErr } from "@/shared-kernel/result";
-import { Card, CardContent } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@/presentation/components/ui/card";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import { PegawaiEditForm } from "../../pegawai-edit-form";
 import {

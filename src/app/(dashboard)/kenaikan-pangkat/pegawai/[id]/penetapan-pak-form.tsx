@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { Plus } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { createPenetapanPakSchema } from "@/shared/validations/penetapan-pak.validation";
 import { FormField } from "@/presentation/components/forms/FormField";
 import {
@@ -16,7 +16,7 @@ import {
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDialog } from "@bpsprovkaltara/design-system";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type FormInput = z.input<typeof createPenetapanPakSchema>;
 type FormOutput = z.output<typeof createPenetapanPakSchema>;

@@ -6,13 +6,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { updateFormasiJabatanSchema } from "@/shared/validations/formasi-jabatan.validation";
 import { Pencil } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDialog } from "@bpsprovkaltara/design-system";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type FormValues = z.infer<typeof updateFormasiJabatanSchema>;
 

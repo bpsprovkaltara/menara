@@ -10,10 +10,25 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { BarChart3, TrendingUp, Award, CalendarCheck } from "lucide-react";
-import { Alert, AlertDescription, Card, CardContent, CardHeader, CardTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/presentation/components/ui/card";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 
-import { KpiCard } from "@bpsprovkaltara/design-system";
+import { KpiCard } from "@/presentation/components/ui/kpi-card";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   statusUsulanLabel,

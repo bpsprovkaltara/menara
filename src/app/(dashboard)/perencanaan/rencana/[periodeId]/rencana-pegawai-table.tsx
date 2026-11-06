@@ -5,12 +5,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TableEmpty,
+} from "@/presentation/components/ui/table";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/tooltip";
 import { CircleAlert } from "lucide-react";
 import { JENIS_RENCANA_LABELS } from "@/shared/constants";
 import { JenisRencana } from "@/generated/prisma/enums";

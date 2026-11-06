@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { EmptyState, PageHeader, StatusBadge } from "@bpsprovkaltara/design-system";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveAntreanBelumDitempatkanUseCase } from "@/application/composition/penugasan-jabatan";

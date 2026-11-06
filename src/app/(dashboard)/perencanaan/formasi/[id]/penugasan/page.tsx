@@ -4,8 +4,8 @@ import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetPenugasanFormDataUseCase } from "@/application/composition/perencanaan";
 import { PenugasanForm } from "./penugasan-form";
-import { Card, CardContent } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@/presentation/components/ui/card";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
 export default async function PenugasanPage({

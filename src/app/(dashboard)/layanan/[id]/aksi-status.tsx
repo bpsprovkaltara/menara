@@ -1,6 +1,9 @@
 "use client";
 
-import { Button, ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import type { StatusTiket } from "@/core/services/tiket-transisi";
 import type { UbahStatusTiketInput } from "@/shared/validations/layanan.validation";

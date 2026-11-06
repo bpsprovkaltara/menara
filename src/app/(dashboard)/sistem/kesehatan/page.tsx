@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Activity, Building2, ScrollText, Database } from "lucide-react";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
-import { Card, CardContent } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { Card, CardContent } from "@/presentation/components/ui/card";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 
 const LINKS = [
   {

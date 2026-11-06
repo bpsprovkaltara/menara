@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { cn, StatusBadge } from "@bpsprovkaltara/design-system";
+import { cn } from "@/presentation/lib/utils";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,

@@ -8,7 +8,7 @@ import {
   type SatkerChipItem,
 } from "@/presentation/components/app/satker-filter-chips";
 import { JENIS_SATKER_OPTIONS, type TimKerjaFormOptions } from "./tim-form-shared";
-import { FilterBar } from "@bpsprovkaltara/design-system";
+import { FilterBar } from "@/presentation/components/ui/filter-bar";
 
 interface TimFilterBarProps {
   options: TimKerjaFormOptions;

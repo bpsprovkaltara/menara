@@ -1,4 +1,4 @@
-import { Skeleton } from "@bpsprovkaltara/design-system";
+import { Skeleton } from "@/presentation/components/ui/skeleton";
 
 /**
  * Skeleton lokal, bukan `PageSkeleton`: varian `cards` menggambar grid dua kartu

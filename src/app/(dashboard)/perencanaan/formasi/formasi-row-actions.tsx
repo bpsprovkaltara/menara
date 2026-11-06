@@ -2,7 +2,9 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 
 import type { FormasiFormOptions } from "./formasi-form-drawer";
 import { FormasiEditDialog } from "./[id]/formasi-edit-form";

@@ -12,7 +12,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/card";
 import { SkenarioSimulasi } from "./skenario-simulasi";
 import { resolvePakAnchor } from "@/core/use-cases/pak/resolve-pak-anchor";
 

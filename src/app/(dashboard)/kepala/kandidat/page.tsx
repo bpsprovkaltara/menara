@@ -5,21 +5,23 @@ import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/r
 import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import type { StatusRekomendasi } from "@/core/services/status-rekomendasi";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
-  EmptyState,
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { FilterChips } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
+import { FilterChips } from "@/presentation/components/patterns/filter-chips";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { RekomendasiButton } from "./rekomendasi-button";
 import { renderNavLink } from "@/presentation/lib/ds-link";

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { AlertTriangle, Check, Users } from "lucide-react";
-import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";

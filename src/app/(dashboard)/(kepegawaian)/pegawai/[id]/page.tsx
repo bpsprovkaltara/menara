@@ -28,9 +28,11 @@ import {
   getPageSkip,
   parsePageParam,
 } from "@/shared/utils/pagination";
-import { Alert, AlertDescription, Button, StatusBadge } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { KpiCard } from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { Button } from "@/presentation/components/ui/button";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { KpiCard } from "@/presentation/components/ui/kpi-card";
 import { DetailHero } from "@/presentation/components/app/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";

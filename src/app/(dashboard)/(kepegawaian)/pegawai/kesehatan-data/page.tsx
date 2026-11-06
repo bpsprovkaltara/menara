@@ -5,11 +5,21 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { type StatusKesehatanData } from "@/core/use-cases/pegawai/KesehatanDataPegawai";
-import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
 
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
 import { KesehatanDataFilterBar } from "./kesehatan-data-filter-bar";
 import { STATUS_OPTIONS } from "./kesehatan-data-options";
 import { AppTablePagination } from "@/presentation/lib/ds-link";

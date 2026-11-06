@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Input, FilterBar } from "@bpsprovkaltara/design-system";
+import { Input } from "@/presentation/components/ui/input";
+import { FilterBar } from "@/presentation/components/ui/filter-bar";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 import {

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { SectionCard } from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { GolonganStackedChart } from "@/presentation/components/charts/golongan-stacked-chart";
 import { PyramidChart } from "@/presentation/components/charts/pyramid-chart";
 import { FungsionalRincian } from "@/presentation/components/charts/fungsional-rincian";

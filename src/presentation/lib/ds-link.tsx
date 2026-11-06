@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { LinkButton } from "@/presentation/components/ui/link-button";
 import {
-  LinkButton,
   TablePagination,
-  type PaginationLinkRenderProps,
   type TablePaginationProps,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table-pagination";
+import {
+  type PaginationLinkRenderProps,
+} from "@/presentation/components/ui/pagination";
 
 /**
  * Adapter tautan kerangka Next.js. Semua navigasi in-app DS lewat sini —

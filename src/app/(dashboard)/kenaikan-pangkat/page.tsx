@@ -13,18 +13,28 @@ import {
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
-import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { KpiCard } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
+import { KpiCard } from "@/presentation/components/ui/kpi-card";
 import { InsightBand } from "@/presentation/components/app/insight-band";
-import { FilterChips } from "@bpsprovkaltara/design-system";
+import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
 
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import {
   buildPageHref,
   getPageSlice,

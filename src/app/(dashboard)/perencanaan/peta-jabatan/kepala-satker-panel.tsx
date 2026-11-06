@@ -1,5 +1,5 @@
 import { AlertTriangle, Crown } from "lucide-react";
-import { StatusBadge } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { AppLinkButton } from "@/presentation/lib/ds-link";
 import {
   LABEL_ALASAN_KEPALA,
