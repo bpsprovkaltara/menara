@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Bun 1.3.14 mengikuti packageManager (Docker dan CI memakai versi sama), PostgreSQL 16 host-local untuk DB dev `menara` dan DB uji per worktree. Docker dipakai deployment. PostgreSQL 16 dipakai native, Compose, dan CI. Verifikasi dengan `bun --version`, `psql --version`. Paket DS privat membutuhkan akun/token read:packages. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
+Bun 1.3.14 mengikuti packageManager (Docker dan CI memakai versi sama), PostgreSQL 16 host-local untuk DB dev `menara` dan DB uji per worktree. Docker dipakai deployment. PostgreSQL 16 dipakai native, Compose, dan CI. Verifikasi dengan `bun --version`, `psql --version`. Install tidak butuh token GitHub; komponen DS sudah ada di repo sebagai salinan registry. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
 
 ## Setup lokal
 
@@ -11,8 +11,6 @@ git clone https://github.com/bpsprovkaltara/menara.git
 cd menara
 cp .env.example .env
 # Isi DATABASE_URL lokal, secret, NEXTAUTH_URL=http://localhost:3002
-# GITHUB_TOKEN sudah diekspor privat ke environment
-echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> ~/.npmrc   # sekali per mesin
 bun install --frozen-lockfile
 createdb menara
 bun run db:generate

@@ -20,22 +20,21 @@ Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL sta
 | NEXTAUTH_URL | URL publik; dev 3002, start/image 3001, produksi domain HTTPS |
 | AUTH_TRUST_HOST | true untuk reverse proxy produksi |
 | INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
-| GITHUB_TOKEN | Build dependency privat DS, read:packages; secret build |
 | NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
 | POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
 | SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
 
-Jangan mencetak environment/URL bercredential. Token paket bukan API key sync. NEXTAUTH_DEBUG bukan variabel kontrak yang dibuktikan source. Source: .env.example, auth config, Dockerfile, Compose, seed.
+Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kontrak yang dibuktikan source. Source: .env.example, auth config, Dockerfile, Compose, seed.
 
 ## Build dan image
 
-Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps mengambil GITHUB_TOKEN Build Secret (fallback ARG), memasang `bun install --frozen-lockfile`, lalu menghapus auth user dalam RUN sama. builder generate Prisma, bundle scripts seed/import, Next standalone. Build DATABASE_URL dummy hanya untuk eager initialization, tidak membuka DB nyata. Runner non-root nextjs, global Prisma7.8.0, generated client dan prisma/*.mjs, EXPOSE3001. Health tiap30s, timeout5s, grace20s, retry3.
+Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps memasang `bun install --frozen-lockfile` tanpa token (komponen DS sudah di repo sebagai salinan registry). builder generate Prisma, bundle scripts seed/import, Next standalone. Build DATABASE_URL dummy hanya untuk eager initialization, tidak membuka DB nyata. Runner non-root nextjs, global Prisma7.8.0, generated client dan prisma/*.mjs, EXPOSE3001. Health tiap30s, timeout5s, grace20s, retry3.
 
 ## Deploy procedure
 
 ```mermaid
 flowchart LR
-    Source[Source + frozen lock] --> Build[Build image dengan secret paket]
+    Source[Source + frozen lock] --> Build[Build image]
     Build --> Backup[Backup DB dan catat revision]
     Backup --> Start[Start app]
     Start --> Migration[entrypoint: prisma migrate deploy]
@@ -55,7 +54,7 @@ Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server
 
 ### Coolify
 
-Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. Resource PostgreSQL terpisah, DATABASE_URL internal, domain produksi dan Let's Encrypt, AUTH_TRUST_HOST=true. GITHUB_TOKEN ditandai Build Variable + Use Docker Build Secrets. Bootstrap sekali setelah pemeriksaan operator, via terminal container:
+Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. Resource PostgreSQL terpisah, DATABASE_URL internal, domain produksi dan Let's Encrypt, AUTH_TRUST_HOST=true. Build tidak butuh variabel GITHUB_TOKEN. Bootstrap sekali setelah pemeriksaan operator, via terminal container:
 
 ```sh
 SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' node prisma/seed.mjs

@@ -43,14 +43,16 @@ Terakhir diperbarui: 2026-10-04; mempertahankan visual incumbent dari source saa
 | --- | --- |
 | Framework | Next.js `16.3.3` App Router, React `19.2.8`, TypeScript strict |
 | CSS | Tailwind CSS **v4** (`@import "tailwindcss"` di `globals.css:1`, termasuk Preflight) |
-| Komponen dasar | `@bpsprovkaltara/design-system` — bukan shadcn/ui lokal |
-| Token DS | `@bpsprovkaltara/design-system/tokens.css`, di-override di `:root` oleh `globals.css`. Skala `--navy-*` / `--amber-*` sengaja ditimpa identitas Kinara — update palet paket tidak otomatis terlihat sampai keputusan produk meratakannya. |
+| Komponen dasar | Salinan shadcn registry design system BPS di `src/presentation/components/ui/` dan `.../patterns/` — bukan shadcn/ui resmi, jangan diedit di Menara |
+| Token DS | `src/styles/bps-tokens.css` (salinan item registry `bps-tokens`), diimpor `globals.css` lalu di-override di `:root`. Skala `--navy-*` / `--amber-*` sengaja ditimpa identitas Kinara — update palet DS tidak otomatis terlihat sampai keputusan produk meratakannya. |
 | Ikon | `lucide-react` |
 | Motion | `motion` (Framer Motion v11+), dibungkus `MotionConfig reducedMotion="user"` |
 | Chart | ECharts 6 lewat wrapper `src/presentation/components/charts/echart.tsx` |
 | Font | `next/font/google`: IBM Plex Sans, IBM Plex Mono, Fraunces |
 
-`@source "../../node_modules/@bpsprovkaltara/design-system/dist"` (`globals.css:10`) membuat Tailwind memindai bundel DS agar utility class yang dipakai komponennya ikut dihasilkan. `tokens.css` tidak membawa preflight sendiri, jadi tidak ada reset ganda.
+`globals.css:2` mengimpor `../styles/bps-tokens.css` tanpa `@source`: salinan komponen ada di `src/`, yang dipindai Tailwind secara otomatis. `bps-tokens.css` tidak membawa preflight sendiri, jadi tidak ada reset ganda. Kinara Token Overrides harus tetap **setelah** impor token.
+
+Salinan registry (`src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts`, `src/styles/bps-tokens.css`) diperbaiki di repo design-system, lalu ditarik dengan `bunx shadcn@4.22.1 add @bps/<item> --overwrite` dan diff-nya ditinjau. Impor per modul, misalnya `import { Button } from "@/presentation/components/ui/button";`.
 
 ## Token warna
 
@@ -152,7 +154,7 @@ Warna scrollbar native diselaraskan ke kanvas (`globals.css:140`) supaya scrollb
 Tiga lapis, dengan aturan tegas agar tidak saling menduplikasi:
 
 1. **Sidebar** — navigasi utama antar modul.
-2. **SectionTabs** (paket `@bpsprovkaltara/design-system`, adapter link dari `src/presentation/lib/ds-link.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
+2. **SectionTabs** (design system BPS, adapter link dari `src/presentation/lib/ds-link.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
 3. **AppBreadcrumb** — orientasi untuk halaman bersarang; crumb induk merangkap tombol kembali.
 
 Sumber kebenaran tab ada di `src/presentation/components/layout/section-tab-config.ts`: satu `SECTION_TAB_GROUPS` untuk keempat grup (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), lengkap dengan label dan filter peran.
@@ -239,7 +241,7 @@ Kontrol dikelompokkan rapat, lalu jarak lebih lebar ke konten:
 
 ## Komponen
 
-Primitif/pattern bersama berasal dari paket DS; composite lokal di `src/presentation/components/ui/`:
+Primitif/pattern bersama berasal dari salinan registry DS; composite lokal di `src/presentation/components/app/`:
 
 | Komponen | Tugas | Catatan penting |
 | --- | --- | --- |
@@ -307,7 +309,7 @@ Baseline WCAG 2.2 Level AA.
 - Hero berukuran besar di halaman operasional.
 - Gradient dekoratif, blob, ilustrasi abstrak.
 - Teks yang menjelaskan UI, sementara kontrolnya sendiri sudah bisa bicara.
-- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/presentation/components/ui/`.
+- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/presentation/components/app/`.
 
 ## Catatan pemakaian
 

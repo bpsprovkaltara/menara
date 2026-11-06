@@ -712,7 +712,7 @@ Pemetaan HTTP sudah dilakukan `mapErrorToHttp` (`src/interface-adapters/http/map
 
 ## 11. UI
 
-Lokasi: `src/app/(dashboard)/layanan/`. Komponen dari `@bpsprovkaltara/design-system` dan adapter `src/presentation/lib/ds-link.tsx` (`renderNavLink`, `AppLinkButton`, `RowDetail`, `AppTablePagination`). Pola UI:
+Lokasi: `src/app/(dashboard)/layanan/`. Komponen dari salinan registry design system BPS (`src/presentation/components/ui/`) dan adapter `src/presentation/lib/ds-link.tsx` (`renderNavLink`, `AppLinkButton`, `RowDetail`, `AppTablePagination`). Pola UI:
 
 - Halaman adalah Server Component yang memuat data lewat resolver composition.
 - Form adalah Client Component kecil yang memanggil `fetch` ke route, lalu `router.push`/`router.refresh`, mengikuti `src/app/(dashboard)/kenaikan-pangkat/usulan/usulan-actions.tsx`.

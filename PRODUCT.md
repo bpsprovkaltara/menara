@@ -12,7 +12,7 @@ web
 |---|---|
 | Next.js / React | 16.3.3 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.4.3 |

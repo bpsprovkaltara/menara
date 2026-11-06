@@ -44,7 +44,7 @@ Preconditions:
 
 ## Gotchas
 
-- Dialog (`FormDialog` dari `@bpsprovkaltara/design-system`) tidak punya
+- Dialog (`FormDialog` dari design system BPS) tidak punya
   accessible name. Journey menemukan dialog lewat heading `Terbitkan API Client`
   sampai bpsprovkaltara/design-system#31 diperbaiki, lalu beralih ke
   `getByRole("dialog", { name })`. Field memakai

@@ -48,7 +48,7 @@ database dan menolak pengguna nonaktif atau ter-soft-delete.
 |---|---|
 | Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
@@ -92,10 +92,6 @@ atau `noContent()` di dalam `withErrorMapping()`.
 
 - Bun 1.3.14 (versi pasti di `packageManager`, `package.json`).
 - PostgreSQL di host, dengan database pengembangan dan pengujian terpisah.
-- Token GitHub (scope `read:packages`) untuk mengambil paket
-  `@bpsprovkaltara/design-system` dari GitHub Packages. `.npmrc` proyek hanya
-  memuat registry; simpan token di `~/.npmrc` user sekali saja (Bun membacanya):
-  `echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> ~/.npmrc`.
 
 Prasyarat di atas cukup untuk mengembangkan repo dari clone di direktori mana pun. Workflow atau layout folder di luar repo ini tidak diperlukan.
 
@@ -105,8 +101,6 @@ Prasyarat di atas cukup untuk mengembangkan repo dari clone di direktori mana pu
 cp .env.example .env
 # Isi DATABASE_URL=postgresql://localhost:5432/menara?schema=public
 # Isi NEXTAUTH_SECRET, INTERNAL_API_KEY, NEXTAUTH_URL=http://localhost:3002
-# Ekspor GITHUB_TOKEN privat terlebih dahulu:
-echo "//npm.pkg.github.com/:_authToken=$GITHUB_TOKEN" >> ~/.npmrc   # sekali per mesin
 bun install --frozen-lockfile
 createdb menara
 bun run db:generate
@@ -125,7 +119,6 @@ Dev server berjalan **http://localhost:3002**; `bun run start` produksi port **3
 | `NEXTAUTH_SECRET` | ya | — | Kunci penandatangan JWT (`openssl rand -base64 32`) |
 | `NEXTAUTH_URL` | ya | — | URL kanonis. Untuk `bun run dev` isi `http://localhost:3002`. `.env.example` memakai `http://localhost:3001` karena itu port `bun run start` dan image |
 | `INTERNAL_API_KEY` | ya | — | Secret bersama untuk panggilan service-to-service |
-| `GITHUB_TOKEN` | ya saat install | — | Akses GitHub Packages untuk design system |
 | `NODE_ENV` | tidak | `development` | `development` / `production` |
 | `PORT` | tidak | `3001` | Port server produksi |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | tidak | — | Dipakai deployment container |
@@ -328,7 +321,7 @@ Artefak sesi tidak di-commit. Tidak ada roadmap tersendiri; keputusan produk dur
 Repositori terpisah. Clone Menara tidak membutuhkan checkout di folder sebelah.
 
 - [Kinara](https://github.com/bpsprovkaltara/kinara-app) — aplikasi kinerja pegawai yang mengonsumsi Sync API Menara.
-- [`@bpsprovkaltara/design-system`](https://github.com/bpsprovkaltara/design-system) — sumber paket UI. Pemasangan lewat GitHub Packages dengan token `read:packages`, bukan lewat folder saudara.
+- [Design system BPS](https://github.com/bpsprovkaltara/design-system) — sumber komponen UI. Menara memegang salinan shadcn registry-nya (`https://design.kaltarastats.id/r`); perbaiki di repo itu, lalu tarik dengan `bunx shadcn@4.22.1 add @bps/<item> --overwrite` (lihat AGENTS.md).
 
 ### Lisensi
 

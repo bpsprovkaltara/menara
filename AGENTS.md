@@ -16,7 +16,7 @@ Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan 
 |---|---|
 | Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
@@ -55,7 +55,7 @@ Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi r
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
-Semua perintah dijalankan dari root repositori. Prasyarat: Bun 1.3.14, PostgreSQL di host (database pengembangan `menara` dan DB uji per worktree terpisah), serta token GitHub scope `read:packages` untuk memasang `@bpsprovkaltara/design-system`. Langkah salin environment ada di `README.md` dan `docs/development.md`.
+Semua perintah dijalankan dari root repositori. Prasyarat: Bun 1.3.14, PostgreSQL di host (database pengembangan `menara` dan DB uji per worktree terpisah). Install tidak butuh token GitHub. Langkah salin environment ada di `README.md` dan `docs/development.md`.
 
 `db:migrate`, `db:push`, seed/import/backfill, dan pembuatan API client
 **mengubah state eksternal**. Terdaftar di sini bukan berarti boleh dijalankan;
@@ -108,10 +108,10 @@ Alur request normal:
 Navigasi in-app memakai adapter `src/presentation/lib/ds-link.tsx`
 (`renderNavLink`, `AppLinkButton`, `RowDetail`, `AppTablePagination`). Jangan
 `href` mentah pada `RowDetailLink` / `LinkButton` / `FilterChips` /
-`TablePagination` dari paket — itu menjadi `<a>` dan me-reload dokumen.
+`TablePagination` dari design system — itu menjadi `<a>` dan me-reload dokumen.
 Konfirmasi destruktif memakai `ConfirmDialog`. Tab sibling route memakai
-`SectionTabs`. Jangan fork pola yang sudah ada di `@bpsprovkaltara/design-system`
-(`SectionCard`, overlay, pagination). Kontrak chrome ada di repositori design-system, `docs/consumer-chrome.md` (https://github.com/bpsprovkaltara/design-system). Berkas itu tidak ikut paket npm; bila tidak tersedia, ikuti `src/presentation/lib/ds-link.tsx` dan `DESIGN.md`.
+`SectionTabs`. Jangan fork pola yang sudah ada di design system
+(`SectionCard`, overlay, pagination). Kontrak chrome ada di repositori design-system, `docs/consumer-chrome.md` (https://github.com/bpsprovkaltara/design-system). Berkas itu tidak ikut salinan registry; bila tidak tersedia, ikuti `src/presentation/lib/ds-link.tsx` dan `DESIGN.md`.
 
 ### Route API
 
@@ -234,8 +234,8 @@ Integration test database hanya di localhost/127.0.0.1, bernama
 (`tests/helpers/menara-test-db.ts`, guard `^[a-z0-9_]+_test$`) — bukan
 development bersama, bukan production. Lihat `docs/testing.md`.
 
-UI: bangun dari `@bpsprovkaltara/design-system`, composite lokal di
-`src/presentation/components/ui/`, chrome layout di
+UI: bangun dari design system BPS, composite lokal di
+`src/presentation/components/app/`, chrome layout di
 `src/presentation/components/layout/`. Semua chart
 lewat wrapper `src/presentation/components/charts/echart.tsx` — jangan mengimpor `echarts`
 langsung di page/feature. Satu schema Zod dari `src/shared/validations/` dipakai
@@ -244,6 +244,18 @@ keyboard/focus, kontras, loading/empty/error state, responsif, dan
 reduced-motion. Side toolbar atau tombol tepi kanan harus flush ke batas kanan
 viewport dengan efek seolah sebagian terpotong. Jangan membawa data tanpa scope
 ke Client Component — filter di server/use case dulu.
+
+Komponen design system adalah **salinan shadcn registry BPS**
+(`https://design.kaltarastats.id/r`, ADR 0003 di repo design-system), bukan
+paket npm: `src/presentation/components/ui/`, `src/presentation/components/patterns/`,
+`src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`,
+`src/presentation/lib/utils.ts`, dan `src/styles/bps-tokens.css`. Salinan itu
+diabaikan ESLint dan coverage, dan **jangan diedit di sini**: perbaiki di repo
+design-system, lalu tarik dengan
+`bunx shadcn@4.22.1 add @bps/<item> --overwrite` dan tinjau diff-nya. Impor per
+modul, misalnya `import { Button } from "@/presentation/components/ui/button";`.
+Komponen khusus Menara ditulis di `src/presentation/components/app/` atau folder
+fitur lain, bukan di `ui/`.
 
 Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi dan SLA belum dipelihara — diisi operator. Jangan membuka issue publik berisi detail eksploitasi, credential, NIP, atau data pegawai. Laporan privat mencakup komponen, langkah reproduksi dengan data sintetis, dampak, dan environment tanpa secret. Jangan mengklaim rate limit, CORS, atau kontak pelaporan yang belum dikonfigurasi.
 
@@ -357,8 +369,8 @@ Dokumen lain di `docs/`:
 
 `.claude/skills/` tidak ikut clone, kecuali `verify-menara` yang dilacak git.
 Blok ini dirawat manual. Pakai skill hanya jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
-Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan paket
-`@bpsprovkaltara/design-system`.
+Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan design system BPS
+(salinan registry di `src/presentation/components/ui/`).
 
 | Skill | Pekerjaan |
 |---|---|
