@@ -75,6 +75,12 @@ const eslintConfig = defineConfig([
     ".claude/worktrees/**",
     // Bundel skrip seed (pnpm db:bundle-scripts), bukan sumber.
     "prisma/*.mjs",
+    // Salinan registry DS (ADR 0003 repo DS): di-lint & dites di repo DS, jangan diedit di sini.
+    "src/presentation/components/ui/**",
+    "src/presentation/components/patterns/**",
+    "src/presentation/hooks/use-toast.ts",
+    "src/presentation/hooks/use-persisted-collapsed.ts",
+    "src/presentation/lib/utils.ts",
   ]),
 
   // ---- Pagar arsitektur -------------------------------------------------
@@ -270,7 +276,7 @@ const eslintConfig = defineConfig([
   {
     name: "arsitektur/batas-ukuran-file",
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/presentation/components/ui/**", "src/generated/**"],
+    ignores: ["src/generated/**"],
     rules: {
       "max-lines": [
         "error",
