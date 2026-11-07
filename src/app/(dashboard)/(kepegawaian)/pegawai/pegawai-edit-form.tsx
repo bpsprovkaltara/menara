@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormStepper } from "@/presentation/components/ui/form-stepper";
+import { FormStepper } from "@/presentation/components/app/form-stepper";
 import {
   IdentitasStep,
   PendidikanStep,

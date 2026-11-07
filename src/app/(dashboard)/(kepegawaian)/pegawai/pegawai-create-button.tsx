@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import {
   PegawaiFormSheet,
 } from "./pegawai-form-drawer";

@@ -1,4 +1,6 @@
-import { type SectionTab } from "@bpsprovkaltara/design-system";
+import {
+  type SectionTab,
+} from "@/presentation/components/patterns/section-tabs";
 
 const PER_SATKER: SectionTab = {
   href: "/perencanaan/penempatan",

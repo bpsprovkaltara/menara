@@ -8,9 +8,11 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
-import { Button, FileUpload, Progress } from "@bpsprovkaltara/design-system";
-import { FormDialog } from "@bpsprovkaltara/design-system";
-import { EventReveal } from "@/presentation/components/ui/event-reveal";
+import { Button } from "@/presentation/components/ui/button";
+import { FileUpload } from "@/presentation/components/ui/file-upload";
+import { Progress } from "@/presentation/components/ui/progress";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { EventReveal } from "@/presentation/components/app/event-reveal";
 import { staggerContainer, staggerItem } from "@/shared/lib/motion";
 import { motion } from "motion/react";
 

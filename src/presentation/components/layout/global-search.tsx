@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   CommandGroup,
   CommandItem,
-  CommandSearch,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/command";
+import { CommandSearch } from "@/presentation/components/ui/command-search";
 import {
   ENTITY_SOURCES,
   MIN_QUERY_LENGTH,

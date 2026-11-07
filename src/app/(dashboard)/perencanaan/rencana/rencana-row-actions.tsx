@@ -8,8 +8,10 @@ import { NumberInput, DateInput, Textarea } from "@/presentation/components/form
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { FormDialog } from "@bpsprovkaltara/design-system";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
+import { FormDialog } from "@/presentation/components/ui/form-dialog";
 
 type EditValues = {
   jumlah: number;

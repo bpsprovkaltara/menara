@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormSheet } from "@bpsprovkaltara/design-system";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import { PegawaiCreateFields } from "./pegawai-form-step-fields";
 import {
   buildPayload,

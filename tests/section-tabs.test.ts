@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import {
   resolveActiveTab,
   type SectionTab,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/patterns/section-tabs";
 import { resolveSectionTabsForGroup } from "../src/presentation/components/layout/section-tab-config";
 
 const tab = (href: string, matchPrefixes?: string[]): SectionTab => ({

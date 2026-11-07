@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUpload } from "@bpsprovkaltara/design-system";
+import { FileUpload } from "@/presentation/components/ui/file-upload";
 import { TEKS_BATAS_LAMPIRAN, TEKS_LAMPIRAN_ORANG_LAIN, fmtUkuran } from "@/shared/constants/layanan";
 import { ACCEPT_LAMPIRAN, BIDANG_LAMPIRAN, periksaUkuranDanJumlah } from "@/shared/utils/lampiran";
 

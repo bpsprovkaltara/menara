@@ -8,7 +8,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/command";
 
 export type PegawaiSearchOption = { value: string; label: string };
 

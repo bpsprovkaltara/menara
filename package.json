@@ -32,21 +32,27 @@
     "check": "bun run lint && bun run typecheck && bun run test:unit"
   },
   "dependencies": {
-    "@bpsprovkaltara/design-system": "^4.8.1",
     "@e965/xlsx": "^0.20.3",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "@types/pg": "^8.20.0",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "date-fns": "^4.1.0",
     "echarts": "^6.1.0",
     "lucide-react": "^1.14.0",
     "motion": "^12.42.2",
     "next": "16.4.4",
     "next-auth": "^5.0.0-beta.32",
     "pg": "^8.20.0",
+    "radix-ui": "^1.6.7",
     "react": "19.2.8",
+    "react-day-picker": "^9.14.0",
     "react-dom": "19.2.8",
     "react-hook-form": "^7.75.0",
+    "tailwind-merge": "^3.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

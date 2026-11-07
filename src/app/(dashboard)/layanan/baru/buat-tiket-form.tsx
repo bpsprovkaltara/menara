@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { SectionCard } from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { Checkbox, Textarea, TextInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";

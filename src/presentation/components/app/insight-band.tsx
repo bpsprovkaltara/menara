@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
-import { cn } from "@bpsprovkaltara/design-system";
+import { cn } from "@/presentation/lib/utils";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { fadeUp, staggerContainer, staggerItem } from "@/shared/lib/motion";
 

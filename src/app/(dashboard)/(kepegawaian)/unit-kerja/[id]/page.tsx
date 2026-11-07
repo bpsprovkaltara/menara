@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Building2, Crown, Users } from "lucide-react";
+import { Button } from "@/presentation/components/ui/button";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
-  Button,
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
@@ -22,8 +22,8 @@ import {
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { StatusPegawai } from "@/generated/prisma/enums";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { SectionCard } from "@bpsprovkaltara/design-system";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {
   JENIS_JABATAN_LABELS,

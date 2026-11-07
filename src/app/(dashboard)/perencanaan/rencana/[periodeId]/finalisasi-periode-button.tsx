@@ -1,7 +1,10 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { Button, ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 
 /**

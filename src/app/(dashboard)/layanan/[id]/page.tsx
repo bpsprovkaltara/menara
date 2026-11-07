@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import { MessagesSquare, Paperclip } from "lucide-react";
-import { Alert, AlertDescription, SectionCard, StatusBadge } from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetTiketUseCase } from "@/application/composition/layanan";
 import { NotFoundError } from "@/core/errors/domain-error";
 import { isErr } from "@/shared-kernel/result";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
 import { AppLinkButton } from "@/presentation/lib/ds-link";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 import {

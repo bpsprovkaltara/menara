@@ -14,13 +14,23 @@ import {
 } from "@/generated/prisma/enums";
 import { PegawaiFilterBar } from "./filter-bar";
 import { STATUS_LABELS } from "@/shared/constants";
-import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { SearchX } from "lucide-react";
 
-import { DataTableCard } from "@bpsprovkaltara/design-system";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";

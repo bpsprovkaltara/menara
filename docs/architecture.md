@@ -16,7 +16,7 @@ Kontrak arsitektur merujuk source saat ini, termasuk WIP; ADR menyimpan keputusa
 |---|---|
 | Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | @bpsprovkaltara/design-system 4.8.1 |
+| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
@@ -92,7 +92,7 @@ Proxy matcher: `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; se
 
 ## Integrasi eksternal
 
-- GitHub Packages menyediakan DS privat; build gagal 401 bila credential/read:packages tidak tersedia. Lokal: token di `~/.npmrc` user (dibaca Bun); CI dan Docker menambah `_authToken` ke `.npmrc` hanya saat install.
+- Komponen DS adalah salinan shadcn registry BPS (`https://design.kaltarastats.id/r`) yang di-commit di repo (`src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts`, `src/styles/bps-tokens.css`). Install, CI, dan Docker tidak butuh token; registry hanya diakses saat `bunx shadcn@4.22.1 add @bps/<item> --overwrite`.
 - Workbook gagal parsing, referensi tidak dikenal, konflik, atau canonical drift menjadi laporan/blocker sebelum apply.
 - Sync memakai snapshot state idempoten dan tombstone, bukan diff atau hard-delete; jangan advance cursor ketika transaksi replika gagal.
 - Database gagal memberi GET /api/health 503 degraded; endpoint publik ini tidak memakai envelope domain.

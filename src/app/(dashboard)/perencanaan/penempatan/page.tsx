@@ -1,10 +1,11 @@
-import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolvePapanPenempatanUseCase } from "@/application/composition/penugasan-jabatan";
 import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
-import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
+import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
 import { PapanPenempatanView } from "./papan-penempatan-view";
 
 /**

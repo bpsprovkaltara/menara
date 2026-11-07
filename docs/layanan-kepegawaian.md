@@ -111,7 +111,7 @@ Alamat pegawai tetap satuan kerja. Bagian Umum dan Subbagian Umum tetap tim orga
 
 Tim fungsi yang sudah ada tetap dipakai. Kutipan Pasal 15 Peraturan BPS Nomor 5 Tahun 2023 tidak lagi menjadi dasar yang berlaku, karena peraturan itu dicabut Peraturan BPS Nomor 3 Tahun 2026. Dasar tim fungsi ditulis **tidak diatur**. Kajian 22 September 2026 butir 16 dan 18 tetap sebagai catatan sejarah. Butir itu tidak dipakai sebagai hukum yang masih hidup.
 
-Angka skor mutasi dan tugas belajar tetap di `parameter_poin`. Kutipan Peraturan BPS Nomor 4 Tahun 2022 dicabut dari dokumen modul, komentar `src/shared/utils/skoring.ts`, penjelasan istilah di `src/presentation/components/ui/term-abbr.tsx`, dan deskripsi halaman `/mutasi`. Status skor **tidak diatur** sampai naskah penempatan dibaca dan tabelnya cocok. Modul tidak disembunyikan.
+Angka skor mutasi dan tugas belajar tetap di `parameter_poin`. Kutipan Peraturan BPS Nomor 4 Tahun 2022 dicabut dari dokumen modul, komentar `src/shared/utils/skoring.ts`, penjelasan istilah di `src/presentation/components/app/term-abbr.tsx`, dan deskripsi halaman `/mutasi`. Status skor **tidak diatur** sampai naskah penempatan dibaca dan tabelnya cocok. Modul tidak disembunyikan.
 
 ## 9. Urutan bangun
 

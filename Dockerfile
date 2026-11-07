@@ -6,18 +6,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json bun.lock .npmrc ./
-# Token dari build secret bila ada; kalau tidak, dari build arg (Coolify
-# "Standard build arguments"). ARG hanya ada di stage deps, yang tidak
-# ikut ke image runner, jadi tidak tercatat di metadata image akhir.
-ARG GITHUB_TOKEN
-RUN --mount=type=secret,id=GITHUB_TOKEN \
-  TOKEN="$(cat /run/secrets/GITHUB_TOKEN 2>/dev/null || true)"; \
-  TOKEN="${TOKEN:-$GITHUB_TOKEN}"; \
-  { test -n "$TOKEN" || { echo "GITHUB_TOKEN tidak ada: isi sebagai build secret atau build arg." >&2; exit 1; }; } \
-  && echo "//npm.pkg.github.com/:_authToken=$TOKEN" >> .npmrc \
-  && bun install --frozen-lockfile \
-  && rm .npmrc
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules

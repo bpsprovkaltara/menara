@@ -2,16 +2,16 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListFungsiTimUseCase } from "@/application/composition/tim-kerja";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
-  PageHeader,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { Tags } from "lucide-react";
 import { FungsiFormSheet } from "./fungsi-form-drawer";
 import { FungsiDeleteButton } from "./fungsi-row-actions";

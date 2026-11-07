@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, type ReactNode } from "react";
-import { Label } from "@bpsprovkaltara/design-system";
+import { Label } from "@/presentation/components/ui/label";
 
 type FormFieldControl = {
   id: string;

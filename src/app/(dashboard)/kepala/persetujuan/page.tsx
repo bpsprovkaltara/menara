@@ -4,18 +4,20 @@ import { resolveListUsulanUseCase } from "@/application/composition/usulan-kp";
 import { resolveListPegawaiIdsDenganPenetapanPakUseCase } from "@/application/composition/penetapan-pak";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { SetujuiButton, TolakButton } from "./persetujuan-actions";
 import {

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NotificationPopover } from "@bpsprovkaltara/design-system";
+import {
+  NotificationPopover,
+} from "@/presentation/components/ui/notification-popover";
 import {
   EVENT_LONCENG_SEGARKAN,
   gabungNotifikasi,

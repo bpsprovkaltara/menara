@@ -1,4 +1,4 @@
-import { PageHeader } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/presentation/components/ui/page-header";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { resolveListApiClientsUseCase } from "@/application/composition/api-client";

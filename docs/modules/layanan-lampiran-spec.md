@@ -77,7 +77,7 @@ Galat: berkas terlalu besar → 400 `LAMPIRAN_TERLALU_BESAR`; tipe tidak diizink
 - Form buat tiket dan balasan: pemilih berkas (`<input type="file" multiple accept="application/pdf,image/jpeg,image/png">`), daftar berkas terpilih dengan ukuran dan tombol buang sebelum kirim, teks batas ("PDF/JPEG/PNG, maks. 5 MB, 3 berkas"). Peringatan agar tidak melampirkan berkas orang lain tanpa keperluan.
 - Utas: setiap entri menampilkan lampirannya sebagai tautan unduh dengan nama dan ukuran. Tidak ada pratinjau.
 - Tiket yang sudah `SELESAI`: kolom balasan dan pemilih berkas tidak tampil.
-- Mengikuti `DESIGN.md` dan komponen `@bpsprovkaltara/design-system`; keadaan memuat, galat per berkas, dan keyboard/focus diuji manual.
+- Mengikuti `DESIGN.md` dan komponen design system BPS (salinan registry di `src/presentation/components/ui/`); keadaan memuat, galat per berkas, dan keyboard/focus diuji manual.
 
 ## 7. Pengujian
 

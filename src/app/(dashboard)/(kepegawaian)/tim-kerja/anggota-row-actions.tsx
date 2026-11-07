@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 

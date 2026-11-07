@@ -4,11 +4,11 @@ import { useState } from "react";
 import { SelectInput } from "@/presentation/components/forms/inputs";
 import { JENIS_RENCANA_LABELS } from "@/shared/constants";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { FilterBar } from "@bpsprovkaltara/design-system";
+import { FilterBar } from "@/presentation/components/ui/filter-bar";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
-} from "@/presentation/components/ui/satker-filter-chips";
+} from "@/presentation/components/app/satker-filter-chips";
 
 interface SatkerOption {
   id: string;

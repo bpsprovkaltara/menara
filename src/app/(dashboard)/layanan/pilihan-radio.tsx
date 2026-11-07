@@ -1,6 +1,10 @@
 "use client";
 
-import { Label, RadioGroup, RadioGroupItem } from "@bpsprovkaltara/design-system";
+import { Label } from "@/presentation/components/ui/label";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@/presentation/components/ui/radio-group";
 
 /** Pilihan tunggal berlabel, mengikuti pola `pegawai-sync-button.tsx`. */
 export function PilihanRadio<T extends string>({

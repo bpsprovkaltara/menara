@@ -1,23 +1,25 @@
 import Link from "next/link";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
   TableFooter,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import type {
   PetaFormasi,
   PetaPegawai,
   PetaSatker,
 } from "@/core/use-cases/abk/PetaJabatan";
 import { JENIS_JABATAN_LABELS } from "@/shared/constants";
-import { BadgeTooltip } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { BadgeTooltip } from "@/presentation/components/ui/badge-tooltip";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
 import type { FormasiFormOptions } from "../formasi/formasi-form-drawer";
 import { FormasiRowActions } from "../formasi/formasi-row-actions";
 import { KepalaSatkerPanel } from "./kepala-satker-panel";

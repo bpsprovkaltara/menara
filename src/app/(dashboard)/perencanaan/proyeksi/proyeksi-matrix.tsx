@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Card } from "@/presentation/components/ui/card";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
-  Card,
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -12,7 +12,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
 import type { ProyeksiSatker } from "@/core/use-cases/abk/ProyeksiPerencanaan";
 
 function selisihClass(selisih: number): string {

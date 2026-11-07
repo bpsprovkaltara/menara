@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import type { ModulPoin } from "@/generated/prisma/client";
 

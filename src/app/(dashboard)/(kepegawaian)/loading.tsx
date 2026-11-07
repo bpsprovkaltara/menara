@@ -1,4 +1,4 @@
-import { PageSkeleton } from "@bpsprovkaltara/design-system";
+import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
 
 /**
  * Skeleton bersama /pegawai + /unit-kerja. Ditaruh di level route group

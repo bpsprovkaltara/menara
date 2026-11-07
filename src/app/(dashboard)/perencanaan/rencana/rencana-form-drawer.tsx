@@ -10,8 +10,9 @@ import { NumberInput, SelectInput, DateInput, Textarea } from "@/presentation/co
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { Alert, AlertDescription, Button } from "@bpsprovkaltara/design-system";
-import { FormSheet } from "@bpsprovkaltara/design-system";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { Button } from "@/presentation/components/ui/button";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import Link from "next/link";
 
 export type RencanaFormOptions = {

@@ -12,11 +12,22 @@ import {
 import { resolveListJabatanPenugasanUseCase } from "@/application/composition/jabatan-penugasan";
 import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { PageHeader, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { SearchX } from "lucide-react";
 
-import { DataTableCard } from "@bpsprovkaltara/design-system";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
 import { TimFilterBar } from "./tim-filter-bar";
 import { TimFormSheet } from "./tim-form-drawer";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";

@@ -14,12 +14,20 @@ import {
   DeletePenilaianMutasiButton,
   DeletePenilaianTbButton,
 } from "./score-actions";
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
-import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 10;

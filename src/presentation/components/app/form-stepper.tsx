@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@bpsprovkaltara/design-system";
+import { cn } from "@/presentation/lib/utils";
 import { AlertCircle, Check } from "lucide-react";
 
 export type FormStep = {

@@ -1,4 +1,4 @@
-import { SectionTabs } from "@bpsprovkaltara/design-system";
+import { SectionTabs } from "@/presentation/components/patterns/section-tabs";
 import {
   labelPeriodeTab,
   urutkanPeriodeTabs,

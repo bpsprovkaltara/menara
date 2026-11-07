@@ -6,7 +6,7 @@ import { SelectInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormSheet } from "@bpsprovkaltara/design-system";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import type { ReactNode } from "react";
 
 export type FormasiFormOptions = {

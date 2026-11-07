@@ -3,10 +3,20 @@ import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListPeriodeKenaikanPangkatUseCase } from "@/application/composition/periode-kp";
 import { NAMA_BULAN } from "@/shared/utils/pak";
-import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 
 import {
   buildPageHref,

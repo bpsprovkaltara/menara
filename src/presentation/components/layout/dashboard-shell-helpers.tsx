@@ -1,4 +1,6 @@
-import type { AppSidebarNavGroup } from "@bpsprovkaltara/design-system";
+import type {
+  AppSidebarNavGroup,
+} from "@/presentation/components/ui/app-sidebar";
 import { NAV_GROUPS, NAV_ICONS, type NavItem } from "./nav-config";
 
 export function buildSidebarGroups(items: readonly NavItem[]): AppSidebarNavGroup[] {

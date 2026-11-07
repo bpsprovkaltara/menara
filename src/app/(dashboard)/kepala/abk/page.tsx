@@ -2,21 +2,23 @@ import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
 import {
-  EmptyState,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
-import { PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
-import { FilterChips } from "@bpsprovkaltara/design-system";
-import { InsightBand } from "@/presentation/components/ui/insight-band";
-import { SelisihBadge } from "@/presentation/components/ui/selisih-badge";
+} from "@/presentation/components/ui/table";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
+import { FilterChips } from "@/presentation/components/patterns/filter-chips";
+import { InsightBand } from "@/presentation/components/app/insight-band";
+import { SelisihBadge } from "@/presentation/components/app/selisih-badge";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
 import { renderNavLink } from "@/presentation/lib/ds-link";
 

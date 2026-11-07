@@ -1,4 +1,4 @@
-import { cn } from "@bpsprovkaltara/design-system";
+import { cn } from "@/presentation/lib/utils";
 import { fmtSelisih, nadaSelisih, type NadaSelisih } from "@/shared/utils/selisih";
 
 /**

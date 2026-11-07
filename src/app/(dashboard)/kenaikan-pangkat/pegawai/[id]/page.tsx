@@ -7,13 +7,26 @@ import { AkBulananDialog } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
-import { Alert, AlertDescription, AlertTitle, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/presentation/components/ui/alert";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { resolveHeroTheme } from "@/presentation/components/ui/detail-hero-theme";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 
 import { BarChart2 } from "lucide-react";
 import {
@@ -30,8 +43,8 @@ import {
   statusUjiKompetensiVariant,
 } from "../../usulan/status-variants";
 import { DetailTabs } from "./detail-tabs";
-import { BadgeTooltip } from "@bpsprovkaltara/design-system";
-import { TermAbbr } from "@/presentation/components/ui/term-abbr";
+import { BadgeTooltip } from "@/presentation/components/ui/badge-tooltip";
+import { TermAbbr } from "@/presentation/components/app/term-abbr";
 import { AppTablePagination, AppLinkButton } from "@/presentation/lib/ds-link";
 
 function fmtDate(d: Date | null): string {

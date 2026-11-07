@@ -19,11 +19,19 @@ import {
   DeletePenugasanButton,
   TutupPenugasanButton,
 } from "./inline-buttons";
-import { StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bpsprovkaltara/design-system";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
 
-import { DetailHero } from "@/presentation/components/ui/detail-hero";
-import { SectionCard } from "@bpsprovkaltara/design-system";
-import { TableEmpty } from "@bpsprovkaltara/design-system";
+import { DetailHero } from "@/presentation/components/app/detail-hero";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";

@@ -1,8 +1,10 @@
 "use client";
 
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { Button } from "@bpsprovkaltara/design-system";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
 
 function deleteTrigger(loading: boolean) {
   return (

@@ -10,8 +10,11 @@ import {
 import { resolveGetRencanaPeriodePageDataUseCase } from "@/application/composition/perencanaan";
 import { resolveSaranPromosiUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { Button, PageHeader } from "@bpsprovkaltara/design-system";
-import { DataTableCard } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import {
+  DataTableCard,
+} from "@/presentation/components/patterns/data-table-card";
 import { RencanaFilterBar } from "../rencana-filter-bar";
 import { RencanaFormSheet } from "../rencana-form-drawer";
 import { PeriodeTabs } from "../periode-tabs";

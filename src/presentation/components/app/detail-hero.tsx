@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
-import { Card, cn } from "@bpsprovkaltara/design-system";
+import { Card } from "@/presentation/components/ui/card";
+import { cn } from "@/presentation/lib/utils";
 import {
   DEFAULT_HERO_THEME,
   renderHeroPattern,

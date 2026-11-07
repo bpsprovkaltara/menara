@@ -7,22 +7,26 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Button,
-  StatusBadge,
+} from "@/presentation/components/ui/alert";
+import { Button } from "@/presentation/components/ui/button";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import {
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@bpsprovkaltara/design-system";
+} from "@/presentation/components/ui/table";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { NumberInput, SelectInput, TextInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
-import { ConfirmDialog } from "@bpsprovkaltara/design-system";
-import { EventReveal } from "@/presentation/components/ui/event-reveal";
+import {
+  ConfirmDialog,
+} from "@/presentation/components/ui/confirm-action-dialog";
+import { EventReveal } from "@/presentation/components/app/event-reveal";
 import {
   hitungProyeksiMultiTahun,
   buildAkPerBulan,

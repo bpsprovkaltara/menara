@@ -2,10 +2,11 @@ import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { DASHBOARD_ROLES } from "@/shared/lib/roles";
 import { resolveProyeksiPerencanaanUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { EmptyState, PageHeader } from "@bpsprovkaltara/design-system";
-import { SectionCard } from "@bpsprovkaltara/design-system";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { PageHeader } from "@/presentation/components/ui/page-header";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
-import { SatkerFilterChipsNav } from "@/presentation/components/ui/satker-filter-chips";
+import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
 

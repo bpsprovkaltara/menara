@@ -11,14 +11,15 @@ import {
   ExternalLink,
   AlertTriangle,
 } from "lucide-react";
-import { Button, StatusBadge } from "@bpsprovkaltara/design-system";
+import { Button } from "@/presentation/components/ui/button";
+import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   EChart,
   hslUntukECharts,
   readChartColorVar,
   type EChartOption,
 } from "@/presentation/components/charts/echart";
-import { SectionCard } from "@bpsprovkaltara/design-system";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import type {
   PohonNode,
   PohonUnitKerjaResult,
