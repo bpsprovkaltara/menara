@@ -322,7 +322,7 @@ melanjutkan.
 
 `vitest.config.ts` menegakkan dua gate coverage lewat `bun run test:coverage`:
 threshold global untuk seluruh `src/` dan `proxy.ts` sebesar baseline terukur
-(lihat `docs/testing.md`; hanya boleh naik, target 80%), dan threshold 80%
+(lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka), dan threshold 80%
 lines/functions/statements/branches khusus
 `src/core/services/pegawai-change-log.ts` dan
 `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`. Target >=80%

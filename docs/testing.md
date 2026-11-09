@@ -27,9 +27,32 @@ di Bun (`bun --bun vitest`); Playwright berjalan di Node 24 (`.node-version`).
 
 ## Coverage
 
-Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). `include`
-mencakup seluruh `src/` dan `proxy.ts`; exclude hanya client Prisma hasil
-generate dan berkas `*.d.ts` (`vitest.config.ts`, alasan per baris).
+Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). Metrik
+yang di-gate: lines, functions, branches, statements.
+
+Cakupan sumber pengukuran 2026-11-09: `include` `src/**` dan `proxy.ts`;
+`exclude` `src/generated/**` (client Prisma), `src/**/*.d.ts`, dan salinan
+registry DS yang sudah dikecualikan sejak 2026-11-06:
+`src/presentation/components/ui/**`, `src/presentation/components/patterns/**`,
+`src/presentation/hooks/use-toast.ts`,
+`src/presentation/hooks/use-persisted-collapsed.ts`, dan
+`src/presentation/lib/utils.ts`. Ada 697 berkas sumber dalam scope:
+638 berkas dengan counter Istanbul, termasuk 398 berkas tanpa lines yang
+tercakup test; 59 berkas lainnya hanya tipe atau re-export setelah
+transpilasi TypeScript. Tidak ada kode executable dalam scope yang hilang
+dari laporan.
+
+| Metrik | Baseline (covered/total) | Threshold | Diukur | Tindak lanjut |
+|---|---|---|---|---|
+| lines | 41,65% (4261/10229) | 41 | 2026-11-09 | menuju 80%, issue tindak lanjut |
+| functions | 32,16% (1263/3927) | 32 | 2026-11-09 | menuju 80%, issue tindak lanjut |
+| branches | 37,64% (2841/7547) | 37 | 2026-11-09 | menuju 80%, issue tindak lanjut |
+| statements | 41,26% (4609/11170) | 41 | 2026-11-09 | menuju 80%, issue tindak lanjut |
+
+Baseline historis 2026-11-03 memakai `include` yang sama tetapi `exclude`
+hanya client Prisma dan `*.d.ts`; penyebutnya berbeda dari pengukuran kini,
+sehingga selisih persentase bukan bukti kenaikan cakupan test. Ketiga run
+historis identik; angkanya disimpan sebagai riwayat:
 
 | Metrik | Baseline | Threshold | Diukur | Tindak lanjut |
 |---|---|---|---|---|
@@ -38,8 +61,30 @@ generate dan berkas `*.d.ts` (`vitest.config.ts`, alasan per baris).
 | branches | 37,21% | 37 | 2026-11-03 | menuju 80%, issue tindak lanjut |
 | statements | 40,92% | 40 | 2026-11-03 | menuju 80%, issue tindak lanjut |
 
-- Diukur tiga kali di DB uji worktree dengan `bun run test:coverage`; ketiga
-  run identik. Threshold = floor baseline dan hanya boleh naik.
+- Dua run lengkap `bun run test:coverage` pada 2026-11-09 menghasilkan
+  covered/total dan persentase identik untuk keempat metrik. Seluruh suite
+  dipertahankan: 137 berkas lulus, 1 skipped; 1320 test lulus, 9 skipped.
+  Untuk mengukur ulang dari clone sendiri, jalankan perintah itu; output
+  default ada di `coverage/coverage-summary.json` (ringkasan) dan
+  `coverage/coverage-final.json` (counter Istanbul). Direktori laporan dapat
+  diganti lewat `--coverage.reportsDirectory=<direktori-bukti>`; kedua berkas
+  berada langsung di direktori yang dipilih. Log dan artefak sesi disertakan
+  pada handoff/review pekerjaan, bukan menjadi dependensi dokumentasi repo.
+- Kenaikan terukur mempromosikan ambang ke floor persentase, paling tinggi
+  80, lewat suntingan yang ditinjau. Job CI `test:coverage` menolak laporan
+  di bawah ambang yang sudah di-commit dan tidak mengubah angka itu.
+  Artefak `coverage-summary` menyimpan `coverage/coverage-summary.json`
+  (reporter `json-summary`) dari run yang lulus; berkas yang hilang membuat
+  langkah upload gagal (`if-no-files-found: error`). Threshold tidak boleh
+  turun, termasuk saat penyebut atau provider berubah (`TESTING.md`
+  workspace §5a).
+- Bukti negatif memakai `bun run test:coverage --coverage.thresholds.lines=100`
+  (ditambah direktori laporan scratch): test lulus, proses gagal karena
+  lines 41,65% di bawah 100%. Override CLI ini tidak disimpan di konfigurasi.
+  Setelah promosi threshold, `bun run check` dan `bun run test:coverage`
+  lulus; hasil pengukuran tetap sama. Run CI yang lulus menyediakan ringkasan
+  melalui artefak `coverage-summary`; keberadaan konfigurasi upload bukan
+  bukti bahwa upload untuk perubahan yang belum di-merge sudah dijalankan.
 - Gate sync 80% (lines/functions/branches/statements) tetap berlaku khusus
   `src/core/services/pegawai-change-log.ts` dan
   `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`, kini dihitung

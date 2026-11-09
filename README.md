@@ -258,7 +258,7 @@ bun run test:coverage
 | Lintas fitur | Uji terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
 `vitest.config.ts` menegakkan threshold global sebesar baseline terukur
-(`docs/testing.md`, hanya boleh naik menuju 80%) dan threshold 80%
+(`docs/testing.md`; promosi sampai 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka) dan threshold 80%
 (lines/functions/statements/branches) khusus `pegawai-change-log.ts` serta
 route sync snapshot/changes. Global 80% belum tercapai.
 
