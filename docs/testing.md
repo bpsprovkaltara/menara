@@ -194,7 +194,14 @@ pegawainya dipindahkan ke `pegawai@test.local`.
 seperti pengguna (`TESTING.md` §5d): launch di port bebas dengan DB
 `menara_<slug>_verify_test`, Playwright headless memakai storage state
 `e2e/.auth/`, bukti di `test-results/verify/<feature-id>/`. Peta fitur di
-[`features/`](../.claude/skills/verify-menara/features/README.md). Tier
-complex dan high-risk menyetir fitur yang disentuh.
+[`features/`](../.claude/skills/verify-menara/features/README.md). Tier complex
+dan high-risk tetap mewajibkan verify sesuai aturan repo/workspace. Permukaan
+perubahan memilih skenario di dalam minimum itu, bukan mencabutnya. Bukti
+drive hanya boleh dipakai ulang bila revisi sumber (termasuk diff lokal),
+cakupan fitur/skenario, dan environment sama, dengan artefak asli yang masih
+dapat diperiksa. Nama journey atau HEAD yang sama tidak cukup. Bukti otomatis
+lain tidak menggantikan drive wajib. Jika drive terhalang, laporkan gap-nya;
+job CI wajib juga tetap dijalankan. Catatan sesi disimpan di handoff/bukti
+lokal, bukan sebagai dependensi dokumentasi yang dilacak git.
 
 - `bun run test:e2e` mengosongkan `test-results/`, termasuk bukti verify.

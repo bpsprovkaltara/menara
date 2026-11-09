@@ -377,7 +377,7 @@ Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan design system BPS
 | `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `bun run db:*` serta `docs/development.md`. Mutasi database tetap butuh permintaan eksplisit dan pemeriksaan `DATABASE_URL`. |
 | `prisma-client-api` | Query yang menyentuh relasi, `$transaction`, atau tipe hasil mengikuti adapter serta mapper yang ada dan `docs/database.md`. Jangan menyusunnya dari ingatan versi lain. |
 | `vercel-composition-patterns` | API komponen yang dipakai ulang lintas modul mengikuti komponen di `src/presentation/` dan `DESIGN.md`. |
-| `verify-menara` | Membuktikan fitur bekerja seperti dipakai pengguna: launch instance di port bebas dengan DB uji `_verify`, setir Playwright headless per peran, bukti di `test-results/verify/<feature-id>/`. Wajib untuk tier complex dan high-risk (`docs/testing.md`). Peta fitur di `.claude/skills/verify-menara/features/`. |
+| `verify-menara` | Membuktikan fitur seperti dipakai pengguna: launch di port bebas dengan DB uji `_verify`, Playwright headless, bukti di `test-results/verify/<feature-id>/`. Wajib untuk tier complex/high-risk. Bukti drive hanya boleh dipakai ulang bila revisi sumber (termasuk diff lokal), cakupan, dan environment sama serta artefak asli tersedia. Peta fitur di `.claude/skills/verify-menara/features/`. |
 | `vercel-react-best-practices` | Performa Server/Client Component: hindari waterfall fetch, re-render yang tidak perlu, dan bundle klien yang memuat kerja server. Ukur dari pola yang sudah ada di `src/app` dan `src/presentation`. |
 
 <!-- SKILL-ROUTING:END -->
