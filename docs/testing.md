@@ -112,11 +112,34 @@ diizinkan.
   2. nama di luar `^[a-z0-9_]+_test$` ditolak sebelum query pertama;
   3. templat `menara_<slug>_tmpl_test` dimigrasikan (`prisma migrate deploy`)
      hanya bila hash `prisma/migrations` berubah;
-  4. DB run `menara_<slug>_test` dibuat ulang dari templat setiap run.
-- Dua worktree memakai dua DB sehingga suite integrasi dapat berjalan
-  bersamaan. Tanpa `TEST_DATABASE_URL`, project integrasi gagal.
-- `DATABASE_URL` aplikasi tidak pernah dipakai test. DB yatim (worktree sudah
-  dihapus) didaftar `python3 scripts/gc-test-dbs.py` di workspace.
+  4. DB `menara_<slug>_<run-id>_test` dibuat dari templat setiap run;
+     run-id acak membedakan run bersamaan pada worktree yang sama;
+  5. advisory lock PostgreSQL melindungi pembuatan dan kloning templat;
+     teardown menghapus hanya DB milik run tersebut.
+- Slug panjang dipendekkan dengan hash agar nama tetap unik dan muat dalam
+  batas identifier PostgreSQL. Run yang terhenti paksa dapat meninggalkan DB
+  uji untuk pemeriksaan manual. Tanpa `TEST_DATABASE_URL`, integrasi gagal.
+- `DATABASE_URL` aplikasi tidak pernah dipakai test. GC workspace melewati DB
+  dengan run-id karena tidak dapat memastikan apakah run masih aktif; jangan
+  menganggap DB tersebut yatim hanya dari namanya.
+
+## Migrasi terisi
+
+`prisma migrate deploy` yang hanya lolos di database kosong tidak membuktikan migrasi aman. Uji di `tests/migrasi-terisi.integration.test.ts` membangun skema rilis sebelumnya dari `prisma/migrations` tanpa migrasi terakhir, mengisi tiket sintetis (dua unit, relasi pegawai dan entri, null, judul ganda), lalu menjalankan `prisma migrate deploy` pada folder migrasi sungguhan.
+
+Pemulihan uji adalah restore disposable: `CREATE DATABASE ... TEMPLATE` dari snapshot sebelum naik, lalu DB yang sudah naik dibuang. Tulisan sesudah snapshot tidak kembali. Menjatuhkan kolom baru bukan pemulihan data. Prisma tidak punya migrasi down otomatis; uji ini tidak menambahkannya.
+
+Isi SQL yang berubah mengubah `hashMigrasi`, sehingga templat dibangun ulang. Identitas skema akhir saja tidak cukup. `PRISMA_MIGRATIONS_PATH` hanya dipakai uji ini; produksi tidak mengisinya. Jangan jalankan migrasi produksi dari suite.
+
+## Perjalanan pegawai
+
+Hasil bisnis yang dipilih: kepala merekomendasikan pegawai di unitnya untuk mutasi. `POST /api/v1/rekomendasi` menyimpan baris `rekomendasi_kepala`. Endpoint ini sudah ada; uji tidak menambah endpoint.
+
+`tests/perjalanan-pegawai.integration.test.ts` memanggil handler HTTP itu pada DB uji. Hanya `auth()` yang diganti agar sesi tidak memakai cookie NextAuth. Guard, use case, dan Prisma berjalan sungguhan, dan peran dibaca ulang dari baris user. Tanpa sesi balasannya 401. Peran `PEGAWAI` balasannya 403, tanpa baris baru. `GET` dengan id pegawai unit lain mengembalikan daftar kosong dan tidak memuat catatan unit itu. `POST` dengan `pegawaiId` unit lain dan `DELETE` dengan id rekomendasi unit lain ditolak dan tidak mengubah baris yang sudah ada. `POST` dengan `pegawaiId` yang bukan UUID membalas 400.
+
+Minimum workspace tetap smoke matriks peran plus axe (`TESTING.md` §5 dan §7, `e2e/matriks-peran.spec.ts`, `e2e/aksesibilitas.ts`): login, halaman utama, dan satu halaman peran lain yang ditolak. Smoke itu tidak dihitung sebagai perjalanan ini atau sebagai penolakan di batas HTTP.
+
+Catatan sebelumnya menyebut tiga mutation witness pada `upsertDenganAudit` dan pemeriksaan scope upsert/hapus. Bukti merah aslinya belum ditemukan pada pemeriksaan ini, sehingga ketiga witness belum dikonfirmasi. Kelulusan tes perjalanan saat ini tidak membuktikan mutation witness tersebut.
 
 ## Akun uji
 
@@ -139,21 +162,36 @@ Bootstrap `admin@menara.dev` / `Admin123!` tetap ada untuk kompatibilitas
 setup lama; akun `pegawai@menara.dev` tidak lagi dibuat dan tautan
 pegawainya dipindahkan ke `pegawai@test.local`.
 
+Akun di tabel itu dipakai bersama hanya oleh tes yang tidak mengubah state,
+yaitu matriks peran. Tes yang mengubah state memanggil `akunWorker(akun, { runId, worker })`:
+email `lokal+<run-id>-<worker>@test.local`, id turunan, peran yang sama, tanpa
+pegawai demo, sandi yang sama. Dua worker boleh bermutasi bersamaan. Tiap tes
+mengembalikan data yang ia ubah; suffix worker saja tidak menggantikan reset.
+Suffix yang sama adalah satu identitas, dan perpindahan terakhir menimpa yang
+sebelumnya. Templat migrasi tetap sumber bersama yang dikunci advisory lock.
+E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts`.
+
 ## E2E
 
 - Pasang browser sekali: `bunx playwright install chromium`.
 - `playwright.config.ts` memilih port bebas, lalu webServer
   (`reuseExistingServer: false`) menjalankan `e2e/siapkan-db.ts` (DB
-  `menara_<slug>_e2e_test` dari templat worktree, lalu `db:seed` dengan data
+  `menara_<slug>_e2e_<run-id>_test` dari templat worktree, lalu `db:seed` dengan data
   demo dan akun uji), `bun run build`, dan `next start`. Secret auth dibuat
   acak per run.
 - Project `setup` (`e2e/auth.setup.ts`) login UI sekali per akun aktif dan
-  menyimpan `storageState` di `e2e/.auth/` (di-gitignore).
+  menyimpan `storageState` di `e2e/.auth/<run-id>/`. Email worker memakai
+  `+`, dan nama berkasnya mengganti `+` dengan `_` supaya tidak menimpa akun
+  bersama. Teardown
+  membersihkan storage state dan DB milik run ini, termasuk jika test gagal.
 - `e2e/matriks-peran.spec.ts`: tiap akun membuka halaman utamanya lalu
   di-redirect `requirePageRole` saat membuka halaman peran lain; akun
   `nonaktif` tidak bisa masuk.
 - Chromium headless; trace, screenshot, dan video hanya disimpan saat gagal
-  di `test-results/`. Job CI `e2e` mengunggahnya sebagai artefak `e2e-trace`.
+  di `test-results/<run-id>/`. Job CI `e2e` mengunggahnya sebagai artefak
+  `e2e-trace`. Dua run paralel perlu menggunakan build `.next` yang sudah
+  tersedia (`E2E_SKIP_BUILD=1`); build paralel pada direktori yang sama belum
+  terisolasi.
 - Halaman utama tiap peran dipindai axe (`e2e/aksesibilitas.ts`, tag WCAG
   2.0/2.1/2.2 A dan AA); pelanggaran serious/critical menggagalkan test.
   Aturan `color-contrast`, `aria-valid-attr-value`, dan `aria-prohibited-attr`
@@ -192,7 +230,7 @@ pegawainya dipindahkan ke `pegawai@test.local`.
 
 [`verify-menara`](../.claude/skills/verify-menara/SKILL.md) menyetir aplikasi
 seperti pengguna (`TESTING.md` §5d): launch di port bebas dengan DB
-`menara_<slug>_verify_test`, Playwright headless memakai storage state
+`menara_<slug>_verify_<run-id>_test`, Playwright headless memakai storage state
 `e2e/.auth/`, bukti di `test-results/verify/<feature-id>/`. Peta fitur di
 [`features/`](../.claude/skills/verify-menara/features/README.md). Tier complex
 dan high-risk tetap mewajibkan verify sesuai aturan repo/workspace. Permukaan
@@ -204,4 +242,6 @@ lain tidak menggantikan drive wajib. Jika drive terhalang, laporkan gap-nya;
 job CI wajib juga tetap dijalankan. Catatan sesi disimpan di handoff/bukti
 lokal, bukan sebagai dependensi dokumentasi yang dilacak git.
 
-- `bun run test:e2e` mengosongkan `test-results/`, termasuk bukti verify.
+- `bun run test:e2e` memakai subdirektori per run dan tidak mengosongkan
+  `test-results/verify/`. Perintah Playwright lain dengan output default di
+  `test-results/` masih dapat menghapusnya.

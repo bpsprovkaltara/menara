@@ -5,7 +5,7 @@
 | Lingkungan | URL / port | Database / runtime |
 |---|---|---|
 | Lokal | http://localhost:3002 | PostgreSQL host-local menara |
-| Test CI | tanpa deployment | Bun 1.3.14, PostgreSQL16, menara_main_test (globalSetup) |
+| Test CI | tanpa deployment publik | Bun 1.3.14, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (globalSetup), E2E image `menara_ci_e2e_test` |
 | Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.3.14-slim`, PostgreSQL16, service db |
 | Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
 
@@ -96,7 +96,7 @@ Dump default tidak membersihkan DB terisi; jangan menganggap restore menimpa/und
 
 ## Rollback
 
-Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas schema dan health. Jangan reset/revert working tree pihak lain. Prisma tidak menyediakan rollback otomatis migration: pilih forward-fix atau restore backup/PITR dengan operator. Jangan SQL korektif ad hoc tanpa tinjauan integrity/audit. Downgrade image tidak memulihkan data.
+Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas schema dan health. Jangan reset/revert working tree pihak lain. Prisma tidak menyediakan rollback otomatis migration: pilih forward-fix atau restore backup/PITR dengan operator. Jangan SQL korektif ad hoc tanpa tinjauan integrity/audit. Downgrade image tidak memulihkan data. Uji migrasi pada DB `*_test` memakai restore disposable dari snapshot, bukan down. Tulisan setelah snapshot tidak kembali, dan menghapus kolom baru tidak memulihkan data yang migrasi buang.
 
 ## Playbook insiden
 

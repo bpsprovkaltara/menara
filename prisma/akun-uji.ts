@@ -3,6 +3,7 @@
  * test, dan E2E. Sandi bukan rahasia; seed menolak menanamnya di produksi,
  * di host non-lokal, atau di database selain `menara`, `*_dev`, `*_test`.
  */
+import { createHash } from "node:crypto";
 
 export const TEST_PASSWORD = "Test1234!";
 
@@ -31,6 +32,30 @@ export const AKUN_UJI: readonly AkunUji[] = [
   { id: "30000000-0000-0000-0000-000000000006", email: "nonaktif@test.local", nama: "Uji Nonaktif", peran: "PEGAWAI", pegawai: null, aktif: false },
   { id: "30000000-0000-0000-0000-000000000007", email: "tanpaunit@test.local", nama: "Uji Tanpa Unit", peran: "PEGAWAI", pegawai: null, aktif: true },
 ];
+
+const POLA_RUN = /^[a-f0-9]{16}$/;
+const POLA_WORKER = /^[a-z0-9]{1,12}$/;
+
+/**
+ * Salinan akun untuk satu worker. Peran dan sandi tetap; email, id, dan
+ * tautan pegawai tidak. Suffix yang sama menabrak — itu bukti negatif.
+ */
+export function akunWorker(dasar: AkunUji, pemilik: { runId: string; worker: string }): AkunUji {
+  if (!POLA_RUN.test(pemilik.runId) || !POLA_WORKER.test(pemilik.worker)) {
+    throw new Error("Identitas worker akun uji ditolak");
+  }
+  const bagian = dasar.email.split("@");
+  if (bagian.length !== 2 || !bagian[0] || !bagian[1]) throw new Error("Email akun uji ditolak");
+  const hex = createHash("sha256").update(`${dasar.id}:${pemilik.runId}:${pemilik.worker}`).digest("hex");
+  return {
+    id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`,
+    email: `${bagian[0]}+${pemilik.runId}-${pemilik.worker}@${bagian[1]}`,
+    nama: `${dasar.nama} ${pemilik.worker}`,
+    peran: dasar.peran,
+    pegawai: null,
+    aktif: dasar.aktif,
+  };
+}
 
 /** Alasan penolakan seed akun uji, atau `null` bila boleh. */
 export function alasanTolakSeedUji(env: Record<string, string | undefined>): string | null {

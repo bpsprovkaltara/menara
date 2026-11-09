@@ -6,7 +6,8 @@ import { defineConfig } from "prisma/config";
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
-    path: "prisma/migrations",
+    // Uji migrasi terisi mengarahkan deploy ke salinan folder. Produksi tidak mengisi ini.
+    path: process.env.PRISMA_MIGRATIONS_PATH ?? "prisma/migrations",
   },
   datasource: {
     url: process.env["DATABASE_URL"],

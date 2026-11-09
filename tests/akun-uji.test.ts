@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AKUN_UJI, TEST_PASSWORD, alasanTolakSeedUji } from "../prisma/akun-uji";
+import { AKUN_UJI, TEST_PASSWORD, akunWorker, alasanTolakSeedUji } from "../prisma/akun-uji";
 
 describe("guard seed akun uji", () => {
   it.each([
@@ -64,5 +64,43 @@ describe("fixture akun uji", () => {
   it("nonaktif tidak aktif, tanpaunit tanpa pegawai", () => {
     expect(AKUN_UJI.find((a) => a.email === "nonaktif@test.local")!.aktif).toBe(false);
     expect(AKUN_UJI.find((a) => a.email === "tanpaunit@test.local")!.pegawai).toBeNull();
+  });
+});
+
+describe("akun worker", () => {
+  const admin = AKUN_UJI.find((a) => a.email === "admin@test.local")!;
+  const runId = "0123456789abcdef";
+
+  it("suffix berbeda memakai peran yang sama dan identitas terpisah", () => {
+    const a = akunWorker(admin, { runId, worker: "a" });
+    const b = akunWorker(admin, { runId, worker: "b" });
+    expect(a.peran).toBe("ADMIN");
+    expect(b.peran).toBe(a.peran);
+    expect(a.aktif).toBe(true);
+    expect(a.pegawai).toBeNull();
+    expect(a.email).toBe("admin+0123456789abcdef-a@test.local");
+    expect(a.email).not.toBe(b.email);
+    expect(a.id).not.toBe(b.id);
+    expect(a.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(akunWorker(admin, { runId, worker: "a" }).id).toBe(a.id);
+    expect(AKUN_UJI.find((akun) => akun.email === "admin@test.local")).toEqual(admin);
+  });
+
+  it("bukti negatif: suffix yang sama adalah satu identitas yang bisa saling timpa", () => {
+    const pertama = akunWorker(admin, { runId, worker: "sama" });
+    const kedua = akunWorker(admin, { runId, worker: "sama" });
+    const tulisan = new Map<string, string>();
+    tulisan.set(pertama.email, "nilai worker pertama");
+    tulisan.set(kedua.email, "nilai worker kedua");
+    expect(pertama.email).toBe(kedua.email);
+    expect(tulisan.get(pertama.email)).toBe("nilai worker kedua");
+  });
+
+  it.each([
+    { runId: "pendek", worker: "a" },
+    { runId, worker: "A" },
+    { runId, worker: "" },
+  ])("menolak identitas %j", (pemilik) => {
+    expect(() => akunWorker(admin, pemilik)).toThrow("ditolak");
   });
 });
