@@ -217,6 +217,20 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
 - Env produksi (`NODE_ENV=production`, secret fiktif per run) hanya ada di
   `docker run -e`. Seed berjalan di host dengan `NODE_ENV=test`, karena seed
   menolak produksi.
+- Image dibangun sekali. Setelah Playwright lulus, workflow menulis
+  `bukti-e2e.json` (revisi `github.sha`, digest build, platform, run id, hasil
+  `lulus`). `scripts/promosikan-image.sh` memvalidasi bukti itu terhadap
+  identitas invocation — revisi, run id, dan platform dari environment CI,
+  bukan dari isi bukti — dan menolak sebelum mutasi Docker apa pun bila bukti
+  hilang, rusak, tidak lulus, atau milik revisi/run/platform lain. Registry
+  uji hanya loopback HTTP (`127.0.0.1:5000`), container bernama unik per
+  invocation, tanpa sudo dan tanpa menulis trust global Docker; cleanup hanya
+  menghapus container yang benar-benar dibuat invocation itu. Promosi menyalin
+  manifest di sisi registry dan membaca digest tag kandidat maupun tujuan
+  langsung dari registry; tag dibuat hanya bila digest sama dengan bukti.
+  Tag `menara:ci` bukan identitas. Registry ikut mati dengan runner. Job ini
+  tidak memakai secret deploy dan tidak men-deploy produksi. Ini bukan bukti
+  job `quality` atau `security` (ADR 0003 workspace).
 - Kesiapan container dicek lewat `/api/health` (`status: ok`) lalu `/login`.
   Saat gagal, job mencetak `docker logs` dan mengunggah `e2e-trace`.
 - Semua `uses:` dipin SHA dengan komentar versi; `concurrency` membatalkan run

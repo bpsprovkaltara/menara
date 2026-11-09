@@ -50,6 +50,8 @@ next-env.d.ts
 /e2e/.auth/
 /test-results/
 /playwright-report/
+/bukti-promosi.json
+/bukti-e2e.json
 /dashboard-*.png
 /.codegraph/
 # Hanya skill verifikasi repo yang dilacak (TESTING.md §5d); nama persis, bukan glob.
