@@ -1,11 +1,12 @@
 /**
  * E2E Playwright: Chromium headless terhadap `next start` di port bebas
- * dengan DB uji `menara_<slug>_e2e_test` (lihat docs/testing.md).
+ * dengan DB uji per run (lihat docs/testing.md).
  * `E2E_BASE_URL` menggantinya dengan server luar (mis. image produksi di CI):
  * tanpa webServer, tanpa DB lokal.
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import path from "node:path";
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test";
 import {
   muatEnvTest,
@@ -21,7 +22,10 @@ function serverLokal(): { baseURL: string; webServer: PlaywrightTestConfig["webS
   if (!server) {
     throw new Error("E2E butuh TEST_DATABASE_URL (env atau .env.test); lihat docs/testing.md.");
   }
-  const databaseUrl = urlDatabase(server, namaDatabaseUji(slugWorktree(), "_e2e").run);
+  const runId = process.env.TEST_RUN_ID;
+  if (!runId) throw new Error("TEST_RUN_ID kosong");
+  const databaseUrl = urlDatabase(server, namaDatabaseUji(slugWorktree(), "_e2e", runId).run);
+  process.env.E2E_DATABASE_URL = databaseUrl;
 
   // Port dipilih sekali di proses utama; worker mewarisi lewat env.
   process.env.E2E_PORT ??= execFileSync(process.execPath, [
@@ -46,11 +50,14 @@ function serverLokal(): { baseURL: string; webServer: PlaywrightTestConfig["webS
         NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? randomBytes(32).toString("base64"),
         AUTH_TRUST_HOST: "true",
         INTERNAL_API_KEY: process.env.INTERNAL_API_KEY ?? randomBytes(16).toString("hex"),
+        TEST_RUN_ID: runId,
       },
     },
   };
 }
 
+process.env.TEST_RUN_ID ??= randomBytes(8).toString("hex");
+if (!/^[a-f0-9]{16}$/.test(process.env.TEST_RUN_ID)) throw new Error("TEST_RUN_ID tidak valid");
 const luar = process.env.E2E_BASE_URL;
 const { baseURL, webServer } = luar ? { baseURL: luar, webServer: undefined } : serverLokal();
 
@@ -61,7 +68,8 @@ export default defineConfig({
   failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  outputDir: path.join("test-results", process.env.TEST_RUN_ID),
+  reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: path.join("playwright-report", process.env.TEST_RUN_ID) }]] : "list",
   use: {
     baseURL,
     trace: "retain-on-failure",
@@ -73,4 +81,5 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
   ],
   webServer,
+  globalTeardown: "./e2e/bersihkan-db.ts",
 });

@@ -2,15 +2,14 @@
  * Database uji per worktree (TESTING.md workspace §2), tanpa ketergantungan
  * Vitest: dipakai globalSetup Vitest dan persiapan E2E Playwright.
  *
- * Nama diturunkan dari slug worktree: templat `menara_<slug>_tmpl_test`
- * dimigrasikan ulang hanya bila hash migrasi berubah, lalu DB run
- * `menara_<slug>_test` dibuat dari templat itu. Dua worktree memakai dua DB
- * sehingga suite integrasi bisa berjalan bersamaan.
+ * Templat per worktree dimigrasikan ulang bila hash migrasi berubah.
+ * Setiap run memakai DB dengan identitas acak tersendiri, termasuk ketika
+ * beberapa run memakai worktree yang sama.
  *
  * Koneksi server berasal dari `TEST_DATABASE_URL` (tanpa nama DB); URL
  * aplikasi `DATABASE_URL` tidak pernah dipakai sebagai fallback.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { Client } from "pg";
@@ -44,8 +43,15 @@ export function slugWorktree(cwd = process.cwd(), env: Record<string, string | u
 }
 
 /** `akhiran` memisahkan DB run lain (mis. `_e2e`) yang berbagi templat. */
-export function namaDatabaseUji(slug: string, akhiran = ""): { templat: string; run: string } {
-  return { templat: `menara_${slug}_tmpl_test`, run: `menara_${slug}${akhiran}_test` };
+export function namaDatabaseUji(slug: string, akhiran = "", runId = ""): { templat: string; run: string } {
+  if (!/^[a-z0-9_]+$/.test(slug) || (runId && !/^[a-z0-9_]+$/.test(runId))) {
+    throw new Error("Slug atau identitas run database uji ditolak");
+  }
+  const suffix = `${akhiran}${runId ? `_${runId}` : ""}_test`;
+  const maxSlug = 63 - "menara_".length - Math.max(suffix.length, "_tmpl_test".length);
+  if (maxSlug < 18) throw new Error("Identitas run database uji terlalu panjang");
+  const slugAman = slug.length <= maxSlug ? slug : `${slug.slice(0, maxSlug - 17)}_${createHash("sha256").update(slug).digest("hex").slice(0, 16)}`;
+  return { templat: `menara_${slugAman}_tmpl_test`, run: `menara_${slugAman}${suffix}` };
 }
 
 /** Tolak nama di luar `^[a-z0-9_]+_test$` sebelum ada satu pun penulisan. */
@@ -99,6 +105,7 @@ export interface OpsiSiapkan {
   server: URL;
   slug: string;
   akhiran?: string;
+  runId?: string;
   admin: KlienAdmin;
   hash: string;
   migrasi: (urlTemplat: string) => void;
@@ -108,36 +115,50 @@ export interface OpsiSiapkan {
  * Pastikan templat mutakhir lalu buat ulang DB run dari templat. Nama
  * diperiksa sebelum query pertama dikirim.
  */
-export async function siapkanDatabaseUji({ server, slug, akhiran, admin, hash, migrasi }: OpsiSiapkan): Promise<string> {
-  const { templat, run } = namaDatabaseUji(slug, akhiran);
+export async function siapkanDatabaseUji({ server, slug, akhiran, runId = randomBytes(8).toString("hex"), admin, hash, migrasi }: OpsiSiapkan): Promise<string> {
+  urlServerUji({ TEST_DATABASE_URL: server.toString() });
+  if (!runId) throw new Error("Identitas run database uji ditolak");
+  const { templat, run } = namaDatabaseUji(slug, akhiran, runId);
   pastikanNamaDatabaseUji(templat);
   pastikanNamaDatabaseUji(run);
 
-  const ada = await admin.query(
-    "SELECT shobj_description(oid, 'pg_database') AS komentar FROM pg_database WHERE datname = $1",
-    [templat],
-  );
-  const komentar = ada.rows[0]?.komentar;
-  if (komentar !== `${AWALAN_HASH}${hash}`) {
-    await admin.query(`DROP DATABASE IF EXISTS "${templat}" WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE "${templat}"`);
-    migrasi(urlDatabase(server, templat));
-    await admin.query(`COMMENT ON DATABASE "${templat}" IS '${AWALAN_HASH}${hash}'`);
+  await admin.query("SELECT pg_advisory_lock(hashtext($1))", [templat]);
+  try {
+    const ada = await admin.query(
+      "SELECT shobj_description(oid, 'pg_database') AS komentar FROM pg_database WHERE datname = $1",
+      [templat],
+    );
+    const komentar = ada.rows[0]?.komentar;
+    if (komentar !== `${AWALAN_HASH}${hash}`) {
+      await admin.query(`DROP DATABASE IF EXISTS "${templat}" WITH (FORCE)`);
+      await admin.query(`CREATE DATABASE "${templat}"`);
+      migrasi(urlDatabase(server, templat));
+      await admin.query(`COMMENT ON DATABASE "${templat}" IS '${AWALAN_HASH}${hash}'`);
+    }
+    await admin.query(`CREATE DATABASE "${run}" TEMPLATE "${templat}"`);
+    return urlDatabase(server, run);
+  } finally {
+    await admin.query("SELECT pg_advisory_unlock(hashtext($1))", [templat]);
   }
-  await admin.query(`DROP DATABASE IF EXISTS "${run}" WITH (FORCE)`);
-  await admin.query(`CREATE DATABASE "${run}" TEMPLATE "${templat}"`);
-  return urlDatabase(server, run);
 }
 
-/** `prisma migrate deploy` ke URL yang sudah lolos guard. */
-export function migrasiPrisma(urlTemplat: string): void {
+/**
+ * `prisma migrate deploy` ke URL yang sudah lolos guard.
+ * `folder` hanya untuk uji naik dari salinan migrasi; kosong berarti folder repo.
+ */
+export function migrasiPrisma(urlTemplat: string, folder?: string): void {
+  const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: urlTemplat };
+  if (folder) env.PRISMA_MIGRATIONS_PATH = folder;
+  else delete env.PRISMA_MIGRATIONS_PATH;
   const hasil = spawnSync("bunx", ["prisma", "migrate", "deploy"], {
     cwd: path.resolve(__dirname, "../.."),
-    env: { ...process.env, DATABASE_URL: urlTemplat },
+    env,
     encoding: "utf8",
   });
   if (hasil.status !== 0) {
-    throw new Error(`prisma migrate deploy gagal untuk templat uji:\n${hasil.stderr || hasil.stdout}`);
+    throw new Error(
+      `prisma migrate deploy gagal untuk templat uji:\n${hasil.stderr || hasil.stdout || hasil.error?.message}`,
+    );
   }
 }
 
@@ -172,7 +193,10 @@ export function muatEnvTest(): void {
 }
 
 /** Koneksi admin ke server uji lalu `siapkanDatabaseUji`; `null` tanpa `TEST_DATABASE_URL`. */
-export async function siapkanDatabaseUjiLokal(akhiran = ""): Promise<string | null> {
+export async function siapkanDatabaseUjiLokal(akhiran = "", runId = process.env.TEST_RUN_ID ?? randomBytes(8).toString("hex")): Promise<string | null> {
+  if (!/^[a-f0-9]{16}$/.test(runId) || !["", "_e2e", "_verify"].includes(akhiran)) {
+    throw new Error("Identitas run database uji ditolak");
+  }
   muatEnvTest();
   const server = urlServerUji();
   if (!server) return null;
@@ -186,10 +210,31 @@ export async function siapkanDatabaseUjiLokal(akhiran = ""): Promise<string | nu
       server,
       slug: slugWorktree(),
       akhiran,
+      runId,
       admin,
       hash: hashMigrasi(),
       migrasi: migrasiPrisma,
     });
+  } finally {
+    await admin.end();
+  }
+}
+
+/** Hapus hanya DB milik run ini; aman dipanggil ulang setelah run gagal. */
+export async function hapusDatabaseUjiLokal(akhiran: string, runId: string): Promise<void> {
+  if (!/^[a-f0-9]{16}$/.test(runId) || !["", "_e2e", "_verify"].includes(akhiran)) {
+    throw new Error("Identitas cleanup database uji ditolak");
+  }
+  muatEnvTest();
+  const server = urlServerUji();
+  if (!server) throw new Error("TEST_DATABASE_URL kosong saat cleanup");
+  const nama = pastikanNamaDatabaseUji(namaDatabaseUji(slugWorktree(), akhiran, runId).run);
+  const urlAdmin = new URL(server);
+  if (!urlAdmin.pathname || urlAdmin.pathname === "/") urlAdmin.pathname = "/postgres";
+  const admin = new Client({ connectionString: urlAdmin.toString() });
+  await admin.connect();
+  try {
+    await admin.query(`DROP DATABASE IF EXISTS "${nama}" WITH (FORCE)`);
   } finally {
     await admin.end();
   }

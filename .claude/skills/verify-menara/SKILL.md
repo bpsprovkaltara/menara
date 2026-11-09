@@ -32,7 +32,7 @@ diverifikasi.
 Yang dilakukan, berurutan:
 
 1. Menolak bila state run lama masih hidup (jalankan `doctor` atau `cleanup`).
-2. Membuat ulang DB `menara_<slug>_verify_test` dari templat worktree lewat
+2. Membuat DB `menara_<slug>_verify_<run-id>_test` dari templat worktree lewat
    `tests/helpers/database-uji.ts` (guard `^[a-z0-9_]+_test$`). Akhiran
    `_verify` memisahkannya dari DB `_e2e` milik `bun run test:e2e`.
 3. Seed demo + akun uji (`prisma/seed.ts`, `NODE_ENV=test`).
@@ -45,6 +45,9 @@ Yang dilakukan, berurutan:
 State run (pid, port, URL DB, BUILD_ID, HEAD) di
 `.claude/verify-run/state.json`; log server di `.claude/verify-run/server.log`.
 Keduanya di-gitignore dan tidak tersentuh `bun run test:e2e`.
+State dipublikasikan setelah server siap. Jika startup gagal, launch
+membersihkan DB dan proses miliknya; error cleanup dilaporkan bersama error
+startup. State run lain tetap dipertahankan.
 
 Satu instance per checkout. Dua worktree boleh menjalankan launch bersamaan
 (port dan DB berbeda). Jangan pernah menyetir server yang tidak dimulai
@@ -106,19 +109,18 @@ Artefak kegagalan Playwright (trace, video, screenshot) ada di
 
 Mengirim SIGTERM (lalu SIGKILL bila perlu) hanya ke grup proses yang dicatat
 launch, dan hanya bila pid itu masih pemimpin grupnya. Tidak pernah membunuh
-berdasarkan nama proses. Lalu men-drop `menara_<slug>_verify_test` (menolak
+berdasarkan nama proses. Lalu men-drop `menara_<slug>_verify_<run-id>_test` (menolak
 nama lain) dan menghapus `state.json`. `server.log` dan seluruh
 `test-results/verify/` tetap ada. Jalankan juga setelah run yang gagal.
 
 ## Gotchas
 
-- `bun run test:e2e` dan Playwright apa pun dengan output default
-  `test-results/` mengosongkan folder itu di awal run, termasuk semua bukti
-  verify. Salin bukti yang dibutuhkan sebelum menjalankan E2E di checkout yang
-  sama.
-- Storage state di `e2e/.auth/` dipakai bersama `bun run test:e2e`; secret
-  berbeda per server, jadi selalu biarkan project `setup` berjalan (jangan
-  `--no-deps`).
+- `bun run test:e2e` memakai output per run dan tidak mengosongkan bukti verify.
+  Perintah Playwright lain dengan output default `test-results/` masih dapat
+  menghapusnya.
+- Verify memakai storage state `e2e/.auth/<akun>.json` sendiri; E2E memakai
+  subdirektori per run. Secret berbeda per server, jadi selalu biarkan project
+  `setup` berjalan (jangan `--no-deps`).
 - `.claude/**` tidak ikut `tsc` repo (glob TypeScript melewati folder bertitik)
   tetapi ikut ESLint. Cek perubahan helper dengan:
 

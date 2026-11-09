@@ -9,6 +9,8 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const ROOT = path.resolve(__dirname, "../../..");
+// Verify menggunakan direktori auth miliknya sendiri, bukan run E2E bersamaan.
+delete process.env.TEST_RUN_ID;
 const STATE = path.join(ROOT, ".claude/verify-run/state.json");
 if (!existsSync(STATE)) throw new Error("verify-menara: no running instance; run scripts/verify.ts launch first");
 const { baseURL } = JSON.parse(readFileSync(STATE, "utf8")) as { baseURL: string };

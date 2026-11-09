@@ -12,7 +12,7 @@
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { Client } from "pg";
@@ -66,7 +66,7 @@ function freePort(): Promise<number> {
     const server = createServer().listen(0, "127.0.0.1", () => {
       const address = server.address();
       server.close(() => (typeof address === "object" && address ? resolve(address.port) : reject(new Error("no port"))));
-    });
+    }).once("error", reject);
   });
 }
 
@@ -99,48 +99,75 @@ async function launch(): Promise<void> {
 
   const databaseUrl = await siapkanDatabaseUjiLokal(SUFFIX);
   if (!databaseUrl) throw new Error("TEST_DATABASE_URL missing (.env.test of this checkout or the main checkout)");
-  const port = await freePort();
-  const baseURL = `http://127.0.0.1:${port}`;
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    DATABASE_URL: databaseUrl,
-    NEXTAUTH_URL: baseURL,
-    NEXTAUTH_SECRET: randomBytes(32).toString("base64"),
-    AUTH_TRUST_HOST: "true",
-    INTERNAL_API_KEY: randomBytes(16).toString("hex"),
-  };
-
-  console.log(`seed ${new URL(databaseUrl).pathname.slice(1)}`);
-  run("bun", ["prisma/seed.ts"], { ...env, NODE_ENV: "test", SEED_DEMO_DATA: "true" });
-  if (process.env.VERIFY_SKIP_BUILD === "1" && buildId()) console.log(`build skipped (BUILD_ID ${buildId()})`);
-  else run("bun", ["run", "build"], env);
-
-  const log = openSync(path.join(RUN_DIR, "server.log"), "w");
-  // detached: proses jadi pemimpin grup sendiri, jadi cleanup bisa membunuh grup ini saja.
-  const child = spawn("bun", ["--bun", "next", "start", "-H", "127.0.0.1", "-p", String(port)], {
-    cwd: ROOT,
-    env,
-    detached: true,
-    stdio: ["ignore", log, log],
-  });
-  child.unref();
-  const state: State = {
-    pid: child.pid!,
-    port,
-    baseURL,
-    databaseUrl,
-    buildId: buildId(),
-    head: head(),
-    startedAt: new Date().toISOString(),
-  };
-  writeFileSync(STATE, JSON.stringify(state, null, 2));
+  let ownedPid: number | undefined;
+  let pendingState: string | undefined;
   try {
+    const port = await freePort();
+    const baseURL = `http://127.0.0.1:${port}`;
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      NEXTAUTH_URL: baseURL,
+      NEXTAUTH_SECRET: randomBytes(32).toString("base64"),
+      AUTH_TRUST_HOST: "true",
+      INTERNAL_API_KEY: randomBytes(16).toString("hex"),
+    };
+
+    console.log(`seed ${new URL(databaseUrl).pathname.slice(1)}`);
+    run("bun", ["prisma/seed.ts"], { ...env, NODE_ENV: "test", SEED_DEMO_DATA: "true" });
+    if (process.env.VERIFY_SKIP_BUILD === "1" && buildId()) console.log(`build skipped (BUILD_ID ${buildId()})`);
+    else run("bun", ["run", "build"], env);
+
+    const log = openSync(path.join(RUN_DIR, "server.log"), "w");
+    // detached: proses jadi pemimpin grup sendiri, jadi cleanup bisa membunuh grup ini saja.
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn("bun", ["--bun", "next", "start", "-H", "127.0.0.1", "-p", String(port)], {
+        cwd: ROOT,
+        env,
+        detached: true,
+        stdio: ["ignore", log, log],
+      });
+      ownedPid = child.pid;
+    } finally {
+      closeSync(log);
+    }
+    await new Promise<void>((resolve, reject) => {
+      child.once("spawn", resolve);
+      child.once("error", reject);
+    });
+    child.unref();
+    const state: State = {
+      pid: child.pid!,
+      port,
+      baseURL,
+      databaseUrl,
+      buildId: buildId(),
+      head: head(),
+      startedAt: new Date().toISOString(),
+    };
     await ready(baseURL, state.pid, 120_000);
+    if (JSON.stringify(readState()) !== JSON.stringify(old)) throw new Error("run state changed during launch");
+    // Publikasikan setelah siap; kegagalan penulisan tidak merusak state lama.
+    const stateFile = path.join(RUN_DIR, `state-${randomBytes(8).toString("hex")}.json`);
+    const stateFd = openSync(stateFile, "wx");
+    pendingState = stateFile;
+    try {
+      writeFileSync(stateFd, JSON.stringify(state, null, 2));
+    } finally {
+      closeSync(stateFd);
+    }
+    renameSync(stateFile, STATE);
+    pendingState = undefined;
+    console.log(`READY ${baseURL} pid=${state.pid} build=${state.buildId}`);
   } catch (error) {
-    await cleanup();
+    const failures: unknown[] = [error];
+    try { if (ownedPid) await stopProcess(ownedPid); } catch (failure) { failures.push(failure); }
+    try { await dropDatabase(databaseUrl); } catch (failure) { failures.push(failure); }
+    try { if (pendingState) rmSync(pendingState, { force: true }); } catch (failure) { failures.push(failure); }
+    if (failures.length > 1) throw new AggregateError(failures, "verify launch failed; cleanup also failed", { cause: error });
     throw error;
   }
-  console.log(`READY ${baseURL} pid=${state.pid} build=${state.buildId}`);
 }
 
 async function sessionEmail(baseURL: string, file: string): Promise<string | null> {
@@ -179,10 +206,10 @@ async function doctor(): Promise<boolean> {
 
 async function dropDatabase(databaseUrl: string): Promise<void> {
   const name = pastikanNamaDatabaseUji(new URL(databaseUrl).pathname.slice(1));
-  if (!name.endsWith(`${SUFFIX}_test`)) throw new Error(`refusing to drop ${name}`);
+  if (!new RegExp(`${SUFFIX}(?:_[a-f0-9]{16})?_test$`).test(name)) throw new Error(`refusing to drop ${name}`);
   muatEnvTest();
   const server = urlServerUji();
-  if (!server) return;
+  if (!server) throw new Error("TEST_DATABASE_URL missing during verify cleanup");
   server.pathname = "/postgres";
   const admin = new Client({ connectionString: server.toString() });
   await admin.connect();
@@ -193,18 +220,22 @@ async function dropDatabase(databaseUrl: string): Promise<void> {
   }
 }
 
+async function stopProcess(pid: number): Promise<void> {
+  // Hanya grup proses yang dimulai launch; pid yang sudah dipakai ulang proses lain dilewati.
+  if (alive(pid) && pgid(pid) === pid) {
+    process.kill(-pid, "SIGTERM");
+    for (let i = 0; i < 20 && alive(pid); i++) await new Promise((r) => setTimeout(r, 250));
+    if (alive(pid)) process.kill(-pid, "SIGKILL");
+  }
+}
+
 async function cleanup(): Promise<void> {
   const state = readState();
   if (!state) {
     console.log("nothing to clean (no state)");
     return;
   }
-  // Hanya grup proses yang dimulai launch; pid yang sudah dipakai ulang proses lain dilewati.
-  if (alive(state.pid) && pgid(state.pid) === state.pid) {
-    process.kill(-state.pid, "SIGTERM");
-    for (let i = 0; i < 20 && alive(state.pid); i++) await new Promise((r) => setTimeout(r, 250));
-    if (alive(state.pid)) process.kill(-state.pid, "SIGKILL");
-  }
+  await stopProcess(state.pid);
   await dropDatabase(state.databaseUrl);
   rmSync(STATE);
   const left = listeners(state.port);
@@ -222,5 +253,8 @@ actions[command]()
   .then((ok) => process.exit(ok === false ? 1 : 0))
   .catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
+    if (error instanceof AggregateError) {
+      for (const failure of error.errors) console.error(failure instanceof Error ? failure.message : failure);
+    }
     process.exit(1);
   });
