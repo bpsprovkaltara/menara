@@ -12,30 +12,55 @@ Repos copy this file to their own .github/. Fill every section. Write
 
 <!-- "Refs #N" for partial work, "Closes #N" only when the owner agreed. -->
 
-## Ladder tier
+## Changed surfaces
 
-<!-- quick | standard | complex | high-risk (TESTING.md §6), and why. -->
+<!--
+dokumentasi | ui | perilaku | persistensi | otorisasi | migrasi | rilis
+(TESTING.md §6). A mixed change is the union. Use these surfaces to select
+scenarios within the active verification ladder, not to waive mandatory checks.
+-->
+
+## Scope breadth
+
+<!--
+quick | standard | complex | high-risk. Follow the current repo/workspace
+verification minimum for that tier; explain any missing mandatory check.
+-->
 
 ## Commands run
 
-<!-- Each command with its result: pass/fail counts, coverage numbers. -->
+<!-- Each local command with its result: pass/fail counts, coverage numbers. -->
 
 | Command | Result |
 |---|---|
 | <!-- e.g. `bun run check` or `uv run pytest` --> | <!-- e.g. 212 passed --> |
+
+## Required CI
+
+<!--
+Name each required PR job (§8) and its result, or say it has not run.
+Local targeted checks do not skip these jobs and do not change branch
+protection (#64).
+-->
 
 ## Negative or red proof
 
 <!--
 Red proof (bug fix): the test failing without the fix, with log or CI link.
 Negative proof (new or changed gate): the gate failing on purpose, with
-log or CI link (TESTING.md §0).
+log or CI link (TESTING.md §0). A checker exit 1 on a fixture is not a
+red CI job; say which one it is.
 -->
 
 ## Verify evidence
 
-<!-- Path under test-results/verify/<feature-id>/ and the features driven
-(TESTING.md §5d). Required for complex and high-risk tiers. -->
+<!--
+Required verify drive, residual question, automated evidence, result, and
+what remains unverified (TESTING.md §5d). Reuse drive evidence only for
+the exact same source revision (including local diff), scope and environment,
+with original artifacts available. Otherwise run the mandatory drive or report
+the blocker. n/a cannot waive a tier's mandatory verification.
+-->
 
 ## Screenshots (UI)
 

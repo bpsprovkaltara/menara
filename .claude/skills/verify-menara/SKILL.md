@@ -1,6 +1,6 @@
 ---
 name: verify-menara
-description: Jalankan Menara (web UI Next.js kepegawaian + Sync API) pada port bebas dengan DB uji disposable, setir dengan Playwright Chromium headless memakai storage state per peran, dan simpan bukti di test-results/verify/<feature-id>/. Pakai saat harus membuktikan fitur Menara bekerja seperti dipakai pengguna (tier complex/high-risk TESTING.md §6), bukan untuk unit test.
+description: Jalankan Menara pada port bebas dengan DB uji disposable, setir Playwright Chromium headless, dan simpan bukti di test-results/verify/<feature-id>/. Wajib untuk tier complex/high-risk; bukti hanya boleh dipakai ulang pada revisi, cakupan, dan environment yang sama.
 ---
 
 # verify-menara
@@ -109,6 +109,28 @@ launch, dan hanya bila pid itu masih pemimpin grupnya. Tidak pernah membunuh
 berdasarkan nama proses. Lalu men-drop `menara_<slug>_verify_test` (menolak
 nama lain) dan menghapus `state.json`. `server.log` dan seluruh
 `test-results/verify/` tetap ada. Jalankan juga setelah run yang gagal.
+
+## Laporan sisa
+
+Sebelum drive, catat bukti otomatis dan pertanyaan yang belum ditutupnya.
+Kewajiban verify pada tier complex/high-risk tetap mengikuti aturan aktif
+repo dan workspace. Suite otomatis tidak menggantikan drive verify yang
+diwajibkan. Bukti drive lama hanya boleh dipakai ulang bila revisi sumber
+(termasuk diff lokal), cakupan fitur/skenario, dan environment benar-benar
+sama serta artefak aslinya masih dapat diperiksa. Kesamaan nama journey atau
+HEAD saja tidak cukup. Bila salah satu berbeda atau tidak diketahui,
+jalankan drive yang diwajibkan; bila terhalang, catat sebagai belum diverifikasi.
+Laporan memuat empat bagian, berurutan:
+
+1. Bukti otomatis yang sudah menutup klaim perilaku.
+2. Pertanyaan sisa: eksplorasi, visual, atau perilaku yang tidak ada di suite.
+3. Hasil drive ini, atau identitas bukti drive yang dipakai ulang beserta
+   kecocokan revisi, cakupan, dan environment; jika terhalang, tulis alasannya.
+4. Klaim yang tetap belum diverifikasi.
+
+Permukaan perubahan membantu memilih skenario di dalam pemeriksaan wajib,
+bukan mencabut tingkat minimum verifikasi. Catatan dan artefak sesi tetap
+di handoff/bukti lokal, tidak menjadi dependensi dokumentasi yang dilacak git.
 
 ## Gotchas
 
