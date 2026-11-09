@@ -212,7 +212,7 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
 |---|---|
 | `quality` | lint tanpa warning (`--max-warnings 0`), typecheck, `test:coverage` terhadap service Postgres, build |
 | `e2e` | build image produksi dari `Dockerfile`, jalankan container (`--network host`, entrypoint menjalankan migrasi), seed akun uji dari checkout, lalu Playwright dengan `E2E_BASE_URL` ke container |
-| `security` | `bun audit --audit-level=critical`, gitleaks CLI (rentang PR; seluruh riwayat saat push ke main), zizmor |
+| `security` | `bun audit --audit-level=high`, gitleaks CLI (rentang PR; seluruh riwayat saat push ke main), zizmor |
 
 - Env produksi (`NODE_ENV=production`, secret fiktif per run) hanya ada di
   `docker run -e`. Seed berjalan di host dengan `NODE_ENV=test`, karena seed
@@ -235,8 +235,17 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
   Saat gagal, job mencetak `docker logs` dan mengunggah `e2e-trace`.
 - Semua `uses:` dipin SHA dengan komentar versi; `concurrency` membatalkan run
   PR yang tergantikan.
-- Ambang audit `critical` karena temuan `high` yang tersisa transitif; naikkan
-  ke `high` setelah dependency-nya diperbarui.
+- Ambang audit `high`. Override akar di `package.json` hanya dipakai ketika
+  dependency induk masih membatasi versi rentan; hapus saat induk mendukung
+  perbaikan: `browserslist` 4.28.7 (Next/Babel), `fast-uri` 3.1.9
+  (ESLint/Prisma), `minimatch@<4`→`brace-expansion` 1.1.21 dan
+  `minimatch@>=10`→`brace-expansion` 5.0.12 (dua mayor minimatch tidak
+  kompatibel; ESLint 10 tertahan peer range `eslint-config-next`),
+  `js-yaml` 4.3.2 (ESLint), `sharp` 0.35.5 (Next), `source-map-js` 1.2.2
+  (PostCSS/Vite/Prisma), `vite` 8.1.6 (Vitest), serta `zod` 4.6.7
+  (eslint-plugin-react-hooks). Bun 1.4+ menulis format `bun.lock`
+  (`lockfileVersion` 2/3) yang tidak terbaca runtime ter-pin 1.3.14;
+  regenerasi lockfile selalu dengan `bunx bun@1.3.14 install`.
 - `.gitleaksignore` memuat fingerprint nilai fiktif di fixture test. Tambah
   entri hanya untuk nilai yang terbukti bukan secret, dengan komentar alasan.
 
