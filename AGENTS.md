@@ -29,23 +29,21 @@ Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi r
 
 | Script | Perintah verbatim |
 |---|---|
-| `bun run dev` | `next dev -p 3002` |
-| `bun run build` | `next build` |
-| `bun run start` | `next start -p 3001` |
+| `bun run dev` | `bun --bun next dev -p 3002` |
+| `bun run build` | `NODE_ENV=production bun --bun next build --webpack` |
+| `bun run start` | `bun --bun next start -p 3001` |
 | `bun run lint` | `eslint` |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run db:generate` | `prisma generate` |
 | `bun run db:push` | `prisma db push` |
 | `bun run db:migrate` | `prisma migrate dev` |
-| `bun run db:seed` | `tsx prisma/seed.ts` |
-| `bun run db:import` | `tsx prisma/import-pegawai.ts` |
-| `bun run db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
-| `bun run db:import-abk` | `tsx scripts/import-abk.ts` |
-| `bun run db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
-| `bun run db:import-pak` | `tsx scripts/import-pak.ts` |
-| `bun run db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
-| `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
-| `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
+| `bun run db:seed` | `bun prisma/seed.ts` |
+| `bun run db:bundle-scripts` | `bun scripts/bundle-db-scripts.mjs` |
+| `bun run db:backfill-katalog-jabatan` | `bun scripts/backfill-katalog-jabatan.ts` |
+| `bun run db:import-pak` | `bun scripts/import-pak.ts` |
+| `bun run db:backfill-changelog` | `bun prisma/backfill-pegawai-changelog.ts` |
+| `bun run db:migrate-skp` | `bun scripts/migrate-skp-to-ak-bulanan.ts` |
+| `bun run api-client:create` | `bun prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
 | `bun run test` | `bun --bun vitest run` (project `unit` + `integration`) |
 | `bun run test:unit` | `bun --bun vitest run --project unit` |
@@ -60,6 +58,10 @@ Semua perintah dijalankan dari root repositori. Prasyarat: Bun 1.3.14, PostgreSQ
 `db:migrate`, `db:push`, seed/import/backfill, dan pembuatan API client
 **mengubah state eksternal**. Terdaftar di sini bukan berarti boleh dijalankan;
 butuh permintaan eksplisit dan verifikasi `DATABASE_URL` lebih dulu.
+
+Pengisian pegawai dan ABK operasional melalui UI preview/apply. Seed produksi
+hanya referensi/bootstrap; peralihan sumber lama mengikuti
+`docs/operations.md` → Peralihan privat sumber ABK.
 
 ## Sumber kebenaran
 

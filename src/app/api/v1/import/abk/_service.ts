@@ -116,7 +116,7 @@ export async function applyAbkUploadPlan(
   db: PrismaClient = prisma,
 ): Promise<void> {
   await applyAbkDatabaseImport(db, plan, async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(610056::bigint)`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(610056::bigint)`;
     const current = await readAbkNameMappings(tx, parsed);
     if (current.digest !== mappingDigest) throw new ConflictError("Pemetaan berubah setelah preview. Buat preview baru.");
   });

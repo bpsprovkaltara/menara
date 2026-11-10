@@ -22,8 +22,9 @@ di Bun (`bun --bun vitest`); Playwright berjalan di Node 24 (`.node-version`).
   salah tempat gagal, bukan skip diam-diam.
 - Project `integration` tanpa `TEST_DATABASE_URL` gagal di globalSetup.
   `bun run check` tidak butuh DB.
-- Test workbook ABK/PAK nyata (9 test, `skipIf`) hanya jalan bila berkas
-  sumber tersedia di luar repo; data pegawai asli tidak masuk repo.
+- Parser roster, ABK, matcher, buffer, dan kontrak PAK memakai workbook
+  sintetis ter-commit di `tests/fixtures/`; tidak memerlukan berkas private
+  atau melewati sembilan kasus lama melalui `skipIf`.
 
 ## Coverage
 
@@ -268,3 +269,38 @@ lokal, bukan sebagai dependensi dokumentasi yang dilacak git.
 - `bun run test:e2e` memakai subdirektori per run dan tidak mengosongkan
   `test-results/verify/`. Perintah Playwright lain dengan output default di
   `test-results/` masih dapat menghapusnya.
+
+## Impor melalui UI
+
+`tests/pegawai-import.integration.test.ts` membuktikan izin HTTP, Gabung aman,
+konfirmasi Snapshot penuh, soft delete, penonaktifan akun, rollback audit,
+dan tombstone konsisten dengan endpoint snapshot/changes. Suite konflik ABK
+dan pemetaan nama membuktikan observasi/riwayat, koreksi, idempotensi, scope,
+keunikan, target sah, audit atomik, serta preview yang kedaluwarsa.
+
+Perjalanan image/source dipisah agar guard penolakan dataset demo tetap utuh:
+
+```bash
+bun run test:e2e
+E2E_REFERENCE_ONLY=1 bun run test:e2e
+```
+
+Run pertama memakai demo untuk matriks peran/axe dan PAK. Run kedua membuat
+DB disposable baru berisi referensi + akun uji tanpa pegawai demo, lalu
+menjalankan `import-ui-cutover.spec.ts` dan `pemetaan-abk.spec.ts` secara serial:
+instalasi kosong → UI pegawai → UI ABK → perencanaan → tombstone Sync API,
+serta CRUD pemetaan dan penolakan stale preview. CI menjalankan keduanya
+terhadap image produksi yang sama, dengan database terpisah sebelum promosi.
+Tidak ada seed/migrasi ke database pengembangan atau produksi dari suite.
+
+Drive `verify-menara` tetap terpisah:
+
+- `pegawai-import`: launch default dengan demo, lalu filter `-g pegawai-import`.
+- `abk-konflik`: cleanup instance lama, jalankan
+  `VERIFY_REFERENCE_ONLY=1 .claude/skills/verify-menara/scripts/verify.ts launch`,
+  lalu filter `-g abk-konflik`. Mode ini menanam referensi + akun uji saja.
+
+Setiap drive memakai Chromium headless, menyimpan screenshot/ARIA serta
+hasil DB baca-saja di `test-results/verify/<feature-id>/`, lalu cleanup
+instance miliknya. Bukti lama tidak menggantikan run atas revisi berbeda.
+

@@ -31,6 +31,10 @@ CRUD /api/v1/penetapan-pak, /api/v1/ak-bulanan; GET /api/v1/pegawai/:id/proyeksi
 
 Workbook .xls/.xlsx20MB, ADMIN/SUPER_ADMIN, preview sebelum apply. Blocker anchor/referensi/golongan/jabatan/canonical drift harus selesai. SHA-256 identitas batch; APPLIED mengembalikan alreadyApplied. Referensi,anchor,audit,status batch atomik; preview/laporan mask NIP/PII. [Database](../database.md), [API](../api.md), [operations](../operations.md).
 
+Nama berkas pada deskripsi anchor bukan identitas bisnis: mengganti nama
+berkas dengan isi/hash yang sama tetap merupakan replay. Nilai kanonis,
+tanggal, pegawai, dan provenance sheet/baris tetap diperiksa terhadap drift.
+
 ## Pembuktian tanpa workbook private
 
 `tests/fixtures/pak-sintetis.xlsx` adalah workbook deterministik enam sheet:

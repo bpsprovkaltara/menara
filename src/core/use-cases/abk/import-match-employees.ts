@@ -37,7 +37,7 @@ export function normalizeAbkPersonName(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s*\(CPNS\)\s*/gi, "")
     .split(",")[0]
-    .replace(/^Dr\.?\s+/i, "")
+    .replace(/^\s*Dr\.?\s+/i, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\s+/g, " ")

@@ -20,6 +20,7 @@ import { ProyeksiPerencanaan } from "@/core/use-cases/abk/ProyeksiPerencanaan";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { safeTestDatabaseUrl, siapkanDatabaseUjiLokal, hapusDatabaseUjiLokal } from "./helpers/menara-test-db";
 import { abkConflictRoster } from "./fixtures/abk-konflik";
+import { deriveJenisJabatan, deriveRumpunJabatan } from "@/shared/utils/jabatan";
 
 const databaseUrl = safeTestDatabaseUrl();
 const suiteRunId = randomBytes(8).toString("hex");
@@ -44,7 +45,7 @@ describe.runIf(databaseUrl)("ABK conflict observations on a real disposable DB",
       create: { nama: "Ahli Pertama", kategori: "KEAHLIAN", koefisienTahunan: 12.5 },
     });
     for (const nama of ["Penata Laksana Barang Terampil", "Arsiparis Terampil", "Pengolah Data", "Pengelola Barang dan Jasa", "Statistisi Ahli Pertama"]) {
-      await db.jabatan.create({ data: { nama, jenisJabatan: "PELAKSANA", jenjangJabatanId: nama.endsWith("Ahli Pertama") ? jenjang.id : null } });
+      await db.jabatan.create({ data: { nama, rumpun: deriveRumpunJabatan(nama), jenisJabatan: deriveJenisJabatan(nama), jenjangJabatanId: nama.endsWith("Ahli Pertama") ? jenjang.id : null } });
     }
     await db.pegawai.createMany({ data: abkConflictRoster.map((row, index) => ({
       id: index === 0 ? employeeId : randomUUID(),
@@ -134,7 +135,7 @@ describe.runIf(databaseUrl)("ABK conflict observations on a real disposable DB",
     const plan = await planAbkDatabaseImport(db, matched());
     const newOrigin = { ...plan.conflictObservations[0], id: randomUUID(), namaJabatanSumber: "Uji rollback" };
     const formasiId = randomUUID();
-    const jabatan = await db.jabatan.create({ data: { nama: `Uji rollback ${formasiId}`, jenisJabatan: "PELAKSANA" } });
+    const jabatan = await db.jabatan.create({ data: { nama: `Uji rollback ${formasiId}`, rumpun: "Uji rollback", jenisJabatan: "PELAKSANA" } });
     plan.conflictObservations = [newOrigin];
     plan.formasiCreates = [{ id: formasiId, satkerId: units.get("6500")!, jabatanId: jabatan.id }];
     plan.kebutuhanUpserts = [{ id: randomUUID(), formasiJabatanId: formasiId, tahun: 2026, kebutuhan: 5, jenjangJabatanId: null }];

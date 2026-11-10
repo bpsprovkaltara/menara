@@ -25,12 +25,14 @@ async function editReason(page: Page, reason: string) {
 
 test.describe("pemetaan ABK melalui UI", () => {
   test.use({ storageState: berkasStatus("admin@test.local") });
+
   test.beforeAll(async () => {
     const satker = await query("SELECT id FROM unit_kerja WHERE kode_bps = '6500' AND deleted_at IS NULL");
     if (!satker.rows[0]) throw new Error("Seed referensi satker 6500 diperlukan");
     satkerId = satker.rows[0].id;
     await query("INSERT INTO pegawai (id,unit_kerja_id,nip,nama_lengkap,email,jabatan,jenis_jabatan,golongan,tanggal_masuk,updated_at) VALUES ($1,$2,$3,$4,$5,'Statistisi Ahli Pertama','FUNGSIONAL','III/a','2099-01-01',now())", [pegawaiId, satkerId, "209901012099011061", "Uji Pemetaan", "pemetaan-abk@test.local"]);
   });
+
   test("kelola → preview kedaluwarsa → preview baru → apply → hapus dengan audit", async ({ page, context }) => {
     await page.goto("/perencanaan");
     await page.getByRole("link", { name: "Pemetaan Nama ABK", exact: true }).click();
@@ -84,6 +86,7 @@ test.describe("pemetaan ABK melalui UI", () => {
 for (const email of ["kepala@test.local", "pegawai@test.local"]) {
   test.describe("pemetaan ditolak untuk " + email, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("endpoint langsung menolak baca dan semua mutasi", async ({ request }) => {
       const base = "/api/v1/abk-name-mappings";
       expect((await request.get(base)).status()).toBe(403);

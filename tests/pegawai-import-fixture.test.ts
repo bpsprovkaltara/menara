@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "@e965/xlsx";
-import { buildPegawaiSyncPlan, parsePegawaiWorkbook } from "../src/core/use-cases/pegawai/SyncPegawaiFromExcel";
+import { buildPegawaiSyncPlan, parsePegawaiWorkbook, PegawaiSyncValidationError } from "../src/core/use-cases/pegawai/SyncPegawaiFromExcel";
 import { readImportFileFromFormData } from "../src/app/api/v1/import/_shared";
 import { MAX_PEGAWAI_SYNC_FILE_SIZE, validateWorkbookSignature } from "../src/app/api/v1/pegawai/sync/_shared";
 
@@ -68,11 +68,11 @@ describe("fixture roster UI sintetis", () => {
     validateWorkbookSignature(xls);
     expect(parsePegawaiWorkbook(xls)[0].nama).toBe("Pegawai Sintetis Impor");
     workbook.Sheets.Pegawai["!ref"] = "A1:A10001";
-    expect(() => parsePegawaiWorkbook(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }))).toThrow(/10.000/);
+    expect(() => parsePegawaiWorkbook(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }))).toThrow(PegawaiSyncValidationError);
   });
 
   it("does not recreate a soft-deleted identity", () => {
-    expect(() => buildPegawaiSyncPlan({ mode: "SAFE_MERGE", rows: parsePegawaiWorkbook(buffer), references, existingPegawai: [{ nip: "209901012099011059", email: "sintetis@test.local", status: "NON_AKTIF", deletedAt: new Date() }] })).toThrow(/Validasi/);
+    expect(() => buildPegawaiSyncPlan({ mode: "SAFE_MERGE", rows: parsePegawaiWorkbook(buffer), references, existingPegawai: [{ nip: "209901012099011059", email: "sintetis@test.local", status: "NON_AKTIF", deletedAt: new Date() }] })).toThrow(PegawaiSyncValidationError);
   });
 
   it("accepts exactly 20 MB and rejects one byte more and wrong multipart fields", async () => {

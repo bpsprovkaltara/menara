@@ -451,7 +451,7 @@ migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang suda
 
 ## Seeding
 
-`bun run db:seed` mengisi referensi/bootstrap; roster lewat db:import, ABK/PAK lewat script yang memiliki dry-run/report dan apply. Backfill katalog dijalankan setelah peninjauan plan. Production membutuhkan SEED_ADMIN_PASSWORD, image membawa seed.mjs/import-pegawai.mjs. Detail setup [development](development.md), operasi [operations](operations.md). Tidak menjalankan impor/seed hanya untuk dokumentasi.
+`bun run db:seed` mengisi referensi/bootstrap; produksi baru tidak menanam pegawai, formasi, atau kebutuhan ABK contoh. Pengisian pegawai dan ABK melalui UI preview/apply; kebutuhan nol yang diimpor dibedakan dari ABK belum diimpor. Produksi memerlukan `SEED_ADMIN_PASSWORD`; image hanya membawa bundel `seed.mjs`, bukan CLI impor pegawai lama atau data private. Data instalasi lama dipertahankan; pemetaan/conflict dipindahkan secara privat sebelum arsip sumber terakhir dipensiunkan. Backfill katalog tetap memerlukan peninjauan plan. Lihat [development](development.md) dan [operations](operations.md#peralihan-privat-sumber-abk).
 
 ## Aturan akses data
 

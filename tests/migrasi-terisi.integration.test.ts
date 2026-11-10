@@ -22,7 +22,7 @@ import {
 } from "./helpers/database-uji";
 import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 
-const MIGRASI_TERAKHIR = "20261022090000_layanan_r2_permintaan";
+const MIGRASI_R2 = "20261022090000_layanan_r2_permintaan";
 const SQL_RUSAK = `-- Lolos bila tiket kosong; gagal bila baris lama membuat kolom baru tetap null.
 ALTER TABLE tiket ADD COLUMN kolom_uji TEXT;
 ALTER TABLE tiket ALTER COLUMN kolom_uji SET NOT NULL;
@@ -38,12 +38,10 @@ function salinMigrasi(tujuan: string, tambahan?: { nama: string; sql: string }) 
   const folder = readdirSync(sumber)
     .filter((nama) => statSync(path.join(sumber, nama)).isDirectory())
     .sort();
-  if (folder.at(-1) !== MIGRASI_TERAKHIR) {
-    throw new Error(`Migrasi terakhir berubah menjadi ${folder.at(-1)}. Uji terisi harus ditinjau ulang.`);
-  }
   mkdirSync(tujuan, { recursive: true });
   cpSync(path.join(sumber, "migration_lock.toml"), path.join(tujuan, "migration_lock.toml"));
-  for (const nama of folder.slice(0, -1)) cpSync(path.join(sumber, nama), path.join(tujuan, nama), { recursive: true });
+  // Titik awal tetap rilis sebelum R2; upgrade juga menerapkan migrasi setelah R2.
+  for (const nama of folder.filter((nama) => nama < MIGRASI_R2)) cpSync(path.join(sumber, nama), path.join(tujuan, nama), { recursive: true });
   if (!tambahan) return;
   const dir = path.join(tujuan, tambahan.nama);
   mkdirSync(dir);

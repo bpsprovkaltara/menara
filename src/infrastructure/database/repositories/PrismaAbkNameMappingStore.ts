@@ -53,7 +53,7 @@ export class PrismaAbkNameMappingStore implements IAbkNameMappingStore {
     try {
       return await this.db.$transaction(async (db) => {
         // The same lock protects the mapping re-check immediately before ABK apply.
-        await db.$queryRaw`SELECT pg_advisory_xact_lock(610056::bigint)`;
+        await db.$executeRaw`SELECT pg_advisory_xact_lock(610056::bigint)`;
         return work({
           find: (id) => db.abkNameMapping.findUnique({ where: { id }, select }),
           findKey: (satkerId, namaNormal) => db.abkNameMapping.findUnique({

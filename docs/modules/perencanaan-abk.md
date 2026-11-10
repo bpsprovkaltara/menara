@@ -4,20 +4,16 @@ Membandingkan kebutuhan dan ketersediaan per jabatan/satker, termasuk proyeksi m
 
 ## Pengisian awal
 
-Fixture ABK adalah proyeksi enam sheet satker yang sudah dinormalisasi dan dapat direview. Jalankan bootstrap setelah memastikan target DB dan laporan, bukan untuk verifikasi dokumentasi:
+Instalasi produksi baru memakai seed referensi tanpa pegawai, formasi, atau kebutuhan ABK contoh. Pengisian operasional:
 
-```bash
-pnpm db:seed
-pnpm db:import
-pnpm db:backfill-katalog-jabatan
-pnpm db:backfill-katalog-jabatan -- --apply
-pnpm db:import-abk
-pnpm db:import-abk -- --apply
-```
+1. ADMIN/SUPER_ADMIN mengunggah daftar pegawai melalui **Pegawai → Import Excel**, meninjau preview, lalu menerapkan Gabung aman. Snapshot penuh hanya untuk SUPER_ADMIN dengan konfirmasi; lihat [Sync API](../sync-api.md) untuk tombstone.
+2. Bila perlu, kelola ejaan sumber per satker di **Perencanaan → Pemetaan Nama ABK**. Pegawai tujuan harus aktif pada satker yang sama, alasan wajib, dan mutasi tercatat audit.
+3. Pilih **Import ABK**, unggah `.xls`/`.xlsx` maksimal 20 MB, tinjau preview, lalu apply tanpa blocker. Perubahan pemetaan/data setelah preview memerlukan preview baru.
+4. Periksa formasi, kebutuhan tahunan, dan penugasan pada Peta Jabatan. **ABK belum diimpor** berbeda dari kebutuhan nol yang sudah diimpor.
 
-Backfill/import tanpa --apply adalah dry-run yang harus ditinjau sebelum apply. Workbook ABK menjadi sumber pengisian awal; pemeliharaan kursi/kebutuhan/penempatan ada di aplikasi: /perencanaan/jabatan, /perencanaan/peta-jabatan, /perencanaan/penempatan, /perencanaan/antrean.
+Katalog berasal dari referensi jabatan tanpa data pegawai. Jabatan workbook yang belum cocok katalog/alias menjadi blocker; selesaikan alias lewat `/perencanaan/jabatan`, bukan membuat katalog otomatis. Nama pegawai harus cocok unik pada satker sama atau memakai pemetaan eksplisit. Fuzzy tidak menulis; konflik satker tetap peringatan. Tugas Belajar tampil di luar formasi.
 
-db:import mencocokkan jabatan roster ke katalog dan menulis PegawaiChangeLog dalam transaksi pegawai yang sama. Judul tidak dikenal dapat tetap null dan dilaporkan, tidak ditebak. ABK yang tak cocok katalog/alias menjadi blocker, bukan katalog baru; selesaikan alias di UI. Nama pegawai dinormalisasi harus cocok unik di satker sama atau override NIP yang direview. Fuzzy tidak menulis; konflik satker menjadi peringatan, bukan blocker tambahan. Tugas Belajar tampil di luar formasi, bukan dibuat kursi ABK.
+Runtime, seed, dan test tidak lagi membaca JSON ABK asli. Instalasi lama menjaga data dan arsip sumber melalui [peralihan privat](../operations.md#peralihan-privat-sumber-abk), bukan seed ulang. Fixture sintetis di `tests/fixtures/` membuktikan parser dan matcher tanpa berkas private.
 
 ## Cakupan
 

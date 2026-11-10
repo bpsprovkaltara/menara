@@ -129,12 +129,12 @@ export default async function PerencanaanPage({
         )}
       </div>
 
-      {rekap.baris.length === 0 ? (
+      {rekap.tahunTersedia.length === 0 || rekap.baris.length === 0 ? (
         <SectionCard>
           <EmptyState
             illustration="empty"
-            title="Belum ada data ABK"
-            description="Tambahkan formasi jabatan lalu tetapkan angka kebutuhan tahunan untuk mulai menganalisis beban kerja."
+            title={rekap.tahunTersedia.length === 0 ? "ABK belum diimpor" : "Belum ada kebutuhan ABK untuk tahun ini"}
+            description="Unggah workbook melalui Import ABK, tinjau preview, lalu terapkan. Data yang belum diimpor bukan berarti kebutuhan pegawai nol."
             compact
           />
           <div className="flex flex-wrap justify-center gap-2 pb-2">

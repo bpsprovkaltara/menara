@@ -23,35 +23,35 @@ Development berjalan http://localhost:3002; `bun run start` produksi http://loca
 
 ## Data pegawai
 
-Repo hanya memuat roster sintetis: `prisma/seed-data/pegawai.json` berisi "Uji Pegawai NNN" dengan NIP palsu berformat valid (TMT CPNS 2099-01); kolom jabatan, wilayah, kodeOrg, golongan, status, dan pendidikan sama dengan roster asli supaya test katalog jabatan tetap bermakna. Data asli disimpan lokal di `prisma/seed-data/private/` (di-gitignore, jangan di-commit): `pegawai.json`, `Daftar Pegawai_*.xls`, dan workbook sumber `Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx`, `Proyeksi PAK.xlsx`, `Profile SDM Kaltara.xlsx`, `Database Pegawai BPS Se-Kaltara Revisi.xlsx`. Minta salinannya dari pengelola lewat kanal privat.
+Produksi dimulai dari referensi dan akun bootstrap, tanpa pegawai atau ABK contoh. Isi daftar pegawai melalui **Pegawai → Import Excel**, lalu ABK melalui **Perencanaan → Import ABK**. Kedua alur memerlukan preview sebelum apply; template pegawai tersedia di dialog. Gabung aman mempertahankan pegawai di luar berkas. Snapshot penuh hanya untuk SUPER_ADMIN, memerlukan konfirmasi penonaktifan, dan menghasilkan soft delete serta tombstone Sync API.
 
-`db:import`, `db:import-abk`, dan `db:import-pak` memakai berkas di `private/` bila ada; roster jatuh ke versi sintetis, workbook tidak punya pengganti. Test yang membaca workbook atau roster asli (parser ABK, pencocokan ABK, parser buffer, kontrak workbook PAK) di-skip tanpa berkas private, termasuk di CI. Setelah roster asli berubah, jalankan `bun run db:generate-synthetic-pegawai` lalu commit `pegawai.json` hasilnya. `prisma/seed-data/kepka-182-abk.json` dan `kepka-182-name-overrides.json` masih memuat data asli karena dibaca runtime; keduanya dipindah ke database oleh tiket impor via UI.
+Fixture workbook sintetis deterministik berada di `tests/fixtures/`: pegawai, ABK konflik/pemetaan, dan PAK. Test parser, matcher, serta buffer tidak memerlukan berkas private. Seed development/test mempunyai data demo sintetis kecil; seed referensi (`SEED_DEMO_DATA=false`) tidak membuat pegawai, formasi, atau kebutuhan ABK. Perencanaan menampilkan **ABK belum diimpor** sampai ada data kebutuhan; itu berbeda dari kebutuhan nol yang sudah diimpor.
+
+Data asli diunggah lewat UI oleh pengelola berwenang, bukan disalin ke container atau di-commit. Sumber ABK dan pemetaan statis lama sudah dikeluarkan dari HEAD; riwayat Git tidak ditulis ulang. Instalasi lama mengikuti [prosedur peralihan privat](operations.md#peralihan-privat-sumber-abk) sebelum menghapus arsip sumber terakhir. Seed ulang bukan prosedur pembaruan produksi.
 
 ## Environment
 
-Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah `postgresql://localhost:5432/menara?schema=public`. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev harus port 3002 meskipun template deployment port 3001. .env.test.example disalin ke .env.test untuk integrasi; nama database persis menara_test dan host localhost/127.0.0.1. Lihat [operations](operations.md) untuk environment deployment.
+Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah database lokal milik sendiri. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev memakai port 3002. Integrasi memakai `TEST_DATABASE_URL` di `.env.test`, menunjuk server PostgreSQL lokal; helper membuat nama DB uji per worktree/run ([testing](testing.md)). Lihat [operations](operations.md) untuk environment deployment.
 
 ## Scripts
 
 | Script | Perintah verbatim |
 |---|---|
-| `bun run dev` | `next dev -p 3002` |
-| `bun run build` | `next build` |
-| `bun run start` | `next start -p 3001` |
+| `bun run dev` | `bun --bun next dev -p 3002` |
+| `bun run build` | `NODE_ENV=production bun --bun next build --webpack` |
+| `bun run start` | `bun --bun next start -p 3001` |
 | `bun run lint` | `eslint` |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run db:generate` | `prisma generate` |
 | `bun run db:push` | `prisma db push` |
 | `bun run db:migrate` | `prisma migrate dev` |
-| `bun run db:seed` | `tsx prisma/seed.ts` |
-| `bun run db:import` | `tsx prisma/import-pegawai.ts` |
-| `bun run db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
-| `bun run db:import-abk` | `tsx scripts/import-abk.ts` |
-| `bun run db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
-| `bun run db:import-pak` | `tsx scripts/import-pak.ts` |
-| `bun run db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
-| `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
-| `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
+| `bun run db:seed` | `bun prisma/seed.ts` |
+| `bun run db:bundle-scripts` | `bun scripts/bundle-db-scripts.mjs` |
+| `bun run db:backfill-katalog-jabatan` | `bun scripts/backfill-katalog-jabatan.ts` |
+| `bun run db:import-pak` | `bun scripts/import-pak.ts` |
+| `bun run db:backfill-changelog` | `bun prisma/backfill-pegawai-changelog.ts` |
+| `bun run db:migrate-skp` | `bun scripts/migrate-skp-to-ak-bulanan.ts` |
+| `bun run api-client:create` | `bun prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
 | `bun run test` | `bun --bun vitest run` |
 | `bun run test:unit` | `bun --bun vitest run --project unit` |
@@ -61,7 +61,7 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
-dev/build/start menjalankan Next; typecheck/lint memeriksa source; check = lint + typecheck + unit tanpa service; test:integration memakai database uji nyata; test:coverage menegakkan threshold global dan gate sync 80%; test:e2e Playwright headless ([testing](testing.md)). generate membentuk client; migrate membuat/menerapkan migration dev; push hanya eksperimen dev tanpa riwayat; seed/import/backfill/migrate-skp/api-client:create mengubah database. db:bundle-scripts membentuk bundel seed/import deployment; studio membuka DB. Agent memerlukan permintaan eksplisit sebelum mutasi database, termasuk generate bila lingkup tidak mengotorisasi.
+dev/build/start menjalankan Next; check = lint + typecheck + unit tanpa service; test:integration memakai database uji nyata; test:coverage menegakkan threshold global dan gate sync 80%; test:e2e memakai Playwright headless ([testing](testing.md)). generate membentuk client; migrate/push, seed, backfill, impor PAK CLI, migrasi SKP, dan penerbitan API client memerlukan target DB serta izin operator yang sesuai. db:bundle-scripts hanya membentuk bundel seed referensi untuk deployment. Impor pegawai dan ABK operasional hanya melalui UI.
 
 ## Branching dan commit
 
