@@ -26,9 +26,9 @@ GET /api/health publik, dynamic, query SELECT1. DB sehat200 `{"status":"ok","ver
 
 GET /api/v1/pegawai memakai search, unitKerjaId, atasanId, status, jenisJabatan, jenjangJabatanId, statusKepegawaian, jenisKelamin, role, page>=1, limit1–100 (default20). POST wajib unitKerjaId, nip (1–30 karakter sesuai schema aktif), namaLengkap, email, jabatan, jenisJabatan, golongan, tanggalMasuk; kinaraUserId opsional/nullable. Jangan mengklaim NIP18digit sebagai validasi aktif.
 
-POST preview/apply /api/v1/pegawai/sync memakai multipart file .xls/.xlsx maksimal8MB; mode SAFE_MERGE (default) atau FULL_SNAPSHOT. Preview memberi planDigest, counts, warnings, canApply. Apply membangun ulang plan dalam transaksi serializable dan menolak digest stale409; FULL_SNAPSHOT yang menonaktifkan pegawai memerlukan confirmFullSnapshot=true.
+POST `/api/v1/pegawai/sync/preview` dan `/api/v1/pegawai/sync/apply` memakai multipart field `file` berformat .xls/.xlsx maksimal 20 MB; mode SAFE_MERGE (default, ADMIN/SUPER_ADMIN) atau FULL_SNAPSHOT (SUPER_ADMIN saja). Preview memberi planDigest, counts, warnings, canApply. Apply membangun ulang plan dalam transaksi serializable dan menolak digest stale dengan 409; FULL_SNAPSHOT yang menonaktifkan pegawai memerlukan confirmFullSnapshot=true.
 
-SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional kosong tidak menghapus nilai lokal; email, nomorHp, atasan, foto, alamat, account linkage dilindungi. PENSIUN/PINDAH/CUTI dipertahankan; NON_AKTIF cocok direaktivasi. FULL_SNAPSHOT menonaktifkan AKTIF/CUTI yang hilang beserta akun aktif dalam transaksi dan audit; bukan hard delete. Legacy POST /api/v1/pegawai/sync tetap SAFE_MERGE. Template GET /pegawai/template-sinkronisasi.xlsx terautentikasi, sheet Pegawai/Petunjuk dengan contoh fiktif.
+SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional kosong tidak menghapus nilai lokal; email, nomorHp, atasan, foto, alamat, account linkage dilindungi. PENSIUN/PINDAH/CUTI dipertahankan; NON_AKTIF yang belum soft-deleted dapat direaktivasi. FULL_SNAPSHOT melakukan soft delete AKTIF/CUTI yang hilang, mengubah status NON_AKTIF, menonaktifkan akun aktif, dan menghasilkan tombstone DELETE dalam satu transaksi bersama audit. NIP soft-deleted ditolak, bukan dipulihkan. Endpoint apply langsung tanpa preview telah dihapus. Template GET /pegawai/template-sinkronisasi.xlsx terautentikasi, sheet Pegawai/Petunjuk dengan contoh fiktif.
 
 API roster dan CRUD ini masih aktif; keputusan menjadikan impor bulanan satu-satunya jalur ada di [fondasi](fondasi-kepegawaian.md) dan tidak boleh diklaim sudah selesai.
 
@@ -115,7 +115,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, POST | `/api/v1/pegawai` | `requireRole`, `requireWrite` |
 | POST | `/api/v1/pegawai/sync/apply` | `requireWrite` |
 | POST | `/api/v1/pegawai/sync/preview` | `requireWrite` |
-| POST | `/api/v1/pegawai/sync` | `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/penetapan-pak/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/penetapan-pak` | `requireRole`, `requireWrite` |
 | DELETE | `/api/v1/penilaian-mutasi/:id` | `requireWrite` |

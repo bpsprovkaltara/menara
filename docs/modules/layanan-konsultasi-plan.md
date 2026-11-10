@@ -550,7 +550,7 @@ Pemeriksaan manual:
 - query metadata tiket tidak boleh memuat kolom `bytea`;
 - pembaca berkas sama dengan pembaca tiket (§5);
 - `SALINAN_SK` (§6) bukan bagian R4: jenis itu dibuka di R2, dengan syarat dikabulkan memiliki lampiran petugas;
-- validasi unggahan mengikuti pola `src/app/api/v1/pegawai/sync/route.ts` (`formData`, batas ukuran, allowlist MIME, magic bytes);
+- validasi unggahan mengikuti pola `src/app/api/v1/pegawai/sync/preview/route.ts` (`formData`, batas ukuran, allowlist MIME, magic bytes);
 - unduhan berizin lewat `muatTiketBerizin`.
 
 ---
