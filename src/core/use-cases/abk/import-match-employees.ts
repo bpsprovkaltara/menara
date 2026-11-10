@@ -45,7 +45,7 @@ export function normalizeAbkPersonName(value: string): string {
 }
 
 function overrideKey(kodeBps: AbkSheetCode, namaSumber: string): string {
-  return `${kodeBps}:${namaSumber}`;
+  return `${kodeBps}:${normalizeAbkPersonName(namaSumber)}`;
 }
 
 function matchName(
@@ -61,13 +61,13 @@ function matchName(
     const employee = rosterByNip.get(override.nip);
     if (!employee) {
       throw new Error(
-        `Override ${kodeBps}/${source.namaSumber} merujuk NIP yang tidak ada: ${override.nip}.`
+        "Pemetaan ABK merujuk pegawai aktif yang tidak ada."
       );
     }
     const employeeKodeBps = WILAYAH_TO_KODE_BPS.get(employee.wilayah ?? "");
     if (employeeKodeBps !== kodeBps) {
       throw new Error(
-        `Override ${kodeBps}/${source.namaSumber} tidak berada pada satker yang sama.`
+        "Pemetaan ABK tidak berada pada satker yang sama."
       );
     }
     return {
@@ -145,12 +145,6 @@ export function matchAbkEmployees(
   roster: AbkEmployeeRosterRow[],
   overrides: AbkNameOverride[]
 ): MatchedAbkWorkbook {
-  const overrideByKey = new Map(
-    overrides.map((row) => [overrideKey(row.kodeBps, row.namaSumber), row])
-  );
-  if (overrideByKey.size !== overrides.length) {
-    throw new Error("Terdapat override nama ABK yang duplikat.");
-  }
   const rosterByNip = new Map(roster.map((row) => [row.nip, row]));
   if (rosterByNip.size !== roster.length) {
     throw new Error("Roster pegawai mengandung NIP duplikat.");
@@ -164,11 +158,10 @@ export function matchAbkEmployees(
       )
     )
   );
-  const unusedOverrides = [...overrideByKey.keys()].filter(
-    (key) => !sourceKeys.has(key)
-  );
-  if (unusedOverrides.length > 0) {
-    throw new Error(`Override nama ABK tidak terpakai: ${unusedOverrides.join(", ")}.`);
+  const relevant = overrides.filter((row) => sourceKeys.has(overrideKey(row.kodeBps, row.namaSumber)));
+  const overrideByKey = new Map(relevant.map((row) => [overrideKey(row.kodeBps, row.namaSumber), row]));
+  if (overrideByKey.size !== relevant.length) {
+    throw new Error("Terdapat pemetaan nama ABK yang ambigu setelah normalisasi.");
   }
 
   const conflicts: AbkSatkerConflict[] = [];

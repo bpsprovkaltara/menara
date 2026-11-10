@@ -228,6 +228,7 @@ model UnitKerja {
   formasiJabatan FormasiJabatan[]
   keanggotaanTim KeanggotaanTim[]
   tiket          Tiket[]          @relation("TiketSatker")
+  abkNameMappings AbkNameMapping[]
   abkConflictSources AbkConflictObservation[]
 
   @@unique([code], where: { deletedAt: null })
@@ -464,6 +465,7 @@ model Pegawai {
   tiketDibuat           Tiket[]                 @relation("TiketDibuatOleh")
   tiketEntri            TiketEntri[]            @relation("TiketEntriPengirim")
   tiketBacaan           TiketBacaan[]           @relation("TiketBacaanPegawai")
+  abkNameMappings AbkNameMapping[]
   abkConflicts          AbkConflictObservation[]
 
   @@index([unitKerjaId])
@@ -531,6 +533,23 @@ model DokumenKepegawaian {
 }
 
 // ─── Modul Perencanaan Kebutuhan (ABK) ───────────────────────────────────────
+
+model AbkNameMapping {
+  id              String   @id @default(uuid())
+  satkerId        String   @map("satker_id")
+  namaSumber      String   @map("nama_sumber")
+  namaNormal      String   @map("nama_normal")
+  pegawaiId       String   @map("pegawai_id")
+  alasan          String
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  satker          UnitKerja @relation(fields: [satkerId], references: [id], onDelete: Restrict)
+  pegawai         Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+
+  @@unique([satkerId, namaNormal])
+  @@index([pegawaiId])
+  @@map("abk_name_mapping")
+}
 
 /// Asal konflik tidak dihapus saat satker/penempatan diperbaiki.
 model AbkConflictObservation {

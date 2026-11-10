@@ -68,6 +68,42 @@ Image hanya membawa roster sintetis. Di `NODE_ENV=production` `import-pegawai.mj
 
 Bundel ada dari db:bundle-scripts, tidak perlu tsx/source di runner. Bootstrap memakai data instansi dan mengubah DB; hindari seed ulang tanpa meninjau dampak. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
 
+### Peralihan privat pemetaan nama ABK
+
+Migrasi `20261110020000_abk_name_mapping` hanya membuat tabel dan batas
+keunikan; tidak menyalin nama/NIP, mengubah satker, atau mengimpor ulang ABK.
+Untuk instalasi lama, lakukan langkah berikut sebelum sumber statis
+`kepka-182-name-overrides.json` dipensiunkan:
+
+1. Operator berwenang mencadangkan database dan mengarsipkan sumber pemetaan
+   lama beserta workbook terkait di penyimpanan privat berizin terbatas,
+   di luar checkout, image, tiket, dan artefak CI. Catat revision dan jumlah
+   entri, bukan nama/NIP dalam laporan publik. Jangan menjalankan ulang seed.
+2. Setelah migrasi diterapkan dalam deployment yang disetujui, pastikan
+   roster tujuan telah tersedia, pegawainya aktif, dan satker sumber/tujuan
+   masih sama. Entri lama yang tidak sah harus diselesaikan oleh pengelola
+   data, bukan dipaksa cocok atau dibuang tanpa keputusan tercatat.
+3. ADMIN/SUPER_ADMIN membuka **Perencanaan → Pemetaan Nama ABK**, memilih
+   satker, memasukkan ejaan sumber persis dari arsip privat, memilih pegawai
+   tujuan, dan mencatat alasan berikut rujukan pemeriksaan privat. Akhiran
+   NIP yang dimasking membantu membedakan nama pegawai yang sama.
+   Keunikan mengikuti normalisasi matcher per satker, bukan nama global;
+   gabungkan duplikat normalisasi hanya setelah konfirmasi pengelola data.
+4. Cocokkan inventaris privat dengan daftar database melalui UI, termasuk
+   alasan setiap entri yang tidak dipindahkan. Tambah, ubah, dan hapus
+   pemetaan membuat audit actor/alasan dalam transaksi yang sama; menghapus
+   pemetaan tidak menghapus riwayat audit.
+5. Unggah workbook terkait melalui **Import ABK**, periksa jumlah override,
+   unmatched, konflik satker, blocker, dan dampak formasi/penugasan.
+   Pemetaan untuk nama/satker lain tidak menghalangi unggahan ini.
+   Jika pemetaan atau data berubah setelah preview, buat preview baru;
+   apply yang memakai dampak lama ditolak. Terapkan hanya dampak yang sudah
+   ditinjau, lalu periksa hasil perencanaan dari database.
+6. Pengelola menandatangani kesiapan database, rekonsiliasi inventaris, dan
+   cadangan privat sebelum penghapusan final sumber lama oleh tiket #60.
+   Pertahankan arsip privat sesuai kebijakan retensi; tidak ada backfill
+   PII otomatis atau penghapusan data produksi dalam prosedur ini.
+
 ## Scheduled tasks
 
 Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
