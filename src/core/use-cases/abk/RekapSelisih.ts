@@ -81,12 +81,11 @@ export interface RekapSelisihResult {
 export class RekapSelisih {
   constructor(
     private readonly query: IAbkQuery,
-    private readonly clock: () => Date = () => new Date(),
-    private readonly knownConflictNips: ReadonlySet<string> = new Set()
+    private readonly clock: () => Date = () => new Date()
   ) {}
 
   async execute(filter: RekapSelisihFilter = {}): Promise<Result<RekapSelisihResult, DomainError>> {
-    const { kebutuhan: rows, pegawai, formasi, penugasan } =
+    const { kebutuhan: rows, pegawai, formasi, penugasan, conflicts } =
       await this.query.loadRekapData({
         satkerId: filter.satkerId,
         satkerIds: filter.satkerIds,
@@ -108,11 +107,7 @@ export class RekapSelisih {
     // Setiap tahun tersedia punya snapshot titik-waktu sendiri (31 Des tahun
     // itu, atau "hari ini" untuk tahun berjalan) — bukan satu snapshot yang
     // dipakai bersama untuk semua baris tahun, supaya tren per tahun berbeda.
-    const conflictEmployeeIds = new Set(
-      pegawai
-        .filter((employee) => this.knownConflictNips.has(employee.nip))
-        .map((employee) => employee.id)
-    );
+    const conflictEmployeeIds = new Set(conflicts.map((row) => row.pegawaiId));
     const classificationByYear = new Map(
       tahunTersediaList.map((tahun) => [
         tahun,

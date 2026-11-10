@@ -50,7 +50,7 @@ const INSTRUCTIONS = [
   ["Format tanggal", "Gunakan DD-MM-YYYY atau YYYY-MM-DD."],
   ["Sel kosong", "Tidak menghapus nilai yang sudah ada di Menara."],
   ["SAFE_MERGE", "Hanya membuat atau memperbarui pegawai yang ada di file."],
-  ["FULL_SNAPSHOT", "Pegawai aktif/cuti yang tidak ada di file dinonaktifkan setelah konfirmasi."],
+  ["FULL_SNAPSHOT", "SUPER_ADMIN: pegawai aktif/cuti yang hilang dihapus lunak, akun aktif dinonaktifkan setelah konfirmasi."],
   ["Wilayah valid", "Prov. Kalimantan Utara; Kab. Malinau; Kab. Bulungan; Kab. Tana Tidung; Kab. Nunukan; Kota Tarakan"],
   ["Contoh", "Contoh fiktif tersedia di sheet Contoh dan tidak ikut diimpor."],
 ];

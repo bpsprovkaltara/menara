@@ -7,7 +7,7 @@ import { AppRole } from "@/generated/prisma/enums";
 import { AuthorizationError } from "@/core/errors/domain-error";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
-import { readImportFileFromFormData } from "@/app/api/v1/import/_shared";
+import { maskSensitiveImportValue, readImportFileFromFormData } from "@/app/api/v1/import/_shared";
 import { applyPegawaiSync } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
 import {
   MAX_PEGAWAI_SYNC_FILE_SIZE,
@@ -40,6 +40,6 @@ export async function POST(req: NextRequest) {
     });
     revalidatePath("/pegawai");
     revalidatePath("/pegawai/status-data");
-    return ok({ kind: "PEGAWAI", fileName: payload.fileName, applied: true, ...result });
+    return ok(maskSensitiveImportValue({ kind: "PEGAWAI", fileName: payload.fileName, applied: true, ...result }));
   });
 }

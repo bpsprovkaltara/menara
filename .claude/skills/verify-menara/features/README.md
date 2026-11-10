@@ -48,4 +48,7 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `pegawai` | [Daftar dan detail pegawai](./pegawai.md) | `journeys/pegawai.spec.ts` | ADMIN |
 | `unit-kerja` | [Pohon unit kerja](./unit-kerja.md) | `journeys/unit-kerja.spec.ts` | ADMIN |
 | `abk-kepala` | [Kondisi ABK unit](./abk-kepala.md) | `journeys/abk-kepala.spec.ts` | KEPALA |
+| `abk-konflik` | [Aturan konflik ABK](../../../../docs/modules/perencanaan-abk.md#model-dan-aturan) | `journeys/abk-konflik.spec.ts` | ADMIN |
 | `sync-api` | [Sync API baca pegawai](./sync-api.md) | `journeys/sync-api.spec.ts` | SUPER_ADMIN + konsumen API |
+
+Journey `abk-konflik` memerlukan instance referensi saja dengan akun uji dan katalog jabatan, tanpa pegawai/ABK demo (`SEED_DEMO_DATA=false`). Fixture `tests/fixtures/abk-konflik.xlsx` dan roster sintetis mandiri membuktikan preview/apply, peringatan Peta Jabatan dan rekap, impor ulang, lalu koreksi satker melalui endpoint pegawai yang berizin serta riwayat database. Guard penolakan apply atas dataset demo tidak boleh dilonggarkan untuk menjalankan journey ini.

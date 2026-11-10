@@ -18,7 +18,7 @@ function targetNips(fixture: MatchedAbkWorkbook): string[] {
       fixture.satker.flatMap((satker) =>
         [...satker.jabatan, ...satker.diLuarFormasi].flatMap((position) =>
           position.definitif.flatMap((person) =>
-            person.nip && ["EXACT", "OVERRIDE"].includes(person.matchStatus)
+            person.nip && ["EXACT", "OVERRIDE", "SATKER_CONFLICT"].includes(person.matchStatus)
               ? [person.nip]
               : []
           )
@@ -154,6 +154,19 @@ export async function applyAbkDatabaseImport(
 
   await prisma.$transaction(async (tx) => {
     await beforeApply?.(tx);
+    for (const data of plan.conflictObservations) {
+      await tx.abkConflictObservation.upsert({
+        where: {
+          pegawaiId_satkerSumberId_namaJabatanSumber: {
+            pegawaiId: data.pegawaiId,
+            satkerSumberId: data.satkerSumberId,
+            namaJabatanSumber: data.namaJabatanSumber,
+          },
+        },
+        create: data,
+        update: {},
+      });
+    }
     for (const data of plan.formasiCreates) {
       await tx.formasiJabatan.create({ data });
     }

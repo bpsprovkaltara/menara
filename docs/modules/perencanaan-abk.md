@@ -17,7 +17,7 @@ pnpm db:import-abk -- --apply
 
 Backfill/import tanpa --apply adalah dry-run yang harus ditinjau sebelum apply. Workbook ABK menjadi sumber pengisian awal; pemeliharaan kursi/kebutuhan/penempatan ada di aplikasi: /perencanaan/jabatan, /perencanaan/peta-jabatan, /perencanaan/penempatan, /perencanaan/antrean.
 
-db:import mencocokkan jabatan roster ke katalog dan menulis PegawaiChangeLog dalam transaksi pegawai yang sama. Judul tidak dikenal dapat tetap null dan dilaporkan, tidak ditebak. ABK yang tak cocok katalog/alias menjadi blocker, bukan katalog baru; selesaikan alias di UI. Nama pegawai dinormalisasi harus cocok unik di satker sama atau override NIP yang direview. Fuzzy tidak menulis; konflik satker dilaporkan dan tetap tampak belum terpetakan di satker asalnya. Tugas Belajar tampil di luar formasi, bukan dibuat kursi ABK.
+db:import mencocokkan jabatan roster ke katalog dan menulis PegawaiChangeLog dalam transaksi pegawai yang sama. Judul tidak dikenal dapat tetap null dan dilaporkan, tidak ditebak. ABK yang tak cocok katalog/alias menjadi blocker, bukan katalog baru; selesaikan alias di UI. Nama pegawai dinormalisasi harus cocok unik di satker sama atau override NIP yang direview. Fuzzy tidak menulis; konflik satker menjadi peringatan, bukan blocker tambahan. Tugas Belajar tampil di luar formasi, bukan dibuat kursi ABK.
 
 ## Cakupan
 
@@ -28,6 +28,10 @@ Formasi per satker, kebutuhan tahunan/detail jenjang, dan penugasan pengisi. Dua
 Model: formasi_jabatan, kebutuhan_pegawai, kebutuhan_pegawai_detail, penugasan_jabatan; referensi unit_kerja/jabatan/jenjang_jabatan/pegawai. Katalog jabatan kanonis menyediakan nama/jenis/jenjang kursi. Source wide2025/2026/2027 disimpan long format per (formasi,tahun).
 
 existingAktual/selisihAktual dihitung dari penugasan valid, tidak disimpan; existing manual sudah dicabut. pegawaiTersedia adalah snapshot PNS/CPNS/PPPK aktif pada satker otoritatif; PNS_TB dikecualikan/dilaporkan terpisah. Pegawai belum terpetakan/konflik tetap dihitung pada satker, tidak mengisi kursi. Pemilihan tahun kebutuhan tidak membuat snapshot SDM historis/futuristik; response mengekspos tanggalAcuan. Kolom nama Definitif/Penugasan workbook diterjemahkan ke status_pengisian.
+
+Observasi konflik disimpan pada `abk_conflict_observation` bersama formasi, kebutuhan/detail dan penugasan dalam satu transaksi apply. Kunci pegawai × satker sumber × jabatan sumber mencegah duplikasi saat impor ulang; unggahan parsial tidak menghapus observasi sumber lain. Asalnya memuat workbook, regulasi, baris sumber, satker sumber dan unit pegawai saat diamati. Rekap, Peta Jabatan dan proyeksi membaca observasi database, bukan daftar NIP statis.
+
+Observasi adalah riwayat, bukan label permanen. Peringatan hilang ketika satker pegawai sudah sama dengan sumber atau terdapat tepat satu penugasan efektif yang sah di satkernya. Angka terisi tetap berasal dari penugasan aktual; menyamakan satker saja tidak mengisi kursi. Trigger migrasi `20261110010000_abk_conflict` mencatat perubahan keadaan pada `abk_conflict_transition` bersama mutasi pegawai/penugasan/formasi, termasuk pembukaan kembali bila koreksi dibatalkan. Pembaca tetap menghitung keadaan terkini dari satker dan penugasan efektif karena tanggal efektif dapat berlalu tanpa penulisan. Tidak ada penghapusan bukti asal ketika peringatan selesai.
 
 Use case aktual mencakup CRUD formasi, SetKebutuhanTahunan, RekapSelisih, PetaJabatan, ProyeksiAbk, dan alur RencanaPenugasan. RekomendasiPenugasan memilih kandidat aktif belum terisi pada satker sama; kemiripan membantu saran, keputusan admin tetap eksplisit. Impor workbook ABK membentuk pengisian awal dari sumber, sedangkan saran rekomendasi tidak auto-apply.
 

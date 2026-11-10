@@ -341,6 +341,8 @@ function makeFakeSyncStore(
       },
     },
     jenjangJabatan: { findMany: async () => [] },
+    jabatan: { findMany: async () => [] },
+    jabatanAlias: { findMany: async () => [] },
     pegawai: {
       findMany: async () => [],
       create: belumDipakai("pegawai.create"),
