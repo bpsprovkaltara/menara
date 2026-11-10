@@ -228,6 +228,7 @@ model UnitKerja {
   formasiJabatan FormasiJabatan[]
   keanggotaanTim KeanggotaanTim[]
   tiket          Tiket[]          @relation("TiketSatker")
+  abkConflictSources AbkConflictObservation[]
 
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
@@ -463,6 +464,7 @@ model Pegawai {
   tiketDibuat           Tiket[]                 @relation("TiketDibuatOleh")
   tiketEntri            TiketEntri[]            @relation("TiketEntriPengirim")
   tiketBacaan           TiketBacaan[]           @relation("TiketBacaanPegawai")
+  abkConflicts          AbkConflictObservation[]
 
   @@index([unitKerjaId])
   @@index([status])
@@ -529,6 +531,41 @@ model DokumenKepegawaian {
 }
 
 // ─── Modul Perencanaan Kebutuhan (ABK) ───────────────────────────────────────
+
+/// Asal konflik tidak dihapus saat satker/penempatan diperbaiki.
+model AbkConflictObservation {
+  id                  String   @id @default(uuid())
+  pegawaiId           String   @map("pegawai_id")
+  satkerSumberId      String   @map("satker_sumber_id")
+  namaJabatanSumber   String   @map("nama_jabatan_sumber")
+  sourceRow           Int      @map("source_row")
+  workbook            String
+  regulation          String
+  observedUnitKerjaId String   @map("observed_unit_kerja_id")
+  observedAt          DateTime @default(now()) @map("observed_at")
+  active              Boolean  @default(true)
+  pegawai             Pegawai  @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  satkerSumber        UnitKerja @relation(fields: [satkerSumberId], references: [id], onDelete: Restrict)
+  history             AbkConflictTransition[]
+
+  @@unique([pegawaiId, satkerSumberId, namaJabatanSumber], map: "abk_conflict_origin_key")
+  @@index([satkerSumberId])
+  @@map("abk_conflict_observation")
+}
+
+/// Append-only, ditulis trigger bersama koreksi pegawai/penugasan.
+model AbkConflictTransition {
+  id            BigInt   @id @default(autoincrement())
+  observationId String   @map("observation_id")
+  active        Boolean
+  reason        String
+  unitKerjaId   String   @map("unit_kerja_id")
+  occurredAt    DateTime @default(now()) @map("occurred_at")
+  observation   AbkConflictObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+
+  @@index([observationId, occurredAt])
+  @@map("abk_conflict_transition")
+}
 
 model FormasiJabatan {
   id        String    @id @default(uuid())

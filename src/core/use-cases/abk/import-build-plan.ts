@@ -118,6 +118,17 @@ export interface AbkKebutuhanDetailWrite {
   jumlah: number;
 }
 
+export interface AbkConflictObservationWrite {
+  id: string;
+  pegawaiId: string;
+  satkerSumberId: string;
+  namaJabatanSumber: string;
+  sourceRow: number;
+  workbook: string;
+  regulation: string;
+  observedUnitKerjaId: string;
+}
+
 export interface AbkImportPlan {
   formasiCreates: AbkFormasiWrite[];
   formasiUpdates: AbkFormasiWrite[];
@@ -125,6 +136,7 @@ export interface AbkImportPlan {
   kebutuhanDetailUpserts: AbkKebutuhanDetailWrite[];
   kebutuhanDetailDeletes: string[];
   assignmentCreates: AbkAssignmentWrite[];
+  conflictObservations: AbkConflictObservationWrite[];
   blockers: string[];
   warnings: string[];
   stats: {
@@ -473,6 +485,24 @@ export function buildAbkImportPlan(
     kebutuhanDetailDeletes,
     assignmentCreates,
     blockers,
+    conflictObservations: fixture.conflicts.flatMap((conflict) => {
+      const employee = employeeByNip.get(conflict.nip);
+      const unit = unitByCode.get(conflict.kodeBpsSumber);
+      if (!employee || !unit) {
+        blockers.push(`${conflict.kodeBpsSumber} baris ${conflict.sourceRow}: referensi konflik tidak tersedia.`);
+        return [];
+      }
+      return [{
+        id: stableAbkUuid("conflict", `${employee.id}:${unit.id}:${conflict.namaJabatanSumber}`),
+        pegawaiId: employee.id,
+        satkerSumberId: unit.id,
+        namaJabatanSumber: conflict.namaJabatanSumber,
+        sourceRow: conflict.sourceRow,
+        workbook: fixture.source.workbook,
+        regulation: fixture.source.regulation,
+        observedUnitKerjaId: employee.unitKerjaId,
+      }];
+    }),
     warnings,
     stats: {
       targetFormasi: fixture.satker.reduce(

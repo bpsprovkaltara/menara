@@ -109,6 +109,7 @@ describe("ABK existing aktual", () => {
 
   it("computes actual headcount fields in ABK recap", async () => {
     const query = asQuery({
+      conflicts: [],
       kebutuhan: [
         {
           tahun: 2026,
@@ -170,6 +171,7 @@ describe("ABK existing aktual", () => {
 
   it("uses tahunDipilih (not today) as the reference date for the point-in-time snapshot", async () => {
     const query = asQuery({
+      conflicts: [],
       kebutuhan: [
         {
           tahun: 2024,
@@ -227,6 +229,7 @@ describe("ABK existing aktual", () => {
     // Penugasan mulai di tengah rentang (2025-06-01): belum efektif pada
     // snapshot 31 Des 2024, sudah efektif pada snapshot 31 Des 2027.
     const query = asQuery({
+      conflicts: [],
       kebutuhan: [
         {
           tahun: 2024,

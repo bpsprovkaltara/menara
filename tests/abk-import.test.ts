@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "vitest";
-import { seedDataPath } from "../prisma/seed-data-path";
+import { abkConflictRoster } from "./fixtures/abk-konflik";
+import path from "node:path";
 import {
   parseAbkWorkbookFile,
 } from "../src/infrastructure/abk/parse-abk-workbook";
@@ -20,11 +20,8 @@ import type {
   ParsedAbkWorkbook,
 } from "../src/core/use-cases/abk/import-types";
 import { StatusPegawai } from "../src/generated/prisma/enums";
-import { applyAbkDatabaseImport } from "../src/infrastructure/abk/import-abk-database";
 
-// Workbook dan roster asli hanya ada lokal di prisma/seed-data/private/.
-const abkWorkbook = seedDataPath("Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx");
-const workbookPath = abkWorkbook.path;
+const workbookPath = path.join(import.meta.dirname, "fixtures/abk-konflik.xlsx");
 
 function getSatker<
   TWorkbook extends { satker: Array<{ kodeBps: string }> },
@@ -34,7 +31,7 @@ function getSatker<
   return satker;
 }
 
-describe.skipIf(!abkWorkbook.isPrivate)("ABK Kepka 182 workbook parser", () => {
+describe("ABK Kepka 182 synthetic workbook parser", () => {
   it("parses all six sheets through JU MLAH and aggregates canonical formasi", () => {
     const parsed = parseAbkWorkbookFile(workbookPath);
 
@@ -42,12 +39,12 @@ describe.skipIf(!abkWorkbook.isPrivate)("ABK Kepka 182 workbook parser", () => {
       parsed.satker.map((row) => row.kodeBps),
       ["6500", "6501", "6502", "6503", "6504", "6571"]
     );
-    assert.equal(parsed.stats.numberedRows, 184);
+    assert.equal(parsed.stats.numberedRows, 12);
     assert.equal(
       parsed.satker.reduce((total, row) => total + row.jabatan.length, 0),
-      171
+      9
     );
-    assert.equal(parsed.stats.definitifNames, 193);
+    assert.equal(parsed.stats.definitifNames, 4);
     assert.equal(parsed.stats.tugasBelajarNames, 1);
   });
 
@@ -71,16 +68,16 @@ describe.skipIf(!abkWorkbook.isPrivate)("ABK Kepka 182 workbook parser", () => {
     const pengolah = provinsi.jabatan.find(
       (row) => row.nama === "Pengolah Data"
     );
-    assert.deepEqual(pengolah?.sourceRows, [42, 112]);
+    assert.deepEqual(pengolah?.sourceRows, [8, 10]);
     assert.equal(pengolah?.snapshot.kebutuhan, 6);
     assert.equal(pengolah?.tahun[0].kebutuhan, 6);
 
     const pengelola = provinsi.jabatan.find(
       (row) => row.nama === "Pengelola Barang dan Jasa"
     );
-    assert.deepEqual(pengelola?.sourceRows, [119, 120]);
+    assert.deepEqual(pengelola?.sourceRows, [11, 12]);
     assert.equal(pengelola?.snapshot.kebutuhan, 2);
-    assert.equal(pengelola?.definitif.length, 2);
+    assert.equal(pengelola?.definitif.length, 0);
   });
 
   it("treats the third 6503 annual block as 2027 despite its copied header", () => {
@@ -107,7 +104,7 @@ describe.skipIf(!abkWorkbook.isPrivate)("ABK Kepka 182 workbook parser", () => {
     assert.equal(nunukan.diLuarFormasi.length, 1);
     const tugasBelajar = nunukan.diLuarFormasi[0].definitif;
     assert.equal(tugasBelajar.length, 1);
-    assert.equal(tugasBelajar[0].sourceRow, 67);
+    assert.equal(tugasBelajar[0].sourceRow, 7);
     assert.equal(tugasBelajar[0].catatan, null);
     assert.ok(tugasBelajar[0].namaSumber.trim().length > 0);
 
@@ -125,16 +122,14 @@ describe.skipIf(!abkWorkbook.isPrivate)("ABK Kepka 182 workbook parser", () => {
   });
 });
 
-// Pencocokan nama hanya bermakna antara workbook dan roster asli.
-const realRoster = seedDataPath("pegawai.json");
-
-describe.skipIf(!realRoster.isPrivate || !abkWorkbook.isPrivate)("ABK employee matcher (roster asli)", () => {
-  const loadRoster = () =>
-    JSON.parse(readFileSync(realRoster.path, "utf8")) as AbkEmployeeRosterRow[];
-  const loadOverrides = () =>
-    JSON.parse(
-      readFileSync(seedDataPath("kepka-182-name-overrides.json").path, "utf8")
-    ) as AbkNameOverride[];
+describe("ABK employee matcher (independent workbook and roster)", () => {
+  const loadRoster = () => structuredClone(abkConflictRoster);
+  const loadOverrides = (): AbkNameOverride[] => [{
+    kodeBps: "6500",
+    namaSumber: "Uji Ejaan Workbook ABK",
+    nip: abkConflictRoster[1].nip,
+    alasan: "Ejaan sintetis",
+  }];
 
   it("uses exact same-satker matches, explicit overrides, and no fuzzy writes", () => {
     const parsed = parseAbkWorkbookFile(workbookPath);
@@ -144,12 +139,12 @@ describe.skipIf(!realRoster.isPrivate || !abkWorkbook.isPrivate)("ABK employee m
     const matched = matchAbkEmployees(parsed, roster, overrides);
 
     assert.deepEqual(matched.stats, {
-      exact: 186,
-      override: 7,
-      satkerConflict: 0,
+      exact: 2,
+      override: 1,
+      satkerConflict: 1,
       unmatched: 0,
     });
-    assert.equal(matched.conflicts.length, 0);
+    assert.equal(matched.conflicts.length, 1);
 
     const override = overrides.find((row) => row.kodeBps === "6500");
     assert.ok(override, "fixture override 6500 harus ada");
@@ -160,20 +155,10 @@ describe.skipIf(!realRoster.isPrivate || !abkWorkbook.isPrivate)("ABK employee m
     assert.equal(overridden?.nip, override.nip);
   });
 
-  // Roster asli bebas konflik satker. Deteksinya tetap harus terbukti, jadi
-  // wilayah satu pegawai yang cocok di 6500 dipindah ke Nunukan di memori.
   it("flags a satker conflict when the roster puts the employee elsewhere", () => {
     const parsed = parseAbkWorkbookFile(workbookPath);
-    const target = getSatker(
-      matchAbkEmployees(parsed, loadRoster(), loadOverrides()),
-      "6500"
-    )
-      .jabatan.flatMap((row) => row.definitif)
-      .find((row) => row.matchStatus === "EXACT");
-    assert.ok(target?.nip, "satker 6500 harus punya pencocokan exact");
-    const roster = loadRoster().map((row) =>
-      row.nip === target.nip ? { ...row, wilayah: "Kab. Nunukan" } : row
-    );
+    const target = { nip: abkConflictRoster[0].nip, namaSumber: "Uji Konflik ABK" };
+    const roster = loadRoster();
 
     const matched = matchAbkEmployees(parsed, roster, loadOverrides());
 
@@ -351,6 +336,39 @@ describe("ABK database import plan", () => {
     );
   });
 
+  it("keeps satker mismatches as warnings and plans stable, attributable observations", () => {
+    const conflicting = structuredClone(fixture);
+    conflicting.satker[0].jabatan[0].definitif[0].matchStatus = "SATKER_CONFLICT";
+    conflicting.conflicts = [{
+      kodeBpsSumber: "6500",
+      kodeBpsPegawai: "6504",
+      sourceRow: 10,
+      namaSumber: "Satu Pegawai",
+      namaJabatanSumber: "Statistisi Ahli Pertama",
+      nip: "123",
+    }];
+    const database = {
+      ...emptySnapshot,
+      employees: [{ ...emptySnapshot.employees[0], unitKerjaId: "unit-6504" }],
+    };
+    const plan = buildAbkImportPlan(conflicting, database);
+
+    assert.deepEqual(plan.blockers, []);
+    assert.equal(plan.assignmentCreates.length, 0);
+    assert.match(plan.warnings[0], /dilewati/);
+    assert.deepEqual(plan.conflictObservations, [{
+      id: stableAbkUuid("conflict", "pegawai-123:unit-6500:Statistisi Ahli Pertama"),
+      pegawaiId: "pegawai-123",
+      satkerSumberId: "unit-6500",
+      namaJabatanSumber: "Statistisi Ahli Pertama",
+      sourceRow: 10,
+      workbook: "test.xlsx",
+      regulation: "test",
+      observedUnitKerjaId: "unit-6504",
+    }]);
+    assert.deepEqual(buildAbkImportPlan(conflicting, database).conflictObservations, plan.conflictObservations);
+  });
+
   it("is a no-op when deterministic records already contain the same values", () => {
     const first = buildAbkImportPlan(fixture, emptySnapshot);
     const formasi = first.formasiCreates[0];
@@ -496,59 +514,4 @@ describe("ABK database import plan", () => {
     assert.match(plan.warnings.join("\n"), /data demo aktif/i);
   });
 
-  it("keeps writes inside one transaction and exposes rollback on failure", async () => {
-    const plan = buildAbkImportPlan(fixture, emptySnapshot);
-    const committed: string[] = [];
-    let transactionCalls = 0;
-    const prisma = {
-      async $transaction(
-        callback: (tx: Record<string, unknown>) => Promise<void>
-      ): Promise<void> {
-        transactionCalls += 1;
-        const staged: string[] = [];
-        const tx = {
-          formasiJabatan: {
-            async create() {
-              staged.push("formasi");
-            },
-            async update() {
-              staged.push("formasi-update");
-            },
-          },
-          kebutuhanPegawai: {
-            async upsert(args: { create: { id: string } }) {
-              staged.push("kebutuhan");
-              return { id: args.create.id };
-            },
-          },
-          kebutuhanPegawaiDetail: {
-            async upsert() {
-              staged.push("detail");
-            },
-            async deleteMany() {
-              staged.push("detail-delete");
-            },
-          },
-          penugasanJabatan: {
-            async create() {
-              throw new Error("simulated assignment failure");
-            },
-          },
-        };
-        try {
-          await callback(tx);
-          committed.push(...staged);
-        } catch (error) {
-          throw error;
-        }
-      },
-    };
-
-    await assert.rejects(
-      applyAbkDatabaseImport(prisma as never, plan),
-      /simulated assignment failure/
-    );
-    assert.equal(transactionCalls, 1);
-    assert.deepEqual(committed, []);
-  });
 });

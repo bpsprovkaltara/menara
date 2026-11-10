@@ -6,6 +6,7 @@
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import { StatusPegawai } from "@/generated/prisma/enums";
+import { readAbkConflicts } from "@/infrastructure/abk/read-abk-conflicts";
 import type {
   AbkJenjangRow,
   AbkPeriodeKpRow,
@@ -24,13 +25,14 @@ export class PrismaAbkQuery implements IAbkQuery {
   constructor(private readonly prisma: PrismaClient) {}
 
   async loadRekapData(filter: AbkRekapFilter): Promise<AbkRekapData> {
+    return this.prisma.$transaction(async (tx) => {
     const [kebutuhan, pegawai, formasi, penugasan] = await Promise.all([
-      this.prisma.kebutuhanPegawai.findMany({
+      tx.kebutuhanPegawai.findMany({
         where: {
           formasiJabatan: {
             deletedAt: null,
             ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
-            ...(filter.satkerIds ? { satkerId: { in: filter.satkerIds } } : {}),
+            ...(filter.satkerIds ? { AND: { satkerId: { in: filter.satkerIds } } } : {}),
           },
         },
         select: {
@@ -44,12 +46,12 @@ export class PrismaAbkQuery implements IAbkQuery {
           },
         },
       }),
-      this.prisma.pegawai.findMany({
+      tx.pegawai.findMany({
         where: {
           status: StatusPegawai.AKTIF,
           deletedAt: null,
           ...(filter.satkerId ? { unitKerjaId: filter.satkerId } : {}),
-          ...(filter.satkerIds ? { unitKerjaId: { in: filter.satkerIds } } : {}),
+          ...(filter.satkerIds ? { AND: { unitKerjaId: { in: filter.satkerIds } } } : {}),
         },
         select: {
           id: true,
@@ -60,15 +62,15 @@ export class PrismaAbkQuery implements IAbkQuery {
           deletedAt: true,
         },
       }),
-      this.prisma.formasiJabatan.findMany({
+      tx.formasiJabatan.findMany({
         where: {
           deletedAt: null,
           ...(filter.satkerId ? { satkerId: filter.satkerId } : {}),
-          ...(filter.satkerIds ? { satkerId: { in: filter.satkerIds } } : {}),
+          ...(filter.satkerIds ? { AND: { satkerId: { in: filter.satkerIds } } } : {}),
         },
         select: { id: true, satkerId: true },
       }),
-      this.prisma.penugasanJabatan.findMany({
+      tx.penugasanJabatan.findMany({
         select: {
           id: true,
           pegawaiId: true,
@@ -78,7 +80,9 @@ export class PrismaAbkQuery implements IAbkQuery {
         },
       }),
     ]);
-    return { kebutuhan, pegawai, formasi, penugasan };
+    const conflicts = await readAbkConflicts(tx, pegawai.map((row) => row.id));
+    return { kebutuhan, pegawai, formasi, penugasan, conflicts };
+    }, { isolationLevel: "RepeatableRead" });
   }
 
   async findFormasiUntukRekomendasi(

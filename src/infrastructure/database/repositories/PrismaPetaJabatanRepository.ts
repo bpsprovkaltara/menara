@@ -6,20 +6,7 @@ import type {
   PetaJabatanFormasiSnapshot,
 } from "@/core/repositories/IPetaJabatanRepository";
 import { StatusPegawai, type Prisma, type PrismaClient } from "@/generated/prisma/client";
-import abkFixture from "../../../../prisma/seed-data/kepka-182-abk.json";
-
-interface AbkConflictFixture {
-  nip: string;
-  kodeBpsSumber: string;
-  namaJabatanSumber: string;
-}
-
-const ABK_CONFLICTS =
-  (
-    abkFixture as unknown as {
-      conflicts?: AbkConflictFixture[];
-    }
-  ).conflicts ?? [];
+import { readAbkConflicts } from "@/infrastructure/abk/read-abk-conflicts";
 
 type SatkerRow = {
   id: string;
@@ -79,6 +66,7 @@ interface BaselineCore {
   jenjang: JenjangRow[];
   jabatan: Array<{ id: string; nama: string; keterangan: string }>;
   penugasan: PenugasanRow[];
+  conflicts: PetaJabatanBaseline["conflicts"];
 }
 
 export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
@@ -220,6 +208,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           : row.jenisJabatan,
       })),
       penugasan,
+      conflicts: await readAbkConflicts(tx, pegawai.map((row) => row.id)),
     };
   }
 
@@ -296,11 +285,7 @@ export class PrismaPetaJabatanRepository implements IPetaJabatanRepository {
           ? (jenjangById.get(row.jenjangJabatanId) ?? null)
           : null,
       })),
-      conflicts: ABK_CONFLICTS.map((row) => ({
-        nip: row.nip,
-        kodeBpsSumber: row.kodeBpsSumber,
-        namaJabatanSumber: row.namaJabatanSumber,
-      })),
+      conflicts: core.conflicts,
     };
   }
 
