@@ -29,7 +29,7 @@ function targetNips(fixture: MatchedAbkWorkbook): string[] {
 }
 
 export async function readAbkDatabaseSnapshot(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   fixture: MatchedAbkWorkbook
 ): Promise<AbkDatabaseSnapshot> {
   const kodeBps = fixture.satker.map((row) => row.kodeBps);
@@ -132,7 +132,7 @@ export async function readAbkDatabaseSnapshot(
 }
 
 export async function planAbkDatabaseImport(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   fixture: MatchedAbkWorkbook
 ): Promise<AbkImportPlan> {
   return buildAbkImportPlan(
@@ -141,10 +141,9 @@ export async function planAbkDatabaseImport(
   );
 }
 
-export async function applyAbkDatabaseImport(
-  prisma: PrismaClient,
-  plan: AbkImportPlan,
-  beforeApply?: (tx: Prisma.TransactionClient) => Promise<void>
+export async function writeAbkDatabaseImport(
+  tx: Prisma.TransactionClient,
+  plan: AbkImportPlan
 ): Promise<void> {
   if (plan.blockers.length > 0) {
     throw new Error(
@@ -152,67 +151,69 @@ export async function applyAbkDatabaseImport(
     );
   }
 
-  await prisma.$transaction(async (tx) => {
-    await beforeApply?.(tx);
-    for (const data of plan.conflictObservations) {
-      await tx.abkConflictObservation.upsert({
-        where: {
-          pegawaiId_satkerSumberId_namaJabatanSumber: {
-            pegawaiId: data.pegawaiId,
-            satkerSumberId: data.satkerSumberId,
-            namaJabatanSumber: data.namaJabatanSumber,
-          },
+  for (const data of plan.conflictObservations) {
+    await tx.abkConflictObservation.upsert({
+      where: {
+        pegawaiId_satkerSumberId_namaJabatanSumber: {
+          pegawaiId: data.pegawaiId,
+          satkerSumberId: data.satkerSumberId,
+          namaJabatanSumber: data.namaJabatanSumber,
         },
-        create: data,
-        update: {},
-      });
-    }
-    for (const data of plan.formasiCreates) {
-      await tx.formasiJabatan.create({ data });
-    }
-    for (const data of plan.formasiUpdates) {
-      const { id, ...update } = data;
-      await tx.formasiJabatan.update({ where: { id }, data: update });
-    }
-    for (const data of plan.kebutuhanUpserts) {
-      const values = {
-        formasiJabatanId: data.formasiJabatanId,
-        tahun: data.tahun,
-        kebutuhan: data.kebutuhan,
-      };
-      await tx.kebutuhanPegawai.upsert({
-        where: {
-          formasiJabatanId_tahun: {
-            formasiJabatanId: values.formasiJabatanId,
-            tahun: values.tahun,
-          },
+      },
+      create: data,
+      update: {},
+    });
+  }
+  for (const data of plan.formasiCreates) {
+    await tx.formasiJabatan.create({ data });
+  }
+  for (const data of plan.formasiUpdates) {
+    const { id, ...update } = data;
+    await tx.formasiJabatan.update({ where: { id }, data: update });
+  }
+  for (const data of plan.kebutuhanUpserts) {
+    const values = {
+      formasiJabatanId: data.formasiJabatanId,
+      tahun: data.tahun,
+      kebutuhan: data.kebutuhan,
+    };
+    await tx.kebutuhanPegawai.upsert({
+      where: {
+        formasiJabatanId_tahun: {
+          formasiJabatanId: values.formasiJabatanId,
+          tahun: values.tahun,
         },
-        create: { id: data.id, ...values },
-        update: {
-          kebutuhan: values.kebutuhan,
+      },
+      create: { id: data.id, ...values },
+      update: { kebutuhan: values.kebutuhan },
+    });
+  }
+  for (const data of plan.kebutuhanDetailUpserts) {
+    const { id, ...values } = data;
+    await tx.kebutuhanPegawaiDetail.upsert({
+      where: {
+        kebutuhanPegawaiId_jenjangJabatanId: {
+          kebutuhanPegawaiId: values.kebutuhanPegawaiId,
+          jenjangJabatanId: values.jenjangJabatanId,
         },
-      });
-    }
-    for (const data of plan.kebutuhanDetailUpserts) {
-      const { id, ...values } = data;
-      await tx.kebutuhanPegawaiDetail.upsert({
-        where: {
-          kebutuhanPegawaiId_jenjangJabatanId: {
-            kebutuhanPegawaiId: values.kebutuhanPegawaiId,
-            jenjangJabatanId: values.jenjangJabatanId,
-          },
-        },
-        create: { id, ...values },
-        update: { jumlah: values.jumlah },
-      });
-    }
-    if (plan.kebutuhanDetailDeletes.length > 0) {
-      await tx.kebutuhanPegawaiDetail.deleteMany({
-        where: { id: { in: plan.kebutuhanDetailDeletes } },
-      });
-    }
-    for (const data of plan.assignmentCreates) {
-      await tx.penugasanJabatan.create({ data });
-    }
-  });
+      },
+      create: { id, ...values },
+      update: { jumlah: values.jumlah },
+    });
+  }
+  if (plan.kebutuhanDetailDeletes.length > 0) {
+    await tx.kebutuhanPegawaiDetail.deleteMany({
+      where: { id: { in: plan.kebutuhanDetailDeletes } },
+    });
+  }
+  for (const data of plan.assignmentCreates) {
+    await tx.penugasanJabatan.create({ data });
+  }
+}
+
+export async function applyAbkDatabaseImport(
+  prisma: PrismaClient,
+  plan: AbkImportPlan
+): Promise<void> {
+  await prisma.$transaction((tx) => writeAbkDatabaseImport(tx, plan));
 }

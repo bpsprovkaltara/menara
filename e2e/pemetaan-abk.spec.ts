@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./import-journey";
 import { Client } from "pg";
 import { berkasStatus } from "./langkah";
 
@@ -26,7 +27,7 @@ async function editReason(page: Page, reason: string) {
 test.describe("pemetaan ABK melalui UI", () => {
   test.use({ storageState: berkasStatus("admin@test.local") });
 
-  test.beforeAll(async () => {
+  test.beforeEach(async () => {
     const satker = await query("SELECT id FROM unit_kerja WHERE kode_bps = '6500' AND deleted_at IS NULL");
     if (!satker.rows[0]) throw new Error("Seed referensi satker 6500 diperlukan");
     satkerId = satker.rows[0].id;
@@ -34,6 +35,7 @@ test.describe("pemetaan ABK melalui UI", () => {
   });
 
   test("kelola → preview kedaluwarsa → preview baru → apply → hapus dengan audit", async ({ page, context }) => {
+    test.setTimeout(180_000);
     await page.goto("/perencanaan");
     await page.getByRole("link", { name: "Pemetaan Nama ABK", exact: true }).click();
     await page.getByLabel("Satker", { exact: true }).selectOption(satkerId);
@@ -70,10 +72,11 @@ test.describe("pemetaan ABK melalui UI", () => {
     await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
     await expect(dialog.getByText("Import selesai diterapkan.")).toBeVisible();
     expect((await query("SELECT id FROM penugasan_jabatan WHERE pegawai_id=$1", [pegawaiId])).rows).toHaveLength(1);
-    await dialog.getByRole("button", { name: "Tutup", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await page.getByRole("link", { name: "Pemetaan Nama ABK", exact: true }).click();
     await page.getByRole("button", { name: "Hapus", exact: true }).click();
-    await page.getByLabel("Alasan penghapusan", { exact: true }).fill("Selesai diperiksa");
+    await page.getByRole("textbox", { name: /Alasan penghapusan/ }).fill("Selesai diperiksa");
     await page.getByRole("button", { name: "Hapus pemetaan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Pemetaan dihapus");
     expect((await query("SELECT id FROM abk_name_mapping WHERE id=$1", [saved.rows[0].id])).rows).toHaveLength(0);

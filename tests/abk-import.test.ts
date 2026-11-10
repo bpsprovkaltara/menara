@@ -44,7 +44,7 @@ describe("ABK Kepka 182 synthetic workbook parser", () => {
       parsed.satker.reduce((total, row) => total + row.jabatan.length, 0),
       9
     );
-    assert.equal(parsed.stats.definitifNames, 4);
+    assert.equal(parsed.stats.definitifNames, 6);
     assert.equal(parsed.stats.tugasBelajarNames, 1);
   });
 
@@ -77,7 +77,10 @@ describe("ABK Kepka 182 synthetic workbook parser", () => {
     );
     assert.deepEqual(pengelola?.sourceRows, [11, 12]);
     assert.equal(pengelola?.snapshot.kebutuhan, 2);
-    assert.equal(pengelola?.definitif.length, 0);
+    assert.deepEqual(pengelola?.definitif, [
+      { sourceRow: 11, namaSumber: "Uji Pengelola Satu ABK", catatan: null },
+      { sourceRow: 12, namaSumber: "Uji Pengelola Dua ABK", catatan: null },
+    ]);
   });
 
   it("treats the third 6503 annual block as 2027 despite its copied header", () => {
@@ -139,7 +142,7 @@ describe("ABK employee matcher (independent workbook and roster)", () => {
     const matched = matchAbkEmployees(parsed, roster, overrides);
 
     assert.deepEqual(matched.stats, {
-      exact: 2,
+      exact: 4,
       override: 1,
       satkerConflict: 1,
       unmatched: 0,

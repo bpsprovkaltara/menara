@@ -234,4 +234,3 @@ describe("rencana katalog jabatan", () => {
     assert.deepEqual(sesudah.pegawaiTautan, []);
   });
 });
-

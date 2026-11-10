@@ -1,4 +1,5 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
+import { expect, test } from "./import-journey";
 import * as XLSX from "@e965/xlsx";
 import { Client } from "pg";
 import { berkasStatus } from "./langkah";
@@ -25,7 +26,7 @@ function roster(count = 2): Buffer {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(nips.slice(0, count).map((nip, index) => ({
     NIP: nip, Nama: names[index], Jabatan: "Statistisi Ahli Pertama", Wilayah: "Prov. Kalimantan Utara",
-    "Gol.Akhir": "III/a", Status: "PNS", Username: `cutover.${index + 1}`, "TMT Jabatan": "2024-01-01",
+    "Gol.Akhir": "III/a", Status: "PNS", Username: `cutover.${index + 1}`, "TMT CPNS": "2020-01-01", "TMT Jabatan": "2024-01-01",
   }))), "Pegawai");
   return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
 }
@@ -104,7 +105,7 @@ test("reference-only installation is filled exclusively through UI and preserves
   await page.goto("/sistem/api-client");
   await page.getByRole("button", { name: "Terbitkan client" }).click();
   const clientDialog = page.getByRole("dialog");
-  await clientDialog.getByRole("textbox", { name: "Nama", exact: true }).fill("Konsumen Cutover Sintetis");
+  await clientDialog.getByRole("textbox", { name: "Nama", exact: true }).fill("konsumen-cutover-sintetis");
   await clientDialog.getByRole("button", { name: "Terbitkan", exact: true }).click();
   const keyElement = clientDialog.locator("code");
   await expect(keyElement).toHaveText(/\S{20,}/);

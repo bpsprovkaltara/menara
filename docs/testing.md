@@ -278,6 +278,18 @@ dan tombstone konsisten dengan endpoint snapshot/changes. Suite konflik ABK
 dan pemetaan nama membuktikan observasi/riwayat, koreksi, idempotensi, scope,
 keunikan, target sah, audit atomik, serta preview yang kedaluwarsa.
 
+Apply ABK mengunci seluruh tabel baseline (termasuk target yang belum ada)
+sebelum membangun ulang rencana dalam transaksi READ COMMITTED. Digest mengikat
+berkas, pemetaan relevan, kandidat nama, serta nilai baseline referensi,
+pegawai, penugasan, formasi, kebutuhan, dan detail yang dibaca rencana.
+Perubahan konkuren ditolak sebagai 409 tanpa retry; impor dapat menunggu
+koreksi atau menahan mutasi tabel tersebut selama transaksi berlangsung.
+
+`tests/abk-upload-freshness.integration.test.ts` membuktikan kebutuhan target
+yang berubah, pegawai exact-match berpindah satker, rebuild setelah menunggu
+koreksi, dan rollback penulisan rencana. Suite konflik juga membuktikan
+riwayat saat dua penempatan sah bersamaan mengubah konflik aktif.
+
 Perjalanan image/source dipisah agar guard penolakan dataset demo tetap utuh:
 
 ```bash
@@ -293,6 +305,11 @@ serta CRUD pemetaan dan penolakan stale preview. CI menjalankan keduanya
 terhadap image produksi yang sama, dengan database terpisah sebelum promosi.
 Tidak ada seed/migrasi ke database pengembangan atau produksi dari suite.
 
+Fixture `e2e/import-journey.ts` menyimpan baris awal tabel yang dimutasi dan
+mengembalikannya pada teardown setiap tes, termasuk ketika assertion gagal.
+Kedua perjalanan tetap serial di DB referensi disposable; tidak menghapus
+data fixture milik tes lain, dan retry mulai dari keadaan awal yang sama.
+
 Drive `verify-menara` tetap terpisah:
 
 - `pegawai-import`: launch default dengan demo, lalu filter `-g pegawai-import`.
@@ -303,4 +320,3 @@ Drive `verify-menara` tetap terpisah:
 Setiap drive memakai Chromium headless, menyimpan screenshot/ARIA serta
 hasil DB baca-saja di `test-results/verify/<feature-id>/`, lalu cleanup
 instance miliknya. Bukti lama tidak menggantikan run atas revisi berbeda.
-
