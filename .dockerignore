@@ -22,3 +22,4 @@ docs/*.xlsx
 docs/*.xls
 .DS_Store
 docs/resources
+prisma/seed-data/private

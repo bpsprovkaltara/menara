@@ -13,8 +13,8 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN bun run db:generate
-# Seed dan impor pegawai dibundel ke prisma/*.mjs; ikut ke runner lewat
-# COPY prisma di bawah, dijalankan manual dari terminal container.
+# Seed referensi dibundel ke prisma/seed.mjs untuk bootstrap operator.
+# Pengisian pegawai dan ABK memakai preview/apply di UI.
 RUN bun run db:bundle-scripts
 # DATABASE_URL dummy: prisma client eager-init saat next build collect page data;
 # tidak ada koneksi nyata yang dibuka saat build.

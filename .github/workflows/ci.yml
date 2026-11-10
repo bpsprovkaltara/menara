@@ -206,6 +206,50 @@ jobs:
       - name: E2E against the image
         run: bunx playwright test
 
+      # Image yang sama diuji lagi dari referensi saja, tanpa pegawai/ABK demo.
+      - name: Start reference-only installation
+        run: |
+          psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE menara_ci_import_test'
+          docker rm -f menara
+          docker run -d --name menara --network host \
+            -e NODE_ENV=production \
+            -e PORT=3001 \
+            -e HOSTNAME=127.0.0.1 \
+            -e DATABASE_URL="$IMPORT_DATABASE_URL" \
+            -e NEXTAUTH_URL="$E2E_BASE_URL" \
+            -e AUTH_TRUST_HOST=true \
+            -e NEXTAUTH_SECRET="$(openssl rand -base64 32)" \
+            -e INTERNAL_API_KEY="$(openssl rand -hex 32)" \
+            menara:ci
+          for _ in $(seq 1 90); do
+            if [ "$(docker inspect -f '{{.State.Running}}' menara)" != "true" ]; then
+              echo "container impor berhenti sebelum siap" >&2
+              exit 1
+            fi
+            if curl -fsS "$E2E_BASE_URL/api/health" | grep -q '"status":"ok"'; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$E2E_BASE_URL/api/health" | grep -q '"status":"ok"'
+        env:
+          IMPORT_DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_import_test
+
+      - name: Seed references and import test accounts
+        run: |
+          bun prisma/seed.ts
+          bun e2e/tanam-worker.ts --reference-only
+        env:
+          DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_import_test
+          NODE_ENV: test
+          SEED_DEMO_DATA: "false"
+
+      - name: UI imports against reference-only image
+        run: bunx playwright test
+        env:
+          E2E_DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_import_test
+          E2E_REFERENCE_ONLY: "1"
+
       - name: Catat bukti E2E image
         run: |
           jq -n \
