@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { PrismaClient, Prisma } from "@/generated/prisma/client";
 import {
   buildAbkImportPlan,
   type AbkDatabaseSnapshot,
@@ -143,7 +143,8 @@ export async function planAbkDatabaseImport(
 
 export async function applyAbkDatabaseImport(
   prisma: PrismaClient,
-  plan: AbkImportPlan
+  plan: AbkImportPlan,
+  beforeApply?: (tx: Prisma.TransactionClient) => Promise<void>
 ): Promise<void> {
   if (plan.blockers.length > 0) {
     throw new Error(
@@ -152,6 +153,7 @@ export async function applyAbkDatabaseImport(
   }
 
   await prisma.$transaction(async (tx) => {
+    await beforeApply?.(tx);
     for (const data of plan.formasiCreates) {
       await tx.formasiJabatan.create({ data });
     }

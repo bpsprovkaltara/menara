@@ -228,6 +228,7 @@ model UnitKerja {
   formasiJabatan FormasiJabatan[]
   keanggotaanTim KeanggotaanTim[]
   tiket          Tiket[]          @relation("TiketSatker")
+  abkNameMappings AbkNameMapping[]
 
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
@@ -463,6 +464,7 @@ model Pegawai {
   tiketDibuat           Tiket[]                 @relation("TiketDibuatOleh")
   tiketEntri            TiketEntri[]            @relation("TiketEntriPengirim")
   tiketBacaan           TiketBacaan[]           @relation("TiketBacaanPegawai")
+  abkNameMappings AbkNameMapping[]
 
   @@index([unitKerjaId])
   @@index([status])
@@ -529,6 +531,23 @@ model DokumenKepegawaian {
 }
 
 // ─── Modul Perencanaan Kebutuhan (ABK) ───────────────────────────────────────
+
+model AbkNameMapping {
+  id              String   @id @default(uuid())
+  satkerId        String   @map("satker_id")
+  namaSumber      String   @map("nama_sumber")
+  namaNormal      String   @map("nama_normal")
+  pegawaiId       String   @map("pegawai_id")
+  alasan          String
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  satker          UnitKerja @relation(fields: [satkerId], references: [id], onDelete: Restrict)
+  pegawai         Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+
+  @@unique([satkerId, namaNormal])
+  @@index([pegawaiId])
+  @@map("abk_name_mapping")
+}
 
 model FormasiJabatan {
   id        String    @id @default(uuid())
