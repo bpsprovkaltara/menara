@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 import { seedDataPath } from "../prisma/seed-data-path";
+import path from "node:path";
 import {
   parseAbkWorkbookBuffer,
   parseAbkWorkbookFile,
@@ -12,13 +13,12 @@ import {
 } from "../src/infrastructure/pak/parse-pak-workbook";
 
 // Workbook asli hanya ada lokal di prisma/seed-data/private/.
-const abk = seedDataPath("Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx");
+const abkWorkbook = path.join(import.meta.dirname, "fixtures/abk-konflik.xlsx");
 const pak = seedDataPath("Proyeksi PAK.xlsx");
-const abkWorkbook = abk.path;
 const pakWorkbook = pak.path;
 
 describe("workbook buffer parsers", () => {
-  it.skipIf(!abk.isPrivate)("parses ABK upload buffers the same way as local files", () => {
+  it("parses ABK upload buffers the same way as local files", () => {
     const fromFile = parseAbkWorkbookFile(abkWorkbook);
     const fromBuffer = parseAbkWorkbookBuffer(
       readFileSync(abkWorkbook),

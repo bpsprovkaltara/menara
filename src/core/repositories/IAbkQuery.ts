@@ -39,12 +39,13 @@ export interface AbkPenugasanRow {
   tglSelesai: Date | null;
 }
 
-/** Empat dataset yang dibaca RekapSelisih sekaligus. */
+/** Dataset rekap dan observasi konflik dalam snapshot baca yang sama. */
 export interface AbkRekapData {
   kebutuhan: AbkKebutuhanRow[];
   pegawai: AbkPegawaiRow[];
   formasi: AbkFormasiRow[];
   penugasan: AbkPenugasanRow[];
+  conflicts: Array<{ pegawaiId: string }>;
 }
 
 export interface AbkRekapFilter {
