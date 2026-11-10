@@ -33,6 +33,10 @@ DECLARE
   valid_count INTEGER;
   is_active BOOLEAN;
 BEGIN
+  -- Serialize on the employee before reading state. Separate commands give this
+  -- VOLATILE function a fresh READ COMMITTED snapshot after a lock wait.
+  PERFORM id FROM pegawai WHERE id = employee_id FOR NO KEY UPDATE;
+  PERFORM id FROM abk_conflict_observation WHERE pegawai_id = employee_id ORDER BY id FOR UPDATE;
   SELECT * INTO employee FROM pegawai WHERE id = employee_id;
   IF NOT FOUND THEN RETURN; END IF;
   SELECT count(*), count(*) FILTER (WHERE f.satker_id = employee.unit_kerja_id AND f.deleted_at IS NULL)

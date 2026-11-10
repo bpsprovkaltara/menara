@@ -145,4 +145,3 @@ export function makeSyntheticWorkbook(options: SyntheticOptions = {}): XLSX.Work
   };
   return workbook;
 }
-

@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { Client } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { parseAbkWorkbookFile } from "@/infrastructure/abk/parse-abk-workbook";
 import { matchAbkEmployees } from "@/core/use-cases/abk/import-match-employees";
@@ -145,5 +146,53 @@ describe.runIf(databaseUrl)("ABK conflict observations on a real disposable DB",
     expect(await db.abkConflictTransition.count({ where: { observationId: newOrigin.id } })).toBe(0);
     expect(await db.formasiJabatan.count({ where: { id: formasiId } })).toBe(0);
     expect(await db.kebutuhanPegawai.count({ where: { formasiJabatanId: formasiId } })).toBe(0);
+  });
+
+  it("serializes conflict history before reading two concurrently committed dated placements", async () => {
+    const person = await db.pegawai.create({ data: {
+      nip: "209901012099011079", namaLengkap: "Uji Konflik Konkuren", email: "konkuren-abk@test.local",
+      unitKerjaId: units.get("6504")!, jabatan: "Pengolah Data", jenisJabatan: "PELAKSANA",
+      golongan: "III/a", tanggalMasuk: new Date("2020-01-01"),
+    } });
+    const observation = await db.abkConflictObservation.create({ data: {
+      pegawaiId: person.id, satkerSumberId: units.get("6500")!, namaJabatanSumber: "Uji Konkuren",
+      sourceRow: 6, workbook: "konkuren.xlsx", regulation: "uji", observedUnitKerjaId: person.unitKerjaId,
+    } });
+    const position = await db.formasiJabatan.findFirstOrThrow({ where: { satkerId: person.unitKerjaId } });
+    const [{ url }] = await db.$queryRaw<Array<{ url: string }>>`SELECT current_database() AS url`;
+    const connection = new URL(databaseUrl!);
+    connection.pathname = `/${url}`;
+    const first = new Client({ connectionString: connection.toString() });
+    const second = new Client({ connectionString: connection.toString() });
+    await Promise.all([first.connect(), second.connect()]);
+    let pending: Promise<unknown> | undefined;
+    try {
+      await first.query("BEGIN");
+      await second.query("BEGIN");
+      const secondPid = (await second.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+      const insert = "INSERT INTO penugasan_jabatan (id,formasi_jabatan_id,pegawai_id,status_pengisian,tgl_mulai,tgl_selesai,updated_at) VALUES ($1,$2,$3,'DEFINITIF','2000-01-01','2199-12-31',now())";
+      await first.query(insert, [randomUUID(), position.id, person.id]);
+      pending = second.query(insert, [randomUUID(), position.id, person.id]);
+      await expect.poll(async () => {
+        const rows = await db.$queryRaw<Array<{ blocked: boolean }>>`SELECT cardinality(pg_blocking_pids(${secondPid}::int)) > 0 AS blocked`;
+        return rows[0].blocked;
+      }).toBe(true);
+      await first.query("COMMIT");
+      await pending;
+      await second.query("COMMIT");
+      expect(await db.penugasanJabatan.count({ where: { pegawaiId: person.id } })).toBe(2);
+      const final = await db.abkConflictObservation.findUniqueOrThrow({ where: { id: observation.id }, include: { history: { orderBy: { id: "asc" } } } });
+      expect(final.active).toBe(true);
+      expect(final.history.map((row) => [row.active, row.reason])).toEqual([
+        [true, "IMPORT_OBSERVATION"], [false, "PLACEMENT_CORRECTION"], [true, "PLACEMENT_CORRECTION"],
+      ]);
+      const snapshot = await new PrismaPetaJabatanRepository(db).loadSnapshot(2026);
+      expect(snapshot.conflicts.some((row) => row.nip === person.nip)).toBe(true);
+    } finally {
+      await first.query("ROLLBACK");
+      await pending?.catch(() => undefined);
+      await second.query("ROLLBACK");
+      await Promise.all([first.end(), second.end()]);
+    }
   });
 });

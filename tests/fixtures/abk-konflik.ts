@@ -5,6 +5,8 @@ export const abkConflictRoster = [
   { nip: "209901012099011072", nama: "Uji Ejaan ABK", wilayah: "Prov. Kalimantan Utara" },
   { nip: "209901012099011073", nama: "Uji Bendahara ABK", wilayah: "Kab. Bulungan" },
   { nip: "209901012099011074", nama: "Uji Belajar ABK", wilayah: "Kab. Nunukan" },
+  { nip: "209901012099011075", nama: "Uji Pengelola Satu ABK", wilayah: "Prov. Kalimantan Utara" },
+  { nip: "209901012099011076", nama: "Uji Pengelola Dua ABK", wilayah: "Prov. Kalimantan Utara" },
 ];
 
 /** Six real-layout sheets: five header rows, continuation, duplicate positions,
@@ -24,8 +26,8 @@ export function syntheticAbkConflictBuffer(): Buffer {
       position(3, "Pengolah Data", "Uji Konflik ABK", 2),
       [null, null, "Uji Ejaan Workbook ABK"],
       position(4, "Pengolah Data", "", 4),
-      position(5, "Pengelola Barang dan Jasa", "", 1),
-      position(6, "Pengelola Barang dan Jasa", "", 1),
+      position(5, "Pengelola Barang dan Jasa", "Uji Pengelola Satu ABK", 1),
+      position(6, "Pengelola Barang dan Jasa", "Uji Pengelola Dua ABK", 1),
     );
     else if (code === "6502") rows.push(position(1, "Pengolah Data", "Uji Bendahara ABK", 1, "Bendahara"));
     else if (code === "6503") rows.push(position(1, "Statistisi Ahli Pertama", "", 13));
@@ -34,5 +36,6 @@ export function syntheticAbkConflictBuffer(): Buffer {
     rows.push(["JU MLAH"], position(999, "Tidak Boleh Terbaca", "Bukan Pegawai"));
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), code);
   }
+  book.Props = { CreatedDate: new Date("2025-01-01T00:00:00Z"), ModifiedDate: new Date("2025-01-01T00:00:00Z") };
   return XLSX.write(book, { type: "buffer", bookType: "xlsx" });
 }
