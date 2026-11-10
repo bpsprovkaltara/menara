@@ -16,7 +16,7 @@ import type {
 } from "@/core/services/pegawai-change-log";
 import { ConflictError, ValidationError } from "@/core/errors/domain-error";
 import { recordPegawaiChanges } from "@/core/services/pegawai-change-log";
-import { deriveJenjang } from "@/shared/utils/jabatan";
+import { deriveJenjang, deriveJenisJabatan, kandidatNamaJabatan, normalisasiAlias } from "@/shared/utils/jabatan";
 
 const WILAYAH_KE_KODE_BPS: Record<string, string> = {
   "Prov. Kalimantan Utara": "6500",
@@ -59,6 +59,7 @@ type PegawaiUpsertData = {
   username: string | null;
   jabatan: string;
   jabatanPenugasan: string | null;
+  jabatanId?: string | null;
   jenisJabatan: JenisJabatan;
   jenjangJabatanId: string | null;
   golongan: string;
@@ -135,6 +136,8 @@ export type PegawaiSyncReferences = {
   unitByKodeBps: Map<string, string>;
   golonganByKode: Map<string, string>;
   jenjangByNama: Map<string, string>;
+  jabatanByNama?: Map<string, string>;
+  jabatanByAlias?: Map<string, string>;
 };
 
 export type PegawaiSyncPlanRecord =
@@ -233,11 +236,17 @@ function optionalText(
   row: Record<string, unknown>,
   key: keyof typeof HEADER_ALIASES
 ): string | null {
-  const aliases = HEADER_ALIASES[key];
+  return text(rosterValue(row, key));
+}
+
+function rosterValue(
+  row: Record<string, unknown>,
+  key: keyof typeof HEADER_ALIASES
+): unknown {
   const found = Object.entries(row).find(([header]) =>
-    aliases.includes(normalizeKey(header) as never)
+    HEADER_ALIASES[key].includes(normalizeKey(header) as never)
   );
-  return found ? text(found[1]) : null;
+  return found?.[1];
 }
 
 export function parseRosterDate(value: unknown): Date | null {
@@ -297,13 +306,6 @@ function parseStatusKepegawaian(value: string | null): StatusKepegawaian | null 
   return null;
 }
 
-function deriveJenisJabatan(jabatan: string, jenjang: string | null): JenisJabatan {
-  if (jabatan.includes("Fungsional Umum")) return JenisJabatan.PELAKSANA;
-  if (jenjang) return JenisJabatan.FUNGSIONAL;
-  if (jabatan.includes("Kepala BPS")) return JenisJabatan.JPT;
-  if (jabatan.includes("Kepala")) return JenisJabatan.ADMINISTRATOR;
-  return JenisJabatan.PELAKSANA;
-}
 
 function deriveRole(jabatan: string): OrganizationRole {
   return jabatan.includes("Kepala")
@@ -345,8 +347,8 @@ export function normalizeRosterRow(
   }
 
   const rosterDate = (key: keyof typeof HEADER_ALIASES): Date | null => {
-    const raw = optionalText(row, key);
-    if (!raw) return null;
+    const raw = rosterValue(row, key);
+    if (!text(raw)) return null;
     const parsed = parseRosterDate(raw);
     if (!parsed) {
       throw new PegawaiSyncValidationError([
@@ -461,16 +463,23 @@ export function buildPegawaiSyncPlan({
           usernameOwners.get(row.username) !== row.nip) ||
           usedUsernames.has(row.username))
       ) {
-        issues.push(`Baris ${row.rowNumber}: username duplikat (${row.username}).`);
+        issues.push(`Baris ${row.rowNumber}: username sudah dipakai oleh pegawai lain atau berulang dalam file.`);
         return [];
       }
       if (row.nipBps) usedNipBps.add(row.nipBps);
       if (row.username) usedUsernames.add(row.username);
+      const canonical = kandidatNamaJabatan(row.jabatan);
+      const jabatanId = (canonical ? references.jabatanByNama?.get(canonical) : null)
+        ?? references.jabatanByAlias?.get(normalisasiAlias(row.jabatan)) ?? null;
+      if (!jabatanId) {
+        warnings.push(`Baris ${row.rowNumber}: jabatan belum tertaut katalog; selesaikan melalui katalog jabatan atau antrean.`);
+      }
       const commonData: PegawaiUpdateData = {
         unitKerjaId,
         namaLengkap: row.nama,
         jabatan: row.jabatan,
-        jenisJabatan: deriveJenisJabatan(row.jabatan, jenjang),
+        jenisJabatan: deriveJenisJabatan(row.jabatan),
+        jabatanId,
         jenjangJabatanId: jenjang ? references.jenjangByNama.get(jenjang) ?? null : null,
         golongan: row.golongan,
         golonganId: references.golonganByKode.get(row.golongan) ?? null,
@@ -530,7 +539,7 @@ export function buildPegawaiSyncPlan({
       usedEmails.add(email);
       if (email === `${row.nip}@bps.go.id` && row.username) {
         warnings.push(
-          `Baris ${row.rowNumber}: email username ${row.username}@bps.go.id sudah dipakai, memakai email berbasis NIP.`
+          `Baris ${row.rowNumber}: email username sudah dipakai, memakai email berbasis NIP.`
         );
       }
 
@@ -544,6 +553,7 @@ export function buildPegawaiSyncPlan({
         username: row.username,
         jabatan: row.jabatan,
         jabatanPenugasan: row.jabatanPenugasan,
+        jabatanId,
         jenisJabatan: commonData.jenisJabatan!,
         jenjangJabatanId: commonData.jenjangJabatanId ?? null,
         golongan: row.golongan,
@@ -652,11 +662,12 @@ export function computePegawaiSyncPlanDigest(input: {
 function findHeaderIndex(rows: unknown[][]): number {
   return rows.findIndex((row) => {
     const keys = row.map(normalizeKey);
-    return keys.includes("nip") && keys.includes("nama");
+    return HEADER_ALIASES.nip.some((key) => keys.includes(key)) &&
+      HEADER_ALIASES.nama.some((key) => keys.includes(key));
   });
 }
 
-function sheetRowsToObjects(rows: unknown[][]): Record<string, unknown>[] {
+function sheetRowsToObjects(rows: unknown[][]): Array<{ rowNumber: number; values: Record<string, unknown> }> {
   const headerIndex = findHeaderIndex(rows);
   if (headerIndex < 0) {
     throw new PegawaiSyncValidationError([
@@ -665,14 +676,15 @@ function sheetRowsToObjects(rows: unknown[][]): Record<string, unknown>[] {
   }
 
   const headers = rows[headerIndex].map((header) => String(header ?? "").trim());
-  return rows.slice(headerIndex + 1).flatMap((row) => {
+  return rows.slice(headerIndex + 1).flatMap((row, index) => {
     const hasAnyValue = row.some((cell) => text(cell));
     if (!hasAnyValue) return [];
 
     return [
-      Object.fromEntries(
-        headers.map((header, index) => [header, row[index] ?? ""])
-      ),
+      {
+        rowNumber: headerIndex + index + 2,
+        values: Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])),
+      },
     ];
   });
 }
@@ -707,14 +719,13 @@ export function parsePegawaiWorkbook(buffer: Buffer): NormalizedRosterRow[] {
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: "",
-    raw: false,
+    raw: true,
   });
   const objects = sheetRowsToObjects(rows);
   const normalizedRows: NormalizedRosterRow[] = [];
   const issues: string[] = [];
 
-  objects.forEach((row, index) => {
-    const rowNumber = index + 2;
+  objects.forEach(({ values: row, rowNumber }) => {
     const hasNip = optionalText(row, "nip");
     const hasNama = optionalText(row, "nama");
     if (!hasNip && !hasNama) return;
@@ -751,6 +762,7 @@ type PegawaiSyncSnapshotSelect = {
   atasanId: true;
   jabatan: true;
   jabatanPenugasan: true;
+  jabatanId: true;
   jenisJabatan: true;
   jenjangJabatanId: true;
   golongan: true;
@@ -830,6 +842,12 @@ export interface PegawaiSyncDb extends PegawaiOutboxTx {
       select: { id: true; nama: true };
     }): Promise<Array<{ id: string; nama: string }>>;
   };
+  jabatan: {
+    findMany(args: { where: { aktif: true }; select: { id: true; nama: true } }): Promise<Array<{ id: string; nama: string }>>;
+  };
+  jabatanAlias: {
+    findMany(args: { where: { jabatan: { aktif: true } }; select: { alias: true; jabatanId: true } }): Promise<Array<{ alias: string; jabatanId: string }>>;
+  };
   pegawai: {
     findMany(args: {
       where?: {
@@ -847,7 +865,7 @@ export interface PegawaiSyncDb extends PegawaiOutboxTx {
     }): Promise<PegawaiSyncInputRow>;
     updateMany(args: {
       where: { nip: { in: string[] }; deletedAt: null };
-      data: { status: StatusPegawai };
+      data: { status: StatusPegawai; deletedAt: Date };
     }): Promise<unknown>;
   };
   user: {
@@ -898,6 +916,8 @@ async function loadPegawaiSyncPlan(
   const jenjangJabatan = await db.jenjangJabatan.findMany({
     select: { id: true, nama: true },
   });
+  const jabatan = await db.jabatan.findMany({ where: { aktif: true }, select: { id: true, nama: true } });
+  const aliases = await db.jabatanAlias.findMany({ where: { jabatan: { aktif: true } }, select: { alias: true, jabatanId: true } });
   const existingPegawai = await db.pegawai.findMany({
     select: {
       id: true,
@@ -913,6 +933,7 @@ async function loadPegawaiSyncPlan(
       atasanId: true,
       jabatan: true,
       jabatanPenugasan: true,
+      jabatanId: true,
       jenisJabatan: true,
       jenjangJabatanId: true,
       golongan: true,
@@ -948,6 +969,8 @@ async function loadPegawaiSyncPlan(
       ),
       golonganByKode: new Map(golongan.map((item) => [item.kode, item.id])),
       jenjangByNama: new Map(jenjangJabatan.map((item) => [item.nama, item.id])),
+      jabatanByNama: new Map(jabatan.map((item) => [item.nama, item.id])),
+      jabatanByAlias: new Map(aliases.map((item) => [item.alias, item.jabatanId])),
     },
     existingPegawai: existingPegawai.map((pegawai) => ({
       id: pegawai.id,
@@ -971,6 +994,7 @@ async function loadPegawaiSyncPlan(
         username: pegawai.username,
         jabatan: pegawai.jabatan,
         jabatanPenugasan: pegawai.jabatanPenugasan,
+        jabatanId: pegawai.jabatanId,
         jenisJabatan: pegawai.jenisJabatan,
         jenjangJabatanId: pegawai.jenjangJabatanId,
         golongan: pegawai.golongan,
@@ -1096,15 +1120,15 @@ export async function applyPegawaiSync(
       if (plan.deactivateNips.length > 0) {
         await tx.pegawai.updateMany({
           where: { nip: { in: plan.deactivateNips }, deletedAt: null },
-          data: { status: StatusPegawai.NON_AKTIF },
+          data: { status: StatusPegawai.NON_AKTIF, deletedAt: new Date() },
         });
         const deactivatedRows = await tx.pegawai.findMany({
-          where: { nip: { in: plan.deactivateNips }, deletedAt: null },
+          where: { nip: { in: plan.deactivateNips } },
         });
         await recordPegawaiChanges(
           tx,
           deactivatedRows,
-          ChangeAction.UPSERT,
+          ChangeAction.DELETE,
           "excel-sync"
         );
       }
@@ -1152,27 +1176,4 @@ export async function applyPegawaiSync(
       };
     }
   );
-}
-
-export async function syncPegawaiFromWorkbook(
-  store: PegawaiSyncStore,
-  buffer: Buffer,
-  actorId = "system"
-): Promise<PegawaiSyncResult> {
-  const fileSha256 = createHash("sha256").update(buffer).digest("hex");
-  const { preview } = await previewPegawaiSync(store, {
-    buffer,
-    fileName: "legacy-upload.xlsx",
-    fileSha256,
-    mode: "SAFE_MERGE",
-  });
-
-  return applyPegawaiSync(store, {
-    buffer,
-    fileSha256,
-    mode: "SAFE_MERGE",
-    expectedPlanDigest: preview.planDigest,
-    confirmFullSnapshot: false,
-    actorId,
-  });
 }

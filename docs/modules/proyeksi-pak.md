@@ -30,3 +30,23 @@ CRUD /api/v1/penetapan-pak, /api/v1/ak-bulanan; GET /api/v1/pegawai/:id/proyeksi
 ## Impor dan integritas
 
 Workbook .xls/.xlsx20MB, ADMIN/SUPER_ADMIN, preview sebelum apply. Blocker anchor/referensi/golongan/jabatan/canonical drift harus selesai. SHA-256 identitas batch; APPLIED mengembalikan alreadyApplied. Referensi,anchor,audit,status batch atomik; preview/laporan mask NIP/PII. [Database](../database.md), [API](../api.md), [operations](../operations.md).
+
+## Pembuktian tanpa workbook private
+
+`tests/fixtures/pak-sintetis.xlsx` adalah workbook deterministik enam sheet:
+`Bulan`, `Jafung`, `Nilai SKP`, `AK_Fungsional`, `Daftar Pegawai (New)`,
+dan `PAK 2026`. Semua identitas sintetis. Dua anchor 2025 bernilai 50 dan
+90; proyeksi dibalik urutannya dan memuat cache 888/999 yang tidak boleh
+menggantikan anchor. Pembuat dan varian anomali berada di
+`tests/helpers/pak-workbook.ts`.
+
+- Parser/buffer: `bun run test:unit tests/pak-workbook-import.test.ts tests/import-buffer-parsers.test.ts tests/pak-database-import.test.ts`.
+- DB disposable: `bun run test:integration tests/pak-workbook.integration.test.ts`.
+  Membuktikan masking penolakan, referensi wajib, rollback setelah anchor
+  pertama, audit/status batch, dan replay SHA-256 sesudah nama file berubah.
+- UI aktual: `bun run test:e2e e2e/pak-import.spec.ts --project chromium`.
+  Chromium headless masuk sebagai ADMIN, mengunggah fixture di dialog
+  Import PAK, meninjau preview, apply, lalu mengulang tanpa duplikasi.
+  Hasil tampilan dan anchor/audit tersimpan diperiksa bersama. Harness
+  menyiapkan akun serta referensi pada DB `*_test` disposable; tidak
+  membutuhkan data produksi, workbook private, atau sesi browser pengguna.

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { ValidationError } from "@/application/errors/ValidationError";
 import type { PegawaiSyncMode } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
+import { MAX_IMPORT_FILE_SIZE } from "@/app/api/v1/import/_shared";
 
-export const MAX_PEGAWAI_SYNC_FILE_SIZE = 8 * 1024 * 1024;
+export const MAX_PEGAWAI_SYNC_FILE_SIZE = MAX_IMPORT_FILE_SIZE;
 
 const modeSchema = z.enum(["SAFE_MERGE", "FULL_SNAPSHOT"]);
 

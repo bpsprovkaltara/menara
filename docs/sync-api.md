@@ -138,6 +138,40 @@ berarti konsumen mempertahankan nilai lokal, sedangkan `null` mengosongkannya.
 - Endpoint legacy `GET /api/internal/pegawai` (lookup by nip/ids) kini juga
   menerima Bearer key; header `X-Internal-Api-Key` deprecated.
 
+### Impor roster melalui UI
+
+Pada `/pegawai`, ADMIN dan SUPER_ADMIN mengunggah field multipart `file`
+berformat `.xls`/`.xlsx` maksimal 20 MB melalui dialog **Import Excel** yang
+sudah ada. Workbook tetap dibatasi 10 sheet, 10.000 baris, dan 100 kolom.
+Gabung aman mempertahankan pegawai di luar berkas. Snapshot penuh hanya
+tersedia bagi SUPER_ADMIN dan memerlukan konfirmasi bila ada penonaktifan.
+
+Snapshot penuh mengubah pegawai aktif/cuti yang hilang menjadi `NON_AKTIF`,
+mengisi `deletedAt`, serta menonaktifkan akun aktif terkait tanpa menghapus
+relasi historis. Data, audit akun/impor, dan tombstone `DELETE`/`deleted: true`
+ditulis dalam satu transaksi serializable memakai outbox bersama. Snapshot
+publik tidak lagi memuat identitas tersebut. Impor menolak NIP yang sudah
+soft-deleted; tidak ada pemulihan diam-diam.
+
+Apply memeriksa ulang berkas, mode, versi pegawai, dan akun terhadap digest
+preview. Bila berubah, buat preview baru. Pengulangan dengan preview baru
+tidak menggandakan pegawai atau tombstone. Jabatan roster memakai nama kanonis
+atau alias katalog aktif; nama yang belum cocok dilaporkan tanpa membuat
+katalog baru.
+
+Tanggal roster menerima sel tanggal Excel maupun teks `DD-MM-YYYY` atau
+`YYYY-MM-DD`. Header `Nama`/`Nama Lengkap` diterima; pesan validasi menunjuk
+nomor baris worksheet asli, termasuk jika terdapat judul atau baris kosong.
+Preview dan report menyamarkan NIP; peringatan tidak memuat username/email
+pegawai.
+
+Regresi perilaku: `tests/pegawai-import-fixture.test.ts` dan
+`tests/pegawai-import.integration.test.ts` (DB disposable tersendiri untuk
+snapshot global, termasuk rollback kegagalan audit dan pembacaan Sync API).
+Perjalanan browser: `pegawai-import` pada runner `verify-menara`, menggunakan
+`tests/fixtures/pegawai-impor.xlsx` sintetis.
+
+
 ### Verifikasi konkurensi outbox
 
 `tests/pegawai-outbox-concurrency.integration.test.ts` memakai dua koneksi

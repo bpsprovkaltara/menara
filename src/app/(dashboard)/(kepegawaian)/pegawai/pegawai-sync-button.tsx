@@ -254,12 +254,20 @@ export function PegawaiSyncButton({
 
         <FileUpload
           accept=".xls,.xlsx"
+          maxSize={20 * 1024 * 1024}
+          onReject={() => {
+            setFile(null);
+            resetPreview();
+            setError("File harus .xls atau .xlsx, maksimal 20 MB.");
+            setState("error");
+          }}
           disabled={busy}
           label={file ? file.name : "Pilih file .xls atau .xlsx"}
-          description="Maksimal 8 MB. File divalidasi penuh sebelum dapat diterapkan."
+          description="Maksimal 20 MB. File divalidasi penuh sebelum dapat diterapkan."
           onFilesChange={(files) => {
-            setFile(files[0] ?? null);
             resetPreview();
+            const selected = files[0] ?? null;
+            setFile(selected);
           }}
         />
 
@@ -289,7 +297,7 @@ export function PegawaiSyncButton({
                 <span className="text-sm">
                   <strong>Snapshot penuh</strong>
                   <span className="block text-xs text-content-tertiary">
-                    Pegawai aktif/cuti yang hilang beserta akun aktifnya akan dinonaktifkan.
+                    Pegawai aktif/cuti yang hilang dihapus secara lunak, dan akun aktifnya dinonaktifkan.
                   </span>
                 </span>
               </Label>
