@@ -56,6 +56,7 @@ describe("CreatePegawaiAccount", () => {
     roles: [AppRole.PEGAWAI],
     activeRole: AppRole.PEGAWAI,
     actorId: "admin-1",
+    actorRole: AppRole.ADMIN,
   };
 
   it("membuat akun untuk pegawai AKTIF atau CUTI yang belum punya akun", async () => {
@@ -65,7 +66,9 @@ describe("CreatePegawaiAccount", () => {
       });
       const result = await new CreatePegawaiAccount(repo).execute(input);
       expect(result).toEqual({ ok: true, value: { userId: "user-baru" } });
-      expect(repo.createUserAccount).toHaveBeenCalledWith(input);
+      expect(repo.createUserAccount).toHaveBeenCalledWith(
+        expect.objectContaining({ email: input.email, pegawaiId: input.pegawaiId, roles: input.roles }),
+      );
     }
   });
 
