@@ -79,6 +79,7 @@ export async function createPegawaiAccountAction(formData: FormData) {
       pegawaiId: parsed.data.pegawaiId,
       roles,
       activeRole,
+      actorRole: actor.user.role,
       actorId: actor.user.id,
     })
   );

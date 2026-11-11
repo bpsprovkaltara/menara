@@ -1,14 +1,16 @@
-import { StatusPegawai } from "@/generated/prisma/enums";
+import { AppRole, StatusPegawai } from "@/generated/prisma/enums";
 import type {
   CreateUserAccountInput,
   IUserAccountRepository,
 } from "@/core/repositories/IUserAccountRepository";
 import type { DomainError } from "@/core/errors/domain-error";
 import {
+  AuthorizationError,
   ConflictError,
   NotFoundError,
 } from "@/core/errors/domain-error";
 import { err, ok, type Result } from "@/shared-kernel/result";
+import { canManageRole } from "@/shared/lib/roles";
 
 export const ACCOUNT_ELIGIBLE_STATUSES: StatusPegawai[] = [
   StatusPegawai.AKTIF,
@@ -17,14 +19,24 @@ export const ACCOUNT_ELIGIBLE_STATUSES: StatusPegawai[] = [
 
 /**
  * Buat akun user untuk pegawai — hanya pegawai aktif/cuti yang belum punya
- * akun live. User, roles, dan audit log ditulis satu transaksi.
+ * akun live. Role awal harus dalam wewenang actor (ADMIN hanya KEPALA/PEGAWAI).
+ * User, roles, dan audit log ditulis satu transaksi.
  */
 export class CreatePegawaiAccount {
   constructor(private readonly repository: IUserAccountRepository) {}
 
-  async execute(
-    input: CreateUserAccountInput
-  ): Promise<Result<{ userId: string }, DomainError>> {
+  async execute({
+    actorRole,
+    ...input
+  }: CreateUserAccountInput & { actorRole: AppRole }): Promise<
+    Result<{ userId: string }, DomainError>
+  > {
+    if (
+      actorRole !== AppRole.SUPER_ADMIN &&
+      input.roles.some((role) => !canManageRole(actorRole, role))
+    ) {
+      return err(new AuthorizationError());
+    }
     const eligibility = await this.repository.findPegawaiAccountEligibility(
       input.pegawaiId
     );

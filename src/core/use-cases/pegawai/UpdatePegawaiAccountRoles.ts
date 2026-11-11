@@ -34,7 +34,8 @@ export class UpdatePegawaiAccountRoles {
     if (!user) return err(new NotFoundError("Akun tidak ditemukan."));
     if (
       input.actorRole !== AppRole.SUPER_ADMIN &&
-      user.roles.some((role) => !canManageRole(input.actorRole, role))
+      (user.roles.some((role) => !canManageRole(input.actorRole, role)) ||
+        input.roles.some((role) => !canManageRole(input.actorRole, role)))
     ) {
       return err(new AuthorizationError());
     }
