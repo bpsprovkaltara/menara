@@ -54,10 +54,10 @@ export default defineConfig({
       thresholds: {
         // Global floors = measured baseline (docs/testing.md).
         // A reviewed edit promotes them up to 80; CI does not rewrite these numbers.
-        lines: 49,
-        functions: 41,
-        branches: 42,
-        statements: 48,
+        lines: 58,
+        functions: 49,
+        branches: 57,
+        statements: 58,
         // The sync API keeps its 80% gate (formerly vitest.sync.config.ts).
         "src/core/services/pegawai-change-log.ts": { lines: 80, functions: 80, branches: 80, statements: 80 },
         "src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts": {
