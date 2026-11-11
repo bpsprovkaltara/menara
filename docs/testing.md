@@ -100,6 +100,13 @@ error: `@vitest/eslint-plugin` di `tests/`, `eslint-plugin-playwright` di
 dan helper `expectCode` dihitung sebagai assertion; `expect(nilai, pesan)`
 diizinkan.
 
+Blok `test/reference-import-fixture` menolak impor/re-export value dari
+`@playwright/test` pada `e2e/import-ui-cutover.spec.ts` dan
+`e2e/pemetaan-abk.spec.ts`, termasuk alias dan namespace. Gunakan `test` dan
+`expect` dari `./import-journey`; impor type Playwright tetap diizinkan.
+Ketika menambah spec reference-only, daftarkan juga pada blok lint ini dan
+pemilihan spec di `playwright.config.ts`.
+
 ## Basis data test
 
 - Isi `TEST_DATABASE_URL` di `.env.test` (salin dari `.env.test.example`):
@@ -320,3 +327,28 @@ Drive `verify-menara` tetap terpisah:
 Setiap drive memakai Chromium headless, menyimpan screenshot/ARIA serta
 hasil DB baca-saja di `test-results/verify/<feature-id>/`, lalu cleanup
 instance miliknya. Bukti lama tidak menggantikan run atas revisi berbeda.
+
+### Checklist review impor dan riwayat
+
+Gunakan saat perubahan menyentuh preview/apply atau riwayat turunan:
+
+1. Petakan seluruh baseline yang dibaca rencana: referensi, kandidat pegawai,
+   pemetaan, penempatan, dan nilai target, termasuk target yang belum ada.
+   Periksa bahwa perubahan baseline tetap terdeteksi meskipun hasil rencana
+   akhirnya sama; digest hasil write saja tidak cukup.
+2. Telusuri awal transaksi, urutan lock, pembacaan baseline, dan rebuild
+   rencana. Pembacaan yang menentukan validasi atau transisi riwayat harus
+   terlindungi; setelah menunggu lock, gunakan state committed terbaru.
+   Sertakan writer di luar alur pemetaan dan kemungkinan insert target baru.
+3. Periksa penolakan preview kedaluwarsa (409) serta rollback data, audit,
+   dan outbox yang terkait. Validasi di luar transaksi bukan bukti bahwa
+   apply memakai baseline yang sama.
+4. Untuk riwayat konflik, telusuri dua perubahan penempatan yang sah dan
+   bersamaan: state awal dibaca setelah lock, lalu observasi dan transisi
+   mencerminkan urutan commit tanpa kehilangan perubahan.
+
+Gunakan regresi DB nyata di
+`tests/abk-upload-freshness.integration.test.ts` dan
+`tests/abk-conflicts.integration.test.ts` sebagai bukti dan pola uji.
+Mock lock atau assertion digest saja tidak membuktikan perilaku saat menunggu
+transaksi lain.
