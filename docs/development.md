@@ -78,6 +78,20 @@ Gunakan Conventional Commits: `type(scope): subject`, type feat/fix/refactor/cho
 7. UI dari DS/presentation; pilih kolom dan scope di server sebelum Client Component.
 8. Perbarui seed bila referensi baru, API/database bila kontrak berubah, ADR baru bila keputusan berubah.
 
+### TDD dan delegasi
+
+Kontrak delegasi menyebut seam perilaku, command test terarah, checkout/DB uji
+terisolasi, dan siapa yang menjalankan test. Bila tool melarang subagent
+menjalankan test, koordinator menjalankan kasus tersebut hingga gagal karena
+perilaku yang belum ada sebelum mendelegasikan implementasi minimum, lalu
+menjalankan kasus yang sama setelah integrasi. Ulangi per irisan perilaku;
+suite menyeluruh dijalankan setelah seluruh irisan terintegrasi.
+
+Laporan membedakan test yang hanya ditulis dari command yang benar-benar
+dijalankan beserta hasilnya. Klaim red-green memerlukan bukti kedua run;
+larangan eksekusi pada subagent bukan alasan untuk menyebut penulisan test
+sebagai TDD yang sudah dijalankan.
+
 ## Konvensi kode
 
 Domain memakai istilah Indonesia; teknis boleh Inggris. Alias @/* ke src/*. Entity bebas framework; repository port di core/repositories, implementasi di infrastructure/database/repositories. Error bisnis memakai Result/DomainError, boundary Zod; tidak menelan error. Model deletedAt wajib soft delete. Form dan route memakai schema bersama bila kontraknya sama. Composite UI/nav mengikuti [DESIGN](../DESIGN.md), chart selalu wrapper presentation/components/charts/echart.tsx.
@@ -110,3 +124,7 @@ Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tid
 ## Kontribusi
 
 PR menjelaskan masalah/perilaku, scope, risiko data, dan hasil command yang benar-benar dijalankan. Checklist: typecheck/lint dan test proporsional; schema create/update/list; actor/object scope; domain/port tetap murni; migration/seed bila relevan; env example/dokumentasi; preview/apply, atomisitas, masking bila impor/sync. Minta review anggota tim, tangani request_changes, verifikasi ulang lalu pengelola mengintegrasikan sesuai aturan branch yang ditetapkan. Screenshot UI hanya memakai data sintetis. Perubahan minimum.
+
+Untuk perubahan preview/apply atau riwayat turunan, reviewer mengikuti
+[checklist konkurensi impor](testing.md#checklist-review-impor-dan-riwayat)
+dan memeriksa bukti DB nyata, bukan hanya hasil unit test.

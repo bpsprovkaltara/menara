@@ -364,6 +364,24 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    name: "test/reference-import-fixture",
+    files: ["e2e/import-ui-cutover.spec.ts", "e2e/pemetaan-abk.spec.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@playwright/test",
+              allowTypeImports: true,
+              message: "Impor test dan expect dari ./import-journey agar teardown memulihkan DB setelah gagal atau retry.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Setiap eslint-disable di test wajib menyebut alasannya (dan issue bila skip).
     name: "test/eslint-comments",
     files: ["tests/**/*.ts", "e2e/**/*.ts"],
