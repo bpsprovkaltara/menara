@@ -50,6 +50,22 @@ dari laporan.
 | branches | 37,64% (2841/7547) | 37 | 2026-11-09 | menuju 80%, issue tindak lanjut |
 | statements | 41,26% (4609/11170) | 41 | 2026-11-09 | menuju 80%, issue tindak lanjut |
 
+Kenaikan bertahap menuju 80% (issue #36), diukur 2026-11-11 dengan `include`
+dan `exclude` yang sama (penyebut 10.333 lines):
+
+| Metrik | Terukur (covered/total) | Threshold | Tahap |
+|---|---|---|---|
+| lines | 49,65% (5131/10333) | 49 | 1 |
+| functions | 41,89% (1670/3986) | 41 | 1 |
+| branches | 42,64% (3258/7640) | 42 | 1 |
+| statements | 49,12% (5559/11316) | 48 | 1 |
+
+Tahap 1 menambah test route CRUD, kontrak entity datar, use case akun pegawai,
+`RingkasanStatistikSDM`, dan `proxy.ts`. Halaman dan server action
+`src/app/(dashboard)/**` (2.547 lines) baru tercakup 114; walau semua kode lain
+100%, lines maksimal sekitar 76,5%. Target 80/80/80/80 butuh strategi test
+untuk halaman Server Component.
+
 Baseline historis 2026-11-03 memakai `include` yang sama tetapi `exclude`
 hanya client Prisma dan `*.d.ts`; penyebutnya berbeda dari pengukuran kini,
 sehingga selisih persentase bukan bukti kenaikan cakupan test. Ketiga run
