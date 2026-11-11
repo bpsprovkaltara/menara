@@ -51,7 +51,7 @@ dari laporan.
 | statements | 41,26% (4609/11170) | 41 | 2026-11-09 | menuju 80%, issue tindak lanjut |
 
 Kenaikan bertahap menuju 80% (issue #36), diukur 2026-11-11 dengan `include`
-dan `exclude` yang sama (penyebut 10.333 lines):
+dan `exclude` yang sama (penyebut lines 10.333 pada tahap 1, 10.337 pada tahap 2):
 
 | Metrik | Terukur (covered/total) | Threshold | Tahap |
 |---|---|---|---|
@@ -59,12 +59,23 @@ dan `exclude` yang sama (penyebut 10.333 lines):
 | functions | 41,89% (1670/3986) | 41 | 1 |
 | branches | 42,64% (3258/7640) | 42 | 1 |
 | statements | 49,12% (5559/11316) | 48 | 1 |
+| lines | 59,17% (6117/10337) | 58 | 2 |
+| functions | 50,22% (2003/3988) | 49 | 2 |
+| branches | 58,02% (4436/7645) | 57 | 2 |
+| statements | 58,52% (6625/11320) | 58 | 2 |
 
 Tahap 1 menambah test route CRUD, kontrak entity datar, use case akun pegawai,
-`RingkasanStatistikSDM`, dan `proxy.ts`. Halaman dan server action
-`src/app/(dashboard)/**` (2.547 lines) baru tercakup 114; walau semua kode lain
-100%, lines maksimal sekitar 76,5%. Target 80/80/80/80 butuh strategi test
-untuk halaman Server Component.
+`RingkasanStatistikSDM`, dan `proxy.ts`. Tahap 2 merender setiap `page.tsx`
+Server Component di `src/app/(dashboard)/**` (46 halaman) lewat
+`renderToStaticMarkup` (helper `tests/helpers/render-page.ts`, tanpa dependensi
+baru) dengan resolver composition dan guard di-mock: guard peran, scope KEPALA
+kosong, parsing query, 404, dan cabang tampil. Komponen klien di-mock dengan stub.
+
+Sisa celah menuju 80% (lines, 4.220 dari 10.337): 1.488 lines di
+`src/app/(dashboard)/**` yang hampir semuanya komponen klien (form, drawer,
+tombol aksi; butuh harness DOM yang belum dipilih) dan sekitar 2.730 lines di
+luar dashboard. Halaman saja tidak cukup: tanpa harness DOM, 80% mensyaratkan
+sekitar 79% dari kode non-dashboard yang kini belum tercakup.
 
 Baseline historis 2026-11-03 memakai `include` yang sama tetapi `exclude`
 hanya client Prisma dan `*.d.ts`; penyebutnya berbeda dari pengukuran kini,

@@ -1,0 +1,436 @@
+/**
+ * Halaman sistem dan dashboard (Server Component): /sistem/audit,
+ * /sistem/pengguna, /sistem/kesehatan, /sistem/api-client, /dashboard.
+ * Guard SUPER_ADMIN-only, scope KEPALA di dashboard, serialisasi tanggal,
+ * dan error domain. Resolver + auth di-mock; render lewat SSR statis.
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderPage, searchParamsOf } from "./helpers/render-page";
+
+const mocks = vi.hoisted(() => ({
+  requirePageRole: vi.fn(),
+  scopeUntukSession: vi.fn(),
+  auth: vi.fn(),
+  logAudit: vi.fn(),
+  listPengguna: vi.fn(),
+  listApiClients: vi.fn(),
+  statsSdm: vi.fn(),
+  agenda: vi.fn(),
+  aktivitas: vi.fn(),
+  rekapSelisih: vi.fn(),
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  }),
+}));
+
+vi.mock("@/shared/lib/authz", () => ({
+  requirePageRole: mocks.requirePageRole,
+  scopeUntukSession: mocks.scopeUntukSession,
+}));
+vi.mock("@/infrastructure/auth", () => ({ auth: mocks.auth }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("@/application/composition/sistem", () => ({
+  resolveGetLogAuditPageUseCase: () => ({ execute: mocks.logAudit }),
+  resolveListPenggunaUseCase: () => ({ execute: mocks.listPengguna }),
+}));
+vi.mock("@/application/composition/api-client", () => ({
+  resolveListApiClientsUseCase: () => ({ execute: mocks.listApiClients }),
+}));
+vi.mock("@/application/composition/dashboard", () => ({
+  resolveRingkasanStatistikSDMUseCase: () => ({ execute: mocks.statsSdm }),
+  resolveAgendaKepegawaianUseCase: () => ({ execute: mocks.agenda }),
+  resolveAktivitasTerakhirUseCase: () => ({ execute: mocks.aktivitas }),
+}));
+vi.mock("@/application/composition/abk", () => ({
+  resolveRekapSelisihUseCase: () => ({ execute: mocks.rekapSelisih }),
+}));
+// Komponen klien: stub string; props inti diserialisasi untuk assertion kabel.
+vi.mock("../src/app/(dashboard)/sistem/pengguna/user-management", () => ({
+  UserManagement: ({
+    users,
+    roleOptions,
+  }: {
+    users: Array<{ name: string; email: string }>;
+    roleOptions: Array<{ label: string }>;
+  }) =>
+    `[user-mgmt:${users.map((u) => `${u.name}(${u.email})`).join(",")}|${roleOptions.map((r) => r.label).join(",")}]`,
+}));
+vi.mock("../src/app/(dashboard)/sistem/api-client/api-client-manager", () => ({
+  ApiClientManager: ({
+    clients,
+    scopeOptions,
+  }: {
+    clients: Array<{ id: string; createdAt: string }>;
+    scopeOptions: string[];
+  }) =>
+    `[api-clients:${clients.map((c) => `${c.id}@${c.createdAt}`).join(",")}|${scopeOptions.join(",")}]`,
+}));
+vi.mock("../src/app/(dashboard)/dashboard/dashboard-client", () => ({
+  DashboardClient: (p: {
+    sapaan: string;
+    namaUser: string;
+    showQuickActions: boolean;
+    tahunAbk: number | null;
+    pemenuhanPerSatker: Record<string, unknown>;
+  }) =>
+    `[dash:${p.sapaan}|${p.namaUser}|quick=${String(p.showQuickActions)}|tahun=${String(p.tahunAbk)}|pemenuhan=${Object.keys(p.pemenuhanPerSatker).join(",")}]`,
+}));
+vi.mock("../src/app/(dashboard)/dashboard/agenda-card", () => ({
+  AgendaSection: ({
+    agenda,
+  }: {
+    agenda: { kenaikanPangkat: { count: number }; pensiun: { count: number } };
+  }) => `[agenda:${agenda.kenaikanPangkat.count}/${agenda.pensiun.count}]`,
+}));
+vi.mock("../src/app/(dashboard)/dashboard/activity-timeline", () => ({
+  ActivityTimeline: ({ items }: { items: unknown[] }) => `[aktivitas:${items.length}]`,
+}));
+
+import LogAuditPage from "../src/app/(dashboard)/sistem/audit/page";
+import KelolaPenggunaPage from "../src/app/(dashboard)/sistem/pengguna/page";
+import KesehatanSistemPage from "../src/app/(dashboard)/sistem/kesehatan/page";
+import ApiClientPage from "../src/app/(dashboard)/sistem/api-client/page";
+import DashboardPage from "../src/app/(dashboard)/dashboard/page";
+
+const okv = <T>(value: T) => ({ ok: true as const, value });
+const sesiAdmin = () => ({ user: { id: "u-1", role: "SUPER_ADMIN" } });
+
+const satkerAgregat = (total: number) => ({
+  total,
+  perJenisKelamin: [{ kode: "LK", jumlah: total }],
+  golonganDetail: [],
+  perUsiaGender: [],
+  perJenisJabatan: [],
+  perStatusKepegawaian: [],
+  rumpunJenjang: [],
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requirePageRole.mockResolvedValue(sesiAdmin());
+  mocks.logAudit.mockResolvedValue(
+    okv({ rows: [], total: 0, actorNames: new Map() }),
+  );
+  mocks.listPengguna.mockResolvedValue(okv([]));
+  mocks.listApiClients.mockResolvedValue(okv([]));
+  mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Fachri", role: "ADMIN" } });
+  mocks.scopeUntukSession.mockResolvedValue(null);
+  mocks.statsSdm.mockResolvedValue(
+    okv({
+      satkerList: [{ id: "s-1", name: "BPS Provinsi Kalimantan Utara", kodeBps: "6500" }],
+      totalAgregat: satkerAgregat(10),
+      perSatker: { "s-1": satkerAgregat(10) },
+    }),
+  );
+  mocks.agenda.mockResolvedValue(
+    okv({
+      kenaikanPangkat: { count: 2, namaTeratas: ["Sari Dewi"] },
+      pensiun: { count: 1, namaTeratas: ["Budi Santoso"] },
+    }),
+  );
+  mocks.aktivitas.mockResolvedValue(
+    okv([
+      { aksi: "Ditambahkan", entitas: "AK Bulanan", nama: "Sari Dewi", waktu: new Date("2026-11-10T02:00:00Z") },
+    ]),
+  );
+  mocks.rekapSelisih.mockResolvedValue(
+    okv({
+      baris: [
+        {
+          satkerId: "s-1",
+          satkerNama: "BPS Provinsi Kalimantan Utara",
+          satkerKode: "6500",
+          tahun: 2026,
+          kebutuhan: 10,
+          existingAktual: 8,
+          selisihAktual: 2,
+          selisih: 2,
+          jumlahJabatan: 4,
+          pegawaiAktif: 8,
+          pegawaiTersedia: 8,
+          terpetakanFormasi: 6,
+          belumTerpetakan: 2,
+          konflik: 0,
+          tugasBelajar: 0,
+          statusTidakLengkap: 0,
+          selisihRiil: 2,
+        },
+      ],
+      tren: [],
+      tahunTersedia: [2026],
+      tahunDipilih: 2026,
+      tanggalAcuan: "2026-06-30",
+      total: {
+        kebutuhan: 10,
+        existingAktual: 8,
+        selisihAktual: 2,
+        selisih: 2,
+        pegawaiAktif: 8,
+        pegawaiTersedia: 8,
+        terpetakanFormasi: 6,
+        belumTerpetakan: 2,
+        konflik: 0,
+        tugasBelajar: 0,
+        statusTidakLengkap: 0,
+        selisihRiil: 2,
+        kekuranganBruto: 2,
+        kelebihanBruto: 0,
+      },
+    }),
+  );
+});
+
+describe("LogAuditPage (/sistem/audit)", () => {
+  it("guard hanya SUPER_ADMIN (tanpa ADMIN/KEPALA/PEGAWAI)", async () => {
+    await renderPage(LogAuditPage, { searchParams: searchParamsOf() });
+    expect(mocks.requirePageRole.mock.calls[0][0]).toEqual(["SUPER_ADMIN"]);
+  });
+
+  it("filter entity/action dari query diteruskan; nilai array dibuang; page minimal 1", async () => {
+    await renderPage(LogAuditPage, {
+      searchParams: searchParamsOf({ entity: "tiket", action: "CREATE", page: "2" }),
+    });
+    expect(mocks.logAudit).toHaveBeenCalledWith({
+      entity: "tiket",
+      action: "CREATE",
+      page: 2,
+      pageSize: 30,
+    });
+
+    await renderPage(LogAuditPage, {
+      searchParams: searchParamsOf({ entity: ["tiket"], action: ["CREATE"], page: "-1" }),
+    });
+    expect(mocks.logAudit.mock.calls[1][0]).toEqual({ page: 1, pageSize: 30 });
+  });
+
+  it("kosong → pesan; baris: label entitas/aksi dikenal, entitas/aksi tak dikenal apa adanya, aktor Sistem/nama/tak dikenal, catatan kosong", async () => {
+    expect(await renderPage(LogAuditPage, { searchParams: searchParamsOf() })).toContain(
+      "Belum ada catatan audit.",
+    );
+
+    const baris = (over: Record<string, unknown> = {}) => ({
+      id: "log-1",
+      entity: "tiket",
+      action: "CREATE",
+      actorId: "u-2",
+      catatan: "Catatan audit",
+      occurredAt: new Date("2026-11-10T04:00:00Z"),
+      ...over,
+    });
+    mocks.logAudit.mockResolvedValue(
+      okv({
+        rows: [
+          baris(),
+          baris({ id: "log-2", entity: "entitas_baru", action: "EXPORT", actorId: null, catatan: null }),
+          baris({ id: "log-3", actorId: "u-tak-ada" }),
+        ],
+        total: 3,
+        actorNames: new Map([
+          ["u-2", "Admin Kedua"],
+        ]),
+      }),
+    );
+    const html = await renderPage(LogAuditPage, { searchParams: searchParamsOf() });
+    expect(html).toContain("Tiket Layanan");
+    expect(html).toContain("Tambah");
+    expect(html).toContain("entitas_baru");
+    expect(html).toContain("EXPORT");
+    expect(html).toContain("Admin Kedua");
+    expect(html).toContain("Sistem"); // actorId null
+    expect((html.match(/—/g) ?? []).length).toBeGreaterThanOrEqual(2); // aktor tak dikenal + catatan null
+  });
+
+  it("pagination halaman 2", async () => {
+    mocks.logAudit.mockResolvedValue(okv({ rows: [], total: 45, actorNames: new Map() }));
+    const html = await renderPage(LogAuditPage, { searchParams: searchParamsOf() });
+    expect(html).toContain("/sistem/audit?page=2");
+  });
+
+  it("error domain dari use case tidak ditelan", async () => {
+    mocks.logAudit.mockResolvedValue({ ok: false, error: new Error("gagal baca audit") });
+    await expect(renderPage(LogAuditPage, { searchParams: searchParamsOf() })).rejects.toThrow(
+      "gagal baca audit",
+    );
+  });
+});
+
+describe("KelolaPenggunaPage (/sistem/pengguna)", () => {
+  it("guard hanya SUPER_ADMIN; daftar pengguna diteruskan ke manajemen beserta opsi peran", async () => {
+    mocks.listPengguna.mockResolvedValue(
+      okv([
+        {
+          id: "u-2",
+          name: "Admin Kedua",
+          email: "admin kedua@bps.go.id",
+          isActive: true,
+          roles: ["ADMIN"],
+          pegawaiId: null,
+        },
+      ]),
+    );
+    const html = await renderPage(KelolaPenggunaPage);
+    expect(mocks.requirePageRole.mock.calls[0][0]).toEqual(["SUPER_ADMIN"]);
+    expect(html).toContain("[user-mgmt:Admin Kedua(admin kedua@bps.go.id)|Superadmin,Admin,Kepala,Pegawai]");
+    expect(html).toContain("Kelola Pengguna");
+  });
+
+  it("error domain dari use case tidak ditelan", async () => {
+    mocks.listPengguna.mockResolvedValue({ ok: false, error: new Error("gagal baca user") });
+    await expect(renderPage(KelolaPenggunaPage)).rejects.toThrow("gagal baca user");
+  });
+});
+
+describe("KesehatanSistemPage (/sistem/kesehatan)", () => {
+  it("guard hanya SUPER_ADMIN", async () => {
+    await renderPage(KesehatanSistemPage);
+    expect(mocks.requirePageRole.mock.calls[0][0]).toEqual(["SUPER_ADMIN"]);
+  });
+
+  it("mendaftar tautan pemantauan dengan href dan deskripsi", async () => {
+    const html = await renderPage(KesehatanSistemPage);
+    expect(html).toContain('href="/pegawai/status-data"');
+    expect(html).toContain('href="/unit-kerja"');
+    expect(html).toContain('href="/sistem/audit"');
+    expect(html).toContain('href="/sistem/pengguna"');
+    expect(html).toContain("Status Data Kepegawaian");
+    expect(html).toContain("Unit Kerja &amp; Kepala");
+    expect(html).toContain("Kesehatan Sistem");
+  });
+});
+
+describe("ApiClientPage (/sistem/api-client)", () => {
+  const klien = (over: Record<string, unknown> = {}) => ({
+    id: "cl-1",
+    name: "Suaraku",
+    description: "Aplikasi mobile aduan",
+    // Bukan bagian ApiClientJSON — dipasang untuk memastikan tidak bocor ke markup.
+    keyHash: "HASH-RAHASIA-JANGAN-BOCOR",
+    keyPrefix: "sk_live",
+    scopes: ["pegawai:read"],
+    isActive: true,
+    expiresAt: null,
+    revokedAt: null,
+    createdById: null,
+    lastUsedAt: null,
+    createdAt: new Date("2026-01-02T03:04:05Z"),
+    updatedAt: new Date("2026-01-02T03:04:05Z"),
+    ...over,
+  });
+
+  it("guard hanya SUPER_ADMIN; tanggal diserialisasi ke ISO untuk komponen klien", async () => {
+    mocks.listApiClients.mockResolvedValue(
+      okv([
+        klien(),
+        klien({
+          id: "cl-2",
+          expiresAt: new Date("2027-01-01T00:00:00Z"),
+          revokedAt: new Date("2026-06-01T00:00:00Z"),
+          lastUsedAt: new Date("2026-11-01T00:00:00Z"),
+        }),
+      ]),
+    );
+    const html = await renderPage(ApiClientPage);
+    expect(mocks.requirePageRole.mock.calls[0][0]).toEqual(["SUPER_ADMIN"]);
+    expect(html).toContain("[api-clients:cl-1@2026-01-02T03:04:05.000Z,cl-2@2026-01-02T03:04:05.000Z|pegawai:read]");
+  });
+
+  it("hash key tidak pernah muncul di markup", async () => {
+    mocks.listApiClients.mockResolvedValue(okv([klien()]));
+    const html = await renderPage(ApiClientPage);
+    expect(html).not.toContain("HASH-RAHASIA-JANGAN-BOCOR");
+    expect(html).not.toContain("keyHash");
+  });
+
+  it("error domain dari use case tidak ditelan", async () => {
+    mocks.listApiClients.mockResolvedValue({ ok: false, error: new Error("gagal baca klien") });
+    await expect(renderPage(ApiClientPage)).rejects.toThrow("gagal baca klien");
+  });
+});
+
+describe("DashboardPage (/dashboard)", () => {
+  it("tanpa sesi → redirect /login sebelum use case jalan", async () => {
+    mocks.auth.mockResolvedValue(null);
+    await expect(renderPage(DashboardPage)).rejects.toThrow("NEXT_REDIRECT:/login");
+    expect(mocks.statsSdm).not.toHaveBeenCalled();
+  });
+
+  it("PEGAWAI → redirect /saya", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Pegawai", role: "PEGAWAI" } });
+    await expect(renderPage(DashboardPage)).rejects.toThrow("NEXT_REDIRECT:/saya");
+    expect(mocks.statsSdm).not.toHaveBeenCalled();
+  });
+
+  it("non-KEPALA: scope null → tanpa batas, aksi cepat + lini masa aktivitas tampil", async () => {
+    const html = await renderPage(DashboardPage);
+    expect(mocks.scopeUntukSession).toHaveBeenCalledTimes(1);
+    expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: undefined });
+    expect(mocks.agenda).toHaveBeenCalledWith({ unitKerjaIds: undefined });
+    expect(mocks.aktivitas).toHaveBeenCalledTimes(1);
+    expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: undefined });
+    expect(html).toContain("[dash:");
+    expect(html).toContain("|quick=true|");
+    expect(html).toContain("[aktivitas:1]");
+    expect(html).toContain("[agenda:2/1]");
+  });
+
+  it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil, tanpa aksi cepat", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
+    mocks.scopeUntukSession.mockResolvedValue(["s-1", "s-2"]);
+    const html = await renderPage(DashboardPage);
+    expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: ["s-1", "s-2"] });
+    expect(mocks.agenda).toHaveBeenCalledWith({ unitKerjaIds: ["s-1", "s-2"] });
+    expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: ["s-1", "s-2"] });
+    expect(mocks.aktivitas).not.toHaveBeenCalled();
+    expect(html).toContain("|quick=false|");
+    expect(html).not.toContain("[aktivitas:");
+  });
+
+  it("KEPALA scope kosong [] tetap diteruskan sebagai filter kosong (bukan tanpa batas)", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
+    mocks.scopeUntukSession.mockResolvedValue([]);
+    await renderPage(DashboardPage);
+    expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: [] });
+    expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: [] });
+  });
+
+  it("rekap ABK dipetakan ke pemenuhan per satker dan tahun; nama pengguna dipakai", async () => {
+    const html = await renderPage(DashboardPage);
+    expect(html).toContain("|tahun=2026|pemenuhan=s-1]");
+    expect(html).toContain("|Fachri|");
+  });
+
+  it("nama pengguna kosong → 'Pengguna'", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: null, role: "ADMIN" } });
+    const html = await renderPage(DashboardPage);
+    expect(html).toContain("|Pengguna|");
+  });
+
+  it("sapaan mengikuti jam lokal: pagi, siang, sore, malam", async () => {
+    const jam = (h: number) => {
+      const d = new Date();
+      d.setHours(h, 0, 0, 0);
+      return d;
+    };
+    const kasus = [
+      [8, "Selamat pagi"],
+      [13, "Selamat siang"],
+      [17, "Selamat sore"],
+      [21, "Selamat malam"],
+    ] as const;
+    for (const [h, sapaan] of kasus) {
+      vi.useFakeTimers({ now: jam(h), toFake: ["Date"] });
+      try {
+        const html = await renderPage(DashboardPage);
+        expect(html).toContain(`[dash:${sapaan}|`);
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  });
+
+  it("error domain dari use case tidak ditelan", async () => {
+    mocks.statsSdm.mockResolvedValue({ ok: false, error: new Error("gagal statistik") });
+    await expect(renderPage(DashboardPage)).rejects.toThrow("gagal statistik");
+  });
+});

@@ -25,9 +25,10 @@ export const paramsOf = <T extends Record<string, string>>(params: T): Promise<T
 
 /** Render halaman/komponen async dan kembalikan HTML. */
 export async function renderPage(
-  page: (props: never) => Promise<ReactElement | null> | ReactElement | null,
+  page: (props: never) => unknown,
   props: unknown = {},
 ): Promise<string> {
-  const element = await (page as (p: unknown) => Promise<ReactElement | null> | ReactElement | null)(props);
+  // Halaman yang berakhir di redirect()/notFound() melempar sebelum sampai ke render.
+  const element = (await (page as (p: unknown) => unknown)(props)) as ReactElement;
   return renderToStaticMarkup(element);
 }
