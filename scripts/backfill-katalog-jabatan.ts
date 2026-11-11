@@ -14,7 +14,7 @@ import {
   buildKatalogJabatanPlan,
   type KatalogJabatanPlan,
 } from "../src/core/use-cases/jabatan/katalog-jabatan-plan";
-import abkFixture from "../prisma/seed-data/kepka-182-abk.json";
+import namaKanonisReferensi from "../prisma/seed-data/jabatan.json";
 
 interface CliOptions {
   apply: boolean;
@@ -33,14 +33,6 @@ function parseOptions(argv: string[]): CliOptions {
   return { apply: args.includes("--apply") };
 }
 
-function namaKanonisDariFixture(): string[] {
-  const fixture = abkFixture as { satker: Array<{ jabatan: Array<{ nama: string }> }> };
-  return [
-    ...new Set(
-      fixture.satker.flatMap((satker) => satker.jabatan.map((row) => row.nama))
-    ),
-  ];
-}
 
 function printPlan(mode: "DRY-RUN" | "APPLY", plan: KatalogJabatanPlan): void {
   console.log(`\nKatalog jabatan — ${mode}`);
@@ -121,7 +113,7 @@ async function main(): Promise<void> {
       ]);
 
     const plan = buildKatalogJabatanPlan({
-      namaKanonis: namaKanonisDariFixture(),
+      namaKanonis: namaKanonisReferensi,
       jenjang,
       jabatanTerdaftar,
       aliasTerdaftar,

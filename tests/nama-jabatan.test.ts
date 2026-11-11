@@ -9,10 +9,7 @@ import {
   normalisasiAlias,
   normalisasiEjaanJabatan,
 } from "../src/shared/utils/jabatan";
-import abkFixture from "../prisma/seed-data/kepka-182-abk.json";
-import roster from "../prisma/seed-data/pegawai.json";
-
-type AbkFixture = { satker: Array<{ jabatan: Array<{ nama: string }> }> };
+import namaFormasi from "../prisma/seed-data/jabatan.json";
 
 describe("normalisasi ejaan jabatan", () => {
   it("melipat spasi ganda dan merapikan tepi", () => {
@@ -229,11 +226,7 @@ describe("rumpun jabatan", () => {
   });
 });
 
-describe("terhadap data nyata", () => {
-  const namaFormasi = new Set<string>();
-  for (const satker of (abkFixture as AbkFixture).satker) {
-    for (const jabatan of satker.jabatan) namaFormasi.add(jabatan.nama);
-  }
+describe("referensi jabatan kanonis", () => {
 
   it("tidak menggeser satu pun nama formasi ABK", () => {
     // Kanonisasi harus jadi operasi identitas pada nama yang sudah kanonis.
@@ -245,30 +238,6 @@ describe("terhadap data nyata", () => {
     assert.deepEqual(bergeser, []);
   });
 
-  it("memetakan mayoritas roster ke nama formasi yang ada", () => {
-    let cocok = 0;
-    let bukanJabatan = 0;
-    const sisa: string[] = [];
-    for (const row of roster as Array<{ jabatan: string }>) {
-      const kandidat = kandidatNamaJabatan(row.jabatan);
-      if (kandidat === null) bukanJabatan += 1;
-      else if (namaFormasi.has(kandidat)) cocok += 1;
-      else sisa.push(kandidat);
-    }
-
-    assert.equal(cocok + bukanJabatan + sisa.length, roster.length);
-    assert.equal(cocok, 151);
-    // "Staf …" dan "Fungsional Umum …" — keterangan kosong, bukan jabatan.
-    assert.equal(bukanJabatan, 38);
-    // Varian ejaan sumber. Sengaja TIDAK dibereskan dengan aturan string
-    // tambahan; keempatnya diselesaikan sebagai baris `JabatanAlias`.
-    assert.deepEqual(new Set(sisa), new Set([
-      "Analis Pengelolaan Keuangan APBN Ahli Madya",
-      "Analis Pengelolaan Keuangan APBN Ahli Muda",
-      "Pengelola Pengadaan Barang dan Jasa Ahli Muda",
-      "Pengelola Pengadaan Barang dan Jasa Ahli Pertama",
-    ]));
-  });
 });
 
 describe("penurunan penanda pimpinan unit", () => {

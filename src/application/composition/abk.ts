@@ -15,20 +15,11 @@ import { PrismaSkenarioProyeksiQuery } from "@/infrastructure/database/repositor
 import { PrismaPetaJabatanRepository } from "@/infrastructure/database/repositories/PrismaPetaJabatanRepository";
 import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
 import { PrismaPeriodePerencanaanRepository } from "@/infrastructure/database/repositories/PrismaPeriodePerencanaanRepository";
-import abkFixture from "../../../prisma/seed-data/kepka-182-abk.json";
-
-const KNOWN_CONFLICT_NIPS = new Set(
-  (
-    abkFixture as unknown as {
-      conflicts?: Array<{ nip: string }>;
-    }
-  ).conflicts?.map((row) => row.nip) ?? []
-);
 
 const abkQuery = new PrismaAbkQuery(prisma);
 
 export function resolveRekapSelisihUseCase() {
-  return new RekapSelisih(abkQuery, () => new Date(), KNOWN_CONFLICT_NIPS);
+  return new RekapSelisih(abkQuery);
 }
 
 export function resolveRekomendasiPenugasanUseCase() {

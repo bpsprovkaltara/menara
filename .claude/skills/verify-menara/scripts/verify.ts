@@ -114,7 +114,9 @@ async function launch(): Promise<void> {
     };
 
     console.log(`seed ${new URL(databaseUrl).pathname.slice(1)}`);
-    run("bun", ["prisma/seed.ts"], { ...env, NODE_ENV: "test", SEED_DEMO_DATA: "true" });
+    const referenceOnly = process.env.VERIFY_REFERENCE_ONLY === "1";
+    run("bun", ["prisma/seed.ts"], { ...env, NODE_ENV: "test", SEED_DEMO_DATA: referenceOnly ? "false" : "true" });
+    if (referenceOnly) run("bun", ["e2e/tanam-worker.ts", "--reference-only"], { ...env, NODE_ENV: "test" });
     if (process.env.VERIFY_SKIP_BUILD === "1" && buildId()) console.log(`build skipped (BUILD_ID ${buildId()})`);
     else run("bun", ["run", "build"], env);
 

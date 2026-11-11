@@ -1,8 +1,5 @@
-// Membundel skrip seed dan impor pegawai menjadi .mjs mandiri supaya bisa
-// dijalankan di container runner (tanpa tsx, tanpa src/) lewat terminal
-// Coolify: `node prisma/seed.mjs`, `node prisma/import-pegawai.mjs`.
-// Output ditulis di samping sumbernya agar __dirname tetap menunjuk ke
-// prisma/ dan fixture prisma/seed-data/ ikut terbaca.
+// Membundel seed referensi menjadi .mjs mandiri untuk bootstrap container.
+// Impor pegawai dan ABK berjalan lewat UI; runner tidak membawa pintu CLI lama.
 import { build } from "esbuild";
 
 // Skrip memakai __dirname (CJS) sedangkan client Prisma memakai
@@ -17,7 +14,7 @@ const banner = [
 ].join("\n");
 
 await build({
-  entryPoints: ["prisma/seed.ts", "prisma/import-pegawai.ts"],
+  entryPoints: ["prisma/seed.ts"],
   outdir: "prisma",
   outExtension: { ".js": ".mjs" },
   bundle: true,

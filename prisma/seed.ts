@@ -103,21 +103,6 @@ type PoinRow = {
 };
 type FungsiTimRow = { kode: string; nama: string; sortOrder?: number };
 type JabatanPenugasanRow = { kode: string; nama: string; sortOrder?: number };
-type KepkaAbkTahunRow = {
-  tahun: number;
-  kebutuhan: number;
-};
-type KepkaAbkJabatanRow = {
-  nama: string;
-  sourceRows: number[];
-  snapshot: { kebutuhan: number };
-  tahun: KepkaAbkTahunRow[];
-};
-type KepkaAbkSatkerRow = { kodeBps: string; jabatan: KepkaAbkJabatanRow[] };
-type KepkaAbkSeed = {
-  source: { regulation: string; workbook: string; generatedAt?: string };
-  satker: KepkaAbkSatkerRow[];
-};
 
 const DEMO_IDS = {
   kepalaProvinsi: "10000000-0000-0000-0000-000000000001",
@@ -181,151 +166,70 @@ function shouldSeedDemoData(): boolean {
   return !["0", "false", "no", "off"].includes(raw);
 }
 
-async function seedDefaultAbk(log = true): Promise<void> {
-  const abk = load<KepkaAbkSeed>("kepka-182-abk.json");
-  const kodeBpsList = abk.satker.map((satker) => satker.kodeBps);
-  const [unitKerja, jenjangJabatan] = await Promise.all([
-    prisma.unitKerja.findMany({
-      where: { kodeBps: { in: kodeBpsList }, deletedAt: null },
-    }),
-    prisma.jenjangJabatan.findMany(),
-  ]);
-  const unitByKodeBps = new Map(
-    unitKerja.flatMap((unit) => (unit.kodeBps ? [[unit.kodeBps, unit]] : []))
-  );
-  const jenjangByNama = new Map(jenjangJabatan.map((j) => [j.nama, j]));
-
-  // Katalog jabatan disemai lebih dulu: sebuah kursi menunjuk jabatan, bukan
-  // menyimpan namanya sendiri.
-  const jabatanByNama = new Map<string, { id: string }>();
-  for (const nama of new Set(
-    abk.satker.flatMap((satker) => satker.jabatan.map((row) => row.nama))
-  )) {
-    const kanonis = kandidatNamaJabatan(nama);
-    if (!kanonis) continue;
+async function seedKatalogJabatan(): Promise<void> {
+  const jenjang = await prisma.jenjangJabatan.findMany();
+  const jenjangByNama = new Map(jenjang.map((row) => [row.nama, row]));
+  for (const nama of load<string[]>("jabatan.json")) {
+    const kanonis = requireRef(kandidatNamaJabatan(nama), `nama jabatan ${nama}`);
     const jenjangNama = deriveJenjang(kanonis);
-    const jenjang = jenjangNama ? jenjangByNama.get(jenjangNama) : null;
-    const row = await prisma.jabatan.upsert({
+    const data = {
+      rumpun: deriveRumpunJabatan(kanonis),
+      jenisJabatan: deriveJenisJabatan(kanonis),
+      jenjangJabatanId: jenjangNama ? requireRef(jenjangByNama.get(jenjangNama), jenjangNama).id : null,
+      pimpinanUnit: derivePimpinanUnit(kanonis),
+    };
+    const jabatan = await prisma.jabatan.upsert({
       where: { nama: kanonis },
-      create: {
-        nama: kanonis,
-        rumpun: deriveRumpunJabatan(kanonis),
-        jenisJabatan: deriveJenisJabatan(kanonis),
-        jenjangJabatanId: jenjang?.id ?? null,
-        pimpinanUnit: derivePimpinanUnit(kanonis),
-      },
-      update: {
-        rumpun: deriveRumpunJabatan(kanonis),
-        jenisJabatan: deriveJenisJabatan(kanonis),
-        jenjangJabatanId: jenjang?.id ?? null,
-        pimpinanUnit: derivePimpinanUnit(kanonis),
-      },
+      create: { nama: kanonis, ...data },
+      update: data,
       select: { id: true },
     });
-    jabatanByNama.set(nama, row);
     await prisma.jabatanAlias.upsert({
       where: { alias: normalisasiAlias(nama) },
-      create: {
-        alias: normalisasiAlias(nama),
-        jabatanId: row.id,
-        sumber: "ABK",
-      },
+      create: { alias: normalisasiAlias(nama), jabatanId: jabatan.id, sumber: "REFERENSI" },
       update: {},
     });
   }
+}
 
-  let formasiCount = 0;
-  let kebutuhanCount = 0;
-
-  for (const satker of abk.satker) {
-    const unit = requireRef(unitByKodeBps.get(satker.kodeBps), `satker ${satker.kodeBps}`);
-
-    for (const jabatan of satker.jabatan) {
-      const katalog = requireRef(
-        jabatanByNama.get(jabatan.nama),
-        `jabatan katalog ${jabatan.nama}`
-      );
-      const dataFormasi = { satkerId: unit.id, jabatanId: katalog.id };
-      // Rincian kebutuhan dipecah per jenjang; jenjangnya ikut katalog.
-      const jenjangNama = deriveJenjang(jabatan.nama);
-      const jenjang = jenjangNama ? jenjangByNama.get(jenjangNama) : null;
-
-      const existingFormasi = await prisma.formasiJabatan.findFirst({
-        where: { satkerId: unit.id, jabatanId: katalog.id, deletedAt: null },
+/** ABK kecil buatan untuk demo lokal; tidak dijalankan pada seed referensi produksi. */
+async function seedDemoAbk(): Promise<void> {
+  const rows = [
+    { kodeBps: "6500", nama: "Kepala BPS Provinsi", kebutuhan: 1 },
+    { kodeBps: "6500", nama: "Statistisi Ahli Muda", kebutuhan: 2 },
+    { kodeBps: "6501", nama: "Pranata Komputer Ahli Pertama", kebutuhan: 1 },
+  ];
+  for (const row of rows) {
+    const unit = requireRef(await prisma.unitKerja.findFirst({
+      where: { kodeBps: row.kodeBps, deletedAt: null },
+      select: { id: true },
+    }), `satker demo ${row.kodeBps}`);
+    const jabatan = requireRef(await prisma.jabatan.findUnique({
+      where: { nama: row.nama },
+      select: { id: true, jenjangJabatanId: true },
+    }), row.nama);
+    const existing = await prisma.formasiJabatan.findFirst({
+      where: { satkerId: unit.id, jabatanId: jabatan.id, deletedAt: null },
+    });
+    const formasi = existing ?? await prisma.formasiJabatan.create({
+      data: { satkerId: unit.id, jabatanId: jabatan.id },
+    });
+    for (const tahun of [2025, 2026, 2027]) {
+      const kebutuhan = await prisma.kebutuhanPegawai.upsert({
+        where: { formasiJabatanId_tahun: { formasiJabatanId: formasi.id, tahun } },
+        create: { formasiJabatanId: formasi.id, tahun, kebutuhan: row.kebutuhan },
+        update: { kebutuhan: row.kebutuhan },
       });
-      const formasi = existingFormasi
-        ? await prisma.formasiJabatan.update({
-            where: { id: existingFormasi.id },
-            data: dataFormasi,
-          })
-        : await prisma.formasiJabatan.create({
-            data: {
-              id: stableUuid(
-                "kepka-182-formasi",
-                `${satker.kodeBps}:${jabatan.nama}`
-              ),
-              ...dataFormasi,
-            },
-          });
-      formasiCount++;
-
-      for (const angka of jabatan.tahun) {
-        const kebutuhan = await prisma.kebutuhanPegawai.upsert({
-          where: {
-            formasiJabatanId_tahun: {
-              formasiJabatanId: formasi.id,
-              tahun: angka.tahun,
-            },
-          },
-          update: {
-            kebutuhan: angka.kebutuhan,
-          },
-          create: {
-            id: stableUuid(
-              "kepka-182-kebutuhan",
-              `${satker.kodeBps}:${angka.tahun}:${jabatan.nama}`
-            ),
-            formasiJabatanId: formasi.id,
-            tahun: angka.tahun,
-            kebutuhan: angka.kebutuhan,
-          },
+      if (jabatan.jenjangJabatanId) {
+        await prisma.kebutuhanPegawaiDetail.upsert({
+          where: { kebutuhanPegawaiId_jenjangJabatanId: {
+            kebutuhanPegawaiId: kebutuhan.id, jenjangJabatanId: jabatan.jenjangJabatanId,
+          } },
+          create: { kebutuhanPegawaiId: kebutuhan.id, jenjangJabatanId: jabatan.jenjangJabatanId, jumlah: row.kebutuhan },
+          update: { jumlah: row.kebutuhan },
         });
-        kebutuhanCount++;
-
-        if (jenjang) {
-          await prisma.kebutuhanPegawaiDetail.upsert({
-            where: {
-              kebutuhanPegawaiId_jenjangJabatanId: {
-                kebutuhanPegawaiId: kebutuhan.id,
-                jenjangJabatanId: jenjang.id,
-              },
-            },
-            update: { jumlah: angka.kebutuhan },
-            create: {
-              kebutuhanPegawaiId: kebutuhan.id,
-              jenjangJabatanId: jenjang.id,
-              jumlah: angka.kebutuhan,
-            },
-          });
-          await prisma.kebutuhanPegawaiDetail.deleteMany({
-            where: {
-              kebutuhanPegawaiId: kebutuhan.id,
-              jenjangJabatanId: { not: jenjang.id },
-            },
-          });
-        } else {
-          await prisma.kebutuhanPegawaiDetail.deleteMany({
-            where: { kebutuhanPegawaiId: kebutuhan.id },
-          });
-        }
       }
     }
-  }
-
-  if (log) {
-    console.log(
-      `  ✓ ABK ${abk.source.regulation}: ${formasiCount} formasi, ${kebutuhanCount} kebutuhan tahunan`
-    );
   }
 }
 
@@ -1257,8 +1161,8 @@ async function main() {
   await prisma.parameterPoin.createMany({ data: poin });
   console.log(`  ✓ parameter_poin: ${poin.length}`);
 
-  // 8. Default ABK regulatif — dipakai development maupun production.
-  await seedDefaultAbk();
+  // 8. Referensi katalog, tanpa formasi/kebutuhan atau data pegawai.
+  await seedKatalogJabatan();
 
   // 8a. Pohon satker Peraturan BPS 5/2023 (Pasal 8) + jabatan kepala unit.
   const jabatanIdByNama = async (nama: string) => {
@@ -1317,8 +1221,7 @@ async function main() {
   // Idempoten by natural key `kode` dengan id deterministik (stableUuid).
   // `kode` unik hanya lewat partial index `fungsi_tim_kode_key`
   // (WHERE deleted_at IS NULL), bukan @unique di schema — jadi tidak bisa
-  // dipakai sebagai where upsert; pakai pola find-then-update/create seperti
-  // formasi Kepka 182 di seedDefaultAbk.
+  // dipakai sebagai where upsert; gunakan find-then-update/create.
   const fungsiTimRows = load<FungsiTimRow[]>("fungsi-tim.json");
   for (const row of fungsiTimRows) {
     const existing = await prisma.fungsiTim.findFirst({
@@ -1485,6 +1388,7 @@ async function main() {
   console.log(`  ✓ slot tim_organik: ${slotTimOrganik.length}`);
 
   if (shouldSeedDemoData()) {
+    await seedDemoAbk();
     // 9. Data demo lintas modul: profil SDM, dokumen, penugasan, PAK, Mutasi/TB.
     await seedDemoData(admin.id);
 
@@ -1501,7 +1405,7 @@ async function main() {
   if (shouldSeedDemoData()) {
     console.log(`Akun uji       : ${AKUN_UJI.map((a) => a.email).join(", ")} / ${TEST_PASSWORD}`);
   }
-  console.log("Opsional       : `npm run db:import` untuk impor roster pegawai produksi.");
+  console.log("Pengisian pegawai dan ABK produksi: unggah melalui UI, tinjau preview, lalu terapkan.");
 }
 
 main()

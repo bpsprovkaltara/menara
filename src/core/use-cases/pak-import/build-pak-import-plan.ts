@@ -101,13 +101,13 @@ function sameImportedAnchor(
   existing: PakImportPenetapanSnapshot,
   desired: PakImportPenetapanWrite
 ): boolean {
+  // Deskripsi memuat nama file; mengganti nama tidak mengubah identitas anchor.
   return (
     existing.id === desired.id &&
     existing.pegawaiId === desired.pegawaiId &&
     sameDate(existing.tanggalPak, desired.tanggalPak) &&
     existing.nilaiPakLama === desired.nilaiPakLama &&
-    existing.nilaiAkIntegrasi === desired.nilaiAkIntegrasi &&
-    existing.bahanDinilai === desired.bahanDinilai
+    existing.nilaiAkIntegrasi === desired.nilaiAkIntegrasi
   );
 }
 

@@ -145,10 +145,10 @@ di-log, atau di-commit.
 | `bun run test:e2e` | Playwright E2E headless (smoke matriks peran + axe) |
 | `bun run db:generate` | Generate Prisma client |
 | `bun run db:push` / `bun run db:migrate` | Terapkan skema |
-| `bun run db:seed` | Isi data awal |
+| `bun run db:seed` | Referensi/bootstrap; data demo hanya untuk dev/test |
 | `bun run db:studio` | Prisma Studio |
-| `bun run db:import` | Impor pegawai |
-| `bun run db:import-abk` / `bun run db:import-pak` | Impor workbook ABK / PAK |
+| UI Pegawai / Perencanaan | Preview/apply daftar pegawai dan ABK |
+| `bun run db:import-pak` | Skrip PAK; impor PAK juga tersedia di UI |
 | `bun run db:backfill-changelog` | Backfill `PegawaiChangeLog` |
 | `bun run db:migrate-skp` | Migrasi SKP ke AK bulanan |
 | `bun run api-client:create` | Buat API client beserta kuncinya |
@@ -183,7 +183,7 @@ menara/
 │   └── generated/prisma/      # Prisma client (gitignored)
 ├── tests/                     # Vitest
 ├── docs/                      # Dokumentasi + decisions/ (ADR) + modules/
-├── scripts/                   # import-abk, import-pak, migrate-skp
+├── scripts/                   # import-pak, backfill, migrate-skp
 └── vitest.config.ts           # project unit + integration, coverage
 ```
 

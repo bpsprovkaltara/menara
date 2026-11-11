@@ -4,8 +4,6 @@ import {
   buildKatalogJabatanPlan,
   type KatalogJabatanInput,
 } from "../src/core/use-cases/jabatan/katalog-jabatan-plan";
-import abkFixture from "../prisma/seed-data/kepka-182-abk.json";
-import roster from "../prisma/seed-data/pegawai.json";
 
 const jenjang = [
   { id: "j-pertama", nama: "Ahli Pertama" },
@@ -234,62 +232,5 @@ describe("rencana katalog jabatan", () => {
     assert.deepEqual(sesudah.aliasBaru, []);
     assert.deepEqual(sesudah.formasiTautan, []);
     assert.deepEqual(sesudah.pegawaiTautan, []);
-  });
-});
-
-describe("rencana katalog terhadap data nyata", () => {
-  const namaKanonis = [
-    ...new Set(
-      (abkFixture as { satker: Array<{ jabatan: Array<{ nama: string }> }> }).satker
-        .flatMap((satker) => satker.jabatan)
-        .map((jabatan) => jabatan.nama)
-    ),
-  ];
-
-  it("memetakan seluruh roster kecuali yang memang bukan jabatan", () => {
-    const plan = buildKatalogJabatanPlan({
-      namaKanonis,
-      jenjang: [
-        { id: "j1", nama: "Ahli Pertama" },
-        { id: "j2", nama: "Ahli Muda" },
-        { id: "j3", nama: "Ahli Madya" },
-        { id: "j4", nama: "Ahli Utama" },
-        { id: "j5", nama: "Penyelia" },
-        { id: "j6", nama: "Mahir" },
-        { id: "j7", nama: "Terampil" },
-        { id: "j8", nama: "Pemula" },
-      ],
-      jabatanTerdaftar: [],
-      aliasTerdaftar: [],
-      formasi: [],
-      pegawai: (roster as Array<{ nip: string; jabatan: string }>).map((row) => ({
-        id: row.nip,
-        jabatan: row.jabatan,
-        jabatanId: null,
-      })),
-    });
-
-    assert.equal(plan.jabatanBaru.length, 50);
-    assert.equal(plan.pegawaiTautan.length, 151);
-
-    const bukanJabatan = plan.pegawaiTakTeresolusi.filter(
-      (row) => row.sebab === "BUKAN_NAMA_JABATAN"
-    );
-    const belumAda = plan.pegawaiTakTeresolusi.filter(
-      (row) => row.sebab === "BELUM_ADA_DI_KATALOG"
-    );
-    assert.equal(
-      bukanJabatan.reduce((total, row) => total + row.jumlah, 0),
-      38
-    );
-    assert.deepEqual(
-      belumAda.map((row) => row.nilai),
-      [
-        "Analis Pengelolaan Keuangan APBN Ahli Madya",
-        "Analis Pengelolaan Keuangan APBN Ahli Muda",
-        "Pengelola Pengadaan Barang dan Jasa Ahli Muda",
-        "Pengelola Pengadaan Barang dan Jasa Ahli Pertama",
-      ]
-    );
   });
 });

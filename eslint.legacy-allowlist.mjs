@@ -42,9 +42,8 @@ export const API_ORCHESTRATION_ALLOWLIST = [
   "src/app/api/v1/import/pak/_service.ts",
   "src/app/api/v1/pegawai/sync/apply/route.ts",
   "src/app/api/v1/pegawai/sync/preview/route.ts",
-  "src/app/api/v1/pegawai/sync/route.ts",
 ];
-export const API_ORCHESTRATION_MAX = 11;
+export const API_ORCHESTRATION_MAX = 10;
 
 /** File yang melewati batas 600 baris. */
 export const SIZE_ALLOWLIST = [

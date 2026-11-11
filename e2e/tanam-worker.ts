@@ -50,9 +50,34 @@ export async function tanamAkunWorker(databaseUrl: string, runId: string): Promi
   }
 }
 
+/** Akun standar tanpa pegawai demo, untuk perjalanan impor dari referensi saja. */
+export async function tanamAkunImpor(databaseUrl: string): Promise<void> {
+  pastikanTargetUji(databaseUrl);
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  const password = await new BunPasswordHasher().hash(TEST_PASSWORD);
+  const legacy = { SUPER_ADMIN: AdminRole.SUPER_ADMIN, ADMIN: AdminRole.HR_VIEWER, KEPALA: AdminRole.HR_VIEWER, PEGAWAI: AdminRole.EMPLOYEE } as const;
+  try {
+    for (const akun of AKUN_UJI) {
+      await prisma.user.create({
+        data: {
+          id: akun.id, email: akun.email, name: akun.nama, password,
+          isActive: akun.aktif, activeRole: AppRole[akun.peran], legacyRole: legacy[akun.peran],
+          roles: { create: { role: AppRole[akun.peran] } },
+        },
+      });
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 if (import.meta.main) {
   const url = process.env.DATABASE_URL ?? process.env.E2E_DATABASE_URL;
-  const runId = process.env.TEST_RUN_ID;
-  if (!url || !runId) throw new Error("DATABASE_URL dan TEST_RUN_ID wajib untuk menanam akun worker");
-  await tanamAkunWorker(url, runId);
+  if (!url) throw new Error("DATABASE_URL wajib untuk menanam akun uji");
+  if (process.argv.includes("--reference-only")) await tanamAkunImpor(url);
+  else {
+    const runId = process.env.TEST_RUN_ID;
+    if (!runId) throw new Error("TEST_RUN_ID wajib untuk menanam akun worker");
+    await tanamAkunWorker(url, runId);
+  }
 }

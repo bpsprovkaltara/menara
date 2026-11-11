@@ -28,7 +28,7 @@ Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kon
 
 ## Build dan image
 
-Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps memasang `bun install --frozen-lockfile` tanpa token (komponen DS sudah di repo sebagai salinan registry). builder generate Prisma, bundle scripts seed/import, Next standalone. Build DATABASE_URL dummy hanya untuk eager initialization, tidak membuka DB nyata. Runner non-root nextjs, global Prisma7.8.0, generated client dan prisma/*.mjs, EXPOSE3001. Health tiap30s, timeout5s, grace20s, retry3.
+Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
 
 ## Deploy procedure
 
@@ -38,7 +38,7 @@ flowchart LR
     Build --> Backup[Backup DB dan catat revision]
     Backup --> Start[Start app]
     Start --> Migration[entrypoint: prisma migrate deploy]
-    Migration --> Server[node server.js]
+    Migration --> Server[bun server.js]
     Server --> Verify[health, login, role/scope]
 ```
 
@@ -57,16 +57,49 @@ Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server
 Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. Resource PostgreSQL terpisah, DATABASE_URL internal, domain produksi dan Let's Encrypt, AUTH_TRUST_HOST=true. Build tidak butuh variabel GITHUB_TOKEN. Bootstrap sekali setelah pemeriksaan operator, via terminal container:
 
 ```sh
-SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' node prisma/seed.mjs
-# roster asli tidak ada di image; siapkan dulu, mis. dari host:
-#   docker exec <container> mkdir -p /app/prisma/seed-data/private
-#   docker cp pegawai.json <container>:/app/prisma/seed-data/private/pegawai.json
-node prisma/import-pegawai.mjs
+SEED_DEMO_DATA=false SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' bun prisma/seed.mjs
 ```
 
-Image hanya membawa roster sintetis. Di `NODE_ENV=production` `import-pegawai.mjs` menolak berjalan tanpa `prisma/seed-data/private/pegawai.json`, supaya pegawai "Uji …" tidak masuk database produksi.
+Instalasi baru hanya mempunyai referensi dan akun bootstrap, tanpa pegawai atau ABK contoh. Setelah login, ADMIN/SUPER_ADMIN mengunggah daftar pegawai di **Pegawai → Import Excel**, memeriksa preview Gabung aman, lalu menerapkan. Hanya SUPER_ADMIN boleh memilih Snapshot penuh; pegawai aktif/cuti yang hilang di-soft-delete, akun aktif terkait dinonaktifkan, dan konsumen Sync API menerima tombstone. Konfirmasi penonaktifan wajib.
 
-Bundel ada dari db:bundle-scripts, tidak perlu tsx/source di runner. Bootstrap memakai data instansi dan mengubah DB; hindari seed ulang tanpa meninjau dampak. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
+Selanjutnya kelola ejaan yang diperlukan di **Perencanaan → Pemetaan Nama ABK**, lalu unggah workbook di **Import ABK**. Batas berkas `.xls`/`.xlsx` 20 MB; reverse proxy harus menerima multipart sedikitnya 21 MB. Preview/apply tetap memvalidasi workbook dan blocker. **ABK belum diimpor** bukan kebutuhan nol. Jangan mengisi produksi dengan seed demo, menyalin roster ke container, atau menjalankan ulang seed untuk memperbarui data instalasi lama.
+
+Bundel dibuat oleh `db:bundle-scripts`; operator memverifikasi target serta izin sebelum bootstrap/migrasi aktual. Prosedur berikut menjaga data instalasi lama. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
+
+### Peralihan privat sumber ABK
+
+Migrasi konflik dan pemetaan hanya membuat penyimpanan/constraint serta pencatatan transisi; tidak menanam nama/NIP atau mengimpor ulang data. Dua JSON ABK lama tidak ada di HEAD/image baru, tetapi riwayat Git tidak ditulis ulang. Sebelum memakai image baru, siapkan arsip sumber privat dan penanggung jawab rekonsiliasi:
+
+1. Operator berwenang mencadangkan database dan mengarsipkan kedua JSON ABK
+   lama, pemetaan, serta workbook terkait di penyimpanan privat berizin terbatas,
+   di luar checkout, image, tiket, dan artefak CI. Catat revision dan jumlah
+   entri, bukan nama/NIP dalam laporan publik. Jangan menjalankan ulang seed.
+2. Setelah migrasi diterapkan dalam deployment yang disetujui, pastikan
+   roster tujuan telah tersedia, pegawainya aktif, dan satker sumber/tujuan
+   masih sama. Entri lama yang tidak sah harus diselesaikan oleh pengelola
+   data, bukan dipaksa cocok atau dibuang tanpa keputusan tercatat.
+3. ADMIN/SUPER_ADMIN membuka **Perencanaan → Pemetaan Nama ABK**, memilih
+   satker, memasukkan ejaan sumber persis dari arsip privat, memilih pegawai
+   tujuan, dan mencatat alasan berikut rujukan pemeriksaan privat. Akhiran
+   NIP yang dimasking membantu membedakan nama pegawai yang sama.
+   Keunikan mengikuti normalisasi matcher per satker, bukan nama global;
+   gabungkan duplikat normalisasi hanya setelah konfirmasi pengelola data.
+4. Cocokkan inventaris privat dengan daftar database melalui UI, termasuk
+   alasan setiap entri yang tidak dipindahkan. Tambah, ubah, dan hapus
+   pemetaan membuat audit actor/alasan dalam transaksi yang sama; menghapus
+   pemetaan tidak menghapus riwayat audit.
+5. Unggah workbook terkait melalui **Import ABK**, periksa jumlah override,
+   unmatched, konflik satker, blocker, dan dampak formasi/penugasan.
+   Pemetaan untuk nama/satker lain tidak menghalangi unggahan ini.
+   Jika pemetaan atau data berubah setelah preview, buat preview baru;
+   apply yang memakai dampak lama ditolak. Terapkan hanya dampak yang sudah
+   ditinjau, lalu periksa formasi, kebutuhan, penugasan, dan konflik dari database.
+   Observasi konflik serta riwayat koreksi harus tersedia; peringatan hanya
+   berlaku selama ketidakcocokan masih ada. Unggahan ini bukan izin menghapus
+   atau mengganti data produksi yang sudah tersimpan.
+6. Pengelola menandatangani kesiapan database, rekonsiliasi inventaris, dan
+   cadangan privat sebelum membuang sumber terakhir. Pertahankan arsip privat
+   sesuai retensi; tidak ada backfill PII otomatis dalam migrasi ini.
 
 ## Scheduled tasks
 
@@ -123,7 +156,7 @@ L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 a
 
 Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
 
-**Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Setelah rilis, pantau berkala `SELECT pg_size_pretty(pg_total_relation_size('tiket_lampiran'));` dan tinjau jalur keluar ke object storage bila pertumbuhannya mengganggu backup. Reverse proxy di depan aplikasi harus menerima badan permintaan paling sedikit 16 MB untuk `/api/v1/layanan/tiket*`. `experimental.proxyClientMaxBodySize: "16mb"` di `next.config.ts` berlaku untuk semua route yang dicocokkan `proxy.ts`, bukan hanya route tiket; impor ABK/PAK yang mengizinkan 20 MB tetap terpotong di atas 16 MB.
+**Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Pantau ukuran tabel serta tinjau object storage bila pertumbuhan mengganggu backup. Tiket tetap dibatasi 3 × 5 MB. `experimental.proxyClientMaxBodySize: "21mb"` menyediakan pengangkutan multipart untuk workbook maksimal 20 MB; batas file dan validasi tiap route tetap berlaku. Reverse proxy harus mengizinkan envelope tersebut, tanpa menaikkan batas file aplikasi.
 
 **Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`, `tiket_lampiran`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
 

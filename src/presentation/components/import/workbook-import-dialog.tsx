@@ -21,6 +21,7 @@ type ImportKind = "ABK" | "PAK";
 type ImportPreview = {
   kind: ImportKind;
   fileName: string;
+  planDigest?: string;
   summary: Record<string, number | string | null>;
   warnings: unknown[];
   blockers: unknown[];
@@ -194,6 +195,7 @@ export function WorkbookImportDialog({
     setDetails([]);
     const formData = new FormData();
     formData.set("file", file);
+    if (nextState === "applying" && preview?.planDigest) formData.set("planDigest", preview.planDigest);
 
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;

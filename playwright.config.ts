@@ -60,14 +60,16 @@ process.env.TEST_RUN_ID ??= randomBytes(8).toString("hex");
 if (!/^[a-f0-9]{16}$/.test(process.env.TEST_RUN_ID)) throw new Error("TEST_RUN_ID tidak valid");
 const luar = process.env.E2E_BASE_URL;
 const { baseURL, webServer } = luar ? { baseURL: luar, webServer: undefined } : serverLokal();
+const referenceOnly = process.env.E2E_REFERENCE_ONLY === "1";
 
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: referenceOnly ? undefined : /(?:pemetaan-abk|import-ui-cutover)\.spec\.ts$/,
   forbidOnly: !!process.env.CI,
   // Lulus setelah retry tetap gagal di CI; retry 1 hanya untuk merekam trace (TESTING.md §5).
   failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: referenceOnly || process.env.CI ? 1 : undefined,
   outputDir: path.join("test-results", process.env.TEST_RUN_ID),
   reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: path.join("playwright-report", process.env.TEST_RUN_ID) }]] : "list",
   use: {
@@ -78,7 +80,12 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /\.setup\.ts$/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    {
+      name: "chromium",
+      testMatch: referenceOnly ? /(?:pemetaan-abk|import-ui-cutover)\.spec\.ts$/ : /\.spec\.ts$/,
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
   ],
   webServer,
   globalTeardown: "./e2e/bersihkan-db.ts",

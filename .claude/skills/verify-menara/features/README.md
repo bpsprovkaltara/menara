@@ -12,7 +12,7 @@ Perintah launch, doctor, drive, dan cleanup ada di [SKILL.md](../SKILL.md).
   (`prisma/akun-uji.ts`, sandi `Test1234!`, lihat
   [docs/testing.md](../../../../docs/testing.md)).
 - Data demo seed: 3 pegawai (Aulia Rahman dan Nadya Prameswari di BPS
-  Provinsi, Rizki Fadilah di Malinau), 6 satker, ABK Kepka 182 tahun 2025 sampai 2027.
+  Provinsi, Rizki Fadilah di Malinau), 6 satker, dan 3 formasi ABK sintetis tahun 2025–2027.
 - Tidak pernah menyetir instance yang tidak dimulai launch checkout ini.
 
 ## Konvensi menyetir
@@ -48,4 +48,8 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `pegawai` | [Daftar dan detail pegawai](./pegawai.md) | `journeys/pegawai.spec.ts` | ADMIN |
 | `unit-kerja` | [Pohon unit kerja](./unit-kerja.md) | `journeys/unit-kerja.spec.ts` | ADMIN |
 | `abk-kepala` | [Kondisi ABK unit](./abk-kepala.md) | `journeys/abk-kepala.spec.ts` | KEPALA |
+| `abk-konflik` | [Konflik ABK dan koreksi](./abk-konflik.md) | `journeys/abk-konflik.spec.ts` | ADMIN |
 | `sync-api` | [Sync API baca pegawai](./sync-api.md) | `journeys/sync-api.spec.ts` | SUPER_ADMIN + konsumen API |
+| `pegawai-import` | [Impor daftar pegawai](./pegawai-import.md) | `journeys/pegawai-import.spec.ts` | ADMIN + SUPER_ADMIN |
+
+Journey `abk-konflik` memakai instance baru dari `VERIFY_REFERENCE_ONLY=1 .claude/skills/verify-menara/scripts/verify.ts launch`: referensi dan akun uji, tanpa pegawai/ABK demo. Jangan menjalankannya pada instance default atau melonggarkan guard dataset demo.
