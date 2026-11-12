@@ -68,7 +68,7 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      # Unit + integration (termasuk konkurensi outbox) dengan threshold global
+      # Unit + integration (termasuk konkurensi outbox) dengan threshold global, per area,
       # dan gate sync 80% (scripts/coverage-thresholds.json; lines + functions,
       # ADR 0003). Ambang di-commit; job ini tidak menulis ulang angka. Ringkasan
       # diunggah sebagai artefak.

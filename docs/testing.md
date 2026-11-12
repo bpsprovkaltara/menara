@@ -79,6 +79,47 @@ Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
 Berkas gate sync (`pegawai-change-log.ts`, route `changes`/`snapshot`): 97,22% /
 84,48% / 90,91% lines, floor 80 lines dan functions.
 
+### Tahap 3 (2026-11-12): integration test repo Prisma + route/use case
+
+Test baru: 22 repo di `src/infrastructure/database/repositories/` diuji langsung
+(`new PrismaX(prisma)`, tanpa route atau mock) di lane integration lewat
+`tests/repo-*.integration.test.ts` dan `tests/helpers/repo-db.ts`; ditambah
+`tests/crud-routes-2.test.ts` dan lima test use case di lane unit. Unit 2090 test
+(168 berkas), integration 271 test (33 berkas).
+
+| Metrik | Terukur (covered/total) | Threshold global |
+|---|---|---|
+| lines | 62,62% (28776/45950) | 62 |
+| functions | 66,65% (1457/2186) | 66 |
+
+Floor per area (`areas` di `scripts/coverage-thresholds.json`, awalan path;
+dipasang sekitar 0,5 poin di bawah terukur). Tahap 2 = baseline sebelum tahap ini:
+
+| Area | lines terukur (tahap 2 -> 3) | floor lines | functions terukur | floor functions |
+|---|---|---|---|---|
+| `src/infrastructure/database/` | 30,9% -> 70,97% (4471/6300) | 70 | 75,06% | 74,5 |
+| `src/app/api/` | 58,9% -> 88,41% (2671/3021) | 87,5 | 97,99% | 97 |
+| `src/core/use-cases/` | 79,1% -> 81,56% (7689/9427) | 81 | 74,37% | 73,5 |
+| `src/core/services/` | 95,20% (377/396) | 94,5 | 100% | 99 |
+| `src/core/entities/` | 53,35% (517/969) | 52,5 | 71,02% | 70,5 |
+| `src/infrastructure/pak/` | 87,31% (764/875) | 86,5 | 100% | 99 |
+| `src/infrastructure/abk/` | 93,44% (413/442) | 92,5 | 100% | 99 |
+| `src/shared/` | 91,54% (1710/1868) | 91 | 95,12% | 94,5 |
+| `src/application/composition/` | 50,56% (360/712) | 50 | 3,54% (7/198) | 3 |
+| `src/app/(dashboard)/` | 45,35% (8238/18165) | 44,5 | 46,38% | 45,5 |
+
+Langit-langit: 92 berkas `"use client"` (11.521 baris) baru 1.398 baris
+tercakup. Bila semua kode non-client 100% tercakup, global baru sekitar 78%,
+jadi 80% memerlukan test client component (DOM harness) atau perubahan
+definisi; itu keputusan terpisah, bukan bagian tahap ini. Sisa celah non-client
+terbesar: repo Prisma di luar 22 repo tahap ini (sekitar 1.800 baris), entity
+(`core/entities`), `application/composition` (functions 3,5%: thunk resolver
+tidak pernah dipanggil karena route test mem-mock-nya), dan `infrastructure/auth`.
+
+Bukti negatif area: floor lines `src/infrastructure/database/` dinaikkan
+sementara ke 80, `bun run test:coverage` keluar 1 dengan
+`src/infrastructure/database/ lines: 70.97% < 80%`; dipulihkan ke 70.
+
 Angka di atas **tidak sebanding** dengan riwayat Vitest/istanbul di bawah:
 penyebut "baris" berbeda (Bun menghitung baris fisik berkode, istanbul baris
 statement). Pengukuran di bawah dibiarkan sebagai riwayat.

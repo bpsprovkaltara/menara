@@ -257,7 +257,7 @@ bun run test:coverage
 | UI / chart / form | Test presenter dan helper; `bun run check`; cek manual responsif, keyboard, loading, empty, error |
 | Lintas fitur | Uji terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
-`scripts/coverage-gate.ts` menegakkan threshold global sebesar baseline terukur
+`scripts/coverage-gate.ts` menegakkan threshold global dan per area sebesar baseline terukur
 (`scripts/coverage-thresholds.json`, `docs/testing.md`; promosi sampai 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka) dan threshold 80%
 (lines/functions) khusus `pegawai-change-log.ts` serta route sync snapshot/changes;
 branches dan statements tidak dilaporkan `bun test` (ADR 0003). Global 80% belum tercapai.

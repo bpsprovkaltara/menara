@@ -325,7 +325,7 @@ melanjutkan.
 `scripts/coverage-gate.ts` menegakkan dua gate coverage lewat `bun run test:coverage`
 (ADR workspace 0003; hanya lines dan functions, karena `bun test --coverage` tidak
 melaporkan branches maupun statements): threshold global untuk seluruh `src/` dan
-`proxy.ts` di `scripts/coverage-thresholds.json` sebesar baseline terukur
+`proxy.ts` ditambah floor per area (awalan path) di `scripts/coverage-thresholds.json`, sebesar baseline terukur
 (lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau,
 CI tidak menulis ulang angka), dan threshold 80% lines/functions khusus
 `src/core/services/pegawai-change-log.ts` dan
