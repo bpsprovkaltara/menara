@@ -61,7 +61,7 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
-dev/build/start menjalankan Next; check = lint + typecheck + unit tanpa service; test:integration memakai database uji nyata; test:coverage menegakkan threshold global dan gate sync 80%; test:e2e memakai Playwright headless ([testing](testing.md)). generate membentuk client; migrate/push, seed, backfill, impor PAK CLI, migrasi SKP, dan penerbitan API client memerlukan target DB serta izin operator yang sesuai. db:bundle-scripts hanya membentuk bundel seed referensi untuk deployment. Impor pegawai dan ABK operasional hanya melalui UI.
+dev/build/start menjalankan Next; check = lint + typecheck + unit tanpa service; test:integration memakai database uji nyata; test:coverage menegakkan threshold global, per area, dan gate sync 80%; test:e2e memakai Playwright headless ([testing](testing.md)). generate membentuk client; migrate/push, seed, backfill, impor PAK CLI, migrasi SKP, dan penerbitan API client memerlukan target DB serta izin operator yang sesuai. db:bundle-scripts hanya membentuk bundel seed referensi untuk deployment. Impor pegawai dan ABK operasional hanya melalui UI.
 
 ## Branching dan commit
 

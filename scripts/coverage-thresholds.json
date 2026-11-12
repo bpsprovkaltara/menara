@@ -1,8 +1,62 @@
 {
-  "global": { "lines": 53.5, "functions": 54.5 },
+  "global": {
+    "lines": 62,
+    "functions": 66
+  },
+  "areas": {
+    "src/core/use-cases/": {
+      "lines": 81,
+      "functions": 73.5
+    },
+    "src/core/services/": {
+      "lines": 94.5,
+      "functions": 99
+    },
+    "src/core/entities/": {
+      "lines": 52.5,
+      "functions": 70.5
+    },
+    "src/infrastructure/database/": {
+      "lines": 70,
+      "functions": 74.5
+    },
+    "src/infrastructure/pak/": {
+      "lines": 86.5,
+      "functions": 99
+    },
+    "src/infrastructure/abk/": {
+      "lines": 92.5,
+      "functions": 99
+    },
+    "src/app/api/": {
+      "lines": 87.5,
+      "functions": 97
+    },
+    "src/shared/": {
+      "lines": 91,
+      "functions": 94.5
+    },
+    "src/application/composition/": {
+      "lines": 50,
+      "functions": 3
+    },
+    "src/app/(dashboard)/": {
+      "lines": 44.5,
+      "functions": 45.5
+    }
+  },
   "files": {
-    "src/core/services/pegawai-change-log.ts": { "lines": 80, "functions": 80 },
-    "src/app/api/sync/v1/pegawai/changes/route.ts": { "lines": 80, "functions": 80 },
-    "src/app/api/sync/v1/pegawai/snapshot/route.ts": { "lines": 80, "functions": 80 }
+    "src/core/services/pegawai-change-log.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/app/api/sync/v1/pegawai/changes/route.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/app/api/sync/v1/pegawai/snapshot/route.ts": {
+      "lines": 80,
+      "functions": 80
+    }
   }
 }

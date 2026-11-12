@@ -23,6 +23,8 @@ interface Rekaman {
 }
 interface Ambang {
   global: { lines: number; functions: number };
+  /** Awalan path (mis. `src/core/use-cases/`) -> floor untuk seluruh berkas di bawahnya. */
+  areas?: Record<string, { lines: number; functions: number }>;
   files: Record<string, { lines: number; functions: number }>;
 }
 
@@ -65,7 +67,7 @@ function muat(dir: string): Map<string, Rekaman> {
   return parseLcov(readFileSync(path.join(dir, "lcov.info"), "utf8"));
 }
 
-interface Total {
+export interface Total {
   lines: [number, number];
   functions: [number, number];
 }
@@ -96,6 +98,21 @@ export function gabung(
     });
   }
   return hasil;
+}
+
+/** Jumlahkan covered/total semua berkas yang path-nya berawalan `prefix`; `null` bila tak ada berkas. */
+export function jumlahArea(total: Map<string, Total>, prefix: string): Total | null {
+  const hasil: Total = { lines: [0, 0], functions: [0, 0] };
+  let ada = false;
+  for (const [berkas, v] of total) {
+    if (!berkas.startsWith(prefix)) continue;
+    ada = true;
+    for (const k of ["lines", "functions"] as const) {
+      hasil[k][0] += v[k][0];
+      hasil[k][1] += v[k][1];
+    }
+  }
+  return ada ? hasil : null;
 }
 
 async function main(): Promise<number> {
@@ -146,6 +163,15 @@ async function main(): Promise<number> {
   console.log(`\nBerkas dalam cakupan: ${total.size}`);
   periksa("lines (global)", lines, ambang.global.lines);
   periksa("functions (global)", functions, ambang.global.functions);
+  for (const [prefix, min] of Object.entries(ambang.areas ?? {})) {
+    const t = jumlahArea(total, prefix);
+    if (!t) {
+      gagal.push(`${prefix}: tidak ada berkas di laporan coverage`);
+      continue;
+    }
+    periksa(`${prefix} lines`, t.lines, min.lines);
+    periksa(`${prefix} functions`, t.functions, min.functions);
+  }
   for (const [berkas, min] of Object.entries(ambang.files)) {
     const t = total.get(berkas);
     if (!t) {
