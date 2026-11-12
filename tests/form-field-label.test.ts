@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { FormField } from "@/presentation/components/forms/FormField";
 import {
   NumberInput,

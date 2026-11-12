@@ -3,7 +3,7 @@
  * Gaya mengikuti tests/use-cases-delete.test.ts.
  */
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 
 import { UpsertAkBulanan } from "../src/core/use-cases/ak-bulanan/UpsertAkBulanan";
 import { HitungSkenarioProyeksi } from "../src/core/use-cases/skenario-proyeksi/HitungSkenarioProyeksi";

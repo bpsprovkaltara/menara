@@ -13,7 +13,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { ListTimKerja } from "../src/core/use-cases/tim-kerja/ListTimKerja";
 import { GetTimKerja } from "../src/core/use-cases/tim-kerja/GetTimKerja";
 import { CreateTimKerja } from "../src/core/use-cases/tim-kerja/CreateTimKerja";

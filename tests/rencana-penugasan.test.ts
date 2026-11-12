@@ -16,7 +16,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { CreateRencanaPenugasan } from "../src/core/use-cases/rencana-penugasan/CreateRencanaPenugasan";
 import { UpdateRencanaPenugasan } from "../src/core/use-cases/rencana-penugasan/UpdateRencanaPenugasan";
 import { DeleteRencanaPenugasan } from "../src/core/use-cases/rencana-penugasan/DeleteRencanaPenugasan";

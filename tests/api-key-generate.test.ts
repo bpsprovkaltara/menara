@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 import { ApiClient } from "@/core/entities/ApiClient";
 import { generateApiKey, hashApiKey } from "@/core/use-cases/api-client/generate-api-key";

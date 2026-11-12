@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { klasifikasiAkState } from "../src/shared/utils/pak";
 
 describe("klasifikasiAkState (F5 DSS bucket)", () => {

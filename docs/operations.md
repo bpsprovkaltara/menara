@@ -5,7 +5,7 @@
 | Lingkungan | URL / port | Database / runtime |
 |---|---|---|
 | Lokal | http://localhost:3002 | PostgreSQL host-local menara |
-| Test CI | tanpa deployment publik | Bun 1.3.14, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (globalSetup), E2E image `menara_ci_e2e_test` |
+| Test CI | tanpa deployment publik | Bun 1.3.14, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (`scripts/test.ts`), E2E image `menara_ci_e2e_test` |
 | Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.3.14-slim`, PostgreSQL16, service db |
 | Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
 

@@ -17,7 +17,8 @@
  */
 
 import assert from "node:assert/strict";
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { RealisasiRencanaPenugasan } from "../src/core/use-cases/rencana-penugasan/RealisasiRencanaPenugasan";
 import { PrismaRencanaPenugasanRepository } from "../src/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
 import type {
@@ -475,7 +476,7 @@ describe("PrismaRencanaPenugasanRepository.realisasi", () => {
   });
 });
 
-const routeMocks = vi.hoisted(() => ({
+const routeMocks = hoisted(() => ({
   requireWrite: vi.fn(),
   execute: vi.fn(),
 }));

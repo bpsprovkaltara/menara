@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { gabungNotifikasi } from "../src/presentation/components/layout/notification-bell-helpers";
 
 const item = (key: string, count: number) => ({ key, label: key, count, href: `/${key}` });

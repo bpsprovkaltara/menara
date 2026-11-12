@@ -18,7 +18,7 @@ Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan 
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
 | Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
-| NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
+| NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
 | Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
 | Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
@@ -45,11 +45,11 @@ Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi r
 | `bun run db:migrate-skp` | `bun scripts/migrate-skp-to-ak-bulanan.ts` |
 | `bun run api-client:create` | `bun prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
-| `bun run test` | `bun --bun vitest run` (project `unit` + `integration`) |
-| `bun run test:unit` | `bun --bun vitest run --project unit` |
-| `bun run test:integration` | `bun --bun vitest run --project integration` |
-| `bun run test:coverage` | `bun --bun vitest run --coverage` (gate yang dijalankan CI) |
-| `bun run test:watch` | `bun --bun vitest` |
+| `bun run test` | `bun scripts/test.ts all` (`bun test --isolate`, lane `unit` + `integration`) |
+| `bun run test:unit` | `bun scripts/test.ts unit` |
+| `bun run test:integration` | `bun scripts/test.ts integration` |
+| `bun run test:coverage` | `bun scripts/coverage-gate.ts` (gate yang dijalankan CI) |
+| `bun run test:watch` | `bun test --watch --isolate` (unit) |
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
@@ -68,7 +68,7 @@ hanya referensi/bootstrap; peralihan sumber lama mengikuti
 Urutan saat sumber berbeda: (1) permintaan pengguna saat ini dan invariant
 keamanan di dokumen ini; (2) `package.json`, `bun.lock`, `next.config.ts`,
 `tsconfig.json`, `prisma.config.ts`, `prisma/schema.prisma`, migrasi,
-`vitest*.config.ts`; (3) implementasi dan test aktual di `src/` dan `tests/`;
+`bunfig.toml`, `scripts/test.ts`, `scripts/coverage-gate.ts`, `scripts/coverage-thresholds.json`; (3) implementasi dan test aktual di `src/` dan `tests/`;
 (4) `README.md` dan ADR.
 
 Dokumen lama bisa tertinggal. Contoh nyata: rujukan `middleware.ts` atau guard
@@ -232,7 +232,7 @@ tidak boleh membocorkan stack, SQL, credential, atau PII; detail diagnostik
 hanya di server dan tetap tanpa PII.
 
 Integration test database hanya di localhost/127.0.0.1, bernama
-`menara_<slug>_test` yang diturunkan globalSetup dari worktree
+`menara_<slug>_test` yang diturunkan `scripts/test.ts` dari worktree
 (`tests/helpers/menara-test-db.ts`, guard `^[a-z0-9_]+_test$`) — bukan
 development bersama, bukan production. Lihat `docs/testing.md`.
 
@@ -322,10 +322,12 @@ melanjutkan.
 | UI/chart/form | test presenter/helper relevan, `bun run check`, pemeriksaan manual responsif/keyboard/loading/empty/error; perubahan peran/navigasi: `bun run test:e2e` (smoke matriks peran) |
 | Lintas fitur | pemeriksaan terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
-`vitest.config.ts` menegakkan dua gate coverage lewat `bun run test:coverage`:
-threshold global untuk seluruh `src/` dan `proxy.ts` sebesar baseline terukur
-(lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka), dan threshold 80%
-lines/functions/statements/branches khusus
+`scripts/coverage-gate.ts` menegakkan dua gate coverage lewat `bun run test:coverage`
+(ADR workspace 0003; hanya lines dan functions, karena `bun test --coverage` tidak
+melaporkan branches maupun statements): threshold global untuk seluruh `src/` dan
+`proxy.ts` di `scripts/coverage-thresholds.json` sebesar baseline terukur
+(lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau,
+CI tidak menulis ulang angka), dan threshold 80% lines/functions khusus
 `src/core/services/pegawai-change-log.ts` dan
 `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`. Target >=80%
 berlaku untuk kode baru/berubah; global 80% belum tercapai.

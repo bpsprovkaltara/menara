@@ -1,5 +1,5 @@
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "bun:test";
 import { AKUN_UJI, akunWorker } from "../prisma/akun-uji";
 import { berkasStatus } from "../e2e/langkah";
 

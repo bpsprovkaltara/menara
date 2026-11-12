@@ -5,11 +5,12 @@
  * usulan & AK bulanan, pemetaan props simulasi. Resolver di-mock; SSR.
  */
 
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requirePageRole: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
@@ -36,8 +37,7 @@ vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/filter-bar", () => ({
   PakPegawaiFilterBar: (p: { satkerOptions: Array<{ id: string }> }) =>
     `[filter:${p.satkerOptions.map((s) => s.id).join(",")}]`,
 }));
-vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/detail-tabs", async () => {
-  const { createElement } = await import("react");
+vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/detail-tabs", () => {
   return {
     DetailTabs: (p: { ringkasan: ReactNode; capaianAk: ReactNode; usulanSimulasi: ReactNode }) =>
       createElement("div", null, p.ringkasan, p.capaianAk, p.usulanSimulasi),
@@ -75,8 +75,7 @@ vi.mock("@/presentation/components/app/term-abbr", () => ({
 vi.mock("@/presentation/components/layout/set-breadcrumb-label", () => ({
   SetBreadcrumbLabel: ({ label }: { label: string }) => `[crumb:${label}]`,
 }));
-vi.mock("@/presentation/components/ui/badge-tooltip", async () => {
-  const { createElement } = await import("react");
+vi.mock("@/presentation/components/ui/badge-tooltip", () => {
   return {
     BadgeTooltip: (p: { children: ReactNode; content: string }) =>
       createElement("span", { title: p.content }, p.children),

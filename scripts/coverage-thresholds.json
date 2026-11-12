@@ -1,0 +1,8 @@
+{
+  "global": { "lines": 53.5, "functions": 54.5 },
+  "files": {
+    "src/core/services/pegawai-change-log.ts": { "lines": 80, "functions": 80 },
+    "src/app/api/sync/v1/pegawai/changes/route.ts": { "lines": 80, "functions": 80 },
+    "src/app/api/sync/v1/pegawai/snapshot/route.ts": { "lines": 80, "functions": 80 }
+  }
+}

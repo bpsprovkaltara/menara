@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { expect, it } from "vitest";
+import { expect, it } from "bun:test";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaTiketStore } from "@/infrastructure/database/repositories/PrismaTiketStore";
 import {

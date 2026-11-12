@@ -5,10 +5,11 @@
  * di-mock; render SSR statis.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requirePageRole: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");

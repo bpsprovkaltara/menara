@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import * as XLSX from "@e965/xlsx";
 import { buildPegawaiSyncTemplate } from "../src/infrastructure/pegawai/build-pegawai-sync-template";
 import { parsePegawaiWorkbook } from "../src/core/use-cases/pegawai/SyncPegawaiFromExcel";

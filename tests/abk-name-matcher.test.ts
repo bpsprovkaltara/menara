@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { parseAbkWorkbookBuffer } from "@/infrastructure/abk/parse-abk-workbook";
 import { matchAbkEmployees, type AbkEmployeeRosterRow } from "@/core/use-cases/abk/import-match-employees";
 

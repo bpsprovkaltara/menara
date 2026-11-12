@@ -4,7 +4,7 @@
  * `parseRoles` sudah memeriksa hal yang sama di boundary.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { AppRole, StatusPegawai } from "../src/generated/prisma/enums";
 import type { IUserAccountRepository } from "../src/core/repositories/IUserAccountRepository";
 import { UpdatePegawaiAccountRoles } from "../src/core/use-cases/pegawai/UpdatePegawaiAccountRoles";

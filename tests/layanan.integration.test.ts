@@ -7,14 +7,15 @@
  * - CAS: balasan paralel dengan penutupan tidak pernah menghasilkan PESAN
  *   sesudah entri status akhir; dua penutupan paralel → satu sukses.
  * - R4 lampiran: round-trip bytea, CHECK migrasi `layanan_r4_lampiran`, dan
- *   atomisitas entri + lampiran (migrasi R4 diterapkan ke templat oleh globalSetup).
+ *   atomisitas entri + lampiran (migrasi R4 diterapkan ke templat oleh scripts/test.ts).
  *
- * Hanya aktif bila globalSetup menyiapkan DB uji worktree
+ * Hanya aktif bila `scripts/test.ts` menyiapkan DB uji worktree
  * (`tests/helpers/menara-test-db.ts`); tanpa itu suite di-skip.
  */
 
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import {
@@ -44,7 +45,7 @@ const TERTUTUP: GerbangAntrean = {
   petugas: [],
 };
 
-describe.runIf(databaseUrl)("layanan tiket (DB uji)", () => {
+describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
   let prisma: PrismaClient;
   let store: PrismaTiketStore;
   let gerbangQuery: PrismaGerbangLayananQuery;
@@ -533,12 +534,13 @@ describe.runIf(databaseUrl)("layanan tiket (DB uji)", () => {
     it("CHECK: DITERUSKAN hanya untuk PERUBAHAN_DATA; status sesuai laci", async () => {
       const konsultasi = await buat(peg.pemilikKab, satkerKab, "SATKER");
       const salinan = await permintaanDari(null, "SALINAN_SK");
+      // PrismaPromise lazy-thenable: `expect().rejects` Bun butuh Promise sungguhan.
       const ubah = (id: string, status: string) =>
-        prisma.$executeRawUnsafe(
+        Promise.resolve(prisma.$executeRawUnsafe(
           `UPDATE tiket SET status = $1::"StatusTiket", ditutup_pada = now() WHERE id = $2`,
           status,
           id,
-        );
+        ));
       await expect(ubah(konsultasi, "DITERUSKAN")).rejects.toThrow(/tiket_/);
       await expect(ubah(salinan, "DITERUSKAN")).rejects.toThrow(/tiket_diteruskan_hanya_perubahan_data/);
       await expect(ubah(salinan, "SELESAI")).rejects.toThrow(/tiket_status_sesuai_laci/);
@@ -548,7 +550,7 @@ describe.runIf(databaseUrl)("layanan tiket (DB uji)", () => {
     it("CHECK: jenis dan kategori sesuai laci; asal hanya pada permintaan", async () => {
       const konsultasi = await buat(peg.pemilikKab, satkerKab, "SATKER");
       const lain = await buat(peg.pemilikKab, satkerKab, "SATKER");
-      const set = (sql: string, ...nilai: unknown[]) => prisma.$executeRawUnsafe(sql, ...nilai);
+      const set = (sql: string, ...nilai: unknown[]) => Promise.resolve(prisma.$executeRawUnsafe(sql, ...nilai));
       await expect(
         set(`UPDATE tiket SET jenis_permintaan = 'SALINAN_SK' WHERE id = $1`, konsultasi),
       ).rejects.toThrow(/tiket_jenis_sesuai_laci/);

@@ -50,7 +50,7 @@ database dan menolak pengguna nonaktif atau ter-soft-delete.
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
 | Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
-| NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
+| NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
 | Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
 | Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
@@ -139,9 +139,9 @@ di-log, atau di-commit.
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run check` | Lint + typecheck + unit test, tanpa service |
-| `bun run test:unit` / `bun run test:integration` | Vitest project `unit` / `integration` (DB uji) |
-| `bun run test` / `bun run test:watch` | Vitest, kedua project |
-| `bun run test:coverage` | Kedua project dengan gate coverage (dijalankan CI) |
+| `bun run test:unit` / `bun run test:integration` | lane `unit` / `integration` (`bun test --isolate`, DB uji) |
+| `bun run test` / `bun run test:watch` | `bun test`, kedua lane |
+| `bun run test:coverage` | Kedua lane dengan gate coverage (dijalankan CI) |
 | `bun run test:e2e` | Playwright E2E headless (smoke matriks peran + axe) |
 | `bun run db:generate` | Generate Prisma client |
 | `bun run db:push` / `bun run db:migrate` | Terapkan skema |
@@ -181,10 +181,10 @@ menara/
 │   ├── shared-kernel/         # result.ts
 │   ├── types/                 # Augmentasi tipe NextAuth
 │   └── generated/prisma/      # Prisma client (gitignored)
-├── tests/                     # Vitest
+├── tests/                     # bun test
 ├── docs/                      # Dokumentasi + decisions/ (ADR) + modules/
 ├── scripts/                   # import-pak, backfill, migrate-skp
-└── vitest.config.ts           # project unit + integration, coverage
+└── bunfig.toml                # bun test: isolate; gate coverage di scripts/
 ```
 
 ### API
@@ -257,10 +257,10 @@ bun run test:coverage
 | UI / chart / form | Test presenter dan helper; `bun run check`; cek manual responsif, keyboard, loading, empty, error |
 | Lintas fitur | Uji terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
-`vitest.config.ts` menegakkan threshold global sebesar baseline terukur
-(`docs/testing.md`; promosi sampai 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka) dan threshold 80%
-(lines/functions/statements/branches) khusus `pegawai-change-log.ts` serta
-route sync snapshot/changes. Global 80% belum tercapai.
+`scripts/coverage-gate.ts` menegakkan threshold global sebesar baseline terukur
+(`scripts/coverage-thresholds.json`, `docs/testing.md`; promosi sampai 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka) dan threshold 80%
+(lines/functions) khusus `pegawai-change-log.ts` serta route sync snapshot/changes;
+branches dan statements tidak dilaporkan `bun test` (ADR 0003). Global 80% belum tercapai.
 
 Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
 `menara_<slug>_test` (lihat [testing](docs/testing.md)).

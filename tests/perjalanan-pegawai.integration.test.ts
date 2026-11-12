@@ -5,7 +5,8 @@
  * `auth` saja yang diganti, supaya sesi tidak lewat cookie NextAuth.
  */
 import { randomBytes, randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it, vi, type Mock } from "vitest";
+import { afterAll, beforeAll, expect, it, vi, type Mock } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import type { Session } from "next-auth";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -54,7 +55,7 @@ function tubuhRekomendasi(pegawaiId: string, catatan: string) {
   return { pegawaiId, periode: PERIODE, modul: "MUTASI", catatan };
 }
 
-describe.runIf(databaseUrl)("perjalanan rekomendasi pegawai", () => {
+describeRunIf(databaseUrl)("perjalanan rekomendasi pegawai", () => {
   let prisma: PrismaClient;
   let mockedAuth: Mock<() => Promise<Session | null>>;
   let kirim: (req: NextRequest) => Promise<Response>;
@@ -75,7 +76,6 @@ describe.runIf(databaseUrl)("perjalanan rekomendasi pegawai", () => {
     // ke DB uji, bukan klien yang ditinggalkan berkas lain.
     process.env.DATABASE_URL = databaseUrl!;
     lepasKlienBersama();
-    vi.resetModules();
     prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl! }) });
     const authMod = await import("@/infrastructure/auth");
     const daftarRoute = await import("../src/app/api/v1/rekomendasi/route");
@@ -190,7 +190,6 @@ describe.runIf(databaseUrl)("perjalanan rekomendasi pegawai", () => {
       if (bersama && bersama !== prisma) await bersama.$disconnect();
     } finally {
       lepasKlienBersama();
-      vi.resetModules();
       if (databaseUrlAwal === undefined) delete process.env.DATABASE_URL;
       else process.env.DATABASE_URL = databaseUrlAwal;
     }

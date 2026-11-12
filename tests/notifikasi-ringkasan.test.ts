@@ -7,7 +7,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { NotifikasiRingkasan } from "../src/core/use-cases/dashboard/NotifikasiRingkasan";
 import { AgendaKepegawaian } from "../src/core/use-cases/dashboard/AgendaKepegawaian";
 import { RingkasanKenaikanPangkat } from "../src/core/use-cases/pak/RingkasanKenaikanPangkat";

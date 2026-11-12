@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import {
   buildSidebarGroups,
   findActiveNavId,

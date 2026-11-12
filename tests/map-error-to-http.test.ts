@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { mapErrorToHttp } from "../src/interface-adapters/http/map-error-to-http";
 import {
   DomainError,

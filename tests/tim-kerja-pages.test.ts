@@ -4,10 +4,11 @@
  * satker, anomali, satker di luar cakupan, riwayat. Resolver di-mock; SSR.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireScopedPage: vi.fn(),
   listTim: vi.fn(),
   listFungsi: vi.fn(),

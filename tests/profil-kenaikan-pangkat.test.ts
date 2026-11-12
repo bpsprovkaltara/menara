@@ -6,7 +6,7 @@
  * memakai IPakQuery yang sama — fake di bawah memuaskan kedua pemanggil.
  */
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 
 import { ProfilKenaikanPangkat } from "../src/core/use-cases/pak/ProfilKenaikanPangkat";
 import { HitungProyeksiPAK } from "../src/core/use-cases/pak/HitungProyeksiPAK";

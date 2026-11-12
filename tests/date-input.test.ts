@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { DateInput } from "@/presentation/components/forms/inputs";
 
 describe("DateInput backing input", () => {

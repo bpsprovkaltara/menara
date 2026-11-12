@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { GetRencanaPeriodePageData } from "../src/core/use-cases/perencanaan/GetRencanaPeriodePageData";
 import type { IPerencanaanPageQuery } from "../src/core/repositories/IPerencanaanPageQuery";
 import type { IOpsiPegawaiQuery } from "../src/core/repositories/IOpsiPegawaiQuery";

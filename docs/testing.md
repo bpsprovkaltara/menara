@@ -6,27 +6,84 @@ headless) ada di `TESTING.md` workspace dan tidak disalin di sini.
 ## Lane dan perintah
 
 Lane Menara: server-bun, e2e, docker (`TESTING.md` §2a). Kode server dites
-di Bun (`bun --bun vitest`); Playwright berjalan di Node 24 (`.node-version`).
+di Bun dengan `bun test` (pengecualian Menara dari ADR workspace 0001, lihat
+ADR 0003); Playwright berjalan di Node 24 (`.node-version`).
 
 | Tier | Perintah | Isi |
 |---|---|---|
 | Cepat, tanpa service | `bun run check` | lint + typecheck + `test:unit` |
-| Unit | `bun run test:unit` | project Vitest `unit`: semua `tests/**/*.test.ts` kecuali `*.integration.test.ts`; tanpa DB/Redis/jaringan |
-| Integrasi | `bun run test:integration` | project `integration`: `tests/**/*.integration.test.ts` terhadap DB uji worktree, termasuk konkurensi outbox sync |
+| Unit | `bun run test:unit` | lane `unit` (`scripts/test.ts`): semua `tests/**/*.test.ts` kecuali `*.integration.test.ts`, `bun test --isolate`; tanpa DB/Redis/jaringan |
+| Integrasi | `bun run test:integration` | lane `integration`: `tests/**/*.integration.test.ts` terhadap DB uji worktree, termasuk konkurensi outbox sync |
 | Keduanya | `bun run test` | unit + integrasi |
-| Gate CI | `bun run test:coverage` | unit + integrasi dengan threshold coverage |
+| Gate CI | `bun run test:coverage` | unit + integrasi dengan threshold coverage (`scripts/coverage-gate.ts`) |
 | E2E | `bun run test:e2e` | Playwright, smoke matriks peran + axe (`E2E_SKIP_BUILD=1` memakai `.next` yang ada) |
 
 - Test yang memakai `safeTestDatabaseUrl()` wajib bernama
-  `*.integration.test.ts`; di project `unit` helper itu melempar error, jadi
+  `*.integration.test.ts`; di lane `unit` helper itu melempar error, jadi
   salah tempat gagal, bukan skip diam-diam.
-- Project `integration` tanpa `TEST_DATABASE_URL` gagal di globalSetup.
+- Lane `integration` tanpa `TEST_DATABASE_URL` gagal di `scripts/test.ts`.
   `bun run check` tidak butuh DB.
 - Parser roster, ABK, matcher, buffer, dan kontrak PAK memakai workbook
   sintetis ter-commit di `tests/fixtures/`; tidak memerlukan berkas private
   atau melewati sembilan kasus lama melalui `skipIf`.
 
+## Runner `bun test` (ADR workspace 0003)
+
+Aturan yang dibayar dengan sakit saat migrasi dari Vitest:
+
+- **Selalu lewat `scripts/test.ts`** (atau `bun run test*`). Pembungkus itu
+  memasang `--isolate` (tanpa itu `mock.module` bocor antar berkas), membatasi
+  waktu run dari luar (`MENARA_TEST_TIMEOUT_MS`, bawaan 10 menit; mode gagal
+  `bun test` adalah hang tanpa error), dan membuat/menghapus DB uji lane
+  integrasi. `bun test` polos jangan dipakai di CI.
+- **Factory `vi.mock` tidak boleh async yang memanggil `await import(...)`**:
+  berkas hang selamanya. Pakai factory sinkron dengan `import` statis di atas.
+- **Jangan impor statis modul yang juga di-`vi.mock`**; impor dinamis setelah
+  mock terpasang (pola `abk-name-mapping.integration.test.ts`). Impor statis
+  membuat rute yang dimuat belakangan memakai instance asli.
+- **`vi.doMock` / `vi.resetModules` / `importOriginal` / `inject` tidak ada.**
+  Daftarkan mock sekali per berkas; muat ulang modul dengan query
+  (`import("../x.ts?run=2")`); tangkap versi asli dengan `await import` sebelum
+  `vi.mock`; kirim konfigurasi lewat env (`MENARA_TEST_PROJECT`,
+  `MENARA_TEST_DATABASE_URL`).
+- Padanan Vitest yang hilang ada di `tests/helpers/bun-compat.ts` (`hoisted`,
+  `stubEnv`, `unstubAllEnvs`, `describeRunIf`, `itRunIf`, `poll`); tanggal
+  tetap lewat `setSystemTime` dari `bun:test`.
+- `expect(...).rejects` butuh Promise sungguhan: bungkus hasil Prisma
+  (`$executeRawUnsafe`, PrismaPromise lazy) dengan `Promise.resolve(...)`.
+- ESLint: `@vitest/eslint-plugin` tetap dipakai sebagai linter saja dan diberi
+  `settings.vitest.vitestImports: ["bun:test"]`; tanpa itu `it.only`, test tanpa
+  assertion, dan judul kembar lolos tanpa suara.
+
 ## Coverage
+
+Gate: **lines dan functions saja** (`scripts/coverage-gate.ts`). `bun test
+--coverage` tidak melaporkan branches maupun statements, dan hanya memberi total
+fungsi per berkas (FNF/FNH), bukan per fungsi.
+
+Cara hitung: unit dan integrasi dijalankan terpisah dengan lcov; lines
+dijumlahkan antar lane, functions memakai nilai terbesar per berkas (batas bawah
+gabungan sebenarnya). Bun tidak melaporkan berkas yang tidak pernah di-import,
+jadi `scripts/coverage-impor-semua.test.ts` memuat semua berkas dalam cakupan
+hanya untuk mencatat daftar barisnya; hit dari run itu tidak dipakai. Berkas yang
+gagal dimuat di luar Next (`src/app/layout.tsx`, impor `next/font`) tidak
+terhitung dan dicetak oleh gate.
+
+Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
+
+| Metrik | Terukur (covered/total) | Threshold (`scripts/coverage-thresholds.json`) |
+|---|---|---|
+| lines | 54,30% (24932/45915) | 53,5 |
+| functions | 55,31% (1209/2186) | 54,5 |
+
+Berkas gate sync (`pegawai-change-log.ts`, route `changes`/`snapshot`): 97,22% /
+84,48% / 90,91% lines, floor 80 lines dan functions.
+
+Angka di atas **tidak sebanding** dengan riwayat Vitest/istanbul di bawah:
+penyebut "baris" berbeda (Bun menghitung baris fisik berkode, istanbul baris
+statement). Pengukuran di bawah dibiarkan sebagai riwayat.
+
+### Riwayat (Vitest/istanbul, sebelum ADR 0003)
 
 Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). Metrik
 yang di-gate: lines, functions, branches, statements.
@@ -102,13 +159,14 @@ historis identik; angkanya disimpan sebagai riwayat:
   80, lewat suntingan yang ditinjau. Job CI `test:coverage` menolak laporan
   di bawah ambang yang sudah di-commit dan tidak mengubah angka itu.
   Artefak `coverage-summary` menyimpan `coverage/coverage-summary.json`
-  (reporter `json-summary`) dari run yang lulus; berkas yang hilang membuat
+  (ditulis `scripts/coverage-gate.ts`, hanya lines/functions) dari run yang lulus; berkas yang hilang membuat
   langkah upload gagal (`if-no-files-found: error`). Threshold tidak boleh
   turun, termasuk saat penyebut atau provider berubah (`TESTING.md`
   workspace §5a).
-- Bukti negatif memakai `bun run test:coverage --coverage.thresholds.lines=100`
-  (ditambah direktori laporan scratch): test lulus, proses gagal karena
-  lines 41,65% di bawah 100%. Override CLI ini tidak disimpan di konfigurasi.
+- Bukti negatif (era Vitest): override CLI `--coverage.thresholds.lines=100`. Sejak
+  ADR 0003 tidak ada override CLI; naikkan sementara floor di
+  `scripts/coverage-thresholds.json` (mis. lines 60) lalu pulihkan: proses
+  keluar 1 dengan `lines (global): … < 60%`.
   Setelah promosi threshold, `bun run check` dan `bun run test:coverage`
   lulus; hasil pengukuran tetap sama. Run CI yang lulus menyediakan ringkasan
   melalui artefak `coverage-summary`; keberadaan konfigurasi upload bukan
@@ -121,7 +179,7 @@ historis identik; angkanya disimpan sebagai riwayat:
 ## Aturan lint test
 
 `eslint.config.mjs` (blok `test/*`) menegakkan `TESTING.md` §5b sebagai
-error: `@vitest/eslint-plugin` di `tests/`, `eslint-plugin-playwright` di
+error: `@vitest/eslint-plugin` di `tests/` (linter saja; `vitestImports: ["bun:test"]`), `eslint-plugin-playwright` di
 `e2e/`, dan `require-description` dari
 `@eslint-community/eslint-plugin-eslint-comments` di keduanya. `node:assert`
 dan helper `expectCode` dihitung sebagai assertion; `expect(nilai, pesan)`
@@ -140,8 +198,8 @@ pemilihan spec di `playwright.config.ts`.
   URL server PostgreSQL 16 lokal beserta user, tanpa nama DB. Worktree tanpa
   `.env.test` sendiri memakai milik checkout utama. CI mengisi variabel yang
   sama di workflow.
-- globalSetup Vitest (`tests/global-setup.ts`) memakai
-  `tests/helpers/menara-test-db.ts`:
+- `scripts/test.ts` (lane integration) memakai `tests/helpers/database-uji.ts`
+  dan `menara-test-db.ts`:
   1. slug = `main` untuk checkout utama, nama folder worktree (snake_case)
      untuk worktree lain; `TEST_DB_SLUG` menimpanya;
   2. nama di luar `^[a-z0-9_]+_test$` ditolak sebelum query pertama;
@@ -277,7 +335,7 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
   `minimatch@>=10`→`brace-expansion` 5.0.12 (dua mayor minimatch tidak
   kompatibel; ESLint 10 tertahan peer range `eslint-config-next`),
   `js-yaml` 4.3.2 (ESLint), `sharp` 0.35.5 (Next), `source-map-js` 1.2.2
-  (PostCSS/Vite/Prisma), `vite` 8.1.6 (Vitest), serta `zod` 4.6.7
+  (PostCSS/Prisma), serta `zod` 4.6.7
   (eslint-plugin-react-hooks). Bun 1.4+ menulis format `bun.lock`
   (`lockfileVersion` 2/3) yang tidak terbaca runtime ter-pin 1.3.14;
   regenerasi lockfile selalu dengan `bunx bun@1.3.14 install`.

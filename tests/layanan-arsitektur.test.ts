@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
+import { itRunIf } from "./helpers/bun-compat";
 
 const ROOT = path.resolve(__dirname, "..");
 const DIR_USE_CASE = path.join(ROOT, "src/core/use-cases/layanan");
@@ -47,7 +48,7 @@ describe("batas arsitektur modul layanan", () => {
     }
   });
 
-  it.runIf(existsSync(BERKAS_STORE))(
+  itRunIf(existsSync(BERKAS_STORE))(
     "PrismaTiketStore tidak mengubah kolom identitas tiket dan tidak menyentuh entri",
     () => {
       const isi = sumber(BERKAS_STORE);
@@ -66,7 +67,7 @@ describe("batas arsitektur modul layanan", () => {
     },
   );
 
-  it.runIf(existsSync(BERKAS_STORE))(
+  itRunIf(existsSync(BERKAS_STORE))(
     "isi lampiran hanya dimuat ambilLampiran (ADR 0015)",
     () => {
       const isi = sumber(BERKAS_STORE);

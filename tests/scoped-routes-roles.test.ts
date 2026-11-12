@@ -4,13 +4,14 @@
  * undefined/null — kalau tidak, scope kosong bocor jadi tak terbatas).
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import { NotFoundError } from "../src/core/errors/domain-error";
 import { AppRole } from "../src/generated/prisma/enums";
 import { DASHBOARD_ROLES, HR_READ_ROLES } from "../src/shared/lib/roles";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireScoped: vi.fn(),
   requireWrite: vi.fn(),
   requireHrRead: vi.fn(),

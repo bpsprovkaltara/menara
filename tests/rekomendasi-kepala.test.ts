@@ -7,7 +7,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { UpsertRekomendasiKepala } from "../src/core/use-cases/rekomendasi/UpsertRekomendasiKepala";
 import { DeleteRekomendasiKepala } from "../src/core/use-cases/rekomendasi/DeleteRekomendasiKepala";
 import { ListRekomendasiKepala } from "../src/core/use-cases/rekomendasi/ListRekomendasiKepala";

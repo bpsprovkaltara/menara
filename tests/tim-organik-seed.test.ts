@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import type { JenisSatker } from "../src/generated/prisma/enums";
 import timOrganik from "../prisma/seed-data/tim-organik.json";
 import {

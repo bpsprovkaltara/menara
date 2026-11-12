@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { kelompokGolongan } from "../src/core/use-cases/dashboard/RingkasanStatistikSDM";
 import { AktivitasTerakhir } from "../src/core/use-cases/dashboard/AktivitasTerakhir";
 import type { IDashboardQuery } from "../src/core/repositories/IDashboardQuery";

@@ -3,7 +3,7 @@
  * substring pada `keterangan`). Fake IPakQuery, tanpa DB.
  */
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 
 import { HitungProyeksiPAK } from "../src/core/use-cases/pak/HitungProyeksiPAK";
 import type { IPakQuery } from "../src/core/repositories/IPakQuery";

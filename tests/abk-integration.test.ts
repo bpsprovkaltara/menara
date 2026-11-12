@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { RekapSelisih } from "../src/core/use-cases/abk/RekapSelisih";
 import {
   buildRekomendasiPenugasan,

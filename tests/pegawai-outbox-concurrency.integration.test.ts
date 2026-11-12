@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { PEGAWAI_OUTBOX_ADVISORY_LOCK_ID } from "../src/core/services/pegawai-change-log";
 import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 
 const databaseUrl = safeTestDatabaseUrl();
 
-describe.runIf(databaseUrl)("pegawai outbox advisory-lock concurrency", () => {
+describeRunIf(databaseUrl)("pegawai outbox advisory-lock concurrency", () => {
   it("prevents a lower cursor from committing after a higher cursor", async () => {
     const first = new Client({ connectionString: databaseUrl! });
     const second = new Client({ connectionString: databaseUrl! });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { NotFoundError } from "@/core/errors/domain-error";
 import type { EntriRow } from "@/core/repositories/ITiketStore";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";

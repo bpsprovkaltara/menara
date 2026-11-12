@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { KesehatanDataPegawai } from "../src/core/use-cases/pegawai/KesehatanDataPegawai";
 import type { PetaJabatanResult } from "../src/core/use-cases/abk/PetaJabatan";
 import { JenisJabatan, StatusPegawai } from "../src/generated/prisma/enums";

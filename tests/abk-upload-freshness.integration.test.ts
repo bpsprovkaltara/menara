@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it } from "bun:test";
+import { poll } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Client } from "pg";
 import * as XLSX from "@e965/xlsx";
@@ -137,7 +138,7 @@ it("rebuilds the complete plan after waiting for an in-flight employee correctio
     const pid = (await correction.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
     await correction.query("UPDATE pegawai SET unit_kerja_id=$1 WHERE id=$2", [otherSatker, employeeId]);
     pending = expectConflict(imports.applyAbkUploadPlan(payload, before.preview.planDigest, db));
-    await expect.poll(async () => {
+    await poll(async () => {
       const rows = await db.$queryRaw<Array<{ blocked: boolean }>>`SELECT EXISTS (
         SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
         AND ${pid}::int = ANY(pg_blocking_pids(pid))

@@ -9,11 +9,12 @@
  * berhasil padahal tidak terjadi apa-apa.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import { ConflictError } from "../src/core/errors/domain-error";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireWrite: vi.fn(),
   requireHrRead: vi.fn(),
   requireRole: vi.fn(),

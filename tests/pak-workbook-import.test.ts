@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import * as XLSX from "@e965/xlsx";
 
 import { parsePakWorkbookFile } from "../src/infrastructure/pak/parse-pak-workbook";

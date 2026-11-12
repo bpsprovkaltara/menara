@@ -4,7 +4,7 @@
  * Entity dengan perilaku sendiri punya test sendiri.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { AkBulanan } from "../src/core/entities/AkBulanan";
 import { DokumenKepegawaian } from "../src/core/entities/DokumenKepegawaian";
 import { KebutuhanPegawai } from "../src/core/entities/KebutuhanPegawai";

@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
-import { beforeAll, afterAll, describe, expect, it } from "vitest";
+import { beforeAll, afterAll, expect, it } from "bun:test";
+import { describeRunIf, poll } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Client } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
@@ -30,7 +31,7 @@ const employeeId = randomUUID();
 const units = new Map(["6500", "6501", "6502", "6503", "6504", "6571"].map((code) => [code, randomUUID()]));
 const clock = () => new Date("2026-11-10T04:00:00Z");
 
-describe.runIf(databaseUrl)("ABK conflict observations on a real disposable DB", () => {
+describeRunIf(databaseUrl)("ABK conflict observations on a real disposable DB", () => {
   let db: PrismaClient;
   const matched = () => matchAbkEmployees(parsed, abkConflictRoster, [{
     kodeBps: "6500", namaSumber: "Uji Ejaan Workbook ABK", nip: abkConflictRoster[1].nip, alasan: "Ejaan sintetis",
@@ -173,7 +174,7 @@ describe.runIf(databaseUrl)("ABK conflict observations on a real disposable DB",
       const insert = "INSERT INTO penugasan_jabatan (id,formasi_jabatan_id,pegawai_id,status_pengisian,tgl_mulai,tgl_selesai,updated_at) VALUES ($1,$2,$3,'DEFINITIF','2000-01-01','2199-12-31',now())";
       await first.query(insert, [randomUUID(), position.id, person.id]);
       pending = second.query(insert, [randomUUID(), position.id, person.id]);
-      await expect.poll(async () => {
+      await poll(async () => {
         const rows = await db.$queryRaw<Array<{ blocked: boolean }>>`SELECT cardinality(pg_blocking_pids(${secondPid}::int)) > 0 AS blocked`;
         return rows[0].blocked;
       }).toBe(true);

@@ -4,7 +4,8 @@
  * tests/fungsi-tim-routes.test.ts.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import {
   AuthenticationError,
@@ -13,7 +14,7 @@ import {
   NotFoundError,
 } from "../src/core/errors/domain-error";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireDashboardRead: vi.fn(),
   requireWrite: vi.fn(),
   listExecute: vi.fn(),

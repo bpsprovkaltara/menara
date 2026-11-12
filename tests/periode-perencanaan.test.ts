@@ -11,7 +11,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { EnsurePeriodePerencanaanAktifDanBerikutnya } from "../src/core/use-cases/periode-perencanaan/EnsurePeriodePerencanaanAktifDanBerikutnya";
 import { FinalisasiPeriodePerencanaan } from "../src/core/use-cases/periode-perencanaan/FinalisasiPeriodePerencanaan";
 import type {

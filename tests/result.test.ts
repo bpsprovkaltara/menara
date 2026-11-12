@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { NotFoundError } from "../src/core/errors/domain-error";
 import { unwrap } from "../src/interface-adapters/http/unwrap";
 import { err, isErr, isOk, ok } from "../src/shared-kernel/result";

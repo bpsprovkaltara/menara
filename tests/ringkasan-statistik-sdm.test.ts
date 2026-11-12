@@ -3,7 +3,7 @@
  * tanggal dibekukan dengan fake timer supaya kelompok usia deterministik.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
 import type { IDashboardQuery, PegawaiAgregatRow } from "../src/core/repositories/IDashboardQuery";
 import {
   RingkasanStatistikSDM,
@@ -38,10 +38,9 @@ function makeQuery(rows: PegawaiAgregatRow[], satker = [
 }
 
 beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date(2026, 5, 15));
+  setSystemTime(new Date(2026, 5, 15));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => setSystemTime());
 
 describe("kelompokGolongan", () => {
   it.each([

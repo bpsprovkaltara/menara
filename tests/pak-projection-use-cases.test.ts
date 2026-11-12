@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import type { IPakQuery } from "../src/core/repositories/IPakQuery";
 import { DaftarKenaikanPangkat } from "../src/core/use-cases/pak/DaftarKenaikanPangkat";
 

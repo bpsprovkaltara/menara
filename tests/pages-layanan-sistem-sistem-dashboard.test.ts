@@ -5,10 +5,11 @@
  * dan error domain. Resolver + auth di-mock; render lewat SSR statis.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { renderPage, searchParamsOf } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requirePageRole: vi.fn(),
   scopeUntukSession: vi.fn(),
   auth: vi.fn(),
@@ -419,12 +420,12 @@ describe("DashboardPage (/dashboard)", () => {
       [21, "Selamat malam"],
     ] as const;
     for (const [h, sapaan] of kasus) {
-      vi.useFakeTimers({ now: jam(h), toFake: ["Date"] });
+      setSystemTime(jam(h));
       try {
         const html = await renderPage(DashboardPage);
         expect(html).toContain(`[dash:${sapaan}|`);
       } finally {
-        vi.useRealTimers();
+        setSystemTime();
       }
     }
   });

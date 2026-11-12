@@ -7,7 +7,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { ListUsulan } from "../src/core/use-cases/usulan-kp/ListUsulan";
 import type {
   IUsulanKpStore,

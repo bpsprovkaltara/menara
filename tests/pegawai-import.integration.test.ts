@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as XLSX from "@e965/xlsx";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi, type Mock } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type AppRole } from "../src/generated/prisma/client";
@@ -19,7 +20,7 @@ const nip = "209901012099011059";
 const oldNip = "209901012099011058";
 const apiKey = randomBytes(32).toString("hex");
 
-describe.runIf(enabled)("impor pegawai: HTTP, transaksi nyata, Sync API", () => {
+describeRunIf(enabled)("impor pegawai: HTTP, transaksi nyata, Sync API", () => {
   let db: PrismaClient;
   let shared: PrismaClient;
   let store: PrismaPegawaiSyncStore;
@@ -58,11 +59,10 @@ describe.runIf(enabled)("impor pegawai: HTTP, transaksi nyata, Sync API", () => 
     if (!url) throw new Error("DB impor uji tidak tersedia");
     process.env.DATABASE_URL = url;
     delete (globalThis as { prisma?: PrismaClient }).prisma;
-    vi.resetModules();
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
     shared = (await import("../src/infrastructure/database/prisma/client")).prisma;
     const auth = await import("@/infrastructure/auth");
-    vi.mocked(auth.auth).mockResolvedValue({ expires: "2099-01-01", user: { id: "actor59", email: "admin@test.local", name: "Admin Uji", role: "ADMIN", roles: ["ADMIN"], pegawaiId: null } } as never);
+    (auth.auth as unknown as Mock<() => Promise<unknown>>).mockResolvedValue({ expires: "2099-01-01", user: { id: "actor59", email: "admin@test.local", name: "Admin Uji", role: "ADMIN", roles: ["ADMIN"], pegawaiId: null } } as never);
     // Singleton route harus diimpor setelah URL DB uji dipasang.
     previewRoute = (await import("../src/app/api/v1/pegawai/sync/preview/route")).POST;
     applyRoute = (await import("../src/app/api/v1/pegawai/sync/apply/route")).POST;

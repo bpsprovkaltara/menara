@@ -3,7 +3,8 @@
  * Tes pada worker yang sama mengembalikan profil ke ADMIN dulu.
  */
 import { randomBytes } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { AdminRole, AppRole, PrismaClient } from "@/generated/prisma/client";
 import { SwitchActiveRole } from "@/core/use-cases/auth/SwitchActiveRole";
@@ -21,7 +22,7 @@ const workerB = akunWorker(dasar, { runId, worker: "b" });
 const bersama = akunWorker(dasar, { runId, worker: "sama" });
 const PERAN = [AppRole.ADMIN, AppRole.PEGAWAI, AppRole.KEPALA];
 
-describe.runIf(databaseUrl)("isolasi worker", () => {
+describeRunIf(databaseUrl)("isolasi worker", () => {
   let prisma: PrismaClient;
   let pindah: SwitchActiveRole;
 

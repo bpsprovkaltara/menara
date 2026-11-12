@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import {
   AuthenticationError,
@@ -11,7 +12,7 @@ import {
 } from "../src/core/errors/domain-error";
 import { err, ok } from "../src/shared-kernel/result";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireSession: vi.fn(),
   buat: vi.fn(),
   balas: vi.fn(),

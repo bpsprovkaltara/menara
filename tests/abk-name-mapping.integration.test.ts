@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { afterAll, beforeAll, expect, it, vi, type Mock } from "vitest";
+import { afterAll, beforeAll, expect, it, vi, type Mock } from "bun:test";
 import { NextRequest } from "next/server";
 import type { Session } from "next-auth";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -10,7 +10,6 @@ import { KelolaPemetaanNama } from "@/core/use-cases/abk/KelolaPemetaanNama";
 import type * as ImportService from "@/app/api/v1/import/abk/_service";
 import type * as CollectionRoute from "@/app/api/v1/abk-name-mappings/route";
 import type * as ItemRoute from "@/app/api/v1/abk-name-mappings/[id]/route";
-import { auth } from "@/infrastructure/auth";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { siapkanDatabaseUjiLokal, hapusDatabaseUjiLokal } from "./helpers/database-uji";
 
@@ -25,7 +24,7 @@ let imports: typeof ImportService;
 let collection: typeof CollectionRoute;
 let item: typeof ItemRoute;
 // NextAuth overloads its callable; this fixture uses only its session-returning form.
-const mockedAuth = auth as unknown as Mock<() => Promise<Session | null>>;
+let mockedAuth: Mock<() => Promise<Session | null>>;
 const globalClient = globalThis as typeof globalThis & { prisma?: PrismaClient };
 let satkerId: string;
 let wrongSatker: string;
@@ -46,6 +45,7 @@ beforeAll(async () => {
   collection = await import("@/app/api/v1/abk-name-mappings/route");
   item = await import("@/app/api/v1/abk-name-mappings/[id]/route");
   deliveryDb = (await import("@/infrastructure/database/prisma/client")).prisma;
+  mockedAuth = (await import("@/infrastructure/auth")).auth as unknown as Mock<() => Promise<Session | null>>;
   mockedAuth.mockResolvedValue(null);
   for (const kodeBps of ["6500", "6501", "6502", "6503", "6504", "6571"]) {
     const unit = await db.unitKerja.create({ data: { code: "mapping-" + kodeBps, name: "Satker Uji " + kodeBps, kodeBps } });

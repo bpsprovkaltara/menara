@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
-import { expect, it } from "vitest";
+import { expect, it } from "bun:test";
 import { hapusDatabaseUjiLokal, muatEnvTest, namaDatabaseUji, siapkanDatabaseUji, urlServerUji } from "./helpers/database-uji";
 
 it("run paralel mengkloning templat tanpa berbagi data atau menghapus database run lain", async () => {
