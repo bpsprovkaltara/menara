@@ -5,10 +5,11 @@
  * riwayat tim, 404. Resolver composition & komponen klien di-mock; render SSR.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requirePageRole: vi.fn(),
   requireScopedPage: vi.fn(),
   notFound: vi.fn(() => {
@@ -92,32 +93,20 @@ vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions", () 
 // dirender renderToStaticMarkup (legacy). Stub untuk render halaman; versi
 // asli diekspor balik untuk diuji langsung (komponennya sendiri async, anak
 // sinkron, jadi bisa lewat renderPage).
-vi.mock(
-  "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel",
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel")
-      >();
-    return {
-      RiwayatTimPanel: () => "[riwayat-tim]",
-      RiwayatTimPanelAsli: actual.RiwayatTimPanel,
-    };
-  },
-);
+// Versi asli ditangkap SEBELUM mock dipasang: factory mock.module Bun tidak punya importOriginal.
+const RiwayatTimPanel = (
+  await import("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel")
+).RiwayatTimPanel;
+vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel", () => ({
+  RiwayatTimPanel: () => "[riwayat-tim]",
+}));
 
 import PegawaiPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/page";
 import PegawaiDetailPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/page";
 import PegawaiEditPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/edit/page";
 import KesehatanDataPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/kesehatan-data/page";
-import * as riwayatTimModul from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel";
 import { NotFoundError } from "../src/core/errors/domain-error";
 import { formatDurasi, hitungMasaKerja, hitungUsia } from "../src/shared/utils/masa-kerja";
-
-// Versi asli diekspor balik oleh vi.mock di atas; halaman memakai stub.
-const RiwayatTimPanel = (
-  riwayatTimModul as unknown as { RiwayatTimPanelAsli: typeof riwayatTimModul.RiwayatTimPanel }
-).RiwayatTimPanelAsli;
 
 const okv = <T>(value: T) => ({ ok: true as const, value });
 const sesi = (role: string) => ({ user: { id: "u-1", role } });

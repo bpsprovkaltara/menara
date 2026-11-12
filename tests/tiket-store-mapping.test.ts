@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it, vi } from "vitest";
+import { describe, it, vi } from "bun:test";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import {

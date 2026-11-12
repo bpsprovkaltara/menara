@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   findUnique: vi.fn(),
   update: vi.fn().mockResolvedValue({}),
 }));

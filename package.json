@@ -20,11 +20,11 @@
     "db:migrate-skp": "bun scripts/migrate-skp-to-ak-bulanan.ts",
     "api-client:create": "bun prisma/create-api-client.ts",
     "db:studio": "prisma studio",
-    "test": "bun --bun vitest run",
-    "test:unit": "bun --bun vitest run --project unit",
-    "test:integration": "bun --bun vitest run --project integration",
-    "test:coverage": "bun --bun vitest run --coverage",
-    "test:watch": "bun --bun vitest",
+    "test": "bun scripts/test.ts all",
+    "test:unit": "bun scripts/test.ts unit",
+    "test:integration": "bun scripts/test.ts integration",
+    "test:coverage": "bun scripts/coverage-gate.ts",
+    "test:watch": "bun test --watch --isolate --path-ignore-patterns '**/*.integration.test.ts' tests/",
     "test:e2e": "playwright test",
     "check": "bun run lint && bun run typecheck && bun run test:unit"
   },
@@ -61,7 +61,6 @@
     "@types/node": "^20",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "@vitest/coverage-istanbul": "4.1.12",
     "@vitest/eslint-plugin": "1.6.28",
     "dotenv": "^17.4.2",
     "esbuild": "0.28.1",
@@ -70,8 +69,7 @@
     "eslint-plugin-playwright": "2.12.2",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5",
-    "vitest": "^4.1.12"
+    "typescript": "^5"
   },
   "packageManager": "bun@1.3.14",
   "engines": {
@@ -85,7 +83,6 @@
     "postcss": ">=8.5.23",
     "sharp": "0.35.5",
     "browserslist": "4.28.7",
-    "vite": "8.1.6",
     "zod": "4.6.7",
     "fast-uri": "3.1.9",
     "minimatch@<4>brace-expansion": "1.1.21",

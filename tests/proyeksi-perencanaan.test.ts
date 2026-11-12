@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { ProyeksiPerencanaan } from "../src/core/use-cases/abk/ProyeksiPerencanaan";
 import type {
   IPetaJabatanRepository,

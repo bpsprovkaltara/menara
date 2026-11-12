@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { AuthorizationError } from "@/core/errors/domain-error";
 import { ListAntreanTiket } from "@/core/use-cases/layanan/ListAntreanTiket";
 import { ListTiketSaya } from "@/core/use-cases/layanan/ListTiketSaya";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { ConflictError } from "../src/core/errors/domain-error";
 import { PrismaKeanggotaanTimStore } from "../src/infrastructure/database/repositories/PrismaKeanggotaanTimStore";
 import type { PrismaClient } from "../src/generated/prisma/client";

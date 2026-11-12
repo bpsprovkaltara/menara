@@ -1,30 +1,21 @@
 /**
- * Sisi Vitest helper DB uji: lihat `database-uji.ts` untuk aturan nama dan
- * pembuatan DB. URL DB run dioper globalSetup lewat `provide`/`inject`.
+ * Sisi bun test helper DB uji: lihat `database-uji.ts` untuk aturan nama dan
+ * pembuatan DB. URL DB run dioper `scripts/test.ts` lewat env (`MENARA_TEST_PROJECT`, `MENARA_TEST_DATABASE_URL`).
  */
-import { inject } from "vitest";
 import { HOST_LOKAL, POLA_NAMA_DB_UJI } from "./database-uji";
 
 export * from "./database-uji";
 
-declare module "vitest" {
-  export interface ProvidedContext {
-    menaraTestDatabaseUrl: string | null;
-    /** Project Vitest yang menjalankan berkas ini (`vitest.config.ts`). */
-    menaraTestProject: "unit" | "integration";
-  }
-}
-
 /**
- * URL DB run yang disiapkan globalSetup, atau `null` (suite integrasi skip)
+ * URL DB run yang disiapkan `scripts/test.ts`, atau `null` (suite integrasi skip)
  * bila `TEST_DATABASE_URL` tidak diisi.
  */
 export function safeTestDatabaseUrl(): string | null {
-  // Project unit tidak punya globalSetup DB: test DB di sana akan skip diam-diam, jadi tolak.
-  if (inject("menaraTestProject") !== "integration") {
+  // Lane unit tidak punya DB uji: test DB di sana akan skip diam-diam, jadi tolak.
+  if (process.env.MENARA_TEST_PROJECT !== "integration") {
     throw new Error("Test ini memakai DB uji: ganti nama berkasnya menjadi *.integration.test.ts.");
   }
-  const value = inject("menaraTestDatabaseUrl");
+  const value = process.env.MENARA_TEST_DATABASE_URL;
   if (!value) return null;
   const url = new URL(value);
   const database = decodeURIComponent(url.pathname.replace(/^\//, ""));

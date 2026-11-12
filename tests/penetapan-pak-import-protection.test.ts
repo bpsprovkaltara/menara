@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { PenetapanPak } from "../src/core/entities/PenetapanPak";
 import type { IPenetapanPakRepository } from "../src/core/repositories/IPenetapanPakRepository";
 import { DeletePenetapanPak } from "../src/core/use-cases/penetapan-pak/DeletePenetapanPak";

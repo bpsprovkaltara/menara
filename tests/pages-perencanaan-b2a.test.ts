@@ -4,10 +4,11 @@
  * /formasi → peta jabatan, katalog jabatan. Resolver di-mock; render SSR.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requirePageRole: vi.fn(),
   requireScopedPage: vi.fn(),
   notFound: vi.fn(() => {

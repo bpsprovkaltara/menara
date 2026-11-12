@@ -53,11 +53,11 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `bun run db:migrate-skp` | `bun scripts/migrate-skp-to-ak-bulanan.ts` |
 | `bun run api-client:create` | `bun prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
-| `bun run test` | `bun --bun vitest run` |
-| `bun run test:unit` | `bun --bun vitest run --project unit` |
-| `bun run test:integration` | `bun --bun vitest run --project integration` |
-| `bun run test:coverage` | `bun --bun vitest run --coverage` |
-| `bun run test:watch` | `bun --bun vitest` |
+| `bun run test` | `bun scripts/test.ts all` |
+| `bun run test:unit` | `bun scripts/test.ts unit` |
+| `bun run test:integration` | `bun scripts/test.ts integration` |
+| `bun run test:coverage` | `bun scripts/coverage-gate.ts` |
+| `bun run test:watch` | `bun test --watch --isolate` (unit) |
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
@@ -103,7 +103,7 @@ bun run check
 bun run test:coverage
 ```
 
-Untuk test DB isi `TEST_DATABASE_URL` di `.env.test` sekali; globalSetup
+Untuk test DB isi `TEST_DATABASE_URL` di `.env.test` sekali; `scripts/test.ts`
 membacanya sendiri dan menyiapkan DB uji worktree ([testing](testing.md)):
 
 ```bash
@@ -111,7 +111,7 @@ cp .env.test.example .env.test   # ganti <user>
 bun run test:integration
 ```
 
-Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tidak cocok `^[a-z0-9_]+_test$` ([testing](testing.md)). Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; threshold global = baseline terukur ([testing](testing.md)). CI memakai Postgres 16 dan menjalankan generate, lint, typecheck, test:coverage (globalSetup project integration memigrasikan templat menara_main_tmpl_test), build.
+Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tidak cocok `^[a-z0-9_]+_test$` ([testing](testing.md)). Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; threshold global = baseline terukur ([testing](testing.md)). CI memakai Postgres 16 dan menjalankan generate, lint, typecheck, test:coverage (scripts/test.ts project integration memigrasikan templat menara_main_tmpl_test), build.
 
 ## Debugging
 

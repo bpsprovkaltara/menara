@@ -4,7 +4,7 @@
  * bahwa penulisan (repository) tidak terjadi saat ditolak. Repository fake in-memory.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { AppRole, StatusPegawai } from "../src/generated/prisma/enums";
 import type {
   IUserAccountRepository,

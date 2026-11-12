@@ -4,11 +4,12 @@
  * status, empty state, pagination membawa filter. Resolver di-mock; SSR.
  */
 
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { renderPage, searchParamsOf } from "./helpers/render-page";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requirePageRole: vi.fn(),
   daftar: vi.fn(),
   ringkasan: vi.fn(),
@@ -43,8 +44,7 @@ vi.mock("@/presentation/components/app/insight-band", () => ({
 vi.mock("@/presentation/components/app/term-abbr", () => ({
   TermAbbr: ({ term }: { term: string }) => `[abbr:${term}]`,
 }));
-vi.mock("@/presentation/components/ui/badge-tooltip", async () => {
-  const { createElement } = await import("react");
+vi.mock("@/presentation/components/ui/badge-tooltip", () => {
   return {
     BadgeTooltip: (p: { children: ReactNode; content: string }) =>
       createElement("span", { title: p.content }, p.children),

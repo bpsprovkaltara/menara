@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it, vi } from "vitest";
+import { describe, it, vi } from "bun:test";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { NilaiGerbangLayanan } from "../src/core/use-cases/layanan/NilaiGerbangLayanan";
 import type { IGerbangLayananQuery } from "../src/core/repositories/IGerbangLayananQuery";

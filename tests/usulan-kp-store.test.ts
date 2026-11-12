@@ -5,7 +5,7 @@
  * dipetakan menjadi entity.
  */
 import assert from "node:assert/strict";
-import { describe, it, vi } from "vitest";
+import { describe, it, vi } from "bun:test";
 
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaUsulanKpStore } from "../src/infrastructure/database/repositories/PrismaUsulanKpStore";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it, vi, beforeEach, type Mock } from "vitest";
+import { describe, it, vi, beforeEach, type Mock } from "bun:test";
 import type { Session } from "next-auth";
 
 vi.mock("@/infrastructure/auth", () => ({
@@ -35,8 +35,8 @@ import { DomainError } from "@/core/errors/domain-error";
 // `auth` adalah fungsi ber-overload (juga middleware wrapper); persempit ke
 // signature pemanggilan tanpa argumen agar `mockResolvedValue` terketik benar.
 const mockedAuth = auth as unknown as Mock<() => Promise<Session | null>>;
-const mockedUserFindFirst = prisma.user.findFirst as unknown as Mock;
-const mockedUnitKerjaFindMany = prisma.unitKerja.findMany as unknown as Mock;
+const mockedUserFindFirst = prisma.user.findFirst as unknown as Mock<() => Promise<unknown>>;
+const mockedUnitKerjaFindMany = prisma.unitKerja.findMany as unknown as Mock<() => Promise<unknown>>;
 
 function sessionWithRole(
   role: AppRole,

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, it } from "vitest";
+import { expect, it } from "bun:test";
 
 const ROOT = path.resolve(__dirname, "..");
 const SCRIPT = ".claude/skills/verify-menara/scripts/verify.ts";

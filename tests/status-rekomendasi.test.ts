@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { jalurKepalaPegawai, statusRekomendasi } from "../src/core/services/status-rekomendasi";
 
 const units = [

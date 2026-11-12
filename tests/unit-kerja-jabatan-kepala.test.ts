@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { UpdateUnitKerja } from "../src/core/use-cases/unit-kerja/UpdateUnitKerja";
 import { UnitKerja } from "../src/core/entities/UnitKerja";
 import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";

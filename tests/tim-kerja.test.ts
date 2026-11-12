@@ -17,7 +17,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { TambahkanAnggotaTim } from "../src/core/use-cases/tim-kerja/TambahkanAnggotaTim";
 import { KeluarkanPegawaiDariTim } from "../src/core/use-cases/tim-kerja/KeluarkanPegawaiDariTim";
 import { UbahJabatanPenugasanAnggota } from "../src/core/use-cases/tim-kerja/UbahJabatanPenugasanAnggota";

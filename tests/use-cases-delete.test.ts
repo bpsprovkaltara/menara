@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { DeletePenilaianMutasi } from "../src/core/use-cases/mutasi/DeletePenilaianMutasi";
 import { DeleteAkBulanan } from "../src/core/use-cases/ak-bulanan/DeleteAkBulanan";
 import { DeletePenilaianTugasBelajar } from "../src/core/use-cases/tugas-belajar/DeletePenilaianTugasBelajar";

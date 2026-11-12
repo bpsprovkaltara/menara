@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import * as XLSX from "@e965/xlsx";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 import { makeSyntheticWorkbook } from "./helpers/pak-workbook";

@@ -8,10 +8,11 @@
  * middleware NYATA (termasuk perbandingan timing-safe).
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireApiClient: vi.fn(),
   findFirst: vi.fn(),
   findMany: vi.fn(),

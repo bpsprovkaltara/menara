@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { ringkasKepemimpinanUnit } from "../src/shared/lib/kepemimpinan-unit";
 import { StatusPegawai } from "../src/generated/prisma/enums";
 import type { PrismaClient } from "../src/generated/prisma/client";

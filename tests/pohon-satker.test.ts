@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { jalurKeAkar } from "../src/shared/lib/pohon-satker";
 
 // Pohon satker mengikuti Peraturan BPS 5/2023 Pasal 8.

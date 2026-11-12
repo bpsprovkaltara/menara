@@ -4,12 +4,13 @@
  */
 
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 
 import { ConflictError } from "@/core/errors/domain-error";
 import { err, ok } from "@/shared-kernel/result";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireRole: vi.fn(),
   list: vi.fn(),
   create: vi.fn(),

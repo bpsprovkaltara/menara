@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import * as XLSX from "@e965/xlsx";
 import { buildPegawaiSyncPlan, parsePegawaiWorkbook, PegawaiSyncValidationError } from "../src/core/use-cases/pegawai/SyncPegawaiFromExcel";
 import { readImportFileFromFormData } from "../src/app/api/v1/import/_shared";

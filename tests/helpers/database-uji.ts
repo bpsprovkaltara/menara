@@ -1,6 +1,6 @@
 /**
  * Database uji per worktree (TESTING.md workspace §2), tanpa ketergantungan
- * Vitest: dipakai globalSetup Vitest dan persiapan E2E Playwright.
+ * runner: dipakai scripts/test.ts (lane integration) dan persiapan E2E Playwright.
  *
  * Templat per worktree dimigrasikan ulang bila hash migrasi berubah.
  * Setiap run memakai DB dengan identitas acak tersendiri, termasuk ketika

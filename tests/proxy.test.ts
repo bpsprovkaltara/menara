@@ -3,10 +3,11 @@
  * Bukan pengganti authorization per route; ini hanya memastikan gerbang kasar tidak longgar.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 
-const authMock = vi.hoisted(() => vi.fn());
+const authMock = hoisted(() => vi.fn());
 vi.mock("@/infrastructure/auth", () => ({ auth: authMock }));
 
 import { proxy, config } from "../proxy";

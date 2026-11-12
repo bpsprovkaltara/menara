@@ -7,12 +7,13 @@
  * `finalisasiOlehId` tercatat untuk pemanggil yang menang (atribusi audit
  * tidak rusak). Kalah yang throw di dalam $transaction di-rollback Prisma.
  *
- * Hanya aktif bila globalSetup menyiapkan DB uji worktree
+ * Hanya aktif bila `scripts/test.ts` menyiapkan DB uji worktree
  * (`tests/helpers/menara-test-db.ts`).
  */
 
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPeriodePerencanaanRepository } from "@/infrastructure/database/repositories/PrismaPeriodePerencanaanRepository";
@@ -21,7 +22,7 @@ import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 
 const databaseUrl = safeTestDatabaseUrl();
 
-describe.runIf(databaseUrl)("finalisasi periode-perencanaan race", () => {
+describeRunIf(databaseUrl)("finalisasi periode-perencanaan race", () => {
   let prisma: PrismaClient;
   let repo: PrismaPeriodePerencanaanRepository;
 
@@ -75,7 +76,7 @@ describe.runIf(databaseUrl)("finalisasi periode-perencanaan race", () => {
     expect(rejected[0].reason).toBeInstanceOf(ConflictError);
 
     const winnerId = (fulfilled[0].value as { finalisasiOlehId: string | null }).finalisasiOlehId;
-    expect([userA, userB]).toContain(winnerId);
+    expect(winnerId === userA || winnerId === userB).toBe(true);
 
     const row = await prisma.periodePerencanaan.findUniqueOrThrow({
       where: { id: periodeId },

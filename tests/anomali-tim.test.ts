@@ -11,7 +11,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { ringkasAnomaliTim } from "../src/shared/lib/anomali-tim";
 import { StatusPegawai } from "../src/generated/prisma/client";
 

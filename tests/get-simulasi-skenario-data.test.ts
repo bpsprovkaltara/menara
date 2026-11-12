@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { GetSimulasiSkenarioData } from "../src/core/use-cases/pak/GetSimulasiSkenarioData";
 import type { IPakQuery } from "../src/core/repositories/IPakQuery";
 import type { ISkenarioProyeksiRepository } from "../src/core/repositories/ISkenarioProyeksiRepository";

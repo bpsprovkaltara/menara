@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import {
   SaranPromosi,
   resolveJenjangBerikutnya,

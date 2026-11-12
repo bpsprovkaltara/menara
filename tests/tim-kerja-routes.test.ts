@@ -4,7 +4,8 @@
  * Kontrak org-wide: tanpa unitKerjaId/peran/jenis/PRIMARY; slot + satker wajib.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import {
   AuthenticationError,
@@ -14,7 +15,7 @@ import {
   ValidationError,
 } from "../src/core/errors/domain-error";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireScoped: vi.fn(),
   requireWrite: vi.fn(),
   listExecute: vi.fn(),

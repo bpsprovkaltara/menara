@@ -9,6 +9,10 @@ tests
 # E2E dan config Playwright mengimpor tests/; tidak dibutuhkan image.
 e2e
 playwright.config.ts
+# Lane test dan gate coverage mengimpor tests/ (ADR 0003); next build ikut meng-typecheck
+# **/*.ts, jadi tanpa ini image gagal build karena tests/ tidak ada.
+scripts/test.ts
+scripts/coverage-*
 coverage
 .vscode
 .claude

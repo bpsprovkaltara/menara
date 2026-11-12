@@ -5,23 +5,18 @@
  * Guard dan use case di-mock; schema Zod dan withErrorMapping nyata.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 
-// Kelas error harus berasal dari registry modul yang sama dengan route; setelah
-// vi.resetModules() impor statis akan menjadi kelas berbeda dan instanceof gagal.
-type Errors = typeof import("../src/core/errors/domain-error");
-let AuthenticationError: Errors["AuthenticationError"];
-let AuthorizationError: Errors["AuthorizationError"];
-let ConflictError: Errors["ConflictError"];
-let NotFoundError: Errors["NotFoundError"];
-const loadErrors = async () => {
-  ({ AuthenticationError, AuthorizationError, ConflictError, NotFoundError } = await import(
-    "../src/core/errors/domain-error"
-  ));
-};
+import {
+  AuthenticationError,
+  AuthorizationError,
+  ConflictError,
+  NotFoundError,
+} from "../src/core/errors/domain-error";
 
-const guards = vi.hoisted(() => ({
+const guards = hoisted(() => ({
   requireHrRead: vi.fn(),
   requireRole: vi.fn(),
   requireWrite: vi.fn(),
@@ -131,6 +126,25 @@ const SPECS: Spec[] = [
   },
 ];
 
+/** Use case palsu per route; mock.module Bun tidak punya doMock/resetModules, jadi didaftarkan sekali. */
+const EXECS = Object.fromEntries(
+  SPECS.map((spec) => [
+    spec.dir,
+    { list: vi.fn(), create: vi.fn(), get: vi.fn(), update: vi.fn(), del: vi.fn() },
+  ]),
+);
+for (const spec of SPECS) {
+  const e = spec.entity;
+  const exec = EXECS[spec.dir];
+  vi.mock(`@/application/composition/${spec.comp}`, () => ({
+    [`resolveList${e}UseCase`]: () => ({ execute: exec.list }),
+    [`resolveCreate${e}UseCase`]: () => ({ execute: exec.create }),
+    [`resolveGet${e}UseCase`]: () => ({ execute: exec.get }),
+    [`resolveUpdate${e}UseCase`]: () => ({ execute: exec.update }),
+    [`resolveDelete${e}UseCase`]: () => ({ execute: exec.del }),
+  }));
+}
+
 const json = (method: string, body?: unknown, search = "") =>
   new NextRequest(`http://test/api${search}`, {
     method,
@@ -139,21 +153,19 @@ const json = (method: string, body?: unknown, search = "") =>
 const idCtx = { params: Promise.resolve({ id: "row-1" }) };
 
 describe.each(SPECS)("CRUD route /api/v1/$dir", (spec) => {
-  const exec = {
-    list: vi.fn(),
-    create: vi.fn(),
-    get: vi.fn(),
-    update: vi.fn(),
-    del: vi.fn(),
-  };
+  const exec = EXECS[spec.dir];
   const entity = { toJSON: () => ({ id: "row-1" }) };
   let collection: Record<string, Handler>;
   let item: Record<string, IdHandler>;
 
-  beforeEach(async () => {
-    vi.resetModules();
-    await loadErrors();
-    vi.clearAllMocks();
+  beforeAll(async () => {
+    collection = (await import(/* @vite-ignore */ `../src/app/api/v1/${spec.dir}/route`)) as never;
+    item = (await import(/* @vite-ignore */ `../src/app/api/v1/${spec.dir}/[id]/route`)) as never;
+  });
+
+  beforeEach(() => {
+    for (const fn of Object.values(exec)) fn.mockReset();
+    for (const fn of Object.values(guards)) fn.mockReset();
     guards.requireHrRead.mockResolvedValue({ user: { id: "u-1", role: "ADMIN" } });
     guards.requireRole.mockResolvedValue({ user: { id: "u-1", role: "ADMIN" } });
     guards.requireWrite.mockResolvedValue({ user: { id: "u-1", role: "ADMIN" } });
@@ -162,17 +174,6 @@ describe.each(SPECS)("CRUD route /api/v1/$dir", (spec) => {
     exec.get.mockResolvedValue({ ok: true, value: entity });
     exec.update.mockResolvedValue({ ok: true, value: entity });
     exec.del.mockResolvedValue({ ok: true, value: undefined });
-
-    const e = spec.entity;
-    vi.doMock(`@/application/composition/${spec.comp}`, () => ({
-      [`resolveList${e}UseCase`]: () => ({ execute: exec.list }),
-      [`resolveCreate${e}UseCase`]: () => ({ execute: exec.create }),
-      [`resolveGet${e}UseCase`]: () => ({ execute: exec.get }),
-      [`resolveUpdate${e}UseCase`]: () => ({ execute: exec.update }),
-      [`resolveDelete${e}UseCase`]: () => ({ execute: exec.del }),
-    }));
-    collection = (await import(/* @vite-ignore */ `../src/app/api/v1/${spec.dir}/route`)) as never;
-    item = (await import(/* @vite-ignore */ `../src/app/api/v1/${spec.dir}/[id]/route`)) as never;
   });
 
   describe("GET (list)", () => {
@@ -320,12 +321,10 @@ describe.each(SPECS)("CRUD route /api/v1/$dir", (spec) => {
 
 describe("POST /api/v1/dokumen-kepegawaian — uploadedById", () => {
   it("diisi dari sesi bila body tidak menyebutkan", async () => {
-    vi.resetModules();
-    const create = vi.fn().mockResolvedValue({ ok: true, value: { toJSON: () => ({ id: "d-1" }) } });
+    const create = EXECS["dokumen-kepegawaian"].create;
+    create.mockReset();
+    create.mockResolvedValue({ ok: true, value: { toJSON: () => ({ id: "d-1" }) } });
     guards.requireWrite.mockResolvedValue({ user: { id: "session-user", role: "ADMIN" } });
-    vi.doMock("@/application/composition/dokumen-kepegawaian", () => ({
-      resolveCreateDokumenKepegawaianUseCase: () => ({ execute: create }),
-    }));
     const { POST } = await import("../src/app/api/v1/dokumen-kepegawaian/route");
     const res = await POST(
       json("POST", {

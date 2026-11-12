@@ -7,7 +7,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it, vi } from "vitest";
+import { describe, it, vi } from "bun:test";
 import { DeleteUnitKerja } from "../src/core/use-cases/unit-kerja/DeleteUnitKerja";
 import type {
   IUnitKerjaRepository,

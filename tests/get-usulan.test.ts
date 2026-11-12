@@ -3,7 +3,7 @@
  * lagi memegang repository langsung).
  */
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { GetUsulan } from "../src/core/use-cases/usulan-kp/GetUsulan";
 import type { IUsulanKpStore } from "../src/core/repositories/IUsulanKpStore";
 import { UsulanKenaikanPangkat } from "../src/core/entities/UsulanKenaikanPangkat";

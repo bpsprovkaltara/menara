@@ -7,12 +7,13 @@
  * baris PenugasanJabatan baru (bukan dua). Kalah yang throw di dalam
  * $transaction di-rollback Prisma — tidak ada tulisan parsial.
  *
- * Hanya aktif bila globalSetup menyiapkan DB uji worktree
+ * Hanya aktif bila `scripts/test.ts` menyiapkan DB uji worktree
  * (`tests/helpers/menara-test-db.ts`); tidak pernah mengarah ke DB dev/produksi.
  */
 
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "bun:test";
+import { describeRunIf } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
@@ -21,7 +22,7 @@ import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 
 const databaseUrl = safeTestDatabaseUrl();
 
-describe.runIf(databaseUrl)("realisasi rencana-penugasan race", () => {
+describeRunIf(databaseUrl)("realisasi rencana-penugasan race", () => {
   let prisma: PrismaClient;
   let repo: PrismaRencanaPenugasanRepository;
 

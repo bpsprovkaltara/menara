@@ -1,7 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { BunPasswordHasher } from "@/infrastructure/auth/BunPasswordHasher";
 
-// Adapter asli di bawah Bun (Vitest project unit, `bun --bun`), bukan mock.
+// Adapter asli di bawah Bun (lane unit, `bun test`), bukan mock.
 const hasher = new BunPasswordHasher(4);
 const comparePassword = (password: string, hash: string) => hasher.verify(password, hash);
 

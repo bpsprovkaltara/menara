@@ -4,7 +4,7 @@
  * salah diuji. Pencabutan selalu boleh; setiap penulisan beraudit.
  */
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { TetapkanKepalaUnit } from "../src/core/use-cases/unit-kerja/TetapkanKepalaUnit";
 import type { IUnitKerjaRepository } from "../src/core/repositories/IUnitKerjaRepository";
 import type { IUnitKerjaKepalaStore } from "../src/core/repositories/IUnitKerjaKepalaStore";

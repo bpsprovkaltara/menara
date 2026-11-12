@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it } from "bun:test";
 import { nilaiKelayakanKepala } from "../src/core/services/kelayakan-kepala";
 import { StatusPegawai } from "../src/generated/prisma/enums";
 

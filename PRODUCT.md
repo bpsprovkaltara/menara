@@ -14,7 +14,7 @@ web
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
 | Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
-| NextAuth / Vitest | 5.0.0-beta.32 / 4.1.8 |
+| NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
 | ECharts / Zod | 6.1.0 / 4.4.3 |
 | Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
 | Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 17; CI Bun 1.3.14 / Postgres 16 |

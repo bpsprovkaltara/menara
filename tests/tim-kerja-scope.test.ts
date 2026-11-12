@@ -7,11 +7,12 @@
  * - GET /tim-kerja/[id] di luar cakupan jenis → 404, bukan 403.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
 import { NotFoundError } from "../src/core/errors/domain-error";
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   requireScoped: vi.fn(),
   listExecute: vi.fn(),
   getExecute: vi.fn(),

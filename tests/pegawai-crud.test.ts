@@ -7,7 +7,7 @@
  */
 
 import assert from "node:assert/strict";
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, it, vi } from "bun:test";
 import { CreatePegawai } from "../src/core/use-cases/pegawai/CreatePegawai";
 import { GetPegawai } from "../src/core/use-cases/pegawai/GetPegawai";
 import { ListPegawai } from "../src/core/use-cases/pegawai/ListPegawai";
