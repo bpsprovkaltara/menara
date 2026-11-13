@@ -79,6 +79,22 @@ Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
 Berkas gate sync (`pegawai-change-log.ts`, route `changes`/`snapshot`): 97,22% /
 84,48% / 90,91% lines, floor 80 lines dan functions.
 
+### Tahap 4 (2026-11-12): integration test sisa repo Prisma
+
+Test baru: 24 repo Prisma lagi (19 berkas `tests/repo-*.integration.test.ts`,
+termasuk tiga repo pilot) diuji langsung lewat `new PrismaX(prisma)`. Integration
+358 test (52 berkas), unit tidak berubah (2090 test, 168 berkas).
+
+| Metrik | Terukur (covered/total) | Threshold global |
+|---|---|---|
+| lines | 64,94% (29840/45950) | 64,5 |
+| functions | 71,82% (1570/2186) | 71 |
+
+Area `src/infrastructure/database/`: lines 70,97% -> 87,35% (5503/6300), floor
+86,5; functions 100% (397/397), floor 99,5. Area lain tidak berubah. Repo yang
+masih punya celah >= 15 baris (mis. `PrismaUsulanKpStore`, `PrismaTiketStore`,
+`PrismaPerencanaanPageQuery`) belum dikerjakan.
+
 ### Tahap 3 (2026-11-12): integration test repo Prisma + route/use case
 
 Test baru: 22 repo di `src/infrastructure/database/repositories/` diuji langsung
