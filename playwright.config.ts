@@ -69,7 +69,10 @@ export default defineConfig({
   // Lulus setelah retry tetap gagal di CI; retry 1 hanya untuk merekam trace (TESTING.md §5).
   failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: referenceOnly || process.env.CI ? 1 : undefined,
+  // PW_WORKERS adalah anggaran mesin (TESTING.md §5e); jangan kembali ke default Playwright.
+  workers: referenceOnly || process.env.CI ? 1 : Number(process.env.PW_WORKERS ?? 2),
+  // Run yang macet harus melepas browser slot. Mencakup build dan seed di webServer.
+  globalTimeout: 45 * 60_000,
   outputDir: path.join("test-results", process.env.TEST_RUN_ID),
   reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: path.join("playwright-report", process.env.TEST_RUN_ID) }]] : "list",
   use: {

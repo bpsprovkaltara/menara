@@ -324,6 +324,16 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
 ## E2E
 
 - Pasang browser sekali: `bunx playwright install chromium`.
+- `bun run test:e2e` berjalan lewat `scripts/browser-slot.sh`, yang mengambil
+  satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah
+  bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu,
+  lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal,
+  `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py
+  apply --only local-bin-links`). Sub-agent tidak menjalankan lane ini; gate
+  menjalankannya sekali.
+- Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run
+  dibatasi `globalTimeout` 45 menit. Lane referensi (`E2E_REFERENCE_ONLY=1`)
+  tetap 1 worker.
 - `playwright.config.ts` memilih port bebas, lalu webServer
   (`reuseExistingServer: false`) menjalankan `e2e/siapkan-db.ts` (DB
   `menara_<slug>_e2e_<run-id>_test` dari templat worktree, lalu `db:seed` dengan data
@@ -353,6 +363,14 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
 - `E2E_BASE_URL` mengganti webServer lokal dengan server luar (mis. image
   produksi di CI); tanpa webServer dan tanpa DB lokal. Akun uji harus sudah
   di-seed di server itu.
+
+## Profil lane
+
+Menara adalah app Next.js full stack (`TESTING.md` §9). Bobot utama test ada
+di tier unit dan integration, lewat route handler dan server action terhadap
+Postgres uji. Lane browser hanya untuk smoke matriks peran dengan axe, form
+login, dan beberapa journey UI. Test baru untuk logika, kontrak sinkronisasi,
+atau otorisasi masuk ke tier integration, bukan ke E2E.
 
 ## CI
 
