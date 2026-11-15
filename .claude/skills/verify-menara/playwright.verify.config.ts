@@ -19,7 +19,9 @@ export default defineConfig({
   // Playwright menghapus outputDir di awal run: subfolder sendiri agar bukti fitur tidak ikut terhapus.
   outputDir: path.join(ROOT, "test-results/verify/.playwright"),
   retries: 0,
-  workers: 1,
+  // Journey memakai state bersama, tetap serial dalam anggaran worker mesin.
+  workers: Math.min(1, Number(process.env.PW_WORKERS ?? 2)),
+  globalTimeout: 45 * 60_000,
   reporter: "list",
   use: {
     baseURL,
