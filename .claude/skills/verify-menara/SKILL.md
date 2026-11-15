@@ -68,9 +68,14 @@ Drive menyegarkannya. Jalankan doctor dulu setiap kali ada yang janggal.
 ## Drive
 
 ```bash
-bunx playwright test -c .claude/skills/verify-menara/playwright.verify.config.ts            # semua fitur
-bunx playwright test -c .claude/skills/verify-menara/playwright.verify.config.ts -g sync-api  # satu fitur
+scripts/browser-slot.sh bunx playwright test -c .claude/skills/verify-menara/playwright.verify.config.ts            # semua fitur
+scripts/browser-slot.sh bunx playwright test -c .claude/skills/verify-menara/playwright.verify.config.ts -g sync-api  # satu fitur
 ```
+
+Langkah ini menyalakan Chromium, jadi wajib lewat `scripts/browser-slot.sh`
+(`TESTING.md` §5e): satu browser slot per mesin, dan sub-agent tidak
+menjalankannya. Server yang dinyalakan `launch` bukan browser dan tidak
+memegang slot.
 
 - Project `setup` memakai ulang `e2e/auth.setup.ts`: login lewat form per akun
   aktif dan menulis `e2e/.auth/<akun>.json` untuk instance ini.
