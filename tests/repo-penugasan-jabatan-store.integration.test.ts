@@ -87,23 +87,37 @@ describeRunIf(databaseUrlUji)("PrismaPenugasanJabatanStore (DB uji)", () => {
     })).rejects.toThrow("Batalkan uji");
     expect(await prisma.penugasanJabatan.count({ where: { pegawaiId: pegawai[3] } })).toBe(0);
   });
-  it("Serializable menolak write skew dua transaksi yang membaca himpunan sama", async () => {
+  it.each([false, true])("Serializable menolak write skew dengan gerbang commit: %s", async (tahanCommit) => {
     // Dua pegawai berbeda menghindari unique per pegawai; hanya SSI yang menahan write skew ini.
-    await prisma.penugasanJabatan.deleteMany({ where: { pegawaiId: pegawai[1] } });
+    await prisma.penugasanJabatan.deleteMany({ where: { pegawaiId: { in: [pegawai[1]!, pegawai[3]!] } } });
     let tiba = 0;
     let lepas!: () => void;
     const gerbang = new Promise<void>((resolve) => { lepas = resolve; });
+    let menulis = 0;
+    let lepasCommit!: () => void;
+    const gerbangCommit = new Promise<void>((resolve) => { lepasCommit = resolve; });
     const jalankan = (id: string) => store.withSerializableTx(async (tx) => {
       const rows = await tx.findPegawaiUntukPenempatan([pegawai[1]!, pegawai[3]!]);
       expect(rows.every((r) => r.penugasanAktifIds.length === 0)).toBe(true);
       if (++tiba === 2) lepas();
       await gerbang;
-      await tx.createPenugasan({ pegawaiId: id, formasiJabatanId: formasi, statusPengisian: "DEFINITIF", tglMulai: null });
+      try {
+        await tx.createPenugasan({ pegawaiId: id, formasiJabatanId: formasi, statusPengisian: "DEFINITIF", tglMulai: null });
+      } finally {
+        if (++menulis === 2) lepasCommit();
+      }
+      if (tahanCommit) await gerbangCommit;
     });
     const hasil = await Promise.allSettled([jalankan(pegawai[1]!), jalankan(pegawai[3]!)]);
     expect(hasil.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const gagal = hasil.find((r) => r.status === "rejected");
-    expect(gagal?.status === "rejected" ? gagal.reason : null).toMatchObject({ code: "P2034" });
+    // Konflik query dipetakan Prisma ke P2034; konflik COMMIT dapat keluar
+    // langsung dari adapter pg. Keduanya harus konflik transaksi nyata,
+    // bukan sekadar sembarang rejection yang kebetulan menyisakan satu baris.
+    const error = gagal?.reason;
+    expect(error?.code === "P2034" || (
+      error?.name === "DriverAdapterError" && error?.cause?.kind === "TransactionWriteConflict"
+    )).toBe(true);
     expect(await prisma.penugasanJabatan.count({ where: { pegawaiId: { in: [pegawai[1]!, pegawai[3]!] } } })).toBe(1);
   });
 });
