@@ -12,44 +12,35 @@ Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan 
 
 ## Stack
 
-| Teknologi | Versi terkunci / sumber |
-|---|---|
-| Next.js / React | 16.4.4 / 19.2.8 |
-| Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
-| Tailwind / TypeScript | 4.3.0 / 5.9.3 |
-| NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
-| ECharts / Zod | 6.1.0 / 4.6.7 |
-| Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
-| Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
-
-Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
+Versi dan tech stack: lihat `docs/architecture.md` (bagian Tech stack) dan `README.md`.
 
 ## Perintah
 
 | Script | Perintah verbatim |
 |---|---|
-| `bun run dev` | `bun --bun next dev -p 3002` |
-| `bun run build` | `NODE_ENV=production bun --bun next build --webpack` |
-| `bun run start` | `bun --bun next start -p 3001` |
+| `bun run dev` | `next dev -p 3002` |
+| `bun run build` | `next build` |
+| `bun run start` | `next start -p 3001` |
 | `bun run lint` | `eslint` |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run db:generate` | `prisma generate` |
 | `bun run db:push` | `prisma db push` |
 | `bun run db:migrate` | `prisma migrate dev` |
-| `bun run db:seed` | `bun prisma/seed.ts` |
-| `bun run db:bundle-scripts` | `bun scripts/bundle-db-scripts.mjs` |
-| `bun run db:backfill-katalog-jabatan` | `bun scripts/backfill-katalog-jabatan.ts` |
-| `bun run db:import-pak` | `bun scripts/import-pak.ts` |
-| `bun run db:backfill-changelog` | `bun prisma/backfill-pegawai-changelog.ts` |
-| `bun run db:migrate-skp` | `bun scripts/migrate-skp-to-ak-bulanan.ts` |
-| `bun run api-client:create` | `bun prisma/create-api-client.ts` |
+| `bun run db:seed` | `tsx prisma/seed.ts` |
+| `bun run db:import` | `tsx prisma/import-pegawai.ts` |
+| `bun run db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
+| `bun run db:import-abk` | `tsx scripts/import-abk.ts` |
+| `bun run db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
+| `bun run db:import-pak` | `tsx scripts/import-pak.ts` |
+| `bun run db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
+| `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
+| `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
-| `bun run test` | `bun scripts/test.ts all` (`bun test --isolate`, lane `unit` + `integration`) |
-| `bun run test:unit` | `bun scripts/test.ts unit` |
-| `bun run test:integration` | `bun scripts/test.ts integration` |
-| `bun run test:coverage` | `bun scripts/coverage-gate.ts` (gate yang dijalankan CI) |
-| `bun run test:watch` | `bun test --watch --isolate` (unit) |
+| `bun run test` | `bun --bun vitest run` (project `unit` + `integration`) |
+| `bun run test:unit` | `bun --bun vitest run --project unit` |
+| `bun run test:integration` | `bun --bun vitest run --project integration` |
+| `bun run test:coverage` | `bun --bun vitest run --coverage` (gate yang dijalankan CI) |
+| `bun run test:watch` | `bun --bun vitest` |
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
@@ -59,16 +50,12 @@ Semua perintah dijalankan dari root repositori. Prasyarat: Bun 1.3.14, PostgreSQ
 **mengubah state eksternal**. Terdaftar di sini bukan berarti boleh dijalankan;
 butuh permintaan eksplisit dan verifikasi `DATABASE_URL` lebih dulu.
 
-Pengisian pegawai dan ABK operasional melalui UI preview/apply. Seed produksi
-hanya referensi/bootstrap; peralihan sumber lama mengikuti
-`docs/operations.md` → Peralihan privat sumber ABK.
-
 ## Sumber kebenaran
 
 Urutan saat sumber berbeda: (1) permintaan pengguna saat ini dan invariant
 keamanan di dokumen ini; (2) `package.json`, `bun.lock`, `next.config.ts`,
 `tsconfig.json`, `prisma.config.ts`, `prisma/schema.prisma`, migrasi,
-`bunfig.toml`, `scripts/test.ts`, `scripts/coverage-gate.ts`, `scripts/coverage-thresholds.json`; (3) implementasi dan test aktual di `src/` dan `tests/`;
+`vitest*.config.ts`; (3) implementasi dan test aktual di `src/` dan `tests/`;
 (4) `README.md` dan ADR.
 
 Dokumen lama bisa tertinggal. Contoh nyata: rujukan `middleware.ts` atau guard
@@ -78,30 +65,7 @@ fitur, command, endpoint, gate CI, atau jaminan coverage.
 
 ## Struktur / Lapisan
 
-Aturan dependensi Clean Architecture: domain ada di paling dalam dan tidak
-mengetahui UI, HTTP, Next.js, maupun Prisma repository konkret. Arah eksekusi
-bukan arah dependensi.
-
-| Lapisan | Lokasi dan invariant |
-|---|---|
-| Domain | `src/core/{entities,repositories,use-cases,errors,services}/` — entity dan aturan bisnis bebas framework; repository hanya port/interface |
-| Result | `src/shared-kernel/result.ts` — use case mengembalikan `Promise<Result<T, DomainError>>`; kegagalan bisnis yang diharapkan tidak dilempar |
-| Application | `src/application/composition/<domain>.ts` — composition root yang memasangkan use case dengan repository Prisma; route CRUD tidak membuat repository sendiri |
-| HTTP adapter | `src/interface-adapters/http/` — `withErrorMapping`, `mapErrorToHttp`, `unwrap`, helper `ok`/`created`/`noContent` |
-| Infrastructure | `src/infrastructure/` — implementasi port, mapper record Prisma → entity, auth, pipeline workbook |
-| Delivery/UI | `src/app/`, `src/presentation/components/`, `src/shared/` — route, page, komponen, schema Zod, hook, helper presentasi |
-
-Composition root memang boleh mengimpor domain dan adapter konkret; itu memang
-tugasnya. Seluruh page dan server action di `src/app` non-API mengakses data
-hanya lewat resolver composition — **tidak ada lagi impor Prisma di delivery
-layer**, dan itu ditegakkan lint lewat `eslint.legacy-allowlist.mjs`
-(`APP_LAYER_ALLOWLIST` kosong, `APP_LAYER_MAX = 0`). Kontrak lengkap layer,
-alur baku, dan pengecualian ada di `docs/architecture.md`. Pipeline impor di `app/api/v1/import/*/_service.ts` dan route sync di
-`app/api/sync/v1/` adalah orkestrasi khusus yang sudah ada — **jangan
-menjadikannya preseden** untuk route CRUD yang mengakses Prisma langsung.
-
-Alur request normal:
-`proxy.ts → route handler → authz → Zod → resolver/composition → use case → repository port → Prisma adapter → unwrap → response helper`
+Lapisan Clean Architecture, arah dependensi, alur request, dan kontrak lint: lihat `docs/architecture.md`.
 
 ## Invariant dan alur
 
@@ -232,7 +196,7 @@ tidak boleh membocorkan stack, SQL, credential, atau PII; detail diagnostik
 hanya di server dan tetap tanpa PII.
 
 Integration test database hanya di localhost/127.0.0.1, bernama
-`menara_<slug>_test` yang diturunkan `scripts/test.ts` dari worktree
+`menara_<slug>_test` yang diturunkan globalSetup dari worktree
 (`tests/helpers/menara-test-db.ts`, guard `^[a-z0-9_]+_test$`) — bukan
 development bersama, bukan production. Lihat `docs/testing.md`.
 
@@ -265,37 +229,28 @@ Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi dan SLA belum 
 
 Alur minimum: pahami konteks, lakukan perubahan terarah, verifikasi sesuai
 dampak, reviu, lalu laporkan hasil dan batasnya. Tool atau skill yang kebetulan
-terpasang boleh membantu mencapai hasil itu. Kolega menyelesaikan pekerjaan
-yang sama lewat perintah dan proses di repo ini.
+terpasang boleh membantu; kolega menyelesaikan pekerjaan lewat perintah dan
+proses di repo ini.
 
-- Pahami konteks dari kode, test, package script, dan diff sebelum mengubah.
-  Cari dulu; jangan membaca file besar utuh bila pencarian sudah cukup. Jika
-  indeks `.codegraph/` ada di root, pakai untuk mencari simbol. Jika tidak ada,
-  pakai pencarian teks di repo.
+- Pahami konteks dari kode, test, package script, dan diff. Cari dulu; baca
+  file besar utuh hanya bila perlu.
 - Nyatakan asumsi yang bisa mengubah hasil. Bila ketidakjelasan menyentuh
   kontrak, data, izin, atau arsitektur: berhenti dan minta keputusan.
-- Periksa working tree sebelum mengedit; perubahan yang sudah ada milik orang
-  lain, jangan ditimpa.
+- Periksa working tree sebelum mengedit; jangan timpa perubahan orang lain.
 - TDD untuk bug dan logika baru: reproduksi gagal → implementasi minimum →
   refactor tanpa mengubah perilaku.
-- Urutan implementasi yang berlaku di repo ini: entity/port domain (hanya bila
-  domain memang butuh) → test use case/helper → adapter Prisma + mapper →
-  schema Zod → wiring di `application/composition/` → Route API → UI.
+- Urutan implementasi: entity/port domain (bila perlu) → test use case/helper →
+  adapter Prisma + mapper → schema Zod → wiring `application/composition/` →
+  Route API → UI.
 - **Jangan menjawab dari ingatan API Next.js versi lama.** Versi terpasang
-  `16.4.4`. Sebelum menyentuh route handler, Server/Client Component,
-  cache/revalidation, proxy, navigation, atau build config: baca dokumentasi
-  yang dikirim bersama versi terpasang di `node_modules/next/dist/docs/`, lalu
-  periksa implementasi aktual di `src/app/api/`, `proxy.ts`, dan test. Bila
-  `node_modules` tidak tersedia, nyatakan keterbatasannya dan minta izin memakai
-  dokumentasi resmi versi yang tepat.
-- Validasi input di boundary, pertahankan objek domain immutable, pakai typed
-  error, jangan menelan error.
-- Ikuti struktur heading yang sudah ada di tiap dokumen. Artefak sesi tidak
-  di-commit.
-- Jalankan test paling sempit dahulu, lalu pemeriksaan yang proporsional.
-  Matriks lengkap ada di [Verifikasi](#verifikasi). Laporkan command yang
-  benar-benar dijalankan, hasilnya, skip, dan blocker. Jangan mengklaim
-  pemeriksaan yang tidak dijalankan.
+  `16.4.4`. Baca `node_modules/next/dist/docs/` lalu cek `src/app/api/`,
+  `proxy.ts`, dan test. Bila `node_modules` absen, nyatakan keterbatasan dan
+  minta izin memakai dokumentasi resmi versi yang tepat.
+- Validasi di boundary, objek domain immutable, typed error; jangan menelan error.
+- Ikuti heading dokumen yang ada. Artefak sesi tidak di-commit.
+- Jalankan test paling sempit dulu, lalu pemeriksaan proporsional
+  ([Verifikasi](#verifikasi)). Laporkan perintah yang dijalankan, skip, dan
+  blocker — jangan mengklaim pemeriksaan yang tidak dijalankan.
 
 ### Workflow lintas-agent
 
@@ -322,16 +277,13 @@ melanjutkan.
 | UI/chart/form | test presenter/helper relevan, `bun run check`, pemeriksaan manual responsif/keyboard/loading/empty/error; perubahan peran/navigasi: `bun run test:e2e` (smoke matriks peran) |
 | Lintas fitur | pemeriksaan terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
 
-`scripts/coverage-gate.ts` menegakkan dua gate coverage lewat `bun run test:coverage`
-(ADR workspace 0003; hanya lines dan functions, karena `bun test --coverage` tidak
-melaporkan branches maupun statements): threshold global untuk seluruh `src/` dan
-`proxy.ts` ditambah floor per area (awalan path) di `scripts/coverage-thresholds.json`, sebesar baseline terukur
-(lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau,
-CI tidak menulis ulang angka), dan threshold 80% lines/functions khusus
+`vitest.config.ts` menegakkan dua gate coverage lewat `bun run test:coverage`:
+threshold global untuk seluruh `src/` dan `proxy.ts` sebesar baseline terukur
+(lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka), dan threshold 80%
+lines/functions/statements/branches khusus
 `src/core/services/pegawai-change-log.ts` dan
 `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`. Target >=80%
 berlaku untuk kode baru/berubah; global 80% belum tercapai.
-
 
 Untuk dokumentasi saja: `git diff --check`, urutan heading, tautan di dalam repo, dan kecocokan perintah dengan manifest serta CI. Tidak perlu build atau test aplikasi.
 
@@ -350,23 +302,22 @@ agent · laporan akhir menyebut file yang berubah dan bukti verifikasi aktual.
 
 ## Rujukan
 
-[README.md](README.md) adalah peta seluruh dokumentasi mendalam — arsitektur, model
-data, API, kontrak Sync API, glosarium domain, dokumen per modul, dan ADR.
-Kontrak sync lengkap ada di `docs/sync-api.md`, tetapi implementasi dan contract
-test tetap sumber keputusan akhir.
-
-Dokumen operasional: [development](docs/development.md), [testing](docs/testing.md), [operations](docs/operations.md), [database](docs/database.md), [arsitektur](docs/architecture.md), [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md).
-
-Dokumen lain di `docs/`:
-
-- [API](docs/api.md) — endpoint `/api/v1` dan `/api/sync/v1`, envelope sukses/error, dan status auth per route.
-- [Sync API](docs/sync-api.md) — kontrak snapshot/changes untuk konsumen replika data pegawai.
-- [Glosarium](docs/glossary.md) — istilah domain yang dipakai di nama use case, tipe, dan variabel.
-- [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) — catatan keputusan kepemilikan fakta pegawai dan jabatan; status implementasi di dalamnya bisa tertinggal dari kode.
-- [Layanan kepegawaian](docs/layanan-kepegawaian.md) — catatan keputusan kontrak produk layanan (antrean, konsultasi, permintaan, pustaka); status implementasi di dalamnya bisa tertinggal dari kode.
-- [`docs/modules/`](docs/modules/) — spec dan catatan per modul; berkas `*-plan.md` adalah artefak rencana, bukan kontrak.
-- [`docs/adr/`](docs/adr/) — keputusan arsitektur; ADR yang digantikan tetap disimpan sebagai riwayat.
-- [`docs/agents/`](docs/agents/) — konfigurasi skill Matt: issue tracker, label triage, dan dokumen domain.
+- `README.md` — peta dokumentasi
+- `PRODUCT.md` — fakta produk
+- `DESIGN.md` — bahasa visual dan chrome
+- `docs/architecture.md` — lapisan, dependensi, lint
+- `docs/api.md` — endpoint `/api/v1` dan `/api/sync/v1`
+- `docs/sync-api.md` — kontrak snapshot/changes pegawai
+- `docs/database.md` — skema dan akses data
+- `docs/development.md` — setup dan skrip
+- `docs/testing.md` — DB uji, coverage, E2E
+- `docs/operations.md` — deploy dan runbook
+- `docs/glossary.md` — istilah domain
+- `docs/fondasi-kepegawaian.md` — kepemilikan fakta pegawai/jabatan
+- `docs/layanan-kepegawaian.md` — kontrak produk layanan
+- `docs/modules/` — spec per modul (`*-plan.md` = rencana, bukan kontrak)
+- `docs/adr/` — keputusan arsitektur (riwayat tetap disimpan)
+- `docs/agents/` — issue tracker, triage, domain docs
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
@@ -407,5 +358,3 @@ Lima label default: `needs-triage`, `needs-info`, `ready-for-agent`,
 Single-context: `CONTEXT.md` di root (belum ada, dibuat lazily oleh
 `domain-modeling`), glosarium di `docs/glossary.md`, ADR di `docs/adr/`.
 Lihat `docs/agents/domain.md`.
-
-<!-- NEXT-AGENTS-MD-START -->[Next.js Docs Index]|root: ./node_modules/next/dist/docs|STOP. What you remember about Next.js is WRONG for this project. Always search docs and read before any task.|If those docs are missing, run bun install from the repo root so node_modules/next/dist/docs exists. Do not regenerate this file; that would overwrite the project instructions above.|01-app:{04-glossary.md}|01-app/01-getting-started:{01-installation.md,02-project-structure.md,03-layouts-and-pages.md,04-linking-and-navigating.md,05-server-and-client-components.md,06-fetching-data.md,07-mutating-data.md,08-caching.md,09-revalidating.md,10-error-handling.md,11-css.md,12-images.md,13-fonts.md,14-metadata-and-og-images.md,15-route-handlers.md,16-proxy.md,17-deploying.md,18-upgrading.md}|01-app/02-guides:{adopting-partial-prefetching.md,ai-agents.md,analytics.md,authentication-with-cache-components.md,authentication.md,backend-for-frontend.md,building.md,caching-without-cache-components.md,cdn-caching.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,data-security.md,debugging.md,deploying-to-platforms.md,draft-mode.md,environment-variables.md,forms.md,how-revalidation-works.md,incremental-static-regeneration-cache-components.md,incremental-static-regeneration.md,instant-navigation.md,instrumentation.md,interactive-apps.md,internationalization.md,json-ld.md,lazy-loading.md,local-development.md,mcp.md,mdx.md,memory-usage.md,migrating-to-cache-components.md,multi-tenant.md,multi-zones.md,offline-support.md,open-telemetry.md,optimizing-prefetching.md,package-bundling.md,ppr-platform-guide.md,prefetching.md,preserving-ui-state.md,preventing-flash-before-hydration.md,production-checklist.md,progressive-web-apps.md,public-static-pages.md,redirecting.md,rendering-philosophy.md,sass.md,scripts.md,self-hosting.md,server-actions.md,server-and-client-boundary.md,single-page-applications.md,static-exports.md,streaming.md,tailwind-v3-css.md,third-party-libraries.md,videos.md,view-transitions.md}|01-app/02-guides/client-side-data-fetching:{swr.md,tanstack-query.md}|01-app/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|01-app/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|01-app/02-guides/upgrading:{codemods.md,version-14.md,version-15.md,version-16.md}|01-app/03-api-reference:{07-edge.md,08-turbopack.md}|01-app/03-api-reference/01-directives:{use-cache-private.md,use-cache-remote.md,use-cache.md,use-client.md,use-server.md}|01-app/03-api-reference/02-components:{font.md,form.md,image.md,link.md,script.md}|01-app/03-api-reference/03-file-conventions/01-metadata:{app-icons.md,manifest.md,opengraph-image.md,robots.md,sitemap.md}|01-app/03-api-reference/03-file-conventions/02-route-segment-config:{dynamicParams.md,instant.md,maxDuration.md,preferredRegion.md,prefetch.md,runtime.md}|01-app/03-api-reference/03-file-conventions:{default.md,dynamic-routes.md,error.md,forbidden.md,instrumentation-client.md,instrumentation.md,intercepting-routes.md,layout.md,loading.md,mdx-components.md,middleware.md,not-found.md,page.md,parallel-routes.md,proxy.md,public-folder.md,route-groups.md,route.md,src-folder.md,template.md,unauthorized.md}|01-app/03-api-reference/04-functions:{after.md,cacheLife.md,cacheTag.md,catchError.md,connection.md,cookies.md,draft-mode.md,fetch.md,forbidden.md,generate-image-metadata.md,generate-metadata.md,generate-sitemaps.md,generate-static-params.md,generate-viewport.md,headers.md,image-response.md,io.md,next-request.md,next-response.md,next-root-params.md,not-found.md,permanentRedirect.md,redirect.md,refresh.md,revalidatePath.md,revalidateTag.md,unauthorized.md,unstable_cache.md,unstable_noStore.md,unstable_rethrow.md,updateTag.md,use-link-status.md,use-offline.md,use-params.md,use-pathname.md,use-report-web-vitals.md,use-router.md,use-search-params.md,use-selected-layout-segment.md,use-selected-layout-segments.md,userAgent.md}|01-app/03-api-reference/05-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,appDir.md,assetPrefix.md,authInterrupts.md,basePath.md,cacheComponents.md,cacheHandlers.md,cacheLife.md,cacheMaxMemorySize.md,compress.md,crossOrigin.md,cssChunking.md,deploymentId.md,devIndicators.md,distDir.md,env.md,expireTime.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,htmlLimitedBots.md,httpAgentOptions.md,images.md,incrementalCacheHandlerPath.md,inlineCss.md,instrumentationClientInject.md,logging.md,mdxRs.md,onDemandEntries.md,optimizePackageImports.md,output.md,outputHashSalt.md,pageExtensions.md,partialPrefetching.md,poweredByHeader.md,prefetchInlining.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactCompiler.md,reactMaxHeadersLength.md,reactStrictMode.md,redirects.md,rewrites.md,sassOptions.md,serverActions.md,serverComponentsHmrCache.md,serverExternalPackages.md,staleTimes.md,staticGeneration.md,supportsImmutableAssets.md,taint.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,turbopackFileSystemCache.md,turbopackIgnoreIssue.md,turbopackLocalPostcssConfig.md,turbopackMemoryEviction.md,turbopackRustReactCompiler.md,typedRoutes.md,typescript.md,urlImports.md,useLightningcss.md,useOffline.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|01-app/03-api-reference/05-config:{02-typescript.md,03-eslint.md}|01-app/03-api-reference/06-cli:{create-next-app.md,next.md}|01-app/03-api-reference/07-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-implementing-ppr-in-an-adapter.md,07-runtime-integration.md,08-invoking-entrypoints.md,09-output-types.md,10-routing-information.md,11-use-cases.md,12-immutable-static-assets.md}|02-pages/01-getting-started:{01-installation.md,02-project-structure.md,04-images.md,05-fonts.md,06-css.md,11-deploying.md}|02-pages/02-guides:{analytics.md,authentication.md,babel.md,ci-build-caching.md,content-security-policy.md,css-in-js.md,custom-server.md,debugging.md,draft-mode.md,environment-variables.md,forms.md,incremental-static-regeneration.md,instrumentation.md,internationalization.md,lazy-loading.md,mdx.md,multi-zones.md,open-telemetry.md,package-bundling.md,post-css.md,preview-mode.md,production-checklist.md,redirecting.md,sass.md,scripts.md,self-hosting.md,static-exports.md,tailwind-v3-css.md,third-party-libraries.md}|02-pages/02-guides/migrating:{app-router-migration.md,from-create-react-app.md,from-vite.md}|02-pages/02-guides/testing:{cypress.md,jest.md,playwright.md,vitest.md}|02-pages/02-guides/upgrading:{codemods.md,version-10.md,version-11.md,version-12.md,version-13.md,version-14.md,version-9.md}|02-pages/03-building-your-application/01-routing:{01-pages-and-layouts.md,02-dynamic-routes.md,03-linking-and-navigating.md,05-custom-app.md,06-custom-document.md,07-api-routes.md,08-custom-error.md}|02-pages/03-building-your-application/02-rendering:{01-server-side-rendering.md,02-static-site-generation.md,04-automatic-static-optimization.md,05-client-side-rendering.md}|02-pages/03-building-your-application/03-data-fetching:{01-get-static-props.md,02-get-static-paths.md,03-get-server-side-props.md,05-client-side.md}|02-pages/03-building-your-application/06-configuring:{12-error-handling.md}|02-pages/04-api-reference:{06-edge.md,08-turbopack.md}|02-pages/04-api-reference/01-components:{font.md,form.md,head.md,image-legacy.md,image.md,link.md,script.md}|02-pages/04-api-reference/02-file-conventions:{instrumentation.md,proxy.md,public-folder.md,src-folder.md}|02-pages/04-api-reference/03-functions:{catchError.md,get-initial-props.md,get-server-side-props.md,get-static-paths.md,get-static-props.md,next-request.md,next-response.md,use-params.md,use-report-web-vitals.md,use-router.md,use-search-params.md,userAgent.md}|02-pages/04-api-reference/04-config/01-next-config-js:{adapterPath.md,allowedDevOrigins.md,assetPrefix.md,basePath.md,bundlePagesRouterDependencies.md,compress.md,crossOrigin.md,deploymentId.md,devIndicators.md,distDir.md,env.md,exportPathMap.md,generateBuildId.md,generateEtags.md,headers.md,httpAgentOptions.md,images.md,logging.md,onDemandEntries.md,optimizePackageImports.md,output.md,pageExtensions.md,poweredByHeader.md,productionBrowserSourceMaps.md,proxyClientMaxBodySize.md,reactStrictMode.md,redirects.md,rewrites.md,serverExternalPackages.md,trailingSlash.md,transpilePackages.md,turbopack.md,turbopackChunking.md,typescript.md,urlImports.md,useLightningcss.md,useTypeScriptCli.md,webVitalsAttribution.md,webpack.md}|02-pages/04-api-reference/04-config:{01-typescript.md,02-eslint.md}|02-pages/04-api-reference/05-cli:{create-next-app.md,next.md}|02-pages/04-api-reference/06-adapters:{01-configuration.md,02-creating-an-adapter.md,03-api-reference.md,04-testing-adapters.md,05-routing-with-next-routing.md,06-runtime-integration.md,07-invoking-entrypoints.md,08-output-types.md,09-routing-information.md,10-use-cases.md}|03-architecture:{accessibility.md,fast-refresh.md,nextjs-compiler.md,supported-browsers.md}|04-community:{01-contribution-guide.md,02-rspack.md}<!-- NEXT-AGENTS-MD-END -->
