@@ -31,7 +31,7 @@ jobs:
         ports:
           - 5432/tcp
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U menara"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -39,13 +39,17 @@ jobs:
     steps:
       - name: Configure isolated PostgreSQL port
         env:
-          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
           echo "DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/menara" >> "$GITHUB_ENV"
           echo "TEST_DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
 
       - name: Provide unzip using Python when missing
         run: |
@@ -132,7 +136,7 @@ jobs:
         ports:
           - 5432/tcp
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U menara"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -142,7 +146,7 @@ jobs:
     steps:
       - name: Configure isolated test resources
         env:
-          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
           TEST_NETWORK: ${{ job.services.postgres.network }}
         run: |
           name="menara-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -232,11 +236,6 @@ jobs:
           curl -fsS "$E2E_BASE_URL/api/health" | grep -q '"status":"ok"'
           curl -fsS -o /dev/null "$E2E_BASE_URL/login"
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -252,16 +251,6 @@ jobs:
           NODE_ENV: test
           SEED_DEMO_DATA: "true"
 
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(bunx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      # Tetap dijalankan saat cache hit: dependency sistem tidak ikut cache.
       - name: Install Chromium and its missing libraries without sudo
         run: |
           bunx playwright install chromium
@@ -379,11 +368,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Clean up only this run's image and container
+      - name: Remove this run's application container
         if: always()
+        timeout-minutes: 1
         run: |
-          if [ "${CI_CONTAINER_CREATED:-}" = 1 ]; then docker rm -f "$CI_CONTAINER" 2>/dev/null || true; fi
-          if [ "${CI_IMAGE_CREATED:-}" = 1 ]; then docker image rm "$CI_IMAGE" 2>/dev/null || true; fi
+          if [ "${CI_CONTAINER_CREATED:-}" = 1 ] && docker container inspect "$CI_CONTAINER" >/dev/null 2>&1; then
+            docker rm -fv "$CI_CONTAINER"
+          fi
+
+      - name: Untag this run's images
+        if: always()
+        timeout-minutes: 1
+        run: |
+          for image in "127.0.0.1:5000/menara:kandidat-${GITHUB_RUN_ID}" "${CI_IMAGE:-}"; do
+            if [ -n "$image" ] && [ "${CI_IMAGE_CREATED:-}" = 1 ] && docker image inspect "$image" >/dev/null 2>&1; then
+              docker image rm --no-prune "$image"
+            fi
+          done
 
   # Audit dependency  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
   security:
@@ -457,6 +458,12 @@ jobs:
         # Default gitleaks = `git log --all`; fetch-depth 0 membawa semua branch
         # remote, jadi batasi ke riwayat commit yang di-push.
         run: gitleaks git --no-banner --redact --log-opts="HEAD" .
+
+      - name: Set up Python for zizmor
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
 
       - name: zizmor
         if: ${{ !cancelled() }}
