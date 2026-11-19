@@ -108,7 +108,7 @@ export interface OpsiSiapkan {
   runId?: string;
   admin: KlienAdmin;
   hash: string;
-  migrasi: (urlTemplat: string) => void;
+  migrasi: (urlTemplat: string) => void | Promise<void>;
 }
 
 /**
@@ -132,7 +132,7 @@ export async function siapkanDatabaseUji({ server, slug, akhiran, runId = random
     if (komentar !== `${AWALAN_HASH}${hash}`) {
       await admin.query(`DROP DATABASE IF EXISTS "${templat}" WITH (FORCE)`);
       await admin.query(`CREATE DATABASE "${templat}"`);
-      migrasi(urlDatabase(server, templat));
+      await migrasi(urlDatabase(server, templat));
       await admin.query(`COMMENT ON DATABASE "${templat}" IS '${AWALAN_HASH}${hash}'`);
     }
     await admin.query(`CREATE DATABASE "${run}" TEMPLATE "${templat}"`);

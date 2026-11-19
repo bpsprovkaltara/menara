@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { Client } from "pg";
 import { expect, it } from "bun:test";
 import { hapusDatabaseUjiLokal, muatEnvTest, namaDatabaseUji, siapkanDatabaseUji, urlServerUji } from "./helpers/database-uji";
@@ -22,10 +21,14 @@ it("run paralel mengkloning templat tanpa berbagi data atau menghapus database r
   const slugSebelumnya = process.env.TEST_DB_SLUG;
   process.env.TEST_DB_SLUG = slug;
   await Promise.all([adminA.connect(), adminB.connect()]);
-  const migrasi = (url: string) => {
-    execFileSync("psql", [url, "-v", "ON_ERROR_STOP=1", "-c", "CREATE TABLE sentinel (nilai text NOT NULL)"], {
-      stdio: "ignore",
-    });
+  const migrasi = async (url: string) => {
+    const database = new Client({ connectionString: url });
+    await database.connect();
+    try {
+      await database.query("CREATE TABLE sentinel (nilai text NOT NULL)");
+    } finally {
+      await database.end();
+    }
   };
   try {
     const [urlA, urlB] = await Promise.all([
