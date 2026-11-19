@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main]
 
@@ -10,12 +11,12 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   # lint, typecheck, unit + integration dengan gate coverage, build (TESTING.md §8).
-  quality:
-    runs-on: ubuntu-latest
+  ci:
+    runs-on: [self-hosted, bps6500]
     timeout-minutes: 20
     permissions:
       contents: read
@@ -28,23 +29,48 @@ jobs:
           POSTGRES_PASSWORD: menara
           POSTGRES_DB: menara
         ports:
-          - 5432:5432
+          - 5432/tcp
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
 
-    env:
-      # Build/lint saja; test memakai DB turunan TEST_DATABASE_URL.
-      DATABASE_URL: postgresql://menara:menara@localhost:5432/menara
-      # scripts/test.ts (lane integration) membuat menara_main_tmpl_test lalu menara_main_test.
-      TEST_DATABASE_URL: postgresql://menara:menara@localhost:5432/
-
     steps:
+      - name: Configure isolated PostgreSQL port
+        env:
+          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          echo "DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/menara" >> "$GITHUB_ENV"
+          echo "TEST_DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Provide unzip using Python when missing
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ci-tools"
+            cat > "$RUNNER_TEMP/ci-tools/unzip" <<'PY'
+          #!/usr/bin/env python3
+          import os, pathlib, sys, zipfile
+          args = sys.argv[1:]
+          archive = next(arg for arg in args if not arg.startswith('-'))
+          dest = pathlib.Path(args[args.index('-d') + 1] if '-d' in args else '.').resolve()
+          with zipfile.ZipFile(archive) as bundle:
+              for entry in bundle.infolist():
+                  path = (dest / entry.filename).resolve()
+                  if not path.is_relative_to(dest) or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError('unsafe ZIP entry')
+              bundle.extractall(dest)
+              for entry in bundle.infolist():
+                  mode = (entry.external_attr >> 16) & 0o777
+                  if mode:
+                      os.chmod(dest / entry.filename, mode)
+          PY
+            chmod +x "$RUNNER_TEMP/ci-tools/unzip"
+            echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+          fi
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -90,8 +116,8 @@ jobs:
   # promosinya digest, bukan tag (ADR 0003 workspace). Playwright menyerang
   # container produksi, bukan `next start` dari source.
   e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 20
     permissions:
       contents: read
 
@@ -104,7 +130,7 @@ jobs:
           # DB sekali pakai; skema dibuat entrypoint image (migrate deploy).
           POSTGRES_DB: menara_ci_e2e_test
         ports:
-          - 5432:5432
+          - 5432/tcp
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -112,15 +138,52 @@ jobs:
           --health-retries 5
 
     env:
-      E2E_DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_e2e_test
-      # Host sama dengan NEXTAUTH_URL container agar cookie sesi cocok.
-      E2E_BASE_URL: http://127.0.0.1:3001
       IMAGE_PLATFORM: linux/amd64
-
     steps:
+      - name: Configure isolated test resources
+        env:
+          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          TEST_NETWORK: ${{ job.services.postgres.network }}
+        run: |
+          name="menara-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image="menara-ci:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          if docker container inspect "$name" >/dev/null 2>&1 || docker image inspect "$image" >/dev/null 2>&1; then echo "resource CI sudah ada"; exit 1; fi
+          port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
+          echo "CI_CONTAINER=$name" >> "$GITHUB_ENV"
+          echo "CI_IMAGE=$image" >> "$GITHUB_ENV"
+          echo "CI_NETWORK=$TEST_NETWORK" >> "$GITHUB_ENV"
+          echo "E2E_DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/menara_ci_e2e_test" >> "$GITHUB_ENV"
+          echo "IMPORT_DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/menara_ci_import_test" >> "$GITHUB_ENV"
+          echo "E2E_BASE_URL=http://127.0.0.1:${port}" >> "$GITHUB_ENV"
+          echo "CI_APP_PORT=$port" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Provide unzip using Python when missing
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ci-tools"
+            cat > "$RUNNER_TEMP/ci-tools/unzip" <<'PY'
+          #!/usr/bin/env python3
+          import os, pathlib, sys, zipfile
+          args = sys.argv[1:]
+          archive = next(arg for arg in args if not arg.startswith('-'))
+          dest = pathlib.Path(args[args.index('-d') + 1] if '-d' in args else '.').resolve()
+          with zipfile.ZipFile(archive) as bundle:
+              for entry in bundle.infolist():
+                  path = (dest / entry.filename).resolve()
+                  if not path.is_relative_to(dest) or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError('unsafe ZIP entry')
+              bundle.extractall(dest)
+              for entry in bundle.infolist():
+                  mode = (entry.external_attr >> 16) & 0o777
+                  if mode:
+                      os.chmod(dest / entry.filename, mode)
+          PY
+            chmod +x "$RUNNER_TEMP/ci-tools/unzip"
+            echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+          fi
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -131,7 +194,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # Satu build. Tag menara:ci hanya untuk docker run; identitas ada di metadata.
+      # Satu build dengan tag unik per run; identitas ada di metadata.
       - name: Build production image
         run: |
           docker buildx build --load \
@@ -139,27 +202,25 @@ jobs:
             --sbom=false \
             --platform "$IMAGE_PLATFORM" \
             --metadata-file "$RUNNER_TEMP/image-meta.json" \
-            -t menara:ci .
+            -t "$CI_IMAGE" .
+          echo "CI_IMAGE_CREATED=1" >> "$GITHUB_ENV"
 
       # Env produksi hanya di container; secret fiktif dibuat per run.
       # Entrypoint image sendiri yang menjalankan migrasi.
       - name: Start image
         run: |
-          docker run -d --name menara --network host \
-            -e NODE_ENV=production \
-            -e PORT=3001 \
-            -e HOSTNAME=127.0.0.1 \
-            -e DATABASE_URL="$E2E_DATABASE_URL" \
-            -e NEXTAUTH_URL="$E2E_BASE_URL" \
-            -e AUTH_TRUST_HOST=true \
-            -e NEXTAUTH_SECRET="$(openssl rand -base64 32)" \
-            -e INTERNAL_API_KEY="$(openssl rand -hex 32)" \
-            menara:ci
+          docker run -d --name "$CI_CONTAINER" --network "$CI_NETWORK" -p "127.0.0.1:${CI_APP_PORT}:3001" \
+            -e NODE_ENV=production -e PORT=3001 -e HOSTNAME=0.0.0.0 \
+            -e DATABASE_URL=postgresql://menara:menara@postgres:5432/menara_ci_e2e_test \
+            -e NEXTAUTH_URL="$E2E_BASE_URL" -e AUTH_TRUST_HOST=true \
+            -e NEXTAUTH_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" \
+            -e INTERNAL_API_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" "$CI_IMAGE"
+          echo "CI_CONTAINER_CREATED=1" >> "$GITHUB_ENV"
 
       - name: Wait for readiness
         run: |
           for _ in $(seq 1 90); do
-            if [ "$(docker inspect -f '{{.State.Running}}' menara)" != "true" ]; then
+            if [ "$(docker inspect -f '{{.State.Running}}' "$CI_CONTAINER")" != "true" ]; then
               echo "container berhenti sebelum siap" >&2
               exit 1
             fi
@@ -201,55 +262,71 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
       # Tetap dijalankan saat cache hit: dependency sistem tidak ikut cache.
-      - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
+      - name: Install Chromium and its missing libraries without sudo
+        run: |
+          bunx playwright install chromium
+          revision="$(node -e 'const fs=require("node:fs"); const b=JSON.parse(fs.readFileSync("node_modules/playwright-core/browsers.json")); console.log(b.browsers.find(x=>x.name==="chromium-headless-shell").revision)')"
+          browser="$HOME/.cache/ms-playwright/chromium_headless_shell-${revision}/chrome-headless-shell-linux64/chrome-headless-shell"
+          test -x "$browser"
+          libdir="$RUNNER_TEMP/menara-libs-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$libdir"
+          image=mcr.microsoft.com/playwright:v1.64.1-noble
+          source_container="$(docker create "$image" /bin/true)"
+          trap 'docker rm "$source_container" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 40); do
+            missing="$(LD_LIBRARY_PATH="$libdir" ldd "$browser" | awk '/=> not found/ {print $1}' | head -n 1)"
+            [ -z "$missing" ] && break
+            case "$missing" in *[!a-zA-Z0-9._+-]*|"") echo "invalid library name"; exit 1;; esac
+            docker cp -L "$source_container:/usr/lib/x86_64-linux-gnu/$missing" "$libdir/$missing"
+          done
+          if LD_LIBRARY_PATH="$libdir" ldd "$browser" | grep -q 'not found'; then echo "Chromium masih memiliki library yang hilang"; exit 1; fi
+          echo "LD_LIBRARY_PATH=$libdir" >> "$GITHUB_ENV"
 
       - name: E2E against the image
         run: bunx playwright test
 
       # Image yang sama diuji lagi dari referensi saja, tanpa pegawai/ABK demo.
       - name: Start reference-only installation
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE menara_ci_import_test'
-          docker rm -f menara
-          docker run -d --name menara --network host \
-            -e NODE_ENV=production \
-            -e PORT=3001 \
-            -e HOSTNAME=127.0.0.1 \
-            -e DATABASE_URL="$IMPORT_DATABASE_URL" \
-            -e NEXTAUTH_URL="$E2E_BASE_URL" \
-            -e AUTH_TRUST_HOST=true \
-            -e NEXTAUTH_SECRET="$(openssl rand -base64 32)" \
-            -e INTERNAL_API_KEY="$(openssl rand -hex 32)" \
-            menara:ci
+          docker exec "$PG_CONTAINER" psql -U menara -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE menara_ci_import_test'
+          docker rm -f "$CI_CONTAINER"
+          docker run -d --name "$CI_CONTAINER" --network "$CI_NETWORK" -p "127.0.0.1:${CI_APP_PORT}:3001" \
+            -e NODE_ENV=production -e PORT=3001 -e HOSTNAME=0.0.0.0 \
+            -e DATABASE_URL=postgresql://menara:menara@postgres:5432/menara_ci_import_test \
+            -e NEXTAUTH_URL="$E2E_BASE_URL" -e AUTH_TRUST_HOST=true \
+            -e NEXTAUTH_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" \
+            -e INTERNAL_API_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" "$CI_IMAGE"
           for _ in $(seq 1 90); do
-            if [ "$(docker inspect -f '{{.State.Running}}' menara)" != "true" ]; then
-              echo "container impor berhenti sebelum siap" >&2
-              exit 1
-            fi
-            if curl -fsS "$E2E_BASE_URL/api/health" | grep -q '"status":"ok"'; then
-              break
-            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' "$CI_CONTAINER")" != "true" ]; then echo "container impor berhenti sebelum siap" >&2; exit 1; fi
+            if curl -fsS "$E2E_BASE_URL/api/health" | grep -q '"status":"ok"'; then break; fi
             sleep 2
           done
           curl -fsS "$E2E_BASE_URL/api/health" | grep -q '"status":"ok"'
-        env:
-          IMPORT_DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_import_test
 
       - name: Seed references and import test accounts
         run: |
           bun prisma/seed.ts
           bun e2e/tanam-worker.ts --reference-only
         env:
-          DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_import_test
+          DATABASE_URL: ${{ env.IMPORT_DATABASE_URL }}
           NODE_ENV: test
           SEED_DEMO_DATA: "false"
 
       - name: UI imports against reference-only image
         run: bunx playwright test
         env:
-          E2E_DATABASE_URL: postgresql://menara:menara@127.0.0.1:5432/menara_ci_import_test
+          E2E_DATABASE_URL: ${{ env.IMPORT_DATABASE_URL }}
           E2E_REFERENCE_ONLY: "1"
+
+      - name: Prepare jq without sudo
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-tools"
+          curl -fsSLo "$RUNNER_TEMP/ci-tools/jq" https://github.com/jqlang/jq/releases/download/jq-1.8.1/jq-linux-amd64
+          echo "020468de7539ce70ef1bceaf7cde2e8c4f2ca6c3afb84642aabc5c97d9fc2a0d  $RUNNER_TEMP/ci-tools/jq" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/ci-tools/jq"
+          echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
 
       - name: Catat bukti E2E image
         run: |
@@ -273,7 +350,7 @@ jobs:
         run: bash scripts/promosikan-image.sh
         env:
           BUKTI_E2E: bukti-e2e.json
-          IMAGE_REF: menara:ci
+          IMAGE_REF: ${{ env.CI_IMAGE }}
           # Identitas invocation, independen dari isi bukti (anti stale-evidence).
           REVISI_SUMBER: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
@@ -289,7 +366,7 @@ jobs:
 
       - name: Container logs
         if: failure()
-        run: docker logs menara
+        run: docker logs "$CI_CONTAINER"
 
       - name: Upload failure trace
         if: failure()
@@ -302,16 +379,47 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
+      - name: Clean up only this run's image and container
+        if: always()
+        run: |
+          if [ "${CI_CONTAINER_CREATED:-}" = 1 ]; then docker rm -f "$CI_CONTAINER" 2>/dev/null || true; fi
+          if [ "${CI_IMAGE_CREATED:-}" = 1 ]; then docker image rm "$CI_IMAGE" 2>/dev/null || true; fi
+
+  # Audit dependency  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
   security:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # gitleaks memindai riwayat
           persist-credentials: false
+
+      - name: Provide unzip using Python when missing
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ci-tools"
+            cat > "$RUNNER_TEMP/ci-tools/unzip" <<'PY'
+          #!/usr/bin/env python3
+          import os, pathlib, sys, zipfile
+          args = sys.argv[1:]
+          archive = next(arg for arg in args if not arg.startswith('-'))
+          dest = pathlib.Path(args[args.index('-d') + 1] if '-d' in args else '.').resolve()
+          with zipfile.ZipFile(archive) as bundle:
+              for entry in bundle.infolist():
+                  path = (dest / entry.filename).resolve()
+                  if not path.is_relative_to(dest) or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError('unsafe ZIP entry')
+              bundle.extractall(dest)
+              for entry in bundle.infolist():
+                  mode = (entry.external_attr >> 16) & 0o777
+                  if mode:
+                      os.chmod(dest / entry.filename, mode)
+          PY
+            chmod +x "$RUNNER_TEMP/ci-tools/unzip"
+            echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+          fi
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -332,7 +440,9 @@ jobs:
           curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-          sudo mv gitleaks /usr/local/bin/gitleaks
+          mkdir -p "$RUNNER_TEMP/ci-tools"
+          mv gitleaks "$RUNNER_TEMP/ci-tools/gitleaks"
+          echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
           rm gitleaks.tar.gz
 
       - name: Gitleaks (PR range)
