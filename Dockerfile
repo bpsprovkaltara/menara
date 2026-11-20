@@ -27,9 +27,8 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=bun:bun /app/.next/standalone ./
 COPY --from=builder --chown=bun:bun /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-# CLI prisma di-install utuh, bukan COPY dari node_modules builder
-# (standalone tidak membawa @prisma/engines)
-RUN mkdir /opt/prisma && cd /opt/prisma && bun add prisma@7.8.0
+# CLI dan engine Prisma dari lockfile; output standalone hanya memuat runtime aplikasi.
+COPY --from=deps /app/node_modules /opt/prisma/node_modules
 COPY prisma.config.docker.mjs ./prisma.config.mjs
 COPY --from=builder /app/src/generated ./src/generated
 
