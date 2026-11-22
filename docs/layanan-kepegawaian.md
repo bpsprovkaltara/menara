@@ -1,185 +1,185 @@
-# Layanan Kepegawaian — Catatan Keputusan
+# Staff Services — Decision Notes
 
-- **Tanggal disepakati:** 2026-09-26
-- **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11) dan 2026-10-18 (§12). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Sejak itu tiket/utas (R1) dan lampiran (R4, ADR 0015) diimplementasikan di branch `feature/layanan-r1`; pustaka belum. Pencabutan kutipan skor tetap berlaku.
-- **Sifat dokumen:** catatan keputusan. Rencana implementasi merujuk ke sini dan tidak mengubah isinya tanpa keputusan baru.
-- **Riset:** kajian bertanggal26September2026 tersimpan byte asli pada arsip standardisasi, bukan verifikasi hukum baru.
-- **Bukan nasihat hukum.** Tim Kepegawaian BPS Provinsi Kalimantan Utara adalah rujukan akhir praktik kantor.
+- **Date agreed:** 2026-09-26
+- **Status:** The product contract is agreed; updated 2026-10-13 (§11) and 2026-10-18 (§12). The officer gate/core services and queries exist; tickets/threads/attachments/library and the service screens did not exist in the route/schema inventory at the time of standardization. Since then tickets/threads (R1) and attachments (R4, ADR 0015) were implemented on the branch `feature/layanan-r1`; the library was not. The withdrawal of the score citation still applies.
+- **Nature of the document:** decision notes. Implementation plans refer to this and do not change its content without a new decision.
+- **Research:** the study dated 26 September 2026 is kept byte-for-byte in the standardization archive; it is not a new legal verification.
+- **Not legal advice.** The Staff team (Kepegawaian) of BPS Provinsi Kalimantan Utara is the final reference for office practice.
 
-Dokumen ini berdiri sendiri. Pembaca tidak perlu membaca percakapan yang melahirkannya.
+This document stands alone. A reader does not need to read the conversation that produced it.
 
-## 1. Istilah
+## 1. Terms
 
-- **Satker** = satuan kerja = unit kerja = BPS Provinsi Kalimantan Utara dan lima BPS Kabupaten/Kota. Alamat pegawai hanya satuan kerja (`Pegawai.unitKerjaId`).
-- **Bagian Umum** ada di dalam BPS Provinsi. **Subbagian Umum** ada di dalam tiap BPS Kabupaten/Kota. Keduanya tim organik, bukan baris `unit_kerja`.
-- **Tim Kepegawaian** adalah fungsi yang menjawab layanan. Bukan nama peran baru.
-- **SK** adalah Surat Keputusan: naskah keputusan pejabat yang berwenang.
-- **SIPECUT** adalah sistem resmi BPS untuk pengajuan cuti. Menara bukan tempat mengajukan cuti.
-- Kata "sub-unit" tidak dipakai.
+- **Satker** = work unit (satuan kerja) = unit kerja = BPS Provinsi Kalimantan Utara and the five BPS Regency/City offices. A staff member's address is only the work unit (`Pegawai.unitKerjaId`).
+- **The General Division (Bagian Umum)** is inside BPS Province. **The General Sub-division (Subbagian Umum)** is inside each BPS Regency/City. Both are organic teams, not `unit_kerja` rows.
+- **The Staff team (Tim Kepegawaian)** is the function that answers services. It is not a new role name.
+- **SK** is a Surat Keputusan (decree): the text of a decision by an authorized official.
+- **SIPECUT** is BPS's official system for leave requests. Menara is not a place to request leave.
+- The word "sub-unit" is not used.
 
-## 2. Tiga laci
+## 2. Three drawers
 
-Konsultasi, permintaan, dan pustaka berdiri sendiri.
+Consultation, request, and library stand on their own.
 
-Konsultasi selesai ketika petugas menandai pertanyaan sudah dijawab. Permintaan selesai ketika dikabulkan, ditolak, atau dibatalkan; khusus Perubahan data, juga ketika diteruskan (§6, §11). Pustaka tidak punya status urusan.
+A consultation is done when the officer marks the question as answered. A request is done when it is granted, rejected, or cancelled; for Data changes only, also when it is forwarded (§6, §11). The library has no matter status.
 
-Pertanyaan yang sudah dijawab tidak menjadi izin. Bila dari percakapan muncul permintaan, petugas membuka permintaan baru. Keduanya tertaut. Konsultasi boleh ditandai selesai sementara permintaan itu masih berjalan. Tautan tetap terlihat di keduanya.
+An answered question does not become a permit. If a request arises from a conversation, the officer opens a new request. The two are linked. A consultation may be marked done while that request is still running. The link stays visible in both.
 
-Hanya urusan yang sudah menjadi tiket yang dijawab dan ditindak. Percakapan di luar Menara tidak menghasilkan tanggapan resmi. Kewajiban bentuk tiket berlabel **tidak diatur**. Tidak ada pasal yang mewajibkannya. Dasar terdekat adalah tugas administrasi SDM Bagian Umum pada Peraturan BPS Nomor 3 Tahun 2026 Pasal 8 huruf c.
+Only a matter that has become a ticket is answered and acted on. A conversation outside Menara produces no official response. The obligation to use the labeled ticket form is **not regulated**. No article requires it. The closest basis is the HR administration task of the General Division in BPS Regulation Number 3 of 2026 Article 8 letter c.
 
-Cuti tidak diajukan di Menara. Tiket konsultasi hanya menjelaskan cara memakai SIPECUT.
+Leave is not requested in Menara. A consultation ticket only explains how to use SIPECUT.
 
-Menara adalah satu-satunya kanal layanan kepegawaian yang beridentitas. Kategori kepegawaian di Suaraku ditutup (§12).
+Menara is the only identified staff service channel. The staff category in Suaraku is closed (§12).
 
-## 3. Siapa yang menjawab
+## 3. Who answers
 
-Tiket mengikuti alamat satuan kerja pegawai.
+A ticket follows the staff member's work unit address.
 
-| Pegawai beralamat di | Yang menjawab | Antrean terbuka bila |
+| The staff member's address | Who answers | The queue is open when |
 |---|---|---|
-| BPS Kabupaten/Kota | Orang yang sedang tercatat memegang jabatan Kepala Subbagian Umum pada satuan kerja itu | Jabatan itu ada pemangkunya |
-| BPS Provinsi | Setiap anggota Tim SDM yang keanggotaannya sedang berlaku | Tim SDM punya paling sedikit satu anggota. Ketua tidak wajib ada |
+| BPS Regency/City | The person currently recorded as holding the position Head of the General Sub-division in that work unit | That position has a holder |
+| BPS Province | Every member of the HR Team (Tim SDM) whose membership is currently valid | The HR Team has at least one member. A chair is not required |
 
-Anggota lain pada tim Subbagian Umum tidak melihat isi tiket. Keluar dari jabatan atau dari Tim SDM menghapus akses antrean itu. Pindah jabatan memindahkan akses.
+Other members of the General Sub-division team do not see the ticket content. Leaving the position or the HR Team removes that queue access. Changing positions moves the access.
 
-Wewenang peran Kepala yang sudah ada, termasuk dashboard dan persetujuan yang sudah berjalan, tidak bertambah karena tiket. Scope tiket Kepala Subbagian Umum adalah seluruh pegawai satuan kerjanya. Scope dashboard Kepala tetap aturan yang sudah ada, termasuk scope kosong sampai keanggotaan tim terdata.
+The existing authority of the Head role, including the dashboard and approvals already running, does not grow because of tickets. The ticket scope of the Head of the General Sub-division is all the staff of their work unit. The Head's dashboard scope stays the existing rule, including an empty scope until team membership is recorded.
 
-Tim SDM adalah tim fungsi di BPS Provinsi saja. Ketuanya ditunjuk. Dasar pembentukannya **tidak diatur**, sama seperti tim fungsi lain. Kabupaten dan kota tidak punya Tim SDM. Yang membuat tim dan mengisi anggotanya adalah ADMIN provinsi. Petugas antrean tidak mengubah daftar pegawai, formasi, skor, akun, atau pustaka.
+The HR Team is a functional team in BPS Province only. Its chair is appointed. The basis for forming it is **not regulated**, the same as other functional teams. Regencies and cities have no HR Team. The ones who create the team and fill in its members are the province ADMINs. Queue officers do not change the staff list, formation, score, accounts, or library.
 
-Selama syarat pada tabel belum terpenuhi, pegawai satuan kerja itu tidak dapat mengirim tiket. Halaman menjelaskan bahwa layanan belum dibuka. Tidak ada tiket pengganti. ADMIN tidak membalas untuk mengisi kursi yang kosong.
+While the requirements in the table are not met, the staff of that work unit cannot send a ticket. The page explains that the service is not open yet. There is no substitute ticket. ADMIN does not reply to fill an empty seat.
 
-Kepala BPS Provinsi, Kepala BPS Kabupaten/Kota, dan Kepala Bagian Umum tidak membaca isi tiket.
+The Head of BPS Province, the Head of BPS Regency/City, and the Head of the General Division do not read ticket content.
 
-## 4. Siapa yang membaca
+## 4. Who reads
 
-Pegawai hanya melihat tiketnya sendiri dan boleh memiliki beberapa tiket terbuka sekaligus. Nama petugas yang membalas terlihat olehnya.
+A staff member only sees their own tickets and may have several open tickets at once. The name of the officer who replies is visible to them.
 
-ADMIN provinsi melihat antrean biasa dan tidak membalas di sana. ADMIN membalas hanya tiket yang dibuat dengan pilihan **kirim ke provinsi**. Pilihan itu ada pada setiap tiket baru, bukan hanya pada keluhan. Petugas satuan kerja tidak melihat tiket itu.
+The province ADMIN sees the normal queue and does not reply there. ADMIN only replies to tickets created with the option **send to province**. That option is on every new ticket, not only on complaints. Work unit officers do not see those tickets.
 
-Sembunyi mengikuti orangnya, bukan hanya perannya.
+Hiding follows the person, not just the role.
 
-- Anggota Tim SDM tidak melihat tiket pegawai provinsi yang disembunyikan dari tim itu, walaupun akunnya juga ADMIN.
-- Kepala Subbagian Umum tidak melihat tiket satuan kerjanya yang dikirim ke provinsi, walaupun akunnya juga ADMIN.
-- Tiket tersembunyi hanya terlihat oleh akun ADMIN provinsi yang bukan bagian dari petugas yang dikecualikan pada tiket itu.
-- Paling sedikit satu ADMIN provinsi harus bukan anggota Tim SDM, supaya tiket tersembunyi dari provinsi punya pembaca.
+- A member of the HR Team does not see the hidden tickets of province staff that are hidden from that team, even if their account is also ADMIN.
+- The Head of the General Sub-division does not see tickets of their work unit that were sent to the province, even if their account is also ADMIN.
+- A hidden ticket is only visible to province ADMIN accounts that are not among the officers excluded on that ticket.
+- At least one province ADMIN must not be a member of the HR Team, so that tickets hidden from the province have a reader.
 
-Tambahan keputusan 26 September 2026, setelah reviu rencana gerbang petugas:
+Additional decisions of 26 September 2026, after the review of the officer gate plan:
 
-- **ADMIN provinsi** adalah akun berperan ADMIN yang pegawainya beralamat di BPS Provinsi. Akun ADMIN tanpa pegawai, atau yang pegawainya beralamat di BPS Kabupaten/Kota, tidak membaca antrean dan tidak menjawab tiket yang dikirim ke provinsi.
-- Petugas tidak menjawab tiketnya sendiri. Tiket yang pemiliknya sedang menjadi petugas antrean satuan kerjanya otomatis dikirim ke provinsi.
-- Petugas yang dikecualikan dicatat saat tiket dibuat, dan catatan itu tidak berkurang sesudahnya. Orang yang menjadi petugas satuan kerja itu kemudian juga tidak melihat tiket tersebut. Petugas yang pindah jabatan tetap tidak membaca tiket yang dulu disembunyikan darinya.
+- **A province ADMIN** is an account with the ADMIN role whose staff member has an address at BPS Province. An ADMIN account without a staff member, or whose staff member has an address at a BPS Regency/City, does not read the queue and does not answer tickets sent to the province.
+- An officer does not answer their own ticket. A ticket whose owner is currently a queue officer of their work unit is sent to the province automatically.
+- The excluded officers are recorded when the ticket is created, and that record does not shrink afterward. A person who later becomes an officer of that work unit also does not see that ticket. An officer who changes positions still does not read tickets that were once hidden from them.
 
-SUPER_ADMIN tidak membaca isi tiket. Tidak ada akses teknis lewat aplikasi; akses langsung ke basis data untuk insiden mengikuti prosedur operasi dan tercatat (§11). Isi pertanyaan, NIP, dan isi berkas tidak ditulis ke log maupun ke teks pemberitahuan.
+SUPER_ADMIN does not read ticket content. There is no technical access through the application; direct database access for an incident follows the operating procedure and is recorded (§11). The question content, NIP, and file content are not written to logs or to notification text.
 
-Pemberitahuan hanya di dalam Menara. Pegawai diberitahu bila tiketnya dibalas atau statusnya berubah. Petugas diberitahu bila ada tiket baru atau balasan pegawai pada antreannya. Tidak ada surel dan tidak ada batas hari. Antrean diurutkan dari tiket yang paling lama menunggu balasan petugas.
+Notifications are only inside Menara. A staff member is notified when their ticket is replied to or its status changes. An officer is notified when there is a new ticket or a staff reply in their queue. There are no emails and no day limit. The queue is ordered from the ticket that has waited longest for an officer's reply.
 
-## 5. Konsultasi
+## 5. Consultation
 
-Isinya boleh mencakup pertanyaan kepegawaian, keadaan pribadi, dan keluhan terhadap atasan. Pegawai boleh melampirkan berkas. Pembaca berkas sama dengan pembaca tiket. Pengaduan pelanggaran tetap di kanal BPS, bukan di Menara.
+Its content may cover staff questions, personal circumstances, and complaints about a supervisor. A staff member may attach files. The readers of a file are the same as the readers of the ticket. Reports of violations stay in BPS's channel, not in Menara.
 
-Ada utas. Balasan pegawai mengembalikan tiket ke antrean. Selesai hanya ketika petugas menandainya selesai. Setelah selesai, utas hanya dapat dibaca; urusan baru berarti tiket baru.
+There is a thread. A staff reply returns the ticket to the queue. It is done only when the officer marks it done. After it is done, the thread can only be read; a new matter means a new ticket.
 
-Konsultasi juga menampung pertanyaan tentang cuti, mutasi, tugas belajar, dan kenaikan pangkat. Konsultasi tidak mengajukan urusan itu.
+A consultation also holds questions about leave, transfers, study assignments, and promotion. A consultation does not submit those matters.
 
-Pengaduan pelanggaran yang tetap tertulis di konsultasi dijawab dengan arahan ke kanal pengaduan BPS, lalu ditandai selesai. Isinya tidak diubah menjadi permintaan dan tidak otomatis pindah ke jalur tersembunyi.
+A report of a violation that is still written in a consultation is answered by pointing to BPS's complaint channel, then marked done. Its content is not turned into a request and is not automatically moved to the hidden route.
 
-## 6. Permintaan
+## 6. Request
 
-Tiga jenis pada babak ini.
+Three types in this round.
 
-| Jenis | Arti dikabulkan |
+| Type | What granted means |
 |---|---|
-| Salinan Surat Keputusan yang sudah terbit | Petugas melampirkan berkas salinan pada permintaan. Bukan penerbitan nomor baru. Dibuka bersama laci Permintaan, setelah lampiran tiket tersedia. Dikabulkan mensyaratkan paling sedikit satu lampiran dari petugas. |
-| Nomor Surat Keputusan | Petugas mencatat nomor SK yang diberikan tim Kepegawaian ke buku nomor SK satuan kerja pemilik buku. Menara mencatat; Menara tidak menghasilkan atau mengalokasikan nomor. |
-| Perubahan data | Petugas mencatat bahwa perubahan sudah dilakukan dan di sistem mana, atau meneruskannya (§11). Perbaikan presensi menjadi kategori jenis ini. Mesin presensi dan data pegawai tidak berubah lewat tiket. Label **tidak diatur**. |
+| A copy of an already-issued Surat Keputusan | The officer attaches the copy file to the request. It is not the issuing of a new number. Opened together with the Request drawer, after ticket attachments are available. Granting requires at least one attachment from the officer. |
+| Surat Keputusan number | The officer records the SK number given by the Staff team into the SK number book of the work unit that owns the book. Menara records; Menara does not generate or allocate numbers. |
+| Data change | The officer records that the change has been made and in which system, or forwards it (§11). Attendance correction becomes a category of this type. The attendance machine and staff data do not change through a ticket. The label is **not regulated**. |
 
-Pegawai dapat membuat permintaan langsung. Petugas juga dapat membuatnya dari konsultasi. Pegawai dapat membatalkan permintaan yang masih menunggu. Statusnya menjadi dibatalkan. Yang sudah dikabulkan atau ditolak tidak dapat dibatalkan oleh pegawai, dan tidak kembali ke menunggu karena ada balasan. Utas setelah keputusan tetap bisa dibaca. Urusan baru adalah permintaan baru.
+A staff member can create a request directly. An officer can also create one from a consultation. A staff member can cancel a request that is still waiting. Its status becomes cancelled. One that has been granted or rejected cannot be cancelled by the staff member, and does not go back to waiting because of a reply. The thread after a decision can still be read. A new matter is a new request.
 
-Yang mengubah status adalah petugas yang berwenang pada tiket itu. Untuk tiket tersembunyi, yang mengubah status adalah ADMIN yang berhak melihatnya.
+The one who changes the status is the officer with authority on that ticket. For a hidden ticket, the one who changes the status is an ADMIN who is allowed to see it.
 
-Di luar babak ini sebagai permintaan: mutasi, tugas belajar, kenaikan pangkat, dan cuti; keempatnya hanya lewat Konsultasi. Usul resmi ke BKN tetap di SIASN. Menara tidak menulis ke SIPECUT. Menara tidak menerbitkan, menghasilkan, atau menandatangani nomor maupun naskah Surat Keputusan; Menara mencatat nomor SK yang diberikan tim Kepegawaian.
+Outside this round as a request: transfers, study assignments, promotion, and leave; all four only through Consultation. Official proposals to BKN stay in SIASN. Menara does not write to SIPECUT. Menara does not issue, generate, or sign numbers or drafts of Surat Keputusan; Menara records the SK numbers given by the Staff team.
 
-## 7. Pustaka
+## 7. Library
 
-Semua pengguna yang sudah masuk boleh membaca entri yang terbit, termasuk ketika antrean tiket satuan kerjanya masih tertutup. Hanya ADMIN provinsi yang menambah, mengubah status, atau menarik entri. Status berlaku satu untuk seluruh Kalimantan Utara: berlaku, diubah, mencabut, dicabut, atau tidak dapat diverifikasi. Setiap entri menyimpan tautan ke salinan resmi. Entri terbit setelah manusia mengisi status dan tautan itu.
+All logged-in users may read published entries, including while the ticket queue of their work unit is still closed. Only the province ADMIN adds, changes the status of, or withdraws entries. The status is one for all of Kalimantan Utara: in force, amended, revoking, revoked, or cannot be verified. Every entry stores a link to the official copy. An entry is published after a human fills in that status and link.
 
-Isi awal adalah peraturan yang naskah atau metadatanya dibuka pada riset 26 September 2026. Lencana JDIH tidak disalin mentah. JDIH BPS masih menampilkan salinan peraturan disiplin yang secara nasional sudah dicabut.
+The initial content is regulations whose text or metadata was opened in the research of 26 September 2026. The JDIH badge is not copied raw. JDIH BPS still shows a copy of a disciplinary regulation that has been revoked nationally.
 
-## 8. Keputusan yang menyentuh modul yang sudah ada
+## 8. Decisions touching existing modules
 
-Alamat pegawai tetap satuan kerja. Bagian Umum dan Subbagian Umum tetap tim organik. Dua Bidang pada Peraturan BPS Nomor 3 Tahun 2026 (Bidang Produksi Statistik, serta Bidang Pengolahan, Diseminasi, dan Evaluasi Statistik) menyusul dengan bentuk yang sama: tim organik yang ketuanya wajib Kepala Bidang, setelah kode SIMPEG-nya ada. Sebelum itu tidak ada baris kosong. Keputusan 24 September 2026 yang menolak alamat kedua tetap berlaku.
+A staff member's address stays the work unit. The General Division and General Sub-division stay organic teams. The two Divisions (Bidang) in BPS Regulation Number 3 of 2026 (the Statistics Production Division, and the Statistics Processing, Dissemination, and Evaluation Division) follow in the same form: organic teams whose chair must be the Head of the Division, once their SIMPEG code exists. Before then there is no empty row. The decision of 24 September 2026 that rejected a second address still applies.
 
-Tim fungsi yang sudah ada tetap dipakai. Kutipan Pasal 15 Peraturan BPS Nomor 5 Tahun 2023 tidak lagi menjadi dasar yang berlaku, karena peraturan itu dicabut Peraturan BPS Nomor 3 Tahun 2026. Dasar tim fungsi ditulis **tidak diatur**. Kajian 22 September 2026 butir 16 dan 18 tetap sebagai catatan sejarah. Butir itu tidak dipakai sebagai hukum yang masih hidup.
+The existing functional teams stay in use. The citation of Article 15 of BPS Regulation Number 5 of 2023 is no longer the valid basis, because that regulation was revoked by BPS Regulation Number 3 of 2026. The basis for functional teams is written as **not regulated**. The study of 22 September 2026 items 16 and 18 stay as historical notes. Those items are not used as living law.
 
-Angka skor mutasi dan tugas belajar tetap di `parameter_poin`. Kutipan Peraturan BPS Nomor 4 Tahun 2022 dicabut dari dokumen modul, komentar `src/shared/utils/skoring.ts`, penjelasan istilah di `src/presentation/components/app/term-abbr.tsx`, dan deskripsi halaman `/mutasi`. Status skor **tidak diatur** sampai naskah penempatan dibaca dan tabelnya cocok. Modul tidak disembunyikan.
+The transfer and study assignment score numbers stay in `parameter_poin`. The citation of BPS Regulation Number 4 of 2022 is withdrawn from the module document, the comments of `src/shared/utils/skoring.ts`, the term explanation in `src/presentation/components/app/term-abbr.tsx`, and the description of the `/mutasi` page. The score status is **not regulated** until the placement text is read and the table matches. The module is not hidden.
 
-## 9. Urutan bangun
+## 9. Build order
 
-Tiga irisan. Masing-masing punya rencana implementasi sendiri. Irisan yang belakangan tidak dimulai sebelum irisan sebelumnya dipakai.
+Three slices. Each has its own implementation plan. A later slice does not start before the earlier one is in use.
 
-1. **Gerbang petugas.** Tim SDM sebagai tim fungsi di BPS Provinsi. Aturan murni: siapa yang menjawab, kapan antrean terbuka, siapa yang melihat tiket tersembunyi. Belum ada layar layanan.
-2. **Konsultasi dan permintaan.** Utas, status, lampiran, tautan antarlaci, pemberitahuan di dalam Menara, halaman pegawai dan antrean petugas.
-3. **Pustaka.** Entri berstatus dan bertautan resmi, diisi ADMIN provinsi, dibaca semua yang sudah masuk.
+1. **The officer gate.** The HR Team as a functional team at BPS Province. Pure rules: who answers, when the queue opens, who sees hidden tickets. No service screen yet.
+2. **Consultation and request.** Threads, status, attachments, links between drawers, notifications inside Menara, the staff page and the officer queue.
+3. **Library.** Entries with a status and an official link, filled in by the province ADMIN, read by everyone logged in.
 
-## 10. Yang berlabel tidak diatur
+## 10. What is labeled not regulated
 
-- Kewajiban setiap urusan kepegawaian lewat tiket.
-- Pilihan kirim ke provinsi.
-- Perbaikan presensi.
-- Tim fungsi, termasuk Tim SDM.
-- Angka skor mutasi dan tugas belajar.
-- Perubahan data, termasuk kategori presensi, dan arti diteruskan beserta catatannya.
-- Buku nomor SK di Menara dan pembagiannya per satuan kerja penerbit.
-- Contoh pola nomor `<bulan><tanggal><urut>/<kode satuan kerja>/KPG TAHUN <tahun>`, hanya contoh bantuan.
-- Batas atas tanggal nomor: tiga puluh hari ke depan.
-- Jenis Surat Keputusan pada pencatatan nomor.
-- Larangan balasan setelah konsultasi selesai.
-- Batas lampiran: tipe berkas, ukuran, jumlah, dan larangan menghapus.
-- Menara sebagai satu-satunya kanal layanan kepegawaian dan penutupan kategori kepegawaian di Suaraku.
+- The obligation to handle every staff matter through tickets.
+- The send-to-province option.
+- Attendance correction.
+- Functional teams, including the HR Team.
+- The transfer and study assignment score numbers.
+- Data change, including the attendance category, and the meaning of forwarded together with its note.
+- The SK number book in Menara and its division per issuing work unit.
+- The example number pattern `<month><date><sequence>/<work unit code>/KPG TAHUN <year>`, only a helper example.
+- The upper limit of the number date: thirty days ahead.
+- The type of Surat Keputusan on number recording.
+- A ban on replies after a consultation is done.
+- Attachment limits: file types, size, count, and the ban on deletion.
+- Menara as the only staff service channel and the closing of the staff category in Suaraku.
 
-## 11. Tambahan keputusan 13 Oktober 2026
+## 11. Additional decisions of 13 October 2026
 
-Menyatukan keputusan 6 dan 8 Oktober 2026 dan jawaban pemilik produk 13 Oktober. Mengubah §2, §4, §5, §6, dan §10.
+Unifies the decisions of 6 and 8 October 2026 and the product owner's answers of 13 October. Changes §2, §4, §5, §6, and §10.
 
-**Cuti.** Tidak diajukan di Menara dan tidak menjadi jenis permintaan. Cuti dikelola SIPECUT. Pertanyaan cara memakai SIPECUT lewat Konsultasi.
+**Leave.** Not requested in Menara and not a request type. Leave is managed by SIPECUT. Questions on how to use SIPECUT go through Consultation.
 
-**Perubahan data.** Perbaikan presensi dilebur menjadi kategori jenis ini. Pengajuan resmi presensi tetap di aplikasi presensi BPS; tiket memberi tahu tim Kepegawaian agar dapat meneruskan.
+**Data change.** Attendance correction is merged into a category of this type. The official attendance submission stays in BPS's attendance app; the ticket notifies the Staff team so they can forward it.
 
-**Diteruskan.** Status akhir, hanya untuk Perubahan data. Petugas yang berwenang wajib mengisi catatan teks bebas tentang ke siapa dan bagaimana tiket diteruskan. Menara tidak mengirim apa pun, tidak memberi tahu Kepala, dan Kepala tidak membaca isi tiket. Pegawai tidak dapat membatalkan, dan tiket tidak kembali ke menunggu.
+**Forwarded.** A final status, only for Data change. The authorized officer must fill in a free-text note about to whom and how the ticket was forwarded. Menara sends nothing, does not notify the Head, and the Head does not read the ticket content. The staff member cannot cancel, and the ticket does not go back to waiting.
 
-**Buku nomor SK.**
-- Setiap satuan kerja penerbit dapat memiliki satu atau lebih buku nomor SK. Buku nomor surat dinas tidak dikelola Menara dan tetap pada Kearsipan.
-- Petugas mengisi nomor lengkap secara manual. Petugas satuan kerja pemilik buku (§3) mencatat dan membatalkan nomor.
-- Pegawai memohon nomor ke buku satuan kerjanya sendiri. Pilihan kirim ke provinsi tidak berlaku untuk permohonan nomor. Kebutuhan nomor dari satuan kerja lain ditanyakan lewat Konsultasi.
-- Selama satuan kerja pemohon belum memiliki buku, jenis Nomor Surat Keputusan tidak ditawarkan kepadanya dan halaman menjelaskan alasannya.
-- ADMIN provinsi dapat membuat buku untuk satuan kerja mana pun. Buku satuan kerja kabupaten dan kota dibuka lewat keputusan terpisah; sampai itu, hanya buku BPS Provinsi.
-- Nomor yang sama tidak tercatat dua kali selama berlaku. Nomor tidak dihapus: nomor batal atau salah ketik ditandai batal beserta alasan, lalu nomor pengganti dicatat sebagai entri baru atas pemohon yang sama.
-- Tanggal nomor boleh mundur. Register dibaca petugas pemilik buku dan ADMIN provinsi; pemohon melihat nomornya sendiri.
-- Tidak mengubah keputusan 29 September 2026 bahwa naskah yang disusun Menara tidak bernomor.
+**The SK number book.**
+- Every issuing work unit may have one or more SK number books. The book of official letter numbers is not managed by Menara and stays with Archives (Kearsipan).
+- The officer fills in the full number manually. The officer of the work unit that owns the book (§3) records and cancels numbers.
+- A staff member requests a number from the book of their own work unit. The send-to-province option does not apply to number requests. A number needed from another work unit is asked about through Consultation.
+- While the requesting work unit has no book, the type Surat Keputusan Number is not offered to them and the page explains why.
+- The province ADMIN can create a book for any work unit. Books for regency and city work units are opened by a separate decision; until then, only the BPS Province book.
+- The same number is not recorded twice while it is in force. A number is not deleted: a cancelled or mistyped number is marked cancelled together with a reason, then the replacement number is recorded as a new entry for the same requester.
+- The number date may go backward. The register is read by the officer who owns the book and by the province ADMIN; the requester sees their own number.
+- This does not change the decision of 29 September 2026 that a text drafted by Menara carries no number.
 
-**Lampiran.** Lampiran tiket dimajukan dan dirilis sebelum gerbang layanan dibuka di produksi; Salinan SK dibuka sesudahnya, bersama laci Permintaan. Pembaca berkas sama dengan pembaca tiket. Batas awal: PDF, JPEG, dan PNG; 5 MB per berkas; paling banyak 3 berkas per pesan; berkas tidak dapat dihapus setelah terkirim. Nama dan isi berkas tidak ditulis ke log maupun pemberitahuan.
+**Attachments.** Ticket attachments are brought forward and released before the service gate opens in production; the SK copy opens after, together with the Request drawer. The readers of a file are the same as the readers of the ticket. Initial limits: PDF, JPEG, and PNG; 5 MB per file; at most 3 files per message; a file cannot be deleted after it is sent. The file name and content are not written to logs or notifications.
 
-**SUPER_ADMIN.** Tidak membaca isi tiket. Nama pembuat dan petugas boleh tampil di log audit, tanpa isi.
+**SUPER_ADMIN.** Does not read ticket content. The names of the creator and the officer may appear in the audit log, without content.
 
-## 12. Tambahan keputusan 18 Oktober 2026
+## 12. Additional decisions of 18 October 2026
 
-Hubungan dengan Suaraku, aplikasi tiket layanan BPS Provinsi yang sudah dipakai di produksi. Mengubah §2 dan §10.
+The relation to Suaraku, BPS Province's service ticket app that is already in production. Changes §2 and §10.
 
-**Satu kanal.** Urusan kepegawaian yang beridentitas (konsultasi, permintaan, pustaka) hanya lewat Menara. Tidak ada integrasi tiket antara Menara dan Suaraku.
+**One channel.** Identified staff matters (consultation, request, library) go only through Menara. There is no ticket integration between Menara and Suaraku.
 
-**Penutupan di Suaraku.** Kategori tiket Cuti & Kepegawaian di Suaraku dinonaktifkan pada hari layanan Menara dibuka di produksi, setelah rilisnya terverifikasi. Wizard Suaraku menampilkan petunjuk ke Menara. Tiket kepegawaian yang sudah ada di Suaraku diselesaikan di Suaraku dan tidak dipindahkan.
+**Closing in Suaraku.** The ticket category Leave & Staff (Cuti & Kepegawaian) in Suaraku is deactivated on the day the Menara service opens in production, after its release is verified. The Suaraku wizard shows a pointer to Menara. Staff tickets that already exist in Suaraku are finished in Suaraku and are not moved.
 
-**Rilis.** Karena kanal lama ditutup pada hari yang sama, laci Konsultasi dan lampiran tiket dibuka bersama (§11).
+**Release.** Because the old channel is closed on the same day, the Consultation drawer and ticket attachments open together (§11).
 
-**Yang tetap di Suaraku.** Kritik dan saran anonim, termasuk kategori SDM, serta Forum Aspirasi. Menara tidak menerima masukan anonim.
+**What stays in Suaraku.** Anonymous criticism and suggestions, including the HR category, and the Aspiration Forum. Menara does not accept anonymous input.
 
-**Basis pengetahuan.** Artikel kepegawaian di Suaraku ikut tersembunyi bersama kategorinya. Isinya dipindahkan manual ke Pustaka saat laci itu dibangun.
+**Knowledge base.** The staff articles in Suaraku are hidden together with their category. Their content is moved manually into the Library when that drawer is built.
 
 
-## Batas pembuatan konsep SK
+## Limits of drafting an SK concept
 
-Riset29September2026 menemukan opsi Menara menyusun konsep naskah, dengan nomor, tanda tangan elektronik, dan registrasi di luar Menara. Ini masih opsi, belum keputusan fitur atau implementasi; SK KP berada di SIASN. Data identitas Menara belum mencakup seluruh gaji/masa kerja/nomor SK sebelumnya/nama pangkat yang diperlukan konsep. Pemilik produk bersama Kepegawaian/Bagian Umum harus menentukan jenis naskah dan kewenangan sebelum implementasi. Kajian peraturan, halaman sumber, alternatif, dan pertanyaan terbuka tidak ikut repositori — artefak sesi tidak di-commit. Jangan memperlakukan temuan bertanggal itu sebagai hukum terkini.
+The research of 29 September 2026 found the option of Menara drafting a text concept, with the number, electronic signature, and registration outside Menara. This is still an option, not a feature or implementation decision; the promotion SK is in SIASN. Menara's identity data does not yet cover all the salary/length of service/previous SK number/rank name that a concept needs. The product owner together with the Staff team/General Division must decide the type of text and the authority before implementation. The regulation study, source pages, alternatives, and open questions are not in the repository — session artifacts are not committed. Do not treat those dated findings as current law.
 
-## Rujukan aktif
+## Active references
 
-[Fondasi](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glosarium](glossary.md).
+[Foundation](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glossary](glossary.md).

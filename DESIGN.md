@@ -1,6 +1,6 @@
 ---
 name: Menara
-description: Antarmuka operasional kepegawaian BPS Kalimantan Utara, navy dan amber pada kanvas hangat.
+description: The staff operations interface of BPS Kalimantan Utara, navy and amber on a warm canvas.
 colors:
   primary: "hsl(211 58% 24%)"
   primary-fg: "hsl(210 40% 98%)"
@@ -31,46 +31,46 @@ components:
 ---
 # Menara — Design System
 
-## Identitas dan karakter
+## Identity and character
 
-Dokumen ini menjelaskan bahasa visual Menara **sebagaimana yang benar-benar berjalan di repositori ini**. Setiap klaim di bawah dapat diverifikasi ke `src/app/globals.css`, `src/app/layout.tsx`, dan `src/presentation/components/`. Karakter produk dan identitas merek didefinisikan di `PRODUCT.md`; dokumen ini menjelaskan cara identitas itu diwujudkan dalam kode.
+This document describes the Menara visual language **as it really runs in this repository**. Every claim below can be verified against `src/app/globals.css`, `src/app/layout.tsx`, and `src/presentation/components/`. The product character and brand identity are defined in `PRODUCT.md`; this document explains how that identity is realized in code.
 
-Terakhir diperbarui: 2026-10-04; mempertahankan visual incumbent dari source saat ini.
+Last updated: 2026-10-04; it keeps the incumbent visuals from the current source.
 
-## Stack visual
+## Visual stack
 
-| Aspek | Pilihan aktual |
+| Aspect | Actual choice |
 | --- | --- |
 | Framework | Next.js `16.3.3` App Router, React `19.2.8`, TypeScript strict |
-| CSS | Tailwind CSS **v4** (`@import "tailwindcss"` di `globals.css:1`, termasuk Preflight) |
-| Komponen dasar | Salinan shadcn registry design system BPS di `src/presentation/components/ui/` dan `.../patterns/` — bukan shadcn/ui resmi, jangan diedit di Menara |
-| Token DS | `src/styles/bps-tokens.css` (salinan item registry `bps-tokens`), diimpor `globals.css` lalu di-override di `:root`. Skala `--navy-*` / `--amber-*` sengaja ditimpa identitas Kinara — update palet DS tidak otomatis terlihat sampai keputusan produk meratakannya. |
-| Ikon | `lucide-react` |
-| Motion | `motion` (Framer Motion v11+), dibungkus `MotionConfig reducedMotion="user"` |
-| Chart | ECharts 6 lewat wrapper `src/presentation/components/charts/echart.tsx` |
-| Font | `next/font/google`: IBM Plex Sans, IBM Plex Mono, Fraunces |
+| CSS | Tailwind CSS **v4** (`@import "tailwindcss"` at `globals.css:1`, including Preflight) |
+| Base components | A copy of the BPS design system shadcn registry in `src/presentation/components/ui/` and `.../patterns/` — not the official shadcn/ui, do not edit it in Menara |
+| DS tokens | `src/styles/bps-tokens.css` (a copy of the `bps-tokens` registry item), imported by `globals.css` and then overridden in `:root`. The `--navy-*` / `--amber-*` scales are deliberately overridden by the Kinara identity — a DS palette update is not automatically visible until a product decision flattens it. |
+| Icons | `lucide-react` |
+| Motion | `motion` (Framer Motion v11+), wrapped in `MotionConfig reducedMotion="user"` |
+| Charts | ECharts 6 through the wrapper `src/presentation/components/charts/echart.tsx` |
+| Fonts | `next/font/google`: IBM Plex Sans, IBM Plex Mono, Fraunces |
 
-`globals.css:2` mengimpor `../styles/bps-tokens.css` tanpa `@source`: salinan komponen ada di `src/`, yang dipindai Tailwind secara otomatis. `bps-tokens.css` tidak membawa preflight sendiri, jadi tidak ada reset ganda. Kinara Token Overrides harus tetap **setelah** impor token.
+`globals.css:2` imports `../styles/bps-tokens.css` without `@source`: the component copy is in `src/`, which Tailwind scans automatically. `bps-tokens.css` does not bring its own preflight, so there is no double reset. The Kinara Token Overrides must stay **after** the token import.
 
-Salinan registry (`src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts`, `src/styles/bps-tokens.css`) diperbaiki di repo design-system, lalu ditarik dengan `bunx shadcn@4.22.1 add @bps/<item> --overwrite` dan diff-nya ditinjau. Impor per modul, misalnya `import { Button } from "@/presentation/components/ui/button";`.
+The registry copy (`src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts`, `src/styles/bps-tokens.css`) is fixed in the design-system repo, then pulled with `bunx shadcn@4.22.1 add @bps/<item> --overwrite` and its diff reviewed. Import per module, for example `import { Button } from "@/presentation/components/ui/button";`.
 
-## Token warna
+## Color tokens
 
-Semua token disimpan sebagai **channel HSL mentah** (`211 58% 24%`), dibungkus `hsl(var(--token))` saat dipakai, supaya modifier opasitas Tailwind (`bg-primary/90`) tetap bekerja.
+All tokens are stored as **raw HSL channels** (`211 58% 24%`), wrapped in `hsl(var(--token))` when used, so that the Tailwind opacity modifier (`bg-primary/90`) keeps working.
 
-### Skala merek
+### Brand scales
 
-| Skala | Rentang | Peran |
+| Scale | Range | Role |
 | --- | --- | --- |
-| `--navy-50` … `--navy-950` | `210 47% 97%` → `213 64% 11%` | Struktur, navigasi, teks utama |
-| `--amber-50` … `--amber-900` | `48 100% 96%` → `22 78% 26%` | Aksen, state aktif, fokus |
-| `--warm-50/100/200` | `30 33% 97%`, `30 29% 94%`, `30 20% 88%` | Kanvas kerja, surface tenggelam, pembatas |
+| `--navy-50` … `--navy-950` | `210 47% 97%` → `213 64% 11%` | Structure, navigation, main text |
+| `--amber-50` … `--amber-900` | `48 100% 96%` → `22 78% 26%` | Accent, active state, focus |
+| `--warm-50/100/200` | `30 33% 97%`, `30 29% 94%`, `30 20% 88%` | Work canvas, sunken surface, dividers |
 
-### Skala hero hangat
+### Warm hero scale
 
-Dipakai khusus untuk hero dashboard: espresso → russet → terracotta, dengan token teks yang sudah dihitung kontrasnya (cream di atas `--warm-900` ≈ 11:1).
+Used specifically for the dashboard hero: espresso → russet → terracotta, with text tokens whose contrast has already been computed (cream on `--warm-900` ≈ 11:1).
 
-| Token | Nilai | Hex acuan |
+| Token | Value | Reference hex |
 | --- | --- | --- |
 | `--warm-950` | `21 92% 14%` | `#451A03` espresso |
 | `--warm-900` | `22 78% 26%` | `#78350F` russet |
@@ -79,93 +79,93 @@ Dipakai khusus untuk hero dashboard: espresso → russet → terracotta, dengan 
 | `--warm-fg` | `48 100% 96%` | `#FFFBEB` cream |
 | `--warm-fg-muted` | `48 97% 77%` | `#FDE68A` |
 
-### Token semantik
+### Semantic tokens
 
-| Token | Nilai | Pemakaian |
+| Token | Value | Use |
 | --- | --- | --- |
-| `--background` / `--surface-canvas` | `30 33% 97%` | Kanvas aplikasi (off-white hangat) |
-| `--surface-raised` / `--card` | `0 0% 100%` | Permukaan kartu |
-| `--surface-sunken` | `30 29% 94%` | Isian halus, hover |
-| `--surface-inverse` | `210 54% 10%` | Permukaan gelap |
-| `--content-primary` | `210 50% 10%` | Teks utama |
-| `--content-secondary` | `210 15% 45%` | Teks sekunder |
-| `--content-tertiary` | `210 15% 55%` | Label, caption |
-| `--brand-primary` | `211 58% 24%` | Aksi utama, seleksi |
-| `--brand-accent` | `38 92% 50%` | Aksen, indikator aktif |
-| `--border-subtle` / `--border-default` | `30 20% 88%` | Border kartu dan input |
-| `--border-strong` | `210 15% 75%` | Pembatas tegas |
-| `--ring` / `--border-focus` | `211 58% 24%` | Cincin fokus |
-| `--chart-1..5` | navy, amber, teal, coral, slate | Seri data ECharts |
+| `--background` / `--surface-canvas` | `30 33% 97%` | The application canvas (a warm off-white) |
+| `--surface-raised` / `--card` | `0 0% 100%` | The card surface |
+| `--surface-sunken` | `30 29% 94%` | Subtle fill, hover |
+| `--surface-inverse` | `210 54% 10%` | Dark surface |
+| `--content-primary` | `210 50% 10%` | Main text |
+| `--content-secondary` | `210 15% 45%` | Secondary text |
+| `--content-tertiary` | `210 15% 55%` | Labels, captions |
+| `--brand-primary` | `211 58% 24%` | Main action, selection |
+| `--brand-accent` | `38 92% 50%` | Accent, active indicator |
+| `--border-subtle` / `--border-default` | `30 20% 88%` | Card and input borders |
+| `--border-strong` | `210 15% 75%` | A firm divider |
+| `--ring` / `--border-focus` | `211 58% 24%` | The focus ring |
+| `--chart-1..5` | navy, amber, teal, coral, slate | ECharts data series |
 
-Sidebar punya tokennya sendiri (`--sidebar-bg` `210 54% 10%`, `--sidebar-active` `38 92% 50%`, `--sidebar-muted` `210 18% 62%`). `--sidebar-muted` **harus** lebih redup dari `--sidebar-foreground`; kalau tidak, judul grup dan label peran kehilangan hierarki.
+The sidebar has its own tokens (`--sidebar-bg` `210 54% 10%`, `--sidebar-active` `38 92% 50%`, `--sidebar-muted` `210 18% 62%`). `--sidebar-muted` **must** be dimmer than `--sidebar-foreground`; otherwise group titles and role labels lose their hierarchy.
 
 `--radius: 0.5rem`.
 
-Frontmatter memakai nilai HSL source untuk tooling dan normatif bagi ringkasan token; tabel berikut memetakan token runtime lengkap. Bila ada drift, sinkronkan dokumentasi terhadap `globals.css` tanpa mengubah visual. `--warm-50/100/200` adalah alias `hsl(var(--warm-*-hsl))`, bukan channel mentah; jangan membungkus alias ini dengan `hsl()` lagi.
+The frontmatter uses the source HSL values for tooling and is normative for the token summary; the following tables map the full runtime tokens. If there is drift, sync the documentation against `globals.css` without changing the visuals. `--warm-50/100/200` are aliases `hsl(var(--warm-*-hsl))`, not raw channels; do not wrap these aliases with `hsl()` again.
 
-## Tipografi
+## Typography
 
-Tiga keluarga, masing-masing punya tugas tunggal (`src/app/layout.tsx:2`):
+Three families, each with a single job (`src/app/layout.tsx:2`):
 
-| Keluarga | Variabel | Tugas |
+| Family | Variable | Job |
 | --- | --- | --- |
-| IBM Plex Sans | `--font-sans` | Seluruh teks UI, kontrol, tabel, prosa, **dan judul halaman** |
-| IBM Plex Mono | `--font-mono` | Angka, ID, nilai teknis |
-| Fraunces | `--font-display` | Headline editorial opt-in (login hero, total pegawai `DashboardHero`, angka besar `InsightBand`, stat kp-pipeline) lewat kelas `.font-display` — **bukan** untuk header halaman operasional |
+| IBM Plex Sans | `--font-sans` | All UI text, controls, tables, prose, **and page titles** |
+| IBM Plex Mono | `--font-mono` | Numbers, IDs, technical values |
+| Fraunces | `--font-display` | An opt-in editorial headline (the login hero, the `DashboardHero` total staff, the big `InsightBand` numbers, the kp-pipeline stat) through the `.font-display` class — **not** for operational page headers |
 
-`.font-display` mengaktifkan `font-feature-settings: "ss01" 1, "onum" 1` (`globals.css`). Tidak dipakai pada `PageHeader` — judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`). Pakai `.font-display` hanya untuk headline editorial, bukan setiap heading.
+`.font-display` enables `font-feature-settings: "ss01" 1, "onum" 1` (`globals.css`). It is not used on `PageHeader` — the page title uses IBM Plex Sans (the DS default `h2 text-foreground`). Use `.font-display` only for editorial headlines, not for every heading.
 
-Aturan yang berlaku:
+The rules that apply:
 
-- Skala rem tetap, bukan `clamp()` fluid. Ini antarmuka produk, bukan halaman merek: pengguna melihatnya pada DPI konsisten.
-- `tabular-nums` untuk persentase, hitungan, dan nilai bertumpuk di kolom.
-- Angka besar hanya di `InsightBand` (`text-5xl`) dan hero dashboard. Halaman list tidak punya angka heroik.
+- A fixed rem scale, not a fluid `clamp()`. This is a product interface, not a brand page: users see it at a consistent DPI.
+- `tabular-nums` for percentages, counts, and values stacked in a column.
+- Big numbers only in `InsightBand` (`text-5xl`) and the dashboard hero. A list page has no heroic number.
 
 ## Layout
 
-### Bentuk dan elevasi
+### Shape and elevation
 
-| Elemen | Nilai |
+| Element | Value |
 | --- | --- |
-| Kartu konten | `rounded-2xl border-border-subtle shadow-elevation-1` |
-| Kontrol (tombol, input) | `rounded-md` |
-| Chip ikon | `rounded-xl` |
+| Content card | `rounded-2xl border-border-subtle shadow-elevation-1` |
+| Controls (buttons, inputs) | `rounded-md` |
+| Icon chip | `rounded-xl` |
 | Badge, avatar | `rounded-full` |
 
-Tinggi kontrol dari `buttonVariants` DS: `xs` `h-6`, `sm` `h-8`, `default` `h-9`, `lg` `h-11`. **`xs` tidak dipakai untuk kontrol interaktif** — 24px tap target dan teks 11px berada di bawah batas aksesibilitas. `FilterChips` memakai `sm`.
+Control heights from the DS `buttonVariants`: `xs` `h-6`, `sm` `h-8`, `default` `h-9`, `lg` `h-11`. **`xs` is not used for interactive controls** — a 24px tap target and 11px text are below the accessibility limit. `FilterChips` uses `sm`.
 
-Elevasi tetap tipis: `shadow-elevation-1` untuk kartu diam, tingkat lebih tinggi hanya untuk overlay. Tidak ada bayangan berwarna, tidak ada efek kaca dekoratif. Border plus kontras latar lebih diutamakan daripada bayangan.
+Elevation stays thin: `shadow-elevation-1` for a resting card, higher levels only for overlays. No colored shadows, no decorative glass effects. A border plus background contrast is preferred over a shadow.
 
-### Shell aplikasi
+### Application shell
 
 ```
 AppShell (design system)
-  Sidebar navy gelap, aksen amber pada item aktif
-  Header sticky
-  Main — kanvas hangat, kelas .menara-main-scroll
+  Dark navy sidebar, amber accent on the active item
+  A sticky header
+  Main — warm canvas, the class .menara-main-scroll
 ```
 
-`DashboardShell` (`src/presentation/components/layout/dashboard-shell.tsx`) merakit sidebar, pencarian global, lonceng notifikasi, dan breadcrumb. Semua motion dibungkus `MotionConfig reducedMotion="user"`, jadi `prefers-reduced-motion` dihormati untuk motion di subtree dashboard; animasi CSS login memiliki media query sendiri.
+`DashboardShell` (`src/presentation/components/layout/dashboard-shell.tsx`) assembles the sidebar, global search, the notification bell, and the breadcrumb. All motion is wrapped in `MotionConfig reducedMotion="user"`, so `prefers-reduced-motion` is respected for motion in the dashboard subtree; the login CSS animation has its own media query.
 
-Warna scrollbar native diselaraskan ke kanvas (`globals.css:140`) supaya scrollbar Chrome klasik tidak tampak seperti celah putih di layout.
+The native scrollbar color is aligned to the canvas (`globals.css:140`) so a classic Chrome scrollbar does not look like a white gap in the layout.
 
-### Navigasi
+### Navigation
 
-Tiga lapis, dengan aturan tegas agar tidak saling menduplikasi:
+Three layers, with firm rules so they do not duplicate each other:
 
-1. **Sidebar** — navigasi utama antar modul.
-2. **SectionTabs** (design system BPS, adapter link dari `src/presentation/lib/ds-link.tsx`) — sub-nav untuk route bersaudara dalam satu grup. Berbasis `<Link>`, bukan Radix Tabs, karena tiap klik adalah navigasi route sungguhan. Tab aktif ditentukan oleh **kecocokan href terpanjang**; prefix saja membuat dua tab menyala sekaligus, exact saja membuat halaman anak tidak menyalakan tab mana pun.
-3. **AppBreadcrumb** — orientasi untuk halaman bersarang; crumb induk merangkap tombol kembali.
+1. **Sidebar** — the main navigation between modules.
+2. **SectionTabs** (the BPS design system, the link adapter from `src/presentation/lib/ds-link.tsx`) — a sub-nav for sibling routes within a group. Based on `<Link>`, not Radix Tabs, because every click is a real route navigation. The active tab is decided by the **longest href match**; a prefix alone makes two tabs light up at once, an exact match alone makes a child page light up no tab.
+3. **AppBreadcrumb** — orientation for nested pages; the parent crumb doubles as a back button.
 
-Sumber kebenaran tab ada di `src/presentation/components/layout/section-tab-config.ts`: satu `SECTION_TAB_GROUPS` untuk keempat grup (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), lengkap dengan label dan filter peran.
+The source of truth for the tabs is in `src/presentation/components/layout/section-tab-config.ts`: one `SECTION_TAB_GROUPS` for the four groups (Kepegawaian, Kenaikan Pangkat, Mutasi, Perencanaan), complete with labels and role filters.
 
-**Breadcrumb mundur saat SectionTabs tampil.** `isSectionTabPath(pathname, role)` mengembalikan `true` hanya bila pathname persis sama dengan href tab yang lolos filter peran **dan** grupnya menyisakan lebih dari satu tab — mencerminkan syarat `tabs.length > 1` di tiap layout. Di halaman yang sudah jadi tab, strip tab sudah menyampaikan posisi yang sama; breadcrumb hanya akan menjadi baris kedua yang mengulang.
+**The breadcrumb steps back when SectionTabs show.** `isSectionTabPath(pathname, role)` returns `true` only if the pathname equals exactly the href of a tab that passes the role filter **and** its group keeps more than one tab — mirroring the `tabs.length > 1` condition in each layout. On a page that is already a tab, the tab strip already conveys the same position; the breadcrumb would just be a second row that repeats it.
 
-Filter peran pada tab murni presentasi. Otorisasi sesungguhnya tetap `requirePageRole()` di tiap halaman.
+The role filter on tabs is purely presentational. The real authorization stays `requirePageRole()` on each page.
 
-### Tiga arketipe halaman
+### Three page archetypes
 
-Setiap halaman dashboard mengikuti salah satu dari tiga anatomi. Tujuannya harmoni, bukan keseragaman kaku: modul boleh berbeda isi, tapi urutan strata dapat ditebak dan tabel tidak terdorong jauh ke bawah.
+Every dashboard page follows one of three anatomies. The goal is harmony, not rigid uniformity: modules may differ in content, but the order of strata can be predicted and the table is not pushed far down.
 
 #### List
 
@@ -176,48 +176,48 @@ PageHeader
 DataTableCard
 ```
 
-Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableCard`, bukan grid `StatCard` setinggi ~130px yang mendorong tabel keluar viewport.
+There is no separate KPI block. Summary numbers go into the `summary` prop of `DataTableCard`, not a ~130px-high `StatCard` grid that pushes the table out of the viewport.
 
-#### Ringkasan
+#### Summary
 
 ```
 PageHeader
 [FilterChips]
 InsightBand
-DataTableCard  [header opsional — buang kalau isinya sudah dijelaskan barisnya]
-[DataTableCard kondisional — tampil hanya saat ada yang perlu ditindak]
+DataTableCard  [optional header — drop it if its rows already explain the content]
+[a conditional DataTableCard — shown only when there is something to act on]
 ```
 
-`InsightBand` adalah babak pembuka modul dan **eksklusif untuk arketipe ini**. Tingginya ~200px dengan angka `text-5xl`; memakainya di halaman list akan memperparah masalah yang justru ingin dipecahkan. `StatCard` juga hanya boleh di sini.
+`InsightBand` is the opening act of a module and **exclusive to this archetype**. Its height is ~200px with a `text-5xl` number; using it on a list page would worsen the very problem it is meant to solve. `StatCard` is also only allowed here.
 
-Angka besar hero harus **berkonteks dalam satu kata** — persen pemenuhan, hitungan diproyeksikan — bukan angka bruto yang butuh headline untuk tahu arahnya.
+The big hero number must be **contextual in one word** — percent fulfilled, a projected count — not a raw number that needs a headline to tell its direction.
 
-**Hero jangan mengulang tabel di bawahnya.** Angka besarnya boleh agregat dari baris tabel — itu memang perannya — tapi isian lainnya harus membawa sesuatu yang barisnya tidak punya: arah, lokasi terberat, atau antrean kerja. Kalau kolom kanan hero terasa kosong, jawabannya bukan mengisinya dengan parafrase tabel.
+**The hero must not repeat the table below it.** Its big number may be an aggregate of the table rows — that is its role — but the rest of its content must carry something the rows do not have: direction, the heaviest location, or a work queue. If the right column of the hero feels empty, the answer is not to fill it with a paraphrase of the table.
 
-`/perencanaan` (`page.tsx`) adalah eksemplarnya, dan hero-nya **satu kolom**: kicker `PEMENUHAN FORMASI — TAHUN N`, persen pemenuhan `text-5xl` yang count-up, kalimat takeaway dari `ringkasHeadlineAbk` (arah + satker dengan gap terbesar — informasi yang tak terbaca dari satu baris tabel mana pun), lalu **satu deret chip**: chip angka komposisi (Terpetakan, Kurang) diikuti pemisah vertikal tipis, lalu chip kebocoran non-nol yang tiap chip tautan ke halaman kerja terfilter (`peta-jabatan?status=…&tahun=…`). Chip tautan dibedakan bentuknya — bergaris, ada chevron — bukan hanya warnanya. Halaman ini tetap **nol chart**.
+`/perencanaan` (`page.tsx`) is the exemplar, and its hero is **one column**: the kicker `PEMENUHAN FORMASI — TAHUN N` (a UI string), the `text-5xl` fulfillment percent that counts up, a takeaway sentence from `ringkasHeadlineAbk` (direction + the satker with the biggest gap — information that cannot be read from any single table row), then **one row of chips**: composition number chips (Terpetakan, Kurang) followed by a thin vertical divider, then the non-zero leakage chips, each chip linking to a filtered work page (`peta-jabatan?status=…&tahun=…`). Link chips are distinguished by shape — outlined, with a chevron — not just by color. This page still has **zero charts**.
 
-Kebocoran itu sempat dipasang di slot `aside`, dan dua chip di tepi kanan menyisakan lubang selebar setengah kartu di antara kalimat takeaway dan chip. **`aside` hanya untuk isi yang memang seberat satu kolom** (mis. `Podium` di `/mutasi`); beberapa chip masuk ke deret chip lewat `chipsExtra`. Segmen `belum terpetakan` dan `konflik` juga tidak diulang sebagai chip angka: angkanya persis chip kebocoran di deret yang sama.
+The leakage was once placed in the `aside` slot, and two chips at the right edge left a hole half a card wide between the takeaway sentence and the chips. **`aside` is only for content that really weighs one column** (e.g. `Podium` on `/mutasi`); several chips go into the chip row through `chipsExtra`. The segments `belum terpetakan` and `konflik` are also not repeated as number chips: their numbers are exactly the leakage chips in the same row.
 
-Halaman ini sempat dicoba tanpa hero — ringkasannya diturunkan jadi pita di kepala kartu tabel. Percobaan itu dibatalkan: `InsightBand` adalah babak pembuka yang sama di seluruh modul, dan konsistensi antarmodul mengalahkan penghematan satu kartu. Angka ringkasan tambahan tetap masuk `summary`/`action` `DataTableCard`, bukan grid `StatCard`.
+This page was once tried without a hero — its summary lowered into a ribbon at the head of the table card. That experiment was cancelled: `InsightBand` is the same opening act across all modules, and consistency between modules beats saving one card. Extra summary numbers still go into the `summary`/`action` of `DataTableCard`, not a `StatCard` grid.
 
-Tabel di arketipe ini bisa flat maupun hierarkis: `/perencanaan` melebur pasangan lama "Selisih per Satuan Kerja" + "Validasi Existing" jadi satu `DataTableCard` flat (`tabel-konsolidasi-satker.tsx`) — baris satker dengan agregat gap, quick-action per baris ke Peta Jabatan terfilter; breakdown per jabatan sudah pindah seluruhnya ke Peta Jabatan, jadi tabel ini tidak lagi punya baris expand. Kartu itu sengaja **tanpa `title`/`description`/`action`**: breakdown per satuan kerja ada di baris-barisnya sendiri, jadi header kartu hanya jadi label kosong. Header `DataTableCard` dipakai kalau ia menerangkan sesuatu yang barisnya tidak jelaskan — bukan sebagai formalitas. Sebuah `DataTableCard` masih boleh kondisional bila modul lain butuh.
+The table in this archetype can be flat or hierarchical: `/perencanaan` merged the old pair "Selisih per Satuan Kerja" + "Validasi Existing" into one flat `DataTableCard` (`tabel-konsolidasi-satker.tsx`) — satker rows with the aggregate gap, a quick action per row to the filtered Peta Jabatan; the per-position breakdown has moved entirely to Peta Jabatan, so this table no longer has expand rows. That card is deliberately **without `title`/`description`/`action`**: the per-work-unit breakdown is in its own rows, so the card header would only be an empty label. A `DataTableCard` header is used if it explains something the rows do not — not as a formality. A `DataTableCard` may still be conditional if another module needs it.
 
-Chart **tidak wajib** di arketipe ini. Prop `chips` `InsightBand` juga opsional — buang kalau angkanya sudah diulang di strata bawah. Masukkan chart hanya kalau ia menyampaikan sesuatu yang hero dan tabel tidak: di ringkasan ABK tidak ada (7 satker cukup dibaca di tabel; lintas-tahun ada di `/perencanaan/proyeksi`), jadi halaman itu nol chart. Aturan yang sama berlaku untuk hero: chart maupun kartu yang hanya mengulang tabel di bawahnya adalah keramaian, bukan ringkasan.
+A chart is **not required** in this archetype. The `chips` prop of `InsightBand` is also optional — drop it if its numbers are already repeated in the lower strata. Add a chart only if it conveys something that the hero and the table do not: in the ABK summary there is none (7 satkers are enough to read in the table; cross-year is in `/perencanaan/proyeksi`), so that page has zero charts. The same rule applies to the hero: a chart or a card that only repeats the table below it is clutter, not a summary.
 
-#### Kanvas
+#### Canvas
 
 ```
 PageHeader
 [FilterChips]
 [filter bar / rail]
-SectionCard berisi visual
+SectionCard holding a visual
 ```
 
-Untuk matriks proyeksi, peta jabatan, dan permukaan visual lain. Angka ringkasan masuk ke `headerExtra` `SectionCard`.
+For the projection matrix, the position map, and other visual surfaces. Summary numbers go into the `headerExtra` of `SectionCard`.
 
-#### Ritme spasi
+#### Spacing rhythm
 
-Kontrol dikelompokkan rapat, lalu jarak lebih lebar ke konten:
+Controls are grouped tightly, then a wider gap to the content:
 
 ```tsx
 <div className="space-y-6">
@@ -230,40 +230,40 @@ Kontrol dikelompokkan rapat, lalu jarak lebih lebar ke konten:
 </div>
 ```
 
-`space-y-6` datar untuk semua strata menghasilkan halaman tanpa pengelompokan visual — setiap elemen terlihat sama pentingnya. Jarak adalah materi desain di sini, bukan sisa.
+A flat `space-y-6` for all strata produces a page with no visual grouping — every element looks equally important. Spacing is design material here, not leftover.
 
-### Responsif
+### Responsive
 
-- Sidebar tetap di `md` ke atas; di bawah itu jadi drawer.
-- Tabel scroll horizontal **di dalam wadahnya** (`overflow-x-auto` milik `DataTableCard`), bukan menggeser body halaman.
-- Strip `summary` dan `FilterChips` wrap alami; tidak ada yang terpotong di 390px.
-- Tidak ada penskalaan font berbasis viewport.
+- The sidebar is fixed from `md` up; below that it becomes a drawer.
+- Tables scroll horizontally **inside their container** (the `overflow-x-auto` of `DataTableCard`), not by shifting the page body.
+- The `summary` strip and `FilterChips` wrap naturally; nothing is cut off at 390px.
+- No viewport-based font scaling.
 
-## Komponen
+## Components
 
-Primitif/pattern bersama berasal dari salinan registry DS; composite lokal di `src/presentation/components/app/`:
+Shared primitives/patterns come from the DS registry copy; local composites in `src/presentation/components/app/`:
 
-| Komponen | Tugas | Catatan penting |
+| Component | Job | Important notes |
 | --- | --- | --- |
-| `SectionCard` | Wadah konten standar | `title`, `description`, `icon`, `action`, `headerExtra`, `noPadding`. `description` **di-truncate satu baris** — jangan alirkan kalimat panjang atau angka ke sana |
-| `DataTableCard` | Wadah tabel | `title`, `description`, `summary`, `action`, `footer`. Membungkus `SectionCard noPadding`; `summary` dirender lewat `headerExtra`; `description` tetap mengikuti truncation SectionCard |
-| `FilterChips` | Deret chip filter berbasis link | `label`, `items`, `showLabel`. `LinkButton size="sm"`, `aria-current` pada item aktif; `showLabel` menampilkan label kasat mata; wadah `role="group"` memakai `aria-label` |
-| `SatkerFilterChips` / `SatkerFilterChipsNav` | Deret chip filter Satuan Kerja | `items`, `selectedId`, `onSelect`, `variant`. Varian `hero` (pill besar, token warm, dipakai di `DashboardHero`) dan `page` (Button `size="sm"`, dipakai di halaman list). `SatkerFilterChipsNav` = varian URL-driven (`basePath`, memakai `useFilterNavigation`) untuk halaman Server Component (peta jabatan, proyeksi). Menggantikan dropdown `SelectInput` satker pada filter bar dan `PetaJabatanSatkerRail` lama; 7 opsi cukup ringkas untuk chips. Label via `labelSingkatSatker` |
-| `SectionTabs` | Sub-nav route | Kotak, bukan pill — satu bahasa dengan komponen `Tabs` DS |
-| `PeriodeTabs` | Switcher periode perencanaan | Tab route bergaya `SectionTabs` tapi server component + data dinamis dari DB. Dipakai di detail `/perencanaan/rencana/{periodeId}` — `/perencanaan/rencana` kini redirect ke detail aktif (pola sama dengan `/perencanaan/formasi`). Dua jangkar: `periodeAktifId` (urutan — aktif selalu memimpin) vs `periodeTerpilihId` (highlight — periode yang dilihat). Diletakkan sebaris dengan chips satker di kanan via `headerRight` `RencanaFilterBar`; `flex-wrap` + `ml-auto` menjaganya rata kanan saat jatuh ke baris sendiri di viewport sempit. Sufiks `· Final` menandai periode terkunci (status bukan warna-saja) |
-| `InsightBand` | Pembuka modul | Card terang beraksen amber, sengaja berbeda dari gradient gelap `DashboardHero` |
-| `KpiCard` | Metrik ringkas | Dari DS, aksen `brand`/`success`/… |
-| `FilterBar variant="surface"` | Baris filter | Dipakai bersama hook `useFilterNavigation` |
-| `PageSkeleton` | Skeleton loading | Varian `table`, `cards`, `detail` — impor DS |
-| `DetailHero` | Header halaman detail | Tanpa afordans kembali sendiri — itu tugas breadcrumb |
-| `RowDetail` (`ds-link`) | Aksi baris tabel | `asChild` + Next `Link`, bukan `<a href>` mentah |
-| `SelisihBadge` | Badge selisih ABK (kebutuhan − tersedia) | Tanda `+`/`−` selalu di teks; warna senada chart selisih (kekurangan `--chart-4`, kelebihan `--chart-3`), teks pakai token gelap ber-kontras tinggi. Satu bahasa warna untuk konsep selisih lintas `/perencanaan` dan `/kepala/abk` |
-| `FormDrawer`, `FormDialog`, `FormStepper` | Permukaan form | |
-| `BadgeTooltip`, `TermAbbr` | Anotasi istilah | |
+| `SectionCard` | The standard content container | `title`, `description`, `icon`, `action`, `headerExtra`, `noPadding`. `description` is **truncated to one line** — do not pour long sentences or numbers into it |
+| `DataTableCard` | A table container | `title`, `description`, `summary`, `action`, `footer`. Wraps `SectionCard noPadding`; `summary` is rendered through `headerExtra`; `description` still follows the SectionCard truncation |
+| `FilterChips` | A link-based row of filter chips | `label`, `items`, `showLabel`. `LinkButton size="sm"`, `aria-current` on the active item; `showLabel` shows a visible label; the `role="group"` container uses `aria-label` |
+| `SatkerFilterChips` / `SatkerFilterChipsNav` | A row of Satuan Kerja filter chips | `items`, `selectedId`, `onSelect`, `variant`. The variants `hero` (a big pill, warm tokens, used in `DashboardHero`) and `page` (Button `size="sm"`, used on list pages). `SatkerFilterChipsNav` = the URL-driven variant (`basePath`, uses `useFilterNavigation`) for Server Component pages (position map, projection). It replaces the satker `SelectInput` dropdown in the filter bar and the old `PetaJabatanSatkerRail`; 7 options are compact enough for chips. Labels via `labelSingkatSatker` |
+| `SectionTabs` | Route sub-nav | Boxy, not a pill — one language with the DS `Tabs` component |
+| `PeriodeTabs` | A planning period switcher | Route tabs styled like `SectionTabs` but a server component + dynamic data from the DB. Used in the detail `/perencanaan/rencana/{periodeId}` — `/perencanaan/rencana` now redirects to the active detail (the same pattern as `/perencanaan/formasi`). Two anchors: `periodeAktifId` (order — the active one always leads) vs `periodeTerpilihId` (highlight — the period being viewed). Placed in line with the satker chips on the right through the `headerRight` of `RencanaFilterBar`; `flex-wrap` + `ml-auto` keep it right-aligned when it falls to its own row in a narrow viewport. The suffix `· Final` marks a locked period (status is not by color alone) |
+| `InsightBand` | A module opener | A light card with an amber accent, deliberately different from the dark gradient of `DashboardHero` |
+| `KpiCard` | A compact metric | From the DS, accent `brand`/`success`/… |
+| `FilterBar variant="surface"` | A filter row | Used together with the `useFilterNavigation` hook |
+| `PageSkeleton` | A loading skeleton | Variants `table`, `cards`, `detail` — a DS import |
+| `DetailHero` | A detail page header | Without its own back affordance — that is the breadcrumb's job |
+| `RowDetail` (`ds-link`) | A table row action | `asChild` + Next `Link`, not a raw `<a href>` |
+| `SelisihBadge` | The ABK gap badge (need − available) | The `+`/`−` sign is always in the text; the color is in tune with the gap chart (shortage `--chart-4`, surplus `--chart-3`), the text uses a dark high-contrast token. One color language for the gap concept across `/perencanaan` and `/kepala/abk` |
+| `FormDrawer`, `FormDialog`, `FormStepper` | Form surfaces | |
+| `BadgeTooltip`, `TermAbbr` | Term annotations | |
 
-Paket DS 4.8.1 merender judul SectionCard/DataTableCard melalui CardTitle berbentuk `<div>`. Semantik heading layar harus dijaga oleh PageHeader (`h1`) dan heading konteks yang eksplisit bila dibutuhkan; jangan mengklaim judul kartu sudah menjadi `<h2>`.
+The DS 4.8.1 package renders the SectionCard/DataTableCard title through a `<div>`-shaped CardTitle. Screen heading semantics must be kept by PageHeader (`h1`) and an explicit context heading if needed; do not claim a card title has become an `<h2>`.
 
-### Pola `summary`
+### The `summary` pattern
 
 ```tsx
 <DataTableCard
@@ -277,54 +277,54 @@ Paket DS 4.8.1 merender judul SectionCard/DataTableCard melalui CardTitle berben
 </DataTableCard>
 ```
 
-Dirender sebagai `<dl>` yang wrap alami: `<dt>` `text-xs text-content-tertiary`, `<dd>` `text-sm font-semibold tabular-nums`. Sekitar 40px, dibanding ~130px untuk satu baris grid `StatCard`.
+Rendered as a naturally wrapping `<dl>`: `<dt>` `text-xs text-content-tertiary`, `<dd>` `text-sm font-semibold tabular-nums`. About 40px, compared with ~130px for one row of a `StatCard` grid.
 
-Label harus menjelaskan angkanya. "Master siap 78%" bisa dibaca; "Master 78%" tidak memberi tahu 78% dari apa.
+The label must explain the number. "Master siap 78%" is readable; "Master 78%" does not say 78% of what.
 
-### Chart
+### Charts
 
-Semua chart melewati `src/presentation/components/charts/echart.tsx`. Jangan mengimpor `echarts` langsung di halaman atau komponen fitur. Seri warna memakai `--chart-1` sampai `--chart-5`.
+All charts go through `src/presentation/components/charts/echart.tsx`. Do not import `echarts` directly in a page or feature component. The series colors use `--chart-1` through `--chart-5`.
 
 ## Motion
 
-DashboardShell memakai MotionConfig `reducedMotion="user"`; provider root hanya TooltipProvider/Toaster. Animasi login dihentikan lewat `prefers-reduced-motion: reduce`; pola motion ada di `src/shared/lib/motion.ts`. Transisi hover tabel berjalan 150ms; tidak boleh menjadi satu-satunya penanda perubahan status.
+DashboardShell uses a MotionConfig `reducedMotion="user"`; the root provider is only TooltipProvider/Toaster. The login animation is stopped through `prefers-reduced-motion: reduce`; the motion patterns are in `src/shared/lib/motion.ts`. The table hover transition runs 150ms; it must not be the only marker of a status change.
 
-## Aksesibilitas
+## Accessibility
 
-Baseline WCAG 2.2 Level AA.
+A WCAG 2.2 Level AA baseline.
 
-- Kontras teks isi minimal 4.5:1; teks besar 3:1. Token `--content-secondary` dan `--content-tertiary` sudah dihitung terhadap kanvas hangat.
-- Target sentuh 44px sebagai sasaran; kontrol DS berkisar `h-8`–`h-9`, dan `xs` (24px) tidak dipakai untuk kontrol interaktif.
-- Fokus terlihat lewat `focus-visible:ring-2 ring-ring ring-offset-2` dari `buttonVariants`.
-- Status tidak boleh disampaikan lewat warna saja — `StatusBadge` selalu membawa teks.
-- `prefers-reduced-motion` ditangani terpusat oleh `MotionConfig reducedMotion="user"`.
-- Urutan heading berjenjang: `PageHeader` `h1` → judul kartu `h2`.
-- Tombol berikon saja wajib punya nama aksesibel.
+- Body text contrast at least 4.5:1; large text 3:1. The tokens `--content-secondary` and `--content-tertiary` have already been computed against the warm canvas.
+- A touch target of 44px as the goal; DS controls range `h-8`–`h-9`, and `xs` (24px) is not used for interactive controls.
+- Focus is visible through `focus-visible:ring-2 ring-ring ring-offset-2` from `buttonVariants`.
+- Status must not be conveyed by color alone — `StatusBadge` always carries text.
+- `prefers-reduced-motion` is handled centrally by `MotionConfig reducedMotion="user"`.
+- A tiered heading order: `PageHeader` `h1` → card title `h2`.
+- An icon-only button must have an accessible name.
 
-## Anti-referensi
+## Anti-references
 
-- Grid kartu identik yang diulang sebagai kerangka default.
-- Kartu di dalam kartu. Kalau isinya sudah berupa kartu (mis. grid tile di `/sistem/kesehatan`), jangan dibungkus `SectionCard` lagi.
-- Eyebrow uppercase ber-tracking di atas tiap bagian.
-- Hero berukuran besar di halaman operasional.
-- Gradient dekoratif, blob, ilustrasi abstrak.
-- Teks yang menjelaskan UI, sementara kontrolnya sendiri sudah bisa bicara.
-- Menyalin kelas layout antarhalaman. Kalau sebuah pola muncul di lebih dari dua tempat, jadikan komponen di `src/presentation/components/app/`.
+- Identical card grids repeated as the default skeleton.
+- A card inside a card. If the content is already a card (e.g. the tile grid in `/sistem/kesehatan`), do not wrap it in a `SectionCard` again.
+- An uppercase tracked eyebrow above every section.
+- A large hero on an operational page.
+- Decorative gradients, blobs, abstract illustrations.
+- Text that explains the UI while its controls can already speak for themselves.
+- Copying layout classes between pages. If a pattern appears in more than two places, make it a component in `src/presentation/components/app/`.
 
-## Catatan pemakaian
+## Usage notes
 
-### Verifikasi visual
+### Visual verification
 
-Sebuah layar sesuai bahasa visual Menara bila:
+A screen matches the Menara visual language if:
 
-- kanvasnya off-white hangat, kartunya putih dengan border halus dan elevasi tipis;
-- judul halaman memakai IBM Plex Sans (DS default `h2 text-foreground`); Fraunces via `.font-display` hanya untuk headline editorial (login, total pegawai hero dashboard, InsightBand, kp-pipeline);
-- navigasi navy gelap dengan indikator aktif amber;
-- breadcrumb dan SectionTabs tidak pernah muncul bersamaan di halaman yang sama;
-- tabel mulai terlihat tanpa scroll vertikal pada 1440×900;
-- tidak ada scroll horizontal pada body di 390px;
-- setiap wadah tabel adalah `DataTableCard`, setiap deret chip adalah `FilterChips` atau `SatkerFilterChips`;
-- empty state, skeleton loading, dan error state ada semua.
+- its canvas is a warm off-white, its cards are white with a subtle border and thin elevation;
+- the page title uses IBM Plex Sans (the DS default `h2 text-foreground`); Fraunces via `.font-display` only for editorial headlines (login, the total staff of the dashboard hero, InsightBand, kp-pipeline);
+- the navigation is dark navy with an amber active indicator;
+- the breadcrumb and SectionTabs never appear together on the same page;
+- the table starts to be visible without vertical scroll at 1440×900;
+- there is no horizontal scroll on the body at 390px;
+- every table container is a `DataTableCard`, every row of chips is `FilterChips` or `SatkerFilterChips`;
+- the empty state, loading skeleton, and error state all exist.
 
 
-Komponen dasar seperti SectionCard, DataTableCard, FilterChips, SectionTabs, PageSkeleton, KpiCard, overlay dan pagination berasal dari paket DS. Composite spesifik Menara ada di `src/presentation/components/{ui,layout,charts,forms,import}`; adapter navigasi Next ada di `src/presentation/lib/ds-link.tsx`. Jangan mengira semua baris tabel komponen adalah implementasi lokal.
+Base components such as SectionCard, DataTableCard, FilterChips, SectionTabs, PageSkeleton, KpiCard, overlays, and pagination come from the DS package. Menara-specific composites are in `src/presentation/components/{ui,layout,charts,forms,import}`; the Next navigation adapter is in `src/presentation/lib/ds-link.tsx`. Do not assume that every row in the component table is a local implementation.

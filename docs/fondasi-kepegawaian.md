@@ -1,241 +1,240 @@
-# Fondasi Pegawai & Jabatan — Catatan Keputusan
+# Staff & Position Foundation — Decision Notes
 
-- **Tanggal disepakati:** 2026-09-18
-- **Status:** Keputusan produk disepakati; implementasi bertahap. Referensi/golongan dan kepala unit/tim organik sudah tercermin schema. Bagian siklus hidup, riwayat otomatis, penugasan umum, penghapusan CRUD/SAFE_MERGE serta kontrak sync baru masih arah berikutnya; source aktif mengalahkan status historis.
-- **Sifat dokumen:** catatan keputusan (bukan spec implementasi). Kontrak ini dipertahankan durabel setelah artefak rencana diarsipkan.
+- **Date agreed:** 2026-09-18
+- **Status:** A product decision was agreed; implementation is staged. The reference/rank and the unit head/organic team are already reflected in the schema. The lifecycle part, automatic history, general assignments, the removal of CRUD/SAFE_MERGE, and the new sync contract are still the next direction; the active source beats the historical status.
+- **Nature of the document:** decision notes (not an implementation spec). This contract is kept durable after the plan artifacts were archived.
 
-Dokumen ini berdiri sendiri: pembaca tidak perlu membaca percakapan yang
-melahirkannya.
+This document stands alone: a reader does not need to read the conversation that
+produced it.
 
-## 1. Kenapa dokumen ini ada
+## 1. Why this document exists
 
-Evaluasi proses bisnis (2026-09-12) menemukan bahwa fakta "jabatan seorang
-pegawai" hidup di empat tempat yang tidak saling menjaga: teks
-`pegawai.jabatan`, tautan `pegawai.jabatanId`, kolom turunan
-`jenisJabatan`/`jenjangJabatanId`, dan penugasan ke kursi formasi. Turunannya:
-realisasi promosi tidak memperbarui profil, riwayat jabatan terisi manual dan
-selalu tertinggal, status tugas belajar tersimpan di tiga tempat, serta tidak
-ada proses untuk pegawai yang pensiun atau pindah.
+A business process evaluation (2026-09-12) found that the fact "a staff member's
+position" lives in four places that do not protect each other: the text
+`pegawai.jabatan`, the link `pegawai.jabatanId`, the derived columns
+`jenisJabatan`/`jenjangJabatanId`, and the assignment to a formation seat. The consequences:
+promotion realization does not update the profile, position history is filled in manually and
+always lags behind, the study assignment status is stored in three places, and there is
+no process for staff who retire or move.
 
-Akar semua gejala itu satu: **tidak pernah ditetapkan siapa pemilik tiap
-fakta**. Dokumen ini menetapkannya.
+The root of all those symptoms is one: **it was never decided who owns each
+fact**. This document decides it.
 
-## 2. Fakta lapangan yang mendasari keputusan
+## 2. Field facts behind the decisions
 
-Diverifikasi langsung dari berkas dan kode, bukan asumsi.
+Verified directly from files and code, not assumptions.
 
-1. **Hanya `Daftar Pegawai_<tanggal>.xls` yang berasal dari sistem resmi**
-   (ekspor SIMPEG). Tim Kepegawaian dapat mengekspornya **setiap bulan**.
-   Empat workbook lain di `docs/resources/` dibuat manual oleh tim Kepegawaian
-   untuk analisis dan tidak otoritatif.
-2. **Isi ekspor SIMPEG** (193 baris per 19 Mei 2026): NIP BPS, NIP, Nama,
-   Kode.Org, Jabatan, Wilayah, TMT Jab., Gol.Akhir, TMT Gol., Status,
-   Pend.(SK), Tgl.Ijazah, TMT CPNS, MKS thn/bln, Tempat/Tgl Lahir, JK, Agama,
-   Username. **Tidak ada** kolom jabatan penugasan, email, nomor HP, atasan,
-   maupun Plt.
-3. **Kode.Org membedakan Bagian/Subbagian**: 92000 BPS Provinsi (teknis), 92100
-   Bagian Umum Provinsi (19 orang), 92800 BPS Kabupaten/Kota, 92810 Subbagian
-   Umum kab/kota (17 orang). Impor saat ini hanya memakai kolom `Wilayah`,
-   sehingga informasi Bagian/Subbagian hilang.
-4. **Kolom `Status` mencampur dua fakta**, mis.
+1. **Only `Daftar Pegawai_<date>.xls` comes from the official system**
+   (a SIMPEG export). The Staff team (Kepegawaian) can export it **every month**.
+   The four other workbooks in `docs/resources/` were made manually by the
+   Staff team for analysis and are not authoritative.
+2. **The content of the SIMPEG export** (193 rows as of 19 May 2026): NIP BPS, NIP, Name,
+   Kode.Org, Position, Region, TMT Pos., Final Rank, TMT Rank, Status,
+   Education (SK), Diploma Date, TMT CPNS, MKS yr/mo, Place/Date of Birth, Sex, Religion,
+   Username. There is **no** column for assignment position, email, phone number,
+   supervisor, or Plt.
+3. **Kode.Org distinguishes Division/Sub-division**: 92000 BPS Province (technical), 92100
+   Province General Division (19 people), 92800 BPS Regency/City, 92810 General
+   Sub-division of a regency/city (17 people). The import currently only uses the column `Wilayah`,
+   so the Division/Sub-division information is lost.
+4. **The `Status` column mixes two facts**, e.g.
    `PNS - TB Dalam Negeri - Mandiri di Universitas Terbuka`.
-5. **Golongan PPPK berupa angka romawi** (V/VII/IX, 27 baris). Tabel referensi
-   `golongan` hanya memuat II/a–IV/e, sehingga PPPK tidak punya `golonganId`.
-6. **38 baris berjabatan "Staf …"/"Fungsional Umum …"**: 21 PPPK, 10 CPNS
-   (seluruh CPNS), 6 PNS, 1 TB. "Staf" bukan nomenklatur resmi mana pun.
-7. **Normalisasi nama jabatan sudah bekerja**: 35 teks SIMPEG menjadi 23 nama
-   kanonis (`src/shared/utils/jabatan.ts`). Akhiran unit dibuang, kecuali pada
-   jabatan struktural seperti "Kepala Subbagian Umum".
-8. **Alokasi ABK Kepka 182 disusun per satker** (daftar datar 47 kursi per
-   satker, plus kelompok di luar formasi untuk tugas belajar). Tidak ada
-   pemisahan kursi Bagian/Subbagian Umum.
-9. **Nomenklatur jabatan pelaksana berubah karena regulasi.** "Pengolah Data"
-   resmi di era PermenPANRB 41/2018; jabatan pelaksana kemudian disederhanakan
-   (Klerek/Operator/Teknisi) lewat KepmenPANRB 11/2024, yang dicabut dan
-   diganti KepmenPANRB 282/2025 dengan tenggat penyesuaian satu tahun.
-10. **Sync API belum dipakai konsumen produksi**; Menara masih dalam
-    pengembangan penuh.
+5. **PPPK ranks are Roman numerals** (V/VII/IX, 27 rows). The reference table
+   `golongan` only holds II/a–IV/e, so PPPK has no `golonganId`.
+6. **38 rows with the position "Staf …"/"Fungsional Umum …"**: 21 PPPK, 10 CPNS
+   (all of the CPNS), 6 PNS, 1 TB. "Staf" is not an official nomenclature of any kind.
+7. **Position name normalization already works**: 35 SIMPEG texts become 23 canonical
+   names (`src/shared/utils/jabatan.ts`). The unit suffix is dropped, except for
+   structural positions such as "Kepala Subbagian Umum".
+8. **The ABK Kepka 182 allocation is arranged per satker** (a flat list of 47 seats per
+   satker, plus a group outside the formation for study assignments). There is no
+   separation of General Division/Sub-division seats.
+9. **Executor position nomenclature changed because of regulation.** "Pengolah Data"
+   was official in the era of PermenPANRB 41/2018; executor positions were later simplified
+   (Klerek/Operator/Teknisi) through KepmenPANRB 11/2024, which was revoked and
+   replaced by KepmenPANRB 282/2025 with a one-year adjustment deadline.
+10. **The Sync API is not used by a production consumer yet**; Menara is still under
+    full development.
 
-## 3. Tiga prinsip
+## 3. Three principles
 
-### 3.1 Setiap fakta punya satu pemilik
+### 3.1 Every fact has one owner
 
-| Milik SIMPEG — hanya berubah lewat impor bulanan | Milik Menara — dikelola tim Kepegawaian |
+| Owned by SIMPEG — only changes through the monthly import | Owned by Menara — managed by the Staff team |
 |---|---|
-| Identitas (NIP, nama, data lahir, pendidikan) | Kursi formasi yang ditempati |
-| Unit kerja (Kode.Org + Wilayah) | Penugasan: peran tim dan mandat satker |
-| Jabatan resmi + penanda definitif/penugasan | Penetapan kepala unit |
-| Golongan + TMT | Alasan dan tanggal keluar |
-| Jenis kepegawaian (PNS/CPNS/PPPK) | Kontak (email, nomor HP), foto |
-| Keadaan tugas belajar | Katalog jabatan, daftar unit, katalog penugasan |
+| Identity (NIP, name, birth data, education) | The formation seat occupied |
+| Work unit (Kode.Org + Region) | Assignments: team roles and satker mandates |
+| Official position + the definitive/assignment marker | The unit head assignment |
+| Rank + TMT | The reason and date of leaving |
+| Employment type (PNS/CPNS/PPPK) | Contact (email, phone number), photo |
+| Study assignment state | The position catalog, the unit list, the assignment catalog |
 
-Kolom milik SIMPEG **tidak dapat diedit** lewat form Menara. Satu-satunya
-jalur perubahannya adalah impor, yang sudah punya tahap pratinjau.
+SIMPEG-owned columns **cannot be edited** through a Menara form. The only
+path of change is the import, which already has a preview stage.
 
-### 3.2 Tiga sumbu penempatan yang terpisah
+### 3.2 Three separate placement axes
 
-- **Unit kerja** — tempat pegawai terdaftar menurut SIMPEG.
-- **Kursi formasi** — tempat pegawai dihitung dalam ABK. Selalu melekat pada
-  satker, tidak pada Bagian/Subbagian.
-- **Penugasan** — peran tambahan; satu pegawai boleh memegang banyak.
+- **Work unit** — where the staff member is registered according to SIMPEG.
+- **Formation seat** — where the staff member is counted in the ABK. Always attached to
+  the satker, not to the Division/Sub-division.
+- **Assignment** — an additional role; one staff member may hold many.
 
-### 3.3 Impor tidak menempatkan orang dan tidak memberi akses
+### 3.3 Import does not place people and does not grant access
 
-Impor mencatat fakta SIMPEG, membentuk riwayat, dan melaporkan hal yang perlu
-ditindaklanjuti. Penempatan ke kursi dan pemberian akses tetap keputusan
-manusia yang tercatat audit.
+An import records the SIMPEG facts, builds the history, and reports what needs
+follow-up. Placement into a seat and granting access remain audited human
+decisions.
 
-## 4. Keputusan
+## 4. Decisions
 
-### 4.1 Jabatan
+### 4.1 Positions
 
-1. Jabatan resmi adalah tautan ke katalog. **Kosong berarti "SIMPEG belum
-   mencantumkan jabatan"**, bukan entri katalog bernama "Staf". Memasukkan
-   "Staf" ke katalog berarti menaruh data palsu yang bisa dipilih untuk
-   formasi.
-2. Teks "Penugasan X" pada SIMPEG dicatat sebagai **jabatan resmi X dengan
-   penanda *penugasan*** (bukan definitif), karena artinya pegawai ditugaskan
-   tanpa SK jabatan definitif. Normalisasi **mengurai** kata "Penugasan"
-   menjadi penanda, bukan membuangnya seperti sekarang.
-3. **Jenis dan jenjang jabatan dibaca dari katalog.** Kolom turunannya di
-   tabel pegawai dihapus. Pegawai tanpa jabatan resmi masuk kategori
-   statistik tersendiri: **"Belum ada jabatan resmi"**, bukan dilebur ke
+1. The official position is a link to the catalog. **Empty means "SIMPEG has not
+   listed a position"**, not a catalog entry named "Staf". Putting
+   "Staf" into the catalog means putting fake data there that can be chosen for
+   a formation.
+2. The text "Penugasan X" in SIMPEG is recorded as **the official position X with
+   the marker *assignment*** (not definitive), because it means the staff member is assigned
+   without a definitive position SK. Normalization **parses** the word "Penugasan"
+   into a marker, instead of dropping it as it does now.
+3. **The position type and level are read from the catalog.** The derived columns in
+   the staff table are removed. Staff without an official position go into their own
+   statistics category: **"Belum ada jabatan resmi"** (No official position yet), not merged into
    Pelaksana.
-4. **Statistik komposisi jabatan** (dashboard, profil SDM) dihitung dari
-   jabatan resmi. Kursi dipakai pada permukaan perencanaan (ABK, Peta
-   Jabatan).
-5. Jabatan resmi dan kursi adalah **dua fakta yang sah berbeda**; selisihnya
-   ditampilkan sebagai temuan, tidak dipaksa sama.
-6. **Pergantian nomenklatur**: jabatan lama dinonaktifkan dan diberi satu
-   tautan "digantikan oleh" (banyak-ke-satu). Riwayat dan formasi lama tetap
-   menunjuk nama lama. Kasus satu jabatan yang pecah menjadi beberapa jabatan
-   baru diselesaikan manual per kursi. Ini berbeda dari alias, yang berarti
-   "ejaan berbeda untuk benda yang sama".
+4. **Position composition statistics** (the dashboard, the HR profile) are computed from the
+   official position. The seat is used on the planning surfaces (ABK, Position
+   Map).
+5. The official position and the seat are **two facts that may legitimately differ**; the
+   difference is shown as a finding, not forced to be equal.
+6. **Nomenclature change**: the old position is deactivated and given one
+   "replaced by" link (many-to-one). The history and old formations still
+   point at the old name. The case of one position splitting into several new
+   positions is resolved manually per seat. This differs from an alias, which means
+   "a different spelling of the same thing".
 
-### 4.2 Unit kerja dan kepala unit
+### 4.2 Work unit and unit head
 
-7. **Enam unit** dikelola di Menara: BPS Provinsi dan 5 BPS Kabupaten/Kota.
-   Bagian Umum dan Subbagian Umum bukan baris `unit_kerja`, melainkan tim
-   organik di bawah `FungsiTim` berkode `UMUM` (K1).
-8. **Formasi tetap melekat pada satker.** `pegawai.unitKerjaId` selalu satker
-   dan merupakan satu-satunya alamat organisasi pegawai (K2). Keanggotaan
-   Bagian/Subbagian dicatat sebagai `KeanggotaanTim` berwaktu, bukan kolom
-   lokasi kedua pada pegawai.
-9. **Penetapan kepala unit** tetap aksi manual tim Kepegawaian yang tercatat
-   audit, dan merupakan satu-satunya penulis `kepala_id`. Syarat calon:
-   (a) terdaftar di unit itu, dan (b) jabatan resminya **definitif** serta
-   berflag **pimpinan unit** di katalog. Flag `jabatan.kepalaSatker`
-   digeneralisasi menjadi *pimpinan unit* dan mencakup Kepala BPS Provinsi,
-   Kepala BPS Kabupaten Kota, Kepala Bagian Umum, dan Kepala Subbagian Umum.
-   Aturan ini sama untuk satker maupun Bagian/Subbagian. Syarat definitif
-   ditegakkan mulai Bagian 3 (grill 2026-09-22, G3).
-10. Setelah setiap impor, kepala tercatat yang tidak lagi memenuhi syarat
-    muncul sebagai **peringatan drift** — tidak diperbaiki otomatis dan akses
-    tidak dicabut diam-diam.
-11. **Bagian/Subbagian Umum adalah tim organik.** Keanggotaannya dicatat
-    berwaktu di dalam satker (K1–K2), dan ketuanya wajib pemangku jabatan
-    struktural yang ditautkan lewat `tim_kerja.jabatanKetuaId` (K3). Ini
-    membedakannya dari tim teknis yang ketuanya ditunjuk bebas. Ketua
-    Bagian/Subbagian tetap dapat memiliki role KEPALA, tetapi scope datanya
-    kosong yang sah dan setiap permukaan menampilkan `scope-empty-state`
-    sampai keanggotaan tim menjadi dasar scope pada bagian berikutnya (K4).
-    Scope tidak boleh dinaikkan ke seluruh satker. BPS Kabupaten/Kota tetap
-    berada di bawah BPS Provinsi (Peraturan BPS 5/2023 Pasal 8).
+7. **Six units** are managed in Menara: BPS Province and 5 BPS Regency/City.
+   The General Division and General Sub-division are not `unit_kerja` rows, but organic
+   teams under a `FungsiTim` coded `UMUM` (K1).
+8. **The formation stays attached to the satker.** `pegawai.unitKerjaId` is always the satker
+   and is the staff member's one and only organizational address (K2). Division/Sub-division
+   membership is recorded as a time-bound `KeanggotaanTim`, not a second
+   location column on the staff member.
+9. **Assigning the unit head** stays a manual action of the Staff team, recorded in the
+   audit, and is the only writer of `kepala_id`. The candidate requirements:
+   (a) registered in that unit, and (b) its official position is **definitive** and
+   flagged **unit leadership** (pimpinan unit) in the catalog. The flag `jabatan.kepalaSatker`
+   is generalized into *unit leadership* and covers the Head of BPS Province,
+   Head of BPS Regency/City, Head of the General Division, and Head of the General Sub-division.
+   This rule is the same for a satker and for a Division/Sub-division. The definitive
+   requirement is enforced from Part 3 (grill 2026-09-22, G3).
+10. After every import, a recorded head who no longer meets the requirements
+    appears as a **drift warning** — not fixed automatically and access
+    is not quietly revoked.
+11. **The General Division/Sub-division is an organic team.** Its membership is recorded
+    over time inside the satker (K1–K2), and its chair must be a holder of a
+    structural position, linked through `tim_kerja.jabatanKetuaId` (K3). This
+    distinguishes it from technical teams whose chair is appointed freely. The chair of the
+    Division/Sub-division can still hold the KEPALA role, but their data scope is a
+    valid empty one and every surface shows a `scope-empty-state`
+    until team membership becomes the basis of the scope in a later part (K4).
+    The scope must not be raised to the whole satker. BPS Regency/City stays
+    under BPS Province (BPS Regulation 5/2023 Article 8).
 
-### 4.3 Siklus hidup dan riwayat
+### 4.3 Lifecycle and history
 
-12. **Riwayat jabatan dan riwayat pangkat dibuat otomatis** dari selisih antar
-    impor, dengan TMT dari SIMPEG. Entri manual hanya untuk riwayat sebelum
-    Menara dipakai, dan diberi label sumber manual. Keterbatasan yang
-    diterima: dua perubahan dalam bulan yang sama hanya tercatat yang
-    terakhir.
-13. **Pegawai yang hilang dari ekspor**: pratinjau menampilkannya, dan
-    penerapan **mewajibkan** alasan (pensiun, pindah keluar, meninggal,
-    diberhentikan, lainnya) beserta tanggal. Status diisi sesuai alasan, lalu
-    kursi dan penugasan aktifnya ditutup pada tanggal itu dalam satu
-    transaksi, termasuk entri outbox. Impor bulanan selalu diperlakukan
-    sebagai snapshot penuh; mode "Gabung aman" dihapus.
-14. **Pegawai pindah satker**: kursi dan mandat di satker lama **dilaporkan**
-    di antrean, tidak ditutup otomatis. Tanggal pindah tidak tersedia di
-    SIMPEG, dan kursi baru tetap butuh keputusan manusia.
-15. **Kolom Status SIMPEG dipecah** menjadi jenis kepegawaian (PNS/CPNS/PPPK)
-    dan keadaan tugas belajar (termasuk dalam/luar negeri, mandiri/dibiayai,
-    institusi). Nilai `PNS_TB` dihapus dari jenis kepegawaian. Baris berawalan
-    "TB" tanpa jenis kepegawaian diperlakukan sebagai PNS.
+12. **Position history and rank history are made automatically** from the difference between
+    imports, with the TMT from SIMPEG. A manual entry is only for history before
+    Menara was used, and is labeled with a manual source. The accepted limitation:
+    two changes in the same month only record the last one.
+13. **Staff who disappear from the export**: the preview shows them, and
+    applying **requires** a reason (retired, moved out, deceased,
+    dismissed, other) together with a date. The status is filled in according to the reason, then
+    the active seat and assignments are closed on that date in one
+    transaction, including the outbox entry. The monthly import is always treated
+    as a full snapshot; the "Safe merge" mode is removed.
+14. **Staff who move satker**: the seat and mandates at the old satker are **reported**
+    in the queue, not closed automatically. The move date is not available in
+    SIMPEG, and the new seat still needs a human decision.
+15. **The SIMPEG Status column is split** into employment type (PNS/CPNS/PPPK)
+    and study assignment state (including domestic/abroad, self-funded/funded,
+    institution). The value `PNS_TB` is removed from the employment type. A row starting with
+    "TB" without an employment type is treated as PNS.
 
-### 4.4 Penugasan
+### 4.4 Assignments
 
-16. **Satu riwayat penugasan untuk semua jenis peran**, dengan tim opsional.
-    Setiap item katalog menyatakan lingkupnya: *peran tim* (wajib punya tim,
-    dan harus termasuk slot tim itu) atau *mandat satker* (tanpa tim, melekat
-    ke satker; mis. PPK, Bendahara Pengeluaran, Garda, Pengelola Aplikasi).
-    Dengan begitu seluruh peran yang pernah diemban seorang pegawai terbaca
-    dari satu sumber.
-17. Item katalog punya atribut opsional **"maksimal pemegang aktif"** (kosong
-    = tak terbatas, 1 = tunggal), ditegakkan di use case dalam satu transaksi.
-18. **Nomor dan tanggal SK penugasan bersifat opsional** — kantor belum rutin
-    menerbitkannya. Unggah berkas belum termasuk.
-19. Riwayat penugasan tidak pernah dihapus. Aksi **"batalkan"** (wajib
-    beralasan, baris tetap ada dan tercatat audit) dibedakan dari **"akhiri"**
-    untuk penugasan yang memang selesai.
+16. **One assignment history for all role types**, with an optional team.
+    Every catalog item states its scope: a *team role* (it must have a team,
+    and must be among that team's slots) or a *satker mandate* (no team, attached
+    to the satker; e.g. PPK, Disbursing Treasurer, Garda, Application Administrator).
+    That way all the roles a staff member has ever held can be read
+    from one source.
+17. A catalog item has an optional attribute **"maximum active holders"** (empty
+    = unlimited, 1 = single), enforced in the use case in one transaction.
+18. **The assignment SK number and date are optional** — the office does not yet routinely
+    issue them. File upload is not included.
+19. Assignment history is never deleted. The action **"cancel"** (a reason is required, the
+    row stays and is recorded in the audit) is distinguished from **"end"**
+    for an assignment that really ended.
 
-### 4.5 Golongan
+### 4.5 Ranks
 
-20. **Satu tabel referensi golongan** untuk PNS (I/a–IV/e) dan PPPK (I–XVII)
-    dengan kolom jenis. Batas angka kredit hanya diisi untuk golongan PNS.
-    Setiap pegawai wajib punya referensi golongan; teks SIMPEG menjadi teks
-    sumber, dan kode yang tidak dikenal menjadi blocker impor. Modul kenaikan
-    pangkat menyaring golongan berjenis PNS.
+20. **One rank reference table** for PNS (I/a–IV/e) and PPPK (I–XVII)
+    with a type column. The credit point limit is only filled in for PNS ranks.
+    Every staff member must have a rank reference; the SIMPEG text becomes the
+    source text, and an unknown code becomes an import blocker. The promotion
+    module filters ranks of the PNS type.
 
-### 4.6 Kontrak Sync API
+### 4.6 The Sync API contract
 
-21. Belum ada konsumen produksi, sehingga kontrak **diganti sekali** mengikuti
-    model baru, tanpa memelihara v1 paralel.
+21. There is no production consumer yet, so the contract is **replaced once**
+    following the new model, without maintaining a parallel v1.
 
-## 5. Konsekuensi turunan (dikonfirmasi 2026-09-18)
+## 5. Derived consequences (confirmed 2026-09-18)
 
-- **K1 — Realisasi rencana tidak lagi memindahkan unit kerja pegawai.**
-  Realisasi hanya memindahkan kursi. Unit kerja baru masuk lewat impor setelah
-  SK mutasi tercatat di SIMPEG. Selama jeda itu pegawai tampil sebagai konflik
-  satker, dan itu memang keadaan sebenarnya: mutasi baru sah setelah ada SK.
-- **K2 — Pegawai hanya lahir dari impor.** Form "Tambah Pegawai" dihapus. Form
-  edit hanya memuat kolom milik Menara. CPNS baru muncul setelah tercantum di
-  ekspor SIMPEG berikutnya.
-- **K3 — Pembersihan kolom.**
-  - Menjadi teks sumber (untuk pratinjau selisih impor, bukan tampilan):
+- **K1 — Plan realization no longer moves the staff member's work unit.**
+  Realization only moves the seat. The new work unit comes in through an import after the
+  transfer SK is recorded in SIMPEG. During that gap the staff member appears as a
+  satker conflict, and that is indeed the actual state: a transfer is only valid after the SK exists.
+- **K2 — Staff are only born from an import.** The "Add Staff" form is removed. The
+  edit form only holds Menara-owned columns. A new CPNS appears after being listed in the
+  next SIMPEG export.
+- **K3 — Column cleanup.**
+  - Becoming source text (for the import difference preview, not for display):
     `pegawai.jabatan`, `pegawai.golongan`.
-  - Dihapus: `pegawai.jenisJabatan`, `pegawai.jenjangJabatanId`, teks
-    `pegawai.jabatanPenugasan`, nilai enum `PNS_TB`, mode impor "Gabung aman",
+  - Removed: `pegawai.jenisJabatan`, `pegawai.jenjangJabatanId`, the text
+    `pegawai.jabatanPenugasan`, the enum value `PNS_TB`, the import mode "Safe merge",
     `Pegawai.role` (`OrganizationRole`), `User.legacyRole` (`AdminRole`),
-    `pegawai.tanggalMasuk` (salinan TMT CPNS), `pegawai.eselon`.
-  - Dipulihkan: index unik formasi per (satker, jabatan), yang ikut terhapus
-    ketika kolom nama jabatan di-drop dari `formasi_jabatan`.
+    `pegawai.tanggalMasuk` (a copy of TMT CPNS), `pegawai.eselon`.
+  - Restored: the unique formation index per (satker, position), which was also dropped
+    when the position name column was dropped from `formasi_jabatan`.
 
-## 6. ADR yang terdampak
+## 6. Affected ADRs
 
-| ADR | Dampak |
+| ADR | Impact |
 |---|---|
-| `2026-08-30-kepala-satker-dari-katalog-jabatan` | **Digantikan.** Anchor penetapan kepala pindah dari kursi formasi ke jabatan resmi, dan berlaku untuk semua unit |
-| `2026-08-29-katalog-jabatan-kanonis` | **Diamandemen.** Arti `jabatanId` kosong; kolom jenis/jenjang di tabel pegawai yang dulu dipertahankan kini dihapus |
-| `2026-09-03-tim-seragam-jabatan-penugasan` | **Diamandemen.** Keanggotaan tim digeneralisasi menjadi penugasan dengan tim opsional dan lingkup katalog |
-| `0005-data-import-strategy` | **Diamandemen.** Impor bulanan menjadi jalur operasional resmi, bukan pengisian awal |
-| `2026-08-24-tim-kerja-sumbu-kedua` | Tetap. Sifat append-only dipertahankan |
-| `2026-08-31-retire-existing-manual` | Tetap |
-| `0014-kepala-unit-dari-jabatan-resmi` | Menggantikan `0011-kepala-satker-dari-katalog-jabatan` (dulu `2026-08-30-kepala-satker-dari-katalog-jabatan`). Pohon 6 satker Pasal 8, `unit_kerja.jabatan_kepala_id` per satker, `TetapkanKepalaUnit`, satu alamat organisasi `pegawai.unit_kerja_id`, serta Bagian/Subbagian sebagai tim organik berketua jabatan struktural |
+| `2026-08-30-kepala-satker-dari-katalog-jabatan` | **Replaced.** The head assignment anchor moves from the formation seat to the official position, and applies to all units |
+| `2026-08-29-katalog-jabatan-kanonis` | **Amended.** The meaning of an empty `jabatanId`; the type/level columns in the staff table that were once kept are now removed |
+| `2026-09-03-tim-seragam-jabatan-penugasan` | **Amended.** Team membership is generalized into an assignment with an optional team and a catalog scope |
+| `0005-data-import-strategy` | **Amended.** The monthly import becomes the official operational path, not an initial fill |
+| `2026-08-24-tim-kerja-sumbu-kedua` | Stays. The append-only nature is kept |
+| `2026-08-31-retire-existing-manual` | Stays |
+| `0014-kepala-unit-dari-jabatan-resmi` | Replaces `0011-kepala-satker-dari-katalog-jabatan` (formerly `2026-08-30-kepala-satker-dari-katalog-jabatan`). The 6-satker tree of Article 8, `unit_kerja.jabatan_kepala_id` per satker, `TetapkanKepalaUnit`, one organizational address `pegawai.unit_kerja_id`, and the Division/Sub-division as organic teams chaired by a structural position |
 
-## 7. Di luar lingkup
+## 7. Out of scope
 
-- **Plt/Plh** (diparkir atas permintaan pemilik produk). Akibatnya, selama Plt
-  berjalan kepala unit belum dapat ditetapkan — sama seperti keadaan sekarang.
-- Menutup siklus kenaikan pangkat (status setelah `DIUSULKAN`). Riwayat
-  pangkat otomatis dari impor membuka jalan untuk ini nanti.
-- Anchor "masa kerja di Kaltara" pada skor mutasi.
-- `ProfilPengembangan.statusTbIb` yang tumpang tindih dengan keadaan tugas
-  belajar; menjadi urusan modul mutasi.
-- Modul dokumen kepegawaian.
-- Hak akses berbasis ketua tim.
+- **Plt/Plh** (parked at the product owner's request). As a result, while a Plt
+  is in effect the unit head cannot be assigned yet — the same as the current state.
+- Closing the promotion cycle (the status after `DIUSULKAN`). The automatic rank
+  history from the import opens the way for this later.
+- The anchor "length of service in Kaltara" on the transfer score.
+- `ProfilPengembangan.statusTbIb`, which overlaps with the study assignment
+  state; it becomes a concern of the transfer module.
+- The staff documents module.
+- Access rights based on team chair.
 
 
-## Rujukan aktif
+## Active references
 
-[Database](database.md), [arsitektur](architecture.md), [API](api.md), [ADR0014](adr/0014-kepala-unit-dari-jabatan-resmi.md), [layanan](layanan-kepegawaian.md). Angka/fakta roster di bagian2 adalah temuan bertanggal18September2026, bukan ukuran dataset sekarang. Bukti riset peraturan ada pada arsip asli dan tidak menjadi klaim verifikasi hukum baru pada standardisasi ini.
+[Database](database.md), [architecture](architecture.md), [API](api.md), [ADR 0014](adr/0014-kepala-unit-dari-jabatan-resmi.md), [services](layanan-kepegawaian.md). The roster numbers/facts in section 2 are findings dated 18 September 2026, not the size of the dataset now. The regulation research evidence is in the original archive and is not a new legal verification claim in this standardization.

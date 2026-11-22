@@ -1,75 +1,75 @@
-# API Menara
+# Menara API
 
-## Ringkasan
+## Summary
 
-Development http://localhost:3002; start/image port3001; production tercatat https://menara.kaltarastats.id. Resource domain di /api/v1, sync konsumen di /api/sync/v1. Tidak ada jaminan semua endpoint memiliki auth/shape identik; source route dan contract test adalah sumber kebenaran.
+Development http://localhost:3002; start/image port 3001; production is recorded as https://menara.kaltarastats.id. Domain resources at /api/v1, consumer sync at /api/sync/v1. There is no guarantee that all endpoints have identical auth/shape; the route source and contract tests are the source of truth.
 
-Response adapter sukses200 `{"success":true,"data":[],"total":42}`, created201 `{"success":true,"data":{...}}`, delete204 tanpa body. Error terketik memakai error/code dan details validasi bila ada. Error400 validasi,401 sesi/key tak sah,403 izin/scope,404 tidak ditemukan,409 konflik,500 tak dikenal; jangan mengembalikan stack/SQL/PII.
+The response adapter: success 200 `{"success":true,"data":[],"total":42}`, created 201 `{"success":true,"data":{...}}`, delete 204 without a body. Typed errors use error/code and the validation details if any. Error 400 validation, 401 invalid session/key, 403 permission/scope, 404 not found, 409 conflict, 500 unknown; do not return a stack/SQL/PII.
 
-Contoh list tanpa data:
+An example list without data:
 ```json
 {"success":true,"data":[],"total":0}
 ```
-Data domain contoh memakai identifier/nama sintetis; serialisasi entity toJSON dan metadata lewat argumen kedua ok.
+Example domain data uses synthetic identifiers/names; entities are serialized with toJSON and metadata goes through the second argument of ok.
 
-## Autentikasi
+## Authentication
 
-/api/v1 memakai cookie session NextAuth, refresh akun aktif/activeRole DB. requireWrite = SUPER_ADMIN/ADMIN; requireRole daftar eksplisit. KEPALA mendapat permukaan pimpinan yang berizin, PEGAWAI area /saya; keduanya bukan izin CRUD HR implisit. GET /api/v1/pegawai hanya SUPER_ADMIN/ADMIN.
+/api/v1 uses the NextAuth session cookie, refreshing the active account/activeRole from the DB. requireWrite = SUPER_ADMIN/ADMIN; requireRole takes an explicit list. KEPALA gets the leadership surfaces it is permitted, PEGAWAI the /saya area; neither is an implicit HR CRUD permission. GET /api/v1/pegawai is only SUPER_ADMIN/ADMIN.
 
-Sync memakai Authorization: Bearer key client aktif dengan scope pegawai:read. Internal lookup memilih Bearer bila header Authorization ada; tanpa itu mendukung X-Internal-Api-Key legacy. Key mentah tidak dilog/disimpan; ApiClient menggunakan hash. Proxy coarse gate tidak mengganti route/object authorization. Actor dan scope sumber daya harus diperiksa bersama.
+Sync uses Authorization: Bearer of an active client key with the scope pegawai:read. The internal lookup chooses Bearer if the Authorization header exists; without it, it supports the legacy X-Internal-Api-Key. The raw key is not logged/stored; ApiClient uses a hash. The coarse proxy gate does not replace route/object authorization. The actor and the resource scope must be checked together.
 
-## Health dan observability
+## Health and observability
 
-GET /api/health publik, dynamic, query SELECT1. DB sehat200 `{"status":"ok","version":"0.1.0"}`; DB gagal503 `{"status":"degraded"}`. Endpoint infra ini di luar envelope domain. Docker/Compose health menggunakan r.ok; tidak ada /livez,/readyz,/metrics yang terdefinisi di repo. Audit/notifikasi domain tercantum di inventory; dashboard/alert operator di [operations](operations.md).
+GET /api/health is public, dynamic, with a SELECT 1 query. A healthy DB 200 `{"status":"ok","version":"0.1.0"}`; a failed DB 503 `{"status":"degraded"}`. This infra endpoint is outside the domain envelope. The Docker/Compose health uses r.ok; there is no /livez,/readyz,/metrics defined in the repo. Domain audit/notifications are listed in the inventory; operator dashboards/alerts in [operations](operations.md).
 
-## Pegawai dan sinkronisasi roster
+## Staff and roster sync
 
-GET /api/v1/pegawai memakai search, unitKerjaId, atasanId, status, jenisJabatan, jenjangJabatanId, statusKepegawaian, jenisKelamin, role, page>=1, limit1–100 (default20). POST wajib unitKerjaId, nip (1–30 karakter sesuai schema aktif), namaLengkap, email, jabatan, jenisJabatan, golongan, tanggalMasuk; kinaraUserId opsional/nullable. Jangan mengklaim NIP18digit sebagai validasi aktif.
+GET /api/v1/pegawai uses search, unitKerjaId, atasanId, status, jenisJabatan, jenjangJabatanId, statusKepegawaian, jenisKelamin, role, page>=1, limit 1–100 (default 20). POST requires unitKerjaId, nip (1–30 characters according to the active schema), namaLengkap, email, jabatan, jenisJabatan, golongan, tanggalMasuk; kinaraUserId is optional/nullable. Do not claim an 18-digit NIP as an active validation.
 
-POST `/api/v1/pegawai/sync/preview` dan `/api/v1/pegawai/sync/apply` memakai multipart field `file` berformat .xls/.xlsx maksimal 20 MB; mode SAFE_MERGE (default, ADMIN/SUPER_ADMIN) atau FULL_SNAPSHOT (SUPER_ADMIN saja). Preview memberi planDigest, counts, warnings, canApply. Apply membangun ulang plan dalam transaksi serializable dan menolak digest stale dengan 409; FULL_SNAPSHOT yang menonaktifkan pegawai memerlukan confirmFullSnapshot=true.
+POST `/api/v1/pegawai/sync/preview` and `/api/v1/pegawai/sync/apply` use a multipart field `file` in .xls/.xlsx format, at most 20 MB; the mode is SAFE_MERGE (default, ADMIN/SUPER_ADMIN) or FULL_SNAPSHOT (SUPER_ADMIN only). Preview gives planDigest, counts, warnings, canApply. Apply rebuilds the plan in a serializable transaction and rejects a stale digest with 409; a FULL_SNAPSHOT that deactivates staff needs confirmFullSnapshot=true.
 
-SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional kosong tidak menghapus nilai lokal; email, nomorHp, atasan, foto, alamat, account linkage dilindungi. PENSIUN/PINDAH/CUTI dipertahankan; NON_AKTIF yang belum soft-deleted dapat direaktivasi. FULL_SNAPSHOT melakukan soft delete AKTIF/CUTI yang hilang, mengubah status NON_AKTIF, menonaktifkan akun aktif, dan menghasilkan tombstone DELETE dalam satu transaksi bersama audit. NIP soft-deleted ditolak, bukan dipulihkan. Endpoint apply langsung tanpa preview telah dihapus. Template GET /pegawai/template-sinkronisasi.xlsx terautentikasi, sheet Pegawai/Petunjuk dengan contoh fiktif.
+SAFE_MERGE does not deactivate staff who are not in the workbook. An empty optional cell does not delete a local value; email, nomorHp, supervisor, photo, address, and account linkage are protected. PENSIUN/PINDAH/CUTI are kept; a NON_AKTIF that is not soft-deleted yet can be reactivated. FULL_SNAPSHOT soft-deletes the missing AKTIF/CUTI, changes the status to NON_AKTIF, deactivates active accounts, and produces DELETE tombstones in one transaction together with the audit. A soft-deleted NIP is rejected, not restored. The direct apply endpoint without a preview has been removed. The template GET /pegawai/template-sinkronisasi.xlsx is authenticated, with the sheets Pegawai/Petunjuk (Instructions) and fictional examples.
 
-API roster dan CRUD ini masih aktif; keputusan menjadikan impor bulanan satu-satunya jalur ada di [fondasi](fondasi-kepegawaian.md) dan tidak boleh diklaim sudah selesai.
+This roster and CRUD API is still active; the decision to make the monthly import the only path is in [fondasi](fondasi-kepegawaian.md) and must not be claimed as done.
 
-## Impor ABK dan PAK
+## ABK and PAK import
 
-POST /api/v1/import/{abk,pak}/preview dan /apply, hanya SUPER_ADMIN/ADMIN, runtime Node. Multipart file .xls/.xlsx maksimal20MB. Preview sebelum apply; apply membangun ulang plan, blocker menggagalkan mutasi. ABK mencocokkan nama normalized secara unik pada satker atau override yang direview; fuzzy tidak menulis. Nama katalog asing, unmatched/konflik satker menjadi blocker. Formasi/kebutuhan/detail/pengisian diterapkan atomik.
+POST /api/v1/import/{abk,pak}/preview and /apply, only SUPER_ADMIN/ADMIN, the Node runtime. A multipart .xls/.xlsx file, at most 20 MB. Preview before apply; apply rebuilds the plan, and a blocker fails the mutation. ABK matches the normalized name uniquely within a satker or a reviewed override; fuzzy matching does not write. An unknown catalog name, unmatched rows, or a satker conflict become a blocker. The formation/needs/details/filling are applied atomically.
 
-PAK memvalidasi anchor, referensi jabatan/golongan/AK, rejected rows, konflik/canonical drift. SHA-256 identitas batch; batch APPLIED sama mengembalikan alreadyApplied. Update referensi, PenetapanPak, audit dan batch satu transaksi. Semua preview/report masking NIP/PII.
+PAK validates anchors, position/rank/AK references, rejected rows, and conflicts/canonical drift. The SHA-256 is the batch identity; the same APPLIED batch returns alreadyApplied. The reference update, PenetapanPak, audit, and batch are one transaction. All previews/reports mask NIP/PII.
 
-## Sync dan lookup internal
+## Sync and internal lookup
 
-GET /api/sync/v1/pegawai/snapshot keyset, snapshotCursor halaman pertama tetap sama sampai semua halaman selesai. GET changes?since=cursor memakai cursor desimal monotonik, cursor di depan high-water mark400. Snapshot state bukan diff: upsert idempoten → commit lokal → simpan nextCursor. Tombstone DELETE/deleted:true dinonaktifkan, tidak hard delete.
+GET /api/sync/v1/pegawai/snapshot is keyset, the snapshotCursor of the first page stays the same until all pages are done. GET changes?since=cursor uses a monotonic decimal cursor; a cursor ahead of the high-water mark gives 400. A state snapshot is not a diff: idempotent upsert → local commit → store nextCursor. A tombstone DELETE/deleted:true is deactivated, not hard deleted.
 
-GET /api/internal/pegawai?nip=… atau ?ids=id1,id2,… lookup minimized; tanpa parameter400. Payload sama dengan sync, mengecualikan alamat, tanggal lahir, agama, role, kinaraUserId; nomorHp terbatas. Kontrak lengkap field/cursor di [sync-api](sync-api.md).
+GET /api/internal/pegawai?nip=… or ?ids=id1,id2,… is a minimized lookup; without a parameter, 400. The payload is the same as sync, excluding address, date of birth, religion, role, kinaraUserId; nomorHp is restricted. The full field/cursor contract is in [sync-api](sync-api.md).
 
-## Layanan kepegawaian
+## Staff services (Layanan kepegawaian)
 
-Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan `session.user.id`; peran, gerbang, dan akses objek dibaca ulang dari DB oleh use case. Tiket yang tidak ada dan yang tidak boleh dilihat sama-sama 404. Tidak ada GET daftar atau detail tiket: halaman memanggil resolver composition. Schema di `src/shared/validations/layanan.validation.ts`, semuanya `.strict()`.
+The `/api/v1/layanan/*` routes only check the session (`requireSession`) and forward `session.user.id`; the role, gates, and object access are re-read from the DB by the use case. A ticket that does not exist and one that may not be seen are both 404. There is no GET for a ticket list or detail: pages call a composition resolver. The schemas are in `src/shared/validations/layanan.validation.ts`, all `.strict()`.
 
-| Endpoint | Body | Sukses |
+| Endpoint | Body | Success |
 |---|---|---|
-| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` (tanpa kategori); `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
-| `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
-| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1) | 200 `{ status }` |
-| `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Hanya penjawab konsultasi TERBUKA | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, or `laci: "PERMINTAAN"` with `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) or `SALINAN_SK` (without a category); `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` repeated (≤ 3) | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` repeated (≤ 3) | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (required according to the transition table of spec §9.1) | 200 `{ status }` |
+| `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Only the answerer of an OPEN consultation (TERBUKA) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/dibaca` | – | 204 |
-| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | – | 200 biner, `Content-Disposition: attachment`, `nosniff`, `Cache-Control: private, no-store` |
-| `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, label hanya angka |
+| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | – | 200 binary, `Content-Disposition: attachment`, `nosniff`, `Cache-Control: private, no-store` |
+| `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, the label is only a number |
 
-Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG dari magic bytes, 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
+Attachments (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG detected from magic bytes, 1 B–5 MB per file, a request body of at most 16 MB. A message is valid if it holds text or at least one attachment. The attachment reader is the same as the ticket reader; a `lampiranId` that belongs to another ticket is also 404.
 
-Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `KEPALA_SUBBAGIAN_KOSONG`, `JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA`, `TIM_SDM_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
+If an error has a reason, `details` is exactly `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK granted before the officer attaches a file), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (an account without a pegawai is also 403, without a reason); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, a closed-gate reason (`SATKER_TIDAK_TERDATA`, `KEPALA_SUBBAGIAN_KOSONG`, `JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA`, `TIM_SDM_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. The full list per slice is in the spec `modules/layanan-konsultasi-spec.md` §10.4; the decision is in [ADR 0016](adr/0016-layanan-tiket.md).
 
-## Inventaris endpoint
+## Endpoint inventory
 
-Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang digunakan pada file itu; izin tiap method, schema request dan serialisasi tepat dibaca pada route serta test, terutama bila GET/write berbeda. Segmen :id berarti parameter App Router. Endpoint auth NextAuth dikelola export handler.
+The table records the export methods in the route source. The guard column is the functions used in that file; the permission of each method, the request schema, and the serialization are best read in the route and tests, especially if GET/write differ. The segment :id means an App Router parameter. The NextAuth auth endpoints are managed by the export handler.
 
-| Method | Path | Guard pada file |
+| Method | Path | Guard in the file |
 |---|---|---|
-| GET | `/api/health` | lihat source route |
-| GET | `/api/internal/pegawai/:id` | lihat source route |
+| GET | `/api/health` | see the route source |
+| GET | `/api/internal/pegawai/:id` | see the route source |
 | GET | `/api/internal/pegawai` | `requireApiClient`, `validateInternalApiKey` |
 | GET | `/api/sync/v1/pegawai/changes` | `requireApiClient` |
 | GET | `/api/sync/v1/pegawai/snapshot` | `requireApiClient` |
@@ -152,6 +152,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireScoped`, `requireWrite` |
 | GET, POST | `/api/v1/usulan-kenaikan-pangkat` | `requireHrRead`, `requireWrite` |
 
-## Referensi
+## References
 
-[Database](database.md), [arsitektur](architecture.md), [development](development.md), [operations](operations.md), [glosarium](glossary.md). Source: `src/app/api/`, `src/shared/validations/`, `src/shared/lib/authz.ts`, `src/interface-adapters/http/`; test `tests/pegawai-routes.test.ts`, `tests/pegawai-sync-routes.test.ts`, `tests/pegawai-sync-contract.test.ts`, `tests/internal-pegawai-route.test.ts`, dan test domain terkait.
+[Database](database.md), [architecture](architecture.md), [development](development.md), [operations](operations.md), [glossary](glossary.md). Source: `src/app/api/`, `src/shared/validations/`, `src/shared/lib/authz.ts`, `src/interface-adapters/http/`; test `tests/pegawai-routes.test.ts`, `tests/pegawai-sync-routes.test.ts`, `tests/pegawai-sync-contract.test.ts`, `tests/internal-pegawai-route.test.ts`, and the related domain tests.

@@ -1,514 +1,514 @@
 # Testing
 
-Fakta testing Menara. Aturan universal (DB disposable, akun seragam, browser
-headless) ada di `TESTING.md` workspace dan tidak disalin di sini.
+Menara's testing facts. The universal rules (disposable DB, uniform accounts, headless
+browser) are in the workspace `TESTING.md` and are not copied here.
 
-## Lane dan perintah
+## Lanes and commands
 
-Lane Menara: server-bun, e2e, docker (`TESTING.md` §2a). Kode server dites
-di Bun dengan `bun test` (pengecualian Menara dari ADR workspace 0001, lihat
-ADR 0003); Playwright berjalan di Node 24 (`.node-version`).
+Menara's lanes: server-bun, e2e, docker (`TESTING.md` §2a). Server code is tested
+in Bun with `bun test` (Menara's exception to workspace ADR 0001, see
+ADR 0003); Playwright runs on Node 24 (`.node-version`).
 
-| Tier | Perintah | Isi |
+| Tier | Command | Content |
 |---|---|---|
-| Cepat, tanpa service | `bun run check` | lint + typecheck + `test:unit` |
-| Unit | `bun run test:unit` | lane `unit` (`scripts/test.ts`): semua `tests/**/*.test.ts` kecuali `*.integration.test.ts`, `bun test --isolate`; tanpa DB/Redis/jaringan |
-| Integrasi | `bun run test:integration` | lane `integration`: `tests/**/*.integration.test.ts` terhadap DB uji worktree, termasuk konkurensi outbox sync |
-| Keduanya | `bun run test` | unit + integrasi |
-| Gate CI | `bun run test:coverage` | unit + integrasi dengan threshold coverage (`scripts/coverage-gate.ts`) |
-| E2E | `bun run test:e2e` | Playwright, smoke matriks peran + axe (`E2E_SKIP_BUILD=1` memakai `.next` yang ada) |
+| Fast, no services | `bun run check` | lint + typecheck + `test:unit` |
+| Unit | `bun run test:unit` | lane `unit` (`scripts/test.ts`): all `tests/**/*.test.ts` except `*.integration.test.ts`, `bun test --isolate`; no DB/Redis/network |
+| Integration | `bun run test:integration` | lane `integration`: `tests/**/*.integration.test.ts` against the worktree test DB, including sync outbox concurrency |
+| Both | `bun run test` | unit + integration |
+| CI gate | `bun run test:coverage` | unit + integration with coverage thresholds (`scripts/coverage-gate.ts`) |
+| E2E | `bun run test:e2e` | Playwright, role-matrix smoke + axe (`E2E_SKIP_BUILD=1` uses the existing `.next`) |
 
-- Test yang memakai `safeTestDatabaseUrl()` wajib bernama
-  `*.integration.test.ts`; di lane `unit` helper itu melempar error, jadi
-  salah tempat gagal, bukan skip diam-diam.
-- Lane `integration` tanpa `TEST_DATABASE_URL` gagal di `scripts/test.ts`.
-  `bun run check` tidak butuh DB.
-- Parser roster, ABK, matcher, buffer, dan kontrak PAK memakai workbook
-  sintetis ter-commit di `tests/fixtures/`; tidak memerlukan berkas private
-  atau melewati sembilan kasus lama melalui `skipIf`.
+- A test that uses `safeTestDatabaseUrl()` must be named
+  `*.integration.test.ts`; in the `unit` lane that helper throws, so
+  a test in the wrong place fails, it does not skip silently.
+- The `integration` lane without `TEST_DATABASE_URL` fails in `scripts/test.ts`.
+  `bun run check` needs no DB.
+- The roster parser, ABK, matcher, buffer, and PAK contracts use committed synthetic
+  workbooks in `tests/fixtures/`; they need no private files
+  and do not skip the nine old cases through `skipIf`.
 
-## Runner `bun test` (ADR workspace 0003)
+## The `bun test` runner (workspace ADR 0003)
 
-Aturan yang dibayar dengan sakit saat migrasi dari Vitest:
+Rules paid for with pain during the migration from Vitest:
 
-- **Selalu lewat `scripts/test.ts`** (atau `bun run test*`). Pembungkus itu
-  memasang `--isolate` (tanpa itu `mock.module` bocor antar berkas), membatasi
-  waktu run dari luar (`MENARA_TEST_TIMEOUT_MS`, bawaan 10 menit; mode gagal
-  `bun test` adalah hang tanpa error), dan membuat/menghapus DB uji lane
-  integrasi. `bun test` polos jangan dipakai di CI.
-- **Factory `vi.mock` tidak boleh async yang memanggil `await import(...)`**:
-  berkas hang selamanya. Pakai factory sinkron dengan `import` statis di atas.
-- **Jangan impor statis modul yang juga di-`vi.mock`**; impor dinamis setelah
-  mock terpasang (pola `abk-name-mapping.integration.test.ts`). Impor statis
-  membuat rute yang dimuat belakangan memakai instance asli.
-- **`vi.doMock` / `vi.resetModules` / `importOriginal` / `inject` tidak ada.**
-  Daftarkan mock sekali per berkas; muat ulang modul dengan query
-  (`import("../x.ts?run=2")`); tangkap versi asli dengan `await import` sebelum
-  `vi.mock`; kirim konfigurasi lewat env (`MENARA_TEST_PROJECT`,
+- **Always go through `scripts/test.ts`** (or `bun run test*`). That wrapper
+  sets `--isolate` (without it `mock.module` leaks between files), limits the
+  run time from outside (`MENARA_TEST_TIMEOUT_MS`, default 10 minutes; the failure mode of
+  `bun test` is a hang without an error), and creates/drops the integration lane's test DB.
+  Do not use plain `bun test` in CI.
+- **A `vi.mock` factory must not be async and call `await import(...)`**:
+  the file hangs forever. Use a synchronous factory with a static `import` at the top.
+- **Do not statically import a module that is also `vi.mock`ed**; use a dynamic import after
+  the mock is installed (the pattern of `abk-name-mapping.integration.test.ts`). A static import
+  makes a route loaded later use the real instance.
+- **`vi.doMock` / `vi.resetModules` / `importOriginal` / `inject` do not exist.**
+  Register a mock once per file; reload a module with a query
+  (`import("../x.ts?run=2")`); capture the original version with `await import` before
+  `vi.mock`; pass configuration through env (`MENARA_TEST_PROJECT`,
   `MENARA_TEST_DATABASE_URL`).
-- Padanan Vitest yang hilang ada di `tests/helpers/bun-compat.ts` (`hoisted`,
-  `stubEnv`, `unstubAllEnvs`, `describeRunIf`, `itRunIf`, `poll`); tanggal
-  tetap lewat `setSystemTime` dari `bun:test`.
-- `expect(...).rejects` butuh Promise sungguhan: bungkus hasil Prisma
-  (`$executeRawUnsafe`, PrismaPromise lazy) dengan `Promise.resolve(...)`.
-- ESLint: `@vitest/eslint-plugin` tetap dipakai sebagai linter saja dan diberi
-  `settings.vitest.vitestImports: ["bun:test"]`; tanpa itu `it.only`, test tanpa
-  assertion, dan judul kembar lolos tanpa suara.
+- The missing Vitest equivalents are in `tests/helpers/bun-compat.ts` (`hoisted`,
+  `stubEnv`, `unstubAllEnvs`, `describeRunIf`, `itRunIf`, `poll`); fixed dates
+  go through `setSystemTime` from `bun:test`.
+- `expect(...).rejects` needs a real Promise: wrap Prisma results
+  (`$executeRawUnsafe`, a lazy PrismaPromise) with `Promise.resolve(...)`.
+- ESLint: `@vitest/eslint-plugin` is still used only as a linter and is given
+  `settings.vitest.vitestImports: ["bun:test"]`; without that `it.only`, a test without
+  an assertion, and duplicate titles pass silently.
 
 ## Coverage
 
-Gate: **lines dan functions saja** (`scripts/coverage-gate.ts`). `bun test
---coverage` tidak melaporkan branches maupun statements, dan hanya memberi total
-fungsi per berkas (FNF/FNH), bukan per fungsi.
+The gate: **lines and functions only** (`scripts/coverage-gate.ts`). `bun test
+--coverage` reports neither branches nor statements, and only gives the total
+functions per file (FNF/FNH), not per function.
 
-Cara hitung: unit dan integrasi dijalankan terpisah dengan lcov; lines
-dijumlahkan antar lane, functions memakai nilai terbesar per berkas (batas bawah
-gabungan sebenarnya). Bun tidak melaporkan berkas yang tidak pernah di-import,
-jadi `scripts/coverage-impor-semua.test.ts` memuat semua berkas dalam cakupan
-hanya untuk mencatat daftar barisnya; hit dari run itu tidak dipakai. Berkas yang
-gagal dimuat di luar Next (`src/app/layout.tsx`, impor `next/font`) tidak
-terhitung dan dicetak oleh gate.
+How it is computed: unit and integration run separately with lcov; lines
+are summed across lanes, functions take the largest value per file (the actual
+combined lower bound). Bun does not report files that are never imported,
+so `scripts/coverage-impor-semua.test.ts` loads all files in scope
+only to record the list of their lines; the hits from that run are not used. Files that
+fail to load outside Next (`src/app/layout.tsx`, the `next/font` import) are not
+counted and are printed by the gate.
 
-Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
+Measurement 2026-11-11 (705 files in scope, `bun test`):
 
-| Metrik | Terukur (covered/total) | Threshold (`scripts/coverage-thresholds.json`) |
+| Metric | Measured (covered/total) | Threshold (`scripts/coverage-thresholds.json`) |
 |---|---|---|
-| lines | 54,30% (24932/45915) | 53,5 |
-| functions | 55,31% (1209/2186) | 54,5 |
+| lines | 54.30% (24932/45915) | 53.5 |
+| functions | 55.31% (1209/2186) | 54.5 |
 
-Berkas gate sync (`pegawai-change-log.ts`, route `changes`/`snapshot`): 97,22% /
-84,48% / 90,91% lines, floor 80 lines dan functions.
+The sync gate files (`pegawai-change-log.ts`, routes `changes`/`snapshot`): 97.22% /
+84.48% / 90.91% lines, floor 80 lines and functions.
 
-### Tahap 4 (2026-11-12): integration test sisa repo Prisma
+### Stage 4 (2026-11-12): integration tests for the rest of the Prisma repos
 
-Test baru: 24 repo Prisma lagi (19 berkas `tests/repo-*.integration.test.ts`,
-termasuk tiga repo pilot) diuji langsung lewat `new PrismaX(prisma)`. Integration
-358 test (52 berkas), unit tidak berubah (2090 test, 168 berkas).
+New tests: 24 more Prisma repos (19 files `tests/repo-*.integration.test.ts`,
+including the three pilot repos) tested directly through `new PrismaX(prisma)`. Integration
+358 tests (52 files), unit unchanged (2090 tests, 168 files).
 
-| Metrik | Terukur (covered/total) | Threshold global |
+| Metric | Measured (covered/total) | Global threshold |
 |---|---|---|
-| lines | 64,94% (29840/45950) | 64,5 |
-| functions | 71,82% (1570/2186) | 71 |
+| lines | 64.94% (29840/45950) | 64.5 |
+| functions | 71.82% (1570/2186) | 71 |
 
-Area `src/infrastructure/database/`: lines 70,97% -> 87,35% (5503/6300), floor
-86,5; functions 100% (397/397), floor 99,5. Area lain tidak berubah. Repo yang
-masih punya celah >= 15 baris (mis. `PrismaUsulanKpStore`, `PrismaTiketStore`,
-`PrismaPerencanaanPageQuery`) belum dikerjakan.
+Area `src/infrastructure/database/`: lines 70.97% -> 87.35% (5503/6300), floor
+86.5; functions 100% (397/397), floor 99.5. Other areas unchanged. Repos that
+still have a gap >= 15 lines (e.g. `PrismaUsulanKpStore`, `PrismaTiketStore`,
+`PrismaPerencanaanPageQuery`) have not been worked on.
 
-### Tahap 3 (2026-11-12): integration test repo Prisma + route/use case
+### Stage 3 (2026-11-12): integration tests for Prisma repos + routes/use cases
 
-Test baru: 22 repo di `src/infrastructure/database/repositories/` diuji langsung
-(`new PrismaX(prisma)`, tanpa route atau mock) di lane integration lewat
-`tests/repo-*.integration.test.ts` dan `tests/helpers/repo-db.ts`; ditambah
-`tests/crud-routes-2.test.ts` dan lima test use case di lane unit. Unit 2090 test
-(168 berkas), integration 271 test (33 berkas).
+New tests: 22 repos in `src/infrastructure/database/repositories/` tested directly
+(`new PrismaX(prisma)`, without a route or mock) in the integration lane through
+`tests/repo-*.integration.test.ts` and `tests/helpers/repo-db.ts`; plus
+`tests/crud-routes-2.test.ts` and five use case tests in the unit lane. Unit 2090 tests
+(168 files), integration 271 tests (33 files).
 
-| Metrik | Terukur (covered/total) | Threshold global |
+| Metric | Measured (covered/total) | Global threshold |
 |---|---|---|
-| lines | 62,62% (28776/45950) | 62 |
-| functions | 66,65% (1457/2186) | 66 |
+| lines | 62.62% (28776/45950) | 62 |
+| functions | 66.65% (1457/2186) | 66 |
 
-Floor per area (`areas` di `scripts/coverage-thresholds.json`, awalan path;
-dipasang sekitar 0,5 poin di bawah terukur). Tahap 2 = baseline sebelum tahap ini:
+The floor per area (`areas` in `scripts/coverage-thresholds.json`, a path prefix;
+set about 0.5 points below measured). Stage 2 = the baseline before this stage:
 
-| Area | lines terukur (tahap 2 -> 3) | floor lines | functions terukur | floor functions |
+| Area | lines measured (stage 2 -> 3) | floor lines | functions measured | floor functions |
 |---|---|---|---|---|
-| `src/infrastructure/database/` | 30,9% -> 70,97% (4471/6300) | 70 | 75,06% | 74,5 |
-| `src/app/api/` | 58,9% -> 88,41% (2671/3021) | 87,5 | 97,99% | 97 |
-| `src/core/use-cases/` | 79,1% -> 81,56% (7689/9427) | 81 | 74,37% | 73,5 |
-| `src/core/services/` | 95,20% (377/396) | 94,5 | 100% | 99 |
-| `src/core/entities/` | 53,35% (517/969) | 52,5 | 71,02% | 70,5 |
-| `src/infrastructure/pak/` | 87,31% (764/875) | 86,5 | 100% | 99 |
-| `src/infrastructure/abk/` | 93,44% (413/442) | 92,5 | 100% | 99 |
-| `src/shared/` | 91,54% (1710/1868) | 91 | 95,12% | 94,5 |
-| `src/application/composition/` | 50,56% (360/712) | 50 | 3,54% (7/198) | 3 |
-| `src/app/(dashboard)/` | 45,35% (8238/18165) | 44,5 | 46,38% | 45,5 |
+| `src/infrastructure/database/` | 30.9% -> 70.97% (4471/6300) | 70 | 75.06% | 74.5 |
+| `src/app/api/` | 58.9% -> 88.41% (2671/3021) | 87.5 | 97.99% | 97 |
+| `src/core/use-cases/` | 79.1% -> 81.56% (7689/9427) | 81 | 74.37% | 73.5 |
+| `src/core/services/` | 95.20% (377/396) | 94.5 | 100% | 99 |
+| `src/core/entities/` | 53.35% (517/969) | 52.5 | 71.02% | 70.5 |
+| `src/infrastructure/pak/` | 87.31% (764/875) | 86.5 | 100% | 99 |
+| `src/infrastructure/abk/` | 93.44% (413/442) | 92.5 | 100% | 99 |
+| `src/shared/` | 91.54% (1710/1868) | 91 | 95.12% | 94.5 |
+| `src/application/composition/` | 50.56% (360/712) | 50 | 3.54% (7/198) | 3 |
+| `src/app/(dashboard)/` | 45.35% (8238/18165) | 44.5 | 46.38% | 45.5 |
 
-Langit-langit: 92 berkas `"use client"` (11.521 baris) baru 1.398 baris
-tercakup. Bila semua kode non-client 100% tercakup, global baru sekitar 78%,
-jadi 80% memerlukan test client component (DOM harness) atau perubahan
-definisi; itu keputusan terpisah, bukan bagian tahap ini. Sisa celah non-client
-terbesar: repo Prisma di luar 22 repo tahap ini (sekitar 1.800 baris), entity
-(`core/entities`), `application/composition` (functions 3,5%: thunk resolver
-tidak pernah dipanggil karena route test mem-mock-nya), dan `infrastructure/auth`.
+Ceiling: 92 files with `"use client"` (11,521 lines) only 1,398 lines are
+covered. If all non-client code were 100% covered, the global would only be about 78%,
+so 80% needs client component tests (a DOM harness) or a change to the
+definition; that is a separate decision, not part of this stage. The biggest remaining non-client
+gaps: Prisma repos outside the 22 repos of this stage (about 1,800 lines), entities
+(`core/entities`), `application/composition` (functions 3.5%: the resolver thunks
+are never called because route tests mock them), and `infrastructure/auth`.
 
-Bukti negatif area: floor lines `src/infrastructure/database/` dinaikkan
-sementara ke 80, `bun run test:coverage` keluar 1 dengan
-`src/infrastructure/database/ lines: 70.97% < 80%`; dipulihkan ke 70.
+Negative evidence for an area: the floor lines of `src/infrastructure/database/` was
+raised temporarily to 80, `bun run test:coverage` exited 1 with
+`src/infrastructure/database/ lines: 70.97% < 80%`; restored to 70.
 
-Angka di atas **tidak sebanding** dengan riwayat Vitest/istanbul di bawah:
-penyebut "baris" berbeda (Bun menghitung baris fisik berkode, istanbul baris
-statement). Pengukuran di bawah dibiarkan sebagai riwayat.
+The numbers above are **not comparable** with the Vitest/istanbul history below:
+the "line" denominator differs (Bun counts physical lines with code, istanbul counts statement
+lines). The measurements below are kept as history.
 
-### Riwayat (Vitest/istanbul, sebelum ADR 0003)
+### History (Vitest/istanbul, before ADR 0003)
 
-Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). Metrik
-yang di-gate: lines, functions, branches, statements.
+The istanbul provider (V8 needs `node:inspector`, which Bun lacks). The gated
+metrics: lines, functions, branches, statements.
 
-Cakupan sumber pengukuran 2026-11-09: `include` `src/**` dan `proxy.ts`;
-`exclude` `src/generated/**` (client Prisma), `src/**/*.d.ts`, dan salinan
-registry DS yang sudah dikecualikan sejak 2026-11-06:
+Scope of the 2026-11-09 measurement: `include` `src/**` and `proxy.ts`;
+`exclude` `src/generated/**` (the Prisma client), `src/**/*.d.ts`, and the DS
+registry copy that has been excluded since 2026-11-06:
 `src/presentation/components/ui/**`, `src/presentation/components/patterns/**`,
 `src/presentation/hooks/use-toast.ts`,
-`src/presentation/hooks/use-persisted-collapsed.ts`, dan
-`src/presentation/lib/utils.ts`. Ada 697 berkas sumber dalam scope:
-638 berkas dengan counter Istanbul, termasuk 398 berkas tanpa lines yang
-tercakup test; 59 berkas lainnya hanya tipe atau re-export setelah
-transpilasi TypeScript. Tidak ada kode executable dalam scope yang hilang
-dari laporan.
+`src/presentation/hooks/use-persisted-collapsed.ts`, and
+`src/presentation/lib/utils.ts`. There are 697 source files in scope:
+638 files with Istanbul counters, including 398 files without lines
+covered by tests; the other 59 files are only types or re-exports after
+TypeScript transpilation. No executable code in scope is missing
+from the report.
 
-| Metrik | Baseline (covered/total) | Threshold | Diukur | Tindak lanjut |
+| Metric | Baseline (covered/total) | Threshold | Measured | Follow-up |
 |---|---|---|---|---|
-| lines | 41,65% (4261/10229) | 41 | 2026-11-09 | menuju 80%, issue tindak lanjut |
-| functions | 32,16% (1263/3927) | 32 | 2026-11-09 | menuju 80%, issue tindak lanjut |
-| branches | 37,64% (2841/7547) | 37 | 2026-11-09 | menuju 80%, issue tindak lanjut |
-| statements | 41,26% (4609/11170) | 41 | 2026-11-09 | menuju 80%, issue tindak lanjut |
+| lines | 41.65% (4261/10229) | 41 | 2026-11-09 | toward 80%, a follow-up issue |
+| functions | 32.16% (1263/3927) | 32 | 2026-11-09 | toward 80%, a follow-up issue |
+| branches | 37.64% (2841/7547) | 37 | 2026-11-09 | toward 80%, a follow-up issue |
+| statements | 41.26% (4609/11170) | 41 | 2026-11-09 | toward 80%, a follow-up issue |
 
-Kenaikan bertahap menuju 80% (issue #36), diukur 2026-11-11 dengan `include`
-dan `exclude` yang sama (penyebut lines 10.333 pada tahap 1, 10.337 pada tahap 2):
+A gradual rise toward 80% (issue #36), measured 2026-11-11 with the same `include`
+and `exclude` (the lines denominator 10,333 in stage 1, 10,337 in stage 2):
 
-| Metrik | Terukur (covered/total) | Threshold | Tahap |
+| Metric | Measured (covered/total) | Threshold | Stage |
 |---|---|---|---|
-| lines | 49,65% (5131/10333) | 49 | 1 |
-| functions | 41,89% (1670/3986) | 41 | 1 |
-| branches | 42,64% (3258/7640) | 42 | 1 |
-| statements | 49,12% (5559/11316) | 48 | 1 |
-| lines | 59,17% (6117/10337) | 58 | 2 |
-| functions | 50,22% (2003/3988) | 49 | 2 |
-| branches | 58,02% (4436/7645) | 57 | 2 |
-| statements | 58,52% (6625/11320) | 58 | 2 |
+| lines | 49.65% (5131/10333) | 49 | 1 |
+| functions | 41.89% (1670/3986) | 41 | 1 |
+| branches | 42.64% (3258/7640) | 42 | 1 |
+| statements | 49.12% (5559/11316) | 48 | 1 |
+| lines | 59.17% (6117/10337) | 58 | 2 |
+| functions | 50.22% (2003/3988) | 49 | 2 |
+| branches | 58.02% (4436/7645) | 57 | 2 |
+| statements | 58.52% (6625/11320) | 58 | 2 |
 
-Tahap 1 menambah test route CRUD, kontrak entity datar, use case akun pegawai,
-`RingkasanStatistikSDM`, dan `proxy.ts`. Tahap 2 merender setiap `page.tsx`
-Server Component di `src/app/(dashboard)/**` (46 halaman) lewat
-`renderToStaticMarkup` (helper `tests/helpers/render-page.ts`, tanpa dependensi
-baru) dengan resolver composition dan guard di-mock: guard peran, scope KEPALA
-kosong, parsing query, 404, dan cabang tampil. Komponen klien di-mock dengan stub.
+Stage 1 added CRUD route tests, flat entity contracts, staff account use cases,
+`RingkasanStatistikSDM`, and `proxy.ts`. Stage 2 rendered every `page.tsx`
+Server Component in `src/app/(dashboard)/**` (46 pages) through
+`renderToStaticMarkup` (the helper `tests/helpers/render-page.ts`, no new
+dependency) with the composition resolver and guards mocked: the role guard, an empty
+KEPALA scope, query parsing, 404, and display branches. Client components are mocked with stubs.
 
-Sisa celah menuju 80% (lines, 4.220 dari 10.337): 1.488 lines di
-`src/app/(dashboard)/**` yang hampir semuanya komponen klien (form, drawer,
-tombol aksi; butuh harness DOM yang belum dipilih) dan sekitar 2.730 lines di
-luar dashboard. Halaman saja tidak cukup: tanpa harness DOM, 80% mensyaratkan
-sekitar 79% dari kode non-dashboard yang kini belum tercakup.
+The remaining gap toward 80% (lines, 4,220 of 10,337): 1,488 lines in
+`src/app/(dashboard)/**` that are almost all client components (forms, drawers,
+action buttons; they need a DOM harness that has not been chosen) and about 2,730 lines
+outside the dashboard. Pages alone are not enough: without a DOM harness, 80% requires
+about 79% of the non-dashboard code that is not yet covered.
 
-Baseline historis 2026-11-03 memakai `include` yang sama tetapi `exclude`
-hanya client Prisma dan `*.d.ts`; penyebutnya berbeda dari pengukuran kini,
-sehingga selisih persentase bukan bukti kenaikan cakupan test. Ketiga run
-historis identik; angkanya disimpan sebagai riwayat:
+The historical baseline of 2026-11-03 used the same `include` but an `exclude`
+of only the Prisma client and `*.d.ts`; its denominator differs from the current measurement,
+so the percentage difference is not evidence of a rise in test coverage. The three
+historical runs are identical; the numbers are kept as history:
 
-| Metrik | Baseline | Threshold | Diukur | Tindak lanjut |
+| Metric | Baseline | Threshold | Measured | Follow-up |
 |---|---|---|---|---|
-| lines | 41,30% | 41 | 2026-11-03 | menuju 80%, issue tindak lanjut |
-| functions | 31,85% | 31 | 2026-11-03 | menuju 80%, issue tindak lanjut |
-| branches | 37,21% | 37 | 2026-11-03 | menuju 80%, issue tindak lanjut |
-| statements | 40,92% | 40 | 2026-11-03 | menuju 80%, issue tindak lanjut |
+| lines | 41.30% | 41 | 2026-11-03 | toward 80%, a follow-up issue |
+| functions | 31.85% | 31 | 2026-11-03 | toward 80%, a follow-up issue |
+| branches | 37.21% | 37 | 2026-11-03 | toward 80%, a follow-up issue |
+| statements | 40.92% | 40 | 2026-11-03 | toward 80%, a follow-up issue |
 
-- Dua run lengkap `bun run test:coverage` pada 2026-11-09 menghasilkan
-  covered/total dan persentase identik untuk keempat metrik. Seluruh suite
-  dipertahankan: 137 berkas lulus, 1 skipped; 1320 test lulus, 9 skipped.
-  Untuk mengukur ulang dari clone sendiri, jalankan perintah itu; output
-  default ada di `coverage/coverage-summary.json` (ringkasan) dan
-  `coverage/coverage-final.json` (counter Istanbul). Direktori laporan dapat
-  diganti lewat `--coverage.reportsDirectory=<direktori-bukti>`; kedua berkas
-  berada langsung di direktori yang dipilih. Log dan artefak sesi disertakan
-  pada handoff/review pekerjaan, bukan menjadi dependensi dokumentasi repo.
-- Kenaikan terukur mempromosikan ambang ke floor persentase, paling tinggi
-  80, lewat suntingan yang ditinjau. Job CI `test:coverage` menolak laporan
-  di bawah ambang yang sudah di-commit dan tidak mengubah angka itu.
-  Artefak `coverage-summary` menyimpan `coverage/coverage-summary.json`
-  (ditulis `scripts/coverage-gate.ts`, hanya lines/functions) dari run yang lulus; berkas yang hilang membuat
-  langkah upload gagal (`if-no-files-found: error`). Threshold tidak boleh
-  turun, termasuk saat penyebut atau provider berubah (`TESTING.md`
-  workspace §5a).
-- Bukti negatif (era Vitest): override CLI `--coverage.thresholds.lines=100`. Sejak
-  ADR 0003 tidak ada override CLI; naikkan sementara floor di
-  `scripts/coverage-thresholds.json` (mis. lines 60) lalu pulihkan: proses
-  keluar 1 dengan `lines (global): … < 60%`.
-  Setelah promosi threshold, `bun run check` dan `bun run test:coverage`
-  lulus; hasil pengukuran tetap sama. Run CI yang lulus menyediakan ringkasan
-  melalui artefak `coverage-summary`; keberadaan konfigurasi upload bukan
-  bukti bahwa upload untuk perubahan yang belum di-merge sudah dijalankan.
-- Gate sync 80% (lines/functions/branches/statements) tetap berlaku khusus
-  `src/core/services/pegawai-change-log.ts` dan
-  `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`, kini dihitung
-  dari seluruh suite, bukan hanya test sync.
+- Two full runs of `bun run test:coverage` on 2026-11-09 produced identical
+  covered/total and percentages for all four metrics. The whole suite
+  was kept: 137 files passed, 1 skipped; 1320 tests passed, 9 skipped.
+  To re-measure from your own clone, run that command; the default output
+  is in `coverage/coverage-summary.json` (the summary) and
+  `coverage/coverage-final.json` (the Istanbul counters). The report directory can
+  be changed through `--coverage.reportsDirectory=<evidence-directory>`; both files
+  are directly in the chosen directory. Logs and session artifacts are included
+  in the work's handoff/review, and are not a dependency of the repo documentation.
+- A measured rise promotes the threshold to a percentage floor, at most
+  80, through a reviewed edit. The CI job `test:coverage` rejects a report
+  below the committed threshold and does not change that number.
+  The artifact `coverage-summary` stores `coverage/coverage-summary.json`
+  (written by `scripts/coverage-gate.ts`, only lines/functions) from a passing run; a missing file makes
+  the upload step fail (`if-no-files-found: error`). A threshold must not
+  go down, including when the denominator or the provider changes (workspace `TESTING.md`
+  §5a).
+- Negative evidence (the Vitest era): the CLI override `--coverage.thresholds.lines=100`. Since
+  ADR 0003 there is no CLI override; temporarily raise the floor in
+  `scripts/coverage-thresholds.json` (e.g. lines 60) then restore it: the process
+  exits 1 with `lines (global): … < 60%`.
+  After a threshold promotion, `bun run check` and `bun run test:coverage`
+  pass; the measured results stay the same. A passing CI run provides the summary
+  through the artifact `coverage-summary`; the existence of the upload configuration is not
+  evidence that the upload for a change that is not merged yet has run.
+- The 80% sync gate (lines/functions/branches/statements) still applies specifically to
+  `src/core/services/pegawai-change-log.ts` and
+  `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`, now computed
+  from the whole suite, not only the sync tests.
 
-## Aturan lint test
+## Test lint rules
 
-`eslint.config.mjs` (blok `test/*`) menegakkan `TESTING.md` §5b sebagai
-error: `@vitest/eslint-plugin` di `tests/` (linter saja; `vitestImports: ["bun:test"]`), `eslint-plugin-playwright` di
-`e2e/`, dan `require-description` dari
-`@eslint-community/eslint-plugin-eslint-comments` di keduanya. `node:assert`
-dan helper `expectCode` dihitung sebagai assertion; `expect(nilai, pesan)`
-diizinkan.
+`eslint.config.mjs` (the block `test/*`) enforces `TESTING.md` §5b as an
+error: `@vitest/eslint-plugin` in `tests/` (linter only; `vitestImports: ["bun:test"]`), `eslint-plugin-playwright` in
+`e2e/`, and `require-description` from
+`@eslint-community/eslint-plugin-eslint-comments` in both. `node:assert`
+and the helper `expectCode` count as assertions; `expect(value, message)`
+is allowed.
 
-Blok `test/reference-import-fixture` menolak impor/re-export value dari
-`@playwright/test` pada `e2e/import-ui-cutover.spec.ts` dan
-`e2e/pemetaan-abk.spec.ts`, termasuk alias dan namespace. Gunakan `test` dan
-`expect` dari `./import-journey`; impor type Playwright tetap diizinkan.
-Ketika menambah spec reference-only, daftarkan juga pada blok lint ini dan
-pemilihan spec di `playwright.config.ts`.
+The block `test/reference-import-fixture` rejects value imports/re-exports from
+`@playwright/test` in `e2e/import-ui-cutover.spec.ts` and
+`e2e/pemetaan-abk.spec.ts`, including aliases and namespaces. Use `test` and
+`expect` from `./import-journey`; Playwright type imports are still allowed.
+When adding a reference-only spec, also register it in this lint block and in the
+spec selection in `playwright.config.ts`.
 
-## Basis data test
+## Test database
 
-- Isi `TEST_DATABASE_URL` di `.env.test` (salin dari `.env.test.example`):
-  URL server PostgreSQL 16 lokal beserta user, tanpa nama DB. Worktree tanpa
-  `.env.test` sendiri memakai milik checkout utama. CI mengisi variabel yang
-  sama di workflow.
-- `scripts/test.ts` (lane integration) memakai `tests/helpers/database-uji.ts`
-  dan `menara-test-db.ts`:
-  1. slug = `main` untuk checkout utama, nama folder worktree (snake_case)
-     untuk worktree lain; `TEST_DB_SLUG` menimpanya;
-  2. nama di luar `^[a-z0-9_]+_test$` ditolak sebelum query pertama;
-  3. templat `menara_<slug>_tmpl_test` dimigrasikan (`prisma migrate deploy`)
-     hanya bila hash `prisma/migrations` berubah;
-  4. DB `menara_<slug>_<run-id>_test` dibuat dari templat setiap run;
-     run-id acak membedakan run bersamaan pada worktree yang sama;
-  5. advisory lock PostgreSQL melindungi pembuatan dan kloning templat;
-     teardown menghapus hanya DB milik run tersebut.
-- Slug panjang dipendekkan dengan hash agar nama tetap unik dan muat dalam
-  batas identifier PostgreSQL. Run yang terhenti paksa dapat meninggalkan DB
-  uji untuk pemeriksaan manual. Tanpa `TEST_DATABASE_URL`, integrasi gagal.
-- `DATABASE_URL` aplikasi tidak pernah dipakai test. GC workspace melewati DB
-  dengan run-id karena tidak dapat memastikan apakah run masih aktif; jangan
-  menganggap DB tersebut yatim hanya dari namanya.
+- Fill in `TEST_DATABASE_URL` in `.env.test` (copy from `.env.test.example`):
+  the URL of the local PostgreSQL 16 server with the user, without a DB name. A worktree without
+  its own `.env.test` uses the main checkout's. CI fills in the same variable
+  in the workflow.
+- `scripts/test.ts` (the integration lane) uses `tests/helpers/database-uji.ts`
+  and `menara-test-db.ts`:
+  1. slug = `main` for the main checkout, the worktree folder name (snake_case)
+     for other worktrees; `TEST_DB_SLUG` overrides it;
+  2. a name outside `^[a-z0-9_]+_test$` is rejected before the first query;
+  3. the template `menara_<slug>_tmpl_test` is migrated (`prisma migrate deploy`)
+     only if the hash of `prisma/migrations` changed;
+  4. the DB `menara_<slug>_<run-id>_test` is created from the template on every run;
+     a random run-id tells apart concurrent runs on the same worktree;
+  5. a PostgreSQL advisory lock protects the creation and cloning of the template;
+     teardown drops only the DB that belongs to that run.
+- A long slug is shortened with a hash so the name stays unique and fits within
+  the PostgreSQL identifier limit. A run that is killed can leave a test DB
+  behind for manual inspection. Without `TEST_DATABASE_URL`, integration fails.
+- The application's `DATABASE_URL` is never used by tests. The workspace GC skips DBs
+  with a run-id because it cannot tell whether the run is still active; do not
+  assume such a DB is orphaned just from its name.
 
-## Migrasi terisi
+## Populated migrations
 
-`prisma migrate deploy` yang hanya lolos di database kosong tidak membuktikan migrasi aman. Uji di `tests/migrasi-terisi.integration.test.ts` membangun skema rilis sebelumnya dari `prisma/migrations` tanpa migrasi terakhir, mengisi tiket sintetis (dua unit, relasi pegawai dan entri, null, judul ganda), lalu menjalankan `prisma migrate deploy` pada folder migrasi sungguhan.
+A `prisma migrate deploy` that only passes on an empty database does not prove a migration is safe. The test in `tests/migrasi-terisi.integration.test.ts` builds the previous release schema from `prisma/migrations` without the last migration, fills in synthetic tickets (two units, staff and entry relations, nulls, duplicate titles), then runs `prisma migrate deploy` on the real migration folder.
 
-Pemulihan uji adalah restore disposable: `CREATE DATABASE ... TEMPLATE` dari snapshot sebelum naik, lalu DB yang sudah naik dibuang. Tulisan sesudah snapshot tidak kembali. Menjatuhkan kolom baru bukan pemulihan data. Prisma tidak punya migrasi down otomatis; uji ini tidak menambahkannya.
+The test recovery is a disposable restore: `CREATE DATABASE ... TEMPLATE` from a snapshot before the upgrade, then the upgraded DB is dropped. Writes after the snapshot do not come back. Dropping a new column is not data recovery. Prisma has no automatic down migration; this test does not add one.
 
-Isi SQL yang berubah mengubah `hashMigrasi`, sehingga templat dibangun ulang. Identitas skema akhir saja tidak cukup. `PRISMA_MIGRATIONS_PATH` hanya dipakai uji ini; produksi tidak mengisinya. Jangan jalankan migrasi produksi dari suite.
+A changed SQL content changes `hashMigrasi`, so the template is rebuilt. The final schema identity alone is not enough. `PRISMA_MIGRATIONS_PATH` is only used by this test; production does not set it. Do not run production migrations from the suite.
 
-## Perjalanan pegawai
+## Staff journey
 
-Hasil bisnis yang dipilih: kepala merekomendasikan pegawai di unitnya untuk mutasi. `POST /api/v1/rekomendasi` menyimpan baris `rekomendasi_kepala`. Endpoint ini sudah ada; uji tidak menambah endpoint.
+The chosen business outcome: a head recommends a staff member in their unit for transfer. `POST /api/v1/rekomendasi` stores a `rekomendasi_kepala` row. This endpoint already exists; the test adds no endpoint.
 
-`tests/perjalanan-pegawai.integration.test.ts` memanggil handler HTTP itu pada DB uji. Hanya `auth()` yang diganti agar sesi tidak memakai cookie NextAuth. Guard, use case, dan Prisma berjalan sungguhan, dan peran dibaca ulang dari baris user. Tanpa sesi balasannya 401. Peran `PEGAWAI` balasannya 403, tanpa baris baru. `GET` dengan id pegawai unit lain mengembalikan daftar kosong dan tidak memuat catatan unit itu. `POST` dengan `pegawaiId` unit lain dan `DELETE` dengan id rekomendasi unit lain ditolak dan tidak mengubah baris yang sudah ada. `POST` dengan `pegawaiId` yang bukan UUID membalas 400.
+`tests/perjalanan-pegawai.integration.test.ts` calls that HTTP handler on the test DB. Only `auth()` is replaced so the session does not use a NextAuth cookie. The guard, use case, and Prisma run for real, and the role is re-read from the user row. Without a session the response is 401. The `PEGAWAI` role gets 403, with no new row. A `GET` with the staff id of another unit returns an empty list and does not include that unit's records. A `POST` with the `pegawaiId` of another unit and a `DELETE` with the recommendation id of another unit are rejected and do not change existing rows. A `POST` with a `pegawaiId` that is not a UUID responds 400.
 
-Minimum workspace tetap smoke matriks peran plus axe (`TESTING.md` §5 dan §7, `e2e/matriks-peran.spec.ts`, `e2e/aksesibilitas.ts`): login, halaman utama, dan satu halaman peran lain yang ditolak. Smoke itu tidak dihitung sebagai perjalanan ini atau sebagai penolakan di batas HTTP.
+The workspace minimum is still the role-matrix smoke plus axe (`TESTING.md` §5 and §7, `e2e/matriks-peran.spec.ts`, `e2e/aksesibilitas.ts`): login, the main page, and one other role page that is rejected. That smoke is not counted as this journey or as a rejection at the HTTP boundary.
 
-Catatan sebelumnya menyebut tiga mutation witness pada `upsertDenganAudit` dan pemeriksaan scope upsert/hapus. Bukti merah aslinya belum ditemukan pada pemeriksaan ini, sehingga ketiga witness belum dikonfirmasi. Kelulusan tes perjalanan saat ini tidak membuktikan mutation witness tersebut.
+An earlier note mentioned three mutation witnesses on `upsertDenganAudit` and the upsert/delete scope checks. The original red evidence was not found in this check, so the three witnesses are not confirmed. The journey test passing now does not prove those mutation witnesses.
 
-## Akun uji
+## Test accounts
 
-Sumber tunggal: `prisma/akun-uji.ts`. Sandi semua akun `Test1234!`. Seed dev
-(`bun run db:seed`, data demo aktif) menanamnya secara idempoten dan menolak
-berjalan bila `NODE_ENV=production`, host DB bukan localhost, atau nama DB
-bukan `menara`, `*_dev`, `*_test`. Seed produksi tetap bisa bootstrap admin dengan `SEED_DEMO_DATA=false`.
+The single source: `prisma/akun-uji.ts`. The password of all accounts is `Test1234!`. The dev seed
+(`bun run db:seed`, demo data active) plants them idempotently and refuses to
+run if `NODE_ENV=production`, the DB host is not localhost, or the DB name
+is not `menara`, `*_dev`, `*_test`. The production seed can still bootstrap an admin with `SEED_DEMO_DATA=false`.
 
-| Email | Peran | Pegawai/unit | Untuk |
+| Email | Role | Staff/unit | For |
 |---|---|---|---|
-| `superadmin@test.local` | SUPER_ADMIN | — | aksi superadmin-only |
+| `superadmin@test.local` | SUPER_ADMIN | — | superadmin-only actions |
 | `admin@test.local` | ADMIN | — | HR read/write |
-| `kepala@test.local` | KEPALA | kepala provinsi demo | scope KEPALA tidak kosong |
-| `pegawai@test.local` | PEGAWAI | statistisi demo, provinsi | area `/saya` |
-| `pegawai2@test.local` | PEGAWAI | pranata demo, Malinau | isolasi data antarunit |
-| `nonaktif@test.local` | PEGAWAI, nonaktif | — | login harus gagal |
-| `tanpaunit@test.local` | PEGAWAI | tanpa pegawai | penolakan tanpa unit |
+| `kepala@test.local` | KEPALA | demo province head | a non-empty KEPALA scope |
+| `pegawai@test.local` | PEGAWAI | demo statistician, province | the `/saya` area |
+| `pegawai2@test.local` | PEGAWAI | demo data processor, Malinau | data isolation between units |
+| `nonaktif@test.local` | PEGAWAI, inactive | — | login must fail |
+| `tanpaunit@test.local` | PEGAWAI | no staff member | rejection without a unit |
 
-Bootstrap `admin@menara.dev` / `Admin123!` tetap ada untuk kompatibilitas
-setup lama; akun `pegawai@menara.dev` tidak lagi dibuat dan tautan
-pegawainya dipindahkan ke `pegawai@test.local`.
+The bootstrap `admin@menara.dev` / `Admin123!` stays for compatibility with the
+old setup; the account `pegawai@menara.dev` is no longer created and its staff
+link was moved to `pegawai@test.local`.
 
-Akun di tabel itu dipakai bersama hanya oleh tes yang tidak mengubah state,
-yaitu matriks peran. Tes yang mengubah state memanggil `akunWorker(akun, { runId, worker })`:
-email `lokal+<run-id>-<worker>@test.local`, id turunan, peran yang sama, tanpa
-pegawai demo, sandi yang sama. Dua worker boleh bermutasi bersamaan. Tiap tes
-mengembalikan data yang ia ubah; suffix worker saja tidak menggantikan reset.
-Suffix yang sama adalah satu identitas, dan perpindahan terakhir menimpa yang
-sebelumnya. Templat migrasi tetap sumber bersama yang dikunci advisory lock.
-E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts`.
+The accounts in that table are shared only by tests that do not change state,
+namely the role matrix. A test that changes state calls `akunWorker(akun, { runId, worker })`:
+the email `lokal+<run-id>-<worker>@test.local`, a derived id, the same role, no
+demo staff member, the same password. Two workers may mutate at the same time. Each test
+restores the data it changed; the worker suffix alone does not replace a reset.
+The same suffix is one identity, and the last move overwrites the
+earlier one. The migration template stays a shared source locked by an advisory lock.
+E2E plants workers `a` and `b` from the admin account for `e2e/isolasi-worker.spec.ts`.
 
 ## E2E
 
-- Pasang browser sekali: `bunx playwright install chromium`.
-- `bun run test:e2e` berjalan lewat `scripts/browser-slot.sh`, yang mengambil
-  satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah
-  bila `CI` terpasang. Slot yang sedang dipakai membuat perintah menunggu,
-  lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal,
-  `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py
-  apply --only local-bin-links`). Sub-agent tidak menjalankan lane ini; gate
-  menjalankannya sekali.
-- Worker lokal diambil dari `PW_WORKERS` (anggaran mesin, default 2) dan run
-  dibatasi `globalTimeout` 45 menit. Lane referensi (`E2E_REFERENCE_ONLY=1`)
-  tetap 1 worker.
-- `playwright.config.ts` memilih port bebas, lalu webServer
-  (`reuseExistingServer: false`) menjalankan `e2e/siapkan-db.ts` (DB
-  `menara_<slug>_e2e_<run-id>_test` dari templat worktree, lalu `db:seed` dengan data
-  demo dan akun uji), `bun run build`, dan `next start`. Secret auth dibuat
-  acak per run.
-- Project `setup` (`e2e/auth.setup.ts`) login UI sekali per akun aktif dan
-  menyimpan `storageState` di `e2e/.auth/<run-id>/`. Email worker memakai
-  `+`, dan nama berkasnya mengganti `+` dengan `_` supaya tidak menimpa akun
-  bersama. Teardown
-  membersihkan storage state dan DB milik run ini, termasuk jika test gagal.
-- `e2e/matriks-peran.spec.ts`: tiap akun membuka halaman utamanya lalu
-  di-redirect `requirePageRole` saat membuka halaman peran lain; akun
-  `nonaktif` tidak bisa masuk.
-- Chromium headless; trace, screenshot, dan video hanya disimpan saat gagal
-  di `test-results/<run-id>/`. Job CI `e2e` mengunggahnya sebagai artefak
-  `e2e-trace`. Dua run paralel perlu menggunakan build `.next` yang sudah
-  tersedia (`E2E_SKIP_BUILD=1`); build paralel pada direktori yang sama belum
-  terisolasi.
-- Halaman utama tiap peran dipindai axe (`e2e/aksesibilitas.ts`, tag WCAG
-  2.0/2.1/2.2 A dan AA); pelanggaran serious/critical menggagalkan test.
-  Aturan `color-contrast`, `aria-valid-attr-value`, dan `aria-prohibited-attr`
-  dimatikan sementara karena pelanggarannya berasal dari design-system
-  (bpsprovkaltara/design-system#28, #29, #30). Hapus dari `ATURAN_DIMATIKAN`
-  saat issue-nya selesai.
-- Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1
-  hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
-- `E2E_BASE_URL` mengganti webServer lokal dengan server luar (mis. image
-  produksi di CI); tanpa webServer dan tanpa DB lokal. Akun uji harus sudah
-  di-seed di server itu.
+- Install the browser once: `bunx playwright install chromium`.
+- `bun run test:e2e` runs through `scripts/browser-slot.sh`, which takes
+  one browser slot of the machine (`TESTING.md` §5e) and runs the command directly
+  if `CI` is set. A slot in use makes the command wait,
+  then exit with code 75 without starting a browser. Locally,
+  `with-browser-slot` must be on the `PATH` (`python3 ../../setup/machine-sync.py
+  apply --only local-bin-links`). A sub-agent does not run this lane; the gate
+  runs it once.
+- Local workers are taken from `PW_WORKERS` (the machine budget, default 2) and the run
+  is limited by a `globalTimeout` of 45 minutes. The reference lane (`E2E_REFERENCE_ONLY=1`)
+  stays at 1 worker.
+- `playwright.config.ts` picks a free port, then the webServer
+  (`reuseExistingServer: false`) runs `e2e/siapkan-db.ts` (the DB
+  `menara_<slug>_e2e_<run-id>_test` from the worktree template, then `db:seed` with demo
+  data and test accounts), `bun run build`, and `next start`. The auth secret is made
+  random per run.
+- The `setup` project (`e2e/auth.setup.ts`) logs in through the UI once per active account and
+  saves the `storageState` in `e2e/.auth/<run-id>/`. A worker email uses
+  `+`, and its file name replaces `+` with `_` so it does not overwrite the shared
+  account. Teardown
+  cleans up the storage state and the DB that belong to this run, including if a test fails.
+- `e2e/matriks-peran.spec.ts`: each account opens its main page then
+  is redirected by `requirePageRole` when opening another role's page; the
+  `nonaktif` account cannot log in.
+- Headless Chromium; trace, screenshot, and video are only saved on failure
+  in `test-results/<run-id>/`. The CI job `e2e` uploads them as the artifact
+  `e2e-trace`. Two parallel runs need to use an already available `.next` build
+  (`E2E_SKIP_BUILD=1`); parallel builds in the same directory are not yet
+  isolated.
+- The main page of each role is scanned by axe (`e2e/aksesibilitas.ts`, tags WCAG
+  2.0/2.1/2.2 A and AA); serious/critical violations fail the test.
+  The rules `color-contrast`, `aria-valid-attr-value`, and `aria-prohibited-attr`
+  are temporarily disabled because their violations come from the design system
+  (bpsprovkaltara/design-system#28, #29, #30). Remove them from `ATURAN_DIMATIKAN`
+  when the issues are resolved.
+- In CI (`CI` set) `forbidOnly` and `failOnFlakyTests` are active with retry 1
+  only for the trace: a test that passes after a retry still fails. Locally retry is 0.
+- `E2E_BASE_URL` replaces the local webServer with an external server (e.g. the
+  production image in CI); without a webServer and without a local DB. The test accounts must already
+  be seeded on that server.
 
-## Profil lane
+## Lane profile
 
-Menara adalah app Next.js full stack (`TESTING.md` §9). Bobot utama test ada
-di tier unit dan integration, lewat route handler dan server action terhadap
-Postgres uji. Lane browser hanya untuk smoke matriks peran dengan axe, form
-login, dan beberapa journey UI. Test baru untuk logika, kontrak sinkronisasi,
-atau otorisasi masuk ke tier integration, bukan ke E2E.
+Menara is a full-stack Next.js app (`TESTING.md` §9). The main weight of testing is in
+the unit and integration tiers, through route handlers and server actions against the
+test Postgres. The browser lane is only for the role-matrix smoke with axe, the login
+form, and a few UI journeys. A new test for logic, the sync contract,
+or authorization goes into the integration tier, not E2E.
 
 ## CI
 
-`.github/workflows/ci.yml` punya tiga job (`TESTING.md` §8 workspace):
+`.github/workflows/ci.yml` has three jobs (workspace `TESTING.md` §8):
 
-| Job | Isi |
+| Job | Content |
 |---|---|
-| `quality` | lint tanpa warning (`--max-warnings 0`), typecheck, `test:coverage` terhadap service Postgres, build |
-| `e2e` | build image produksi dari `Dockerfile`, jalankan container (`--network host`, entrypoint menjalankan migrasi), seed akun uji dari checkout, lalu Playwright dengan `E2E_BASE_URL` ke container |
-| `security` | `bun audit --audit-level=high`, gitleaks CLI (rentang PR; seluruh riwayat saat push ke main), zizmor |
+| `quality` | lint without warnings (`--max-warnings 0`), typecheck, `test:coverage` against a Postgres service, build |
+| `e2e` | build the production image from the `Dockerfile`, run the container (`--network host`, the entrypoint runs migrations), seed test accounts from the checkout, then Playwright with `E2E_BASE_URL` to the container |
+| `security` | `bun audit --audit-level=high`, the gitleaks CLI (PR range; the whole history on a push to main), zizmor |
 
-- Env produksi (`NODE_ENV=production`, secret fiktif per run) hanya ada di
-  `docker run -e`. Seed berjalan di host dengan `NODE_ENV=test`, karena seed
-  menolak produksi.
-- Image dibangun sekali. Setelah Playwright lulus, workflow menulis
-  `bukti-e2e.json` (revisi `github.sha`, digest build, platform, run id, hasil
-  `lulus`). `scripts/promosikan-image.sh` memvalidasi bukti itu terhadap
-  identitas invocation — revisi, run id, dan platform dari environment CI,
-  bukan dari isi bukti — dan menolak sebelum mutasi Docker apa pun bila bukti
-  hilang, rusak, tidak lulus, atau milik revisi/run/platform lain. Registry
-  uji hanya loopback HTTP (`127.0.0.1:5000`), container bernama unik per
-  invocation, tanpa sudo dan tanpa menulis trust global Docker; cleanup hanya
-  menghapus container yang benar-benar dibuat invocation itu. Promosi menyalin
-  manifest di sisi registry dan membaca digest tag kandidat maupun tujuan
-  langsung dari registry; tag dibuat hanya bila digest sama dengan bukti.
-  Tag `menara:ci` bukan identitas. Registry ikut mati dengan runner. Job ini
-  tidak memakai secret deploy dan tidak men-deploy produksi. Ini bukan bukti
-  job `quality` atau `security` (ADR 0003 workspace).
-- Kesiapan container dicek lewat `/api/health` (`status: ok`) lalu `/login`.
-  Saat gagal, job mencetak `docker logs` dan mengunggah `e2e-trace`.
-- Semua `uses:` dipin SHA dengan komentar versi; `concurrency` membatalkan run
-  PR yang tergantikan.
-- Ambang audit `high`. Override akar di `package.json` hanya dipakai ketika
-  dependency induk masih membatasi versi rentan; hapus saat induk mendukung
-  perbaikan: `browserslist` 4.28.7 (Next/Babel), `fast-uri` 3.1.9
-  (ESLint/Prisma), `minimatch@<4`→`brace-expansion` 1.1.21 dan
-  `minimatch@>=10`→`brace-expansion` 5.0.12 (dua mayor minimatch tidak
-  kompatibel; ESLint 10 tertahan peer range `eslint-config-next`),
+- The production env (`NODE_ENV=production`, a fictional secret per run) only exists in
+  `docker run -e`. The seed runs on the host with `NODE_ENV=test`, because the seed
+  refuses production.
+- The image is built once. After Playwright passes, the workflow writes
+  `bukti-e2e.json` (the revision `github.sha`, build digest, platform, run id, result
+  `lulus` (passed)). `scripts/promosikan-image.sh` validates that evidence against the
+  invocation identity — the revision, run id, and platform from the CI environment,
+  not from the evidence content — and refuses before any Docker mutation if the evidence
+  is missing, corrupt, not passed, or belongs to another revision/run/platform. The test
+  registry is loopback HTTP only (`127.0.0.1:5000`), the container is uniquely named per
+  invocation, without sudo and without writing Docker's global trust; cleanup only
+  removes the container that this invocation actually created. Promotion copies the
+  manifest on the registry side and reads the digest of both the candidate and the target tag
+  directly from the registry; a tag is created only if the digest equals the evidence.
+  The tag `menara:ci` is not an identity. The registry dies with the runner. This job
+  uses no deploy secrets and does not deploy production. It is not evidence for the
+  `quality` or `security` jobs (workspace ADR 0003).
+- Container readiness is checked through `/api/health` (`status: ok`) then `/login`.
+  On failure, the job prints `docker logs` and uploads `e2e-trace`.
+- All `uses:` are SHA-pinned with a version comment; `concurrency` cancels superseded
+  PR runs.
+- The audit threshold is `high`. Root overrides in `package.json` are only used when
+  a parent dependency still limits a vulnerable version; remove them when the parent supports
+  the fix: `browserslist` 4.28.7 (Next/Babel), `fast-uri` 3.1.9
+  (ESLint/Prisma), `minimatch@<4`→`brace-expansion` 1.1.21 and
+  `minimatch@>=10`→`brace-expansion` 5.0.12 (the two minimatch majors are not
+  compatible; ESLint 10 is held back by the `eslint-config-next` peer range),
   `js-yaml` 4.3.2 (ESLint), `sharp` 0.35.5 (Next), `source-map-js` 1.2.2
-  (PostCSS/Prisma), serta `zod` 4.6.7
-  (eslint-plugin-react-hooks). Bun 1.4+ menulis format `bun.lock`
-  (`lockfileVersion` 2/3) yang tidak terbaca runtime ter-pin 1.3.14;
-  regenerasi lockfile selalu dengan `bunx bun@1.3.14 install`.
-- `.gitleaksignore` memuat fingerprint nilai fiktif di fixture test. Tambah
-  entri hanya untuk nilai yang terbukti bukan secret, dengan komentar alasan.
+  (PostCSS/Prisma), and `zod` 4.6.7
+  (eslint-plugin-react-hooks). Bun 1.4+ writes a `bun.lock` format
+  (`lockfileVersion` 2/3) that the runtime pinned at 1.3.14 cannot read;
+  always regenerate the lockfile with `bunx bun@1.3.14 install`.
+- `.gitleaksignore` holds fingerprints of fictional values in test fixtures. Add
+  an entry only for a value proven not to be a secret, with a comment giving the reason.
 
-## Skill verifikasi
+## Verification skill
 
-[`verify-menara`](../.claude/skills/verify-menara/SKILL.md) menyetir aplikasi
-seperti pengguna (`TESTING.md` §5d): launch di port bebas dengan DB
-`menara_<slug>_verify_<run-id>_test`, Playwright headless memakai storage state
-`e2e/.auth/`, bukti di `test-results/verify/<feature-id>/`. Peta fitur di
-[`features/`](../.claude/skills/verify-menara/features/README.md). Tier complex
-dan high-risk tetap mewajibkan verify sesuai aturan repo/workspace. Permukaan
-perubahan memilih skenario di dalam minimum itu, bukan mencabutnya. Bukti
-drive hanya boleh dipakai ulang bila revisi sumber (termasuk diff lokal),
-cakupan fitur/skenario, dan environment sama, dengan artefak asli yang masih
-dapat diperiksa. Nama journey atau HEAD yang sama tidak cukup. Bukti otomatis
-lain tidak menggantikan drive wajib. Jika drive terhalang, laporkan gap-nya;
-job CI wajib juga tetap dijalankan. Catatan sesi disimpan di handoff/bukti
-lokal, bukan sebagai dependensi dokumentasi yang dilacak git.
+[`verify-menara`](../.claude/skills/verify-menara/SKILL.md) drives the application
+like a user (`TESTING.md` §5d): launch on a free port with the DB
+`menara_<slug>_verify_<run-id>_test`, headless Playwright using the storage state
+`e2e/.auth/`, evidence in `test-results/verify/<feature-id>/`. The feature map is in
+[`features/`](../.claude/skills/verify-menara/features/README.md). The complex
+and high-risk tiers still require verify according to the repo/workspace rules. The change
+surface chooses scenarios inside that minimum, it does not remove it. Drive
+evidence may only be reused if the source revision (including the local diff),
+the feature/scenario scope, and the environment are the same, with the original artifacts still
+inspectable. The same journey name or HEAD is not enough. Other automated evidence
+does not replace a required drive. If a drive is blocked, report the gap;
+the required CI jobs must still run. Session notes are kept in the local
+handoff/evidence, not as a documentation dependency tracked by git.
 
-- `bun run test:e2e` memakai subdirektori per run dan tidak mengosongkan
-  `test-results/verify/`. Perintah Playwright lain dengan output default di
-  `test-results/` masih dapat menghapusnya.
+- `bun run test:e2e` uses a subdirectory per run and does not empty
+  `test-results/verify/`. Other Playwright commands with the default output in
+  `test-results/` can still delete it.
 
-## Impor melalui UI
+## Import through the UI
 
-`tests/pegawai-import.integration.test.ts` membuktikan izin HTTP, Gabung aman,
-konfirmasi Snapshot penuh, soft delete, penonaktifan akun, rollback audit,
-dan tombstone konsisten dengan endpoint snapshot/changes. Suite konflik ABK
-dan pemetaan nama membuktikan observasi/riwayat, koreksi, idempotensi, scope,
-keunikan, target sah, audit atomik, serta preview yang kedaluwarsa.
+`tests/pegawai-import.integration.test.ts` proves HTTP permissions, Safe merge,
+Full snapshot confirmation, soft delete, account deactivation, audit rollback,
+and tombstones consistent with the snapshot/changes endpoints. The ABK conflict
+and name mapping suites prove observation/history, correction, idempotency, scope,
+uniqueness, valid targets, atomic audit, and expired previews.
 
-Apply ABK mengunci seluruh tabel baseline (termasuk target yang belum ada)
-sebelum membangun ulang rencana dalam transaksi READ COMMITTED. Digest mengikat
-berkas, pemetaan relevan, kandidat nama, serta nilai baseline referensi,
-pegawai, penugasan, formasi, kebutuhan, dan detail yang dibaca rencana.
-Perubahan konkuren ditolak sebagai 409 tanpa retry; impor dapat menunggu
-koreksi atau menahan mutasi tabel tersebut selama transaksi berlangsung.
+ABK apply locks the whole baseline table (including targets that do not exist yet)
+before rebuilding the plan in a READ COMMITTED transaction. The digest binds the
+file, the relevant mappings, the name candidates, and the baseline values of references,
+staff, assignments, formations, needs, and details that the plan reads.
+A concurrent change is rejected as 409 without retry; an import may wait for
+a correction or hold mutations of those tables while the transaction runs.
 
-`tests/abk-upload-freshness.integration.test.ts` membuktikan kebutuhan target
-yang berubah, pegawai exact-match berpindah satker, rebuild setelah menunggu
-koreksi, dan rollback penulisan rencana. Suite konflik juga membuktikan
-riwayat saat dua penempatan sah bersamaan mengubah konflik aktif.
+`tests/abk-upload-freshness.integration.test.ts` proves a changed target
+need, an exact-match staff member moving satker, a rebuild after waiting for
+a correction, and rollback of the plan write. The conflict suite also proves
+history when two valid placements at the same time change an active conflict.
 
-Perjalanan image/source dipisah agar guard penolakan dataset demo tetap utuh:
+The image/source journeys are separated so the demo dataset rejection guard stays intact:
 
 ```bash
 bun run test:e2e
 E2E_REFERENCE_ONLY=1 bun run test:e2e
 ```
 
-Run pertama memakai demo untuk matriks peran/axe dan PAK. Run kedua membuat
-DB disposable baru berisi referensi + akun uji tanpa pegawai demo, lalu
-menjalankan `import-ui-cutover.spec.ts` dan `pemetaan-abk.spec.ts` secara serial:
-instalasi kosong → UI pegawai → UI ABK → perencanaan → tombstone Sync API,
-serta CRUD pemetaan dan penolakan stale preview. CI menjalankan keduanya
-terhadap image produksi yang sama, dengan database terpisah sebelum promosi.
-Tidak ada seed/migrasi ke database pengembangan atau produksi dari suite.
+The first run uses the demo for the role matrix/axe and PAK. The second run creates a new
+disposable DB holding references + test accounts without demo staff, then
+runs `import-ui-cutover.spec.ts` and `pemetaan-abk.spec.ts` serially:
+an empty installation → the staff UI → the ABK UI → planning → a Sync API tombstone,
+as well as mapping CRUD and rejection of a stale preview. CI runs both
+against the same production image, with a separate database before promotion.
+There is no seed/migration to a development or production database from the suite.
 
-Fixture `e2e/import-journey.ts` menyimpan baris awal tabel yang dimutasi dan
-mengembalikannya pada teardown setiap tes, termasuk ketika assertion gagal.
-Kedua perjalanan tetap serial di DB referensi disposable; tidak menghapus
-data fixture milik tes lain, dan retry mulai dari keadaan awal yang sama.
+The fixture `e2e/import-journey.ts` stores the initial rows of the mutated tables
+and restores them on teardown of every test, including when an assertion fails.
+Both journeys stay serial on the disposable reference DB; they do not delete
+other tests' fixture data, and a retry starts from the same initial state.
 
-Drive `verify-menara` tetap terpisah:
+The `verify-menara` drives stay separate:
 
-- `pegawai-import`: launch default dengan demo, lalu filter `-g pegawai-import`.
-- `abk-konflik`: cleanup instance lama, jalankan
+- `pegawai-import`: the default launch with demo, then the filter `-g pegawai-import`.
+- `abk-konflik`: clean up the old instance, run
   `VERIFY_REFERENCE_ONLY=1 .claude/skills/verify-menara/scripts/verify.ts launch`,
-  lalu filter `-g abk-konflik`. Mode ini menanam referensi + akun uji saja.
+  then the filter `-g abk-konflik`. This mode only plants references + test accounts.
 
-Setiap drive memakai Chromium headless, menyimpan screenshot/ARIA serta
-hasil DB baca-saja di `test-results/verify/<feature-id>/`, lalu cleanup
-instance miliknya. Bukti lama tidak menggantikan run atas revisi berbeda.
+Each drive uses headless Chromium, saves screenshots/ARIA and
+read-only DB results in `test-results/verify/<feature-id>/`, then cleans up
+its own instance. Old evidence does not replace a run on a different revision.
 
-### Checklist review impor dan riwayat
+### Import and history review checklist
 
-Gunakan saat perubahan menyentuh preview/apply atau riwayat turunan:
+Use it when a change touches preview/apply or derived history:
 
-1. Petakan seluruh baseline yang dibaca rencana: referensi, kandidat pegawai,
-   pemetaan, penempatan, dan nilai target, termasuk target yang belum ada.
-   Periksa bahwa perubahan baseline tetap terdeteksi meskipun hasil rencana
-   akhirnya sama; digest hasil write saja tidak cukup.
-2. Telusuri awal transaksi, urutan lock, pembacaan baseline, dan rebuild
-   rencana. Pembacaan yang menentukan validasi atau transisi riwayat harus
-   terlindungi; setelah menunggu lock, gunakan state committed terbaru.
-   Sertakan writer di luar alur pemetaan dan kemungkinan insert target baru.
-3. Periksa penolakan preview kedaluwarsa (409) serta rollback data, audit,
-   dan outbox yang terkait. Validasi di luar transaksi bukan bukti bahwa
-   apply memakai baseline yang sama.
-4. Untuk riwayat konflik, telusuri dua perubahan penempatan yang sah dan
-   bersamaan: state awal dibaca setelah lock, lalu observasi dan transisi
-   mencerminkan urutan commit tanpa kehilangan perubahan.
+1. Map the whole baseline the plan reads: references, staff candidates,
+   mappings, placements, and target values, including targets that do not exist yet.
+   Check that a baseline change is still detected even if the final plan result
+   ends up the same; a digest of the write result alone is not enough.
+2. Trace the start of the transaction, the lock order, the baseline reads, and the rebuild of
+   the plan. A read that decides validation or a history transition must be
+   protected; after waiting for a lock, use the latest committed state.
+   Include writers outside the mapping flow and the possibility of inserting a new target.
+3. Check the rejection of an expired preview (409) and the rollback of the related data, audit,
+   and outbox. Validation outside the transaction is not evidence that
+   apply used the same baseline.
+4. For conflict history, trace two valid, simultaneous placement changes:
+   the initial state is read after the lock, then the observation and transition
+   reflect the commit order without losing a change.
 
-Gunakan regresi DB nyata di
-`tests/abk-upload-freshness.integration.test.ts` dan
-`tests/abk-conflicts.integration.test.ts` sebagai bukti dan pola uji.
-Mock lock atau assertion digest saja tidak membuktikan perilaku saat menunggu
-transaksi lain.
+Use the real DB regressions in
+`tests/abk-upload-freshness.integration.test.ts` and
+`tests/abk-conflicts.integration.test.ts` as evidence and the test pattern.
+A mocked lock or a digest assertion alone does not prove the behavior while waiting for
+another transaction.

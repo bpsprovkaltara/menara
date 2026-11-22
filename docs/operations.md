@@ -1,48 +1,48 @@
-# Operasional Menara
+# Menara Operations
 
 ## Environment
 
-| Lingkungan | URL / port | Database / runtime |
+| Environment | URL / port | Database / runtime |
 |---|---|---|
-| Lokal | http://localhost:3002 | PostgreSQL host-local menara |
-| Test CI | tanpa deployment publik | Bun 1.3.14, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (`scripts/test.ts`), E2E image `menara_ci_e2e_test` |
-| Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.3.14-slim`, PostgreSQL16, service db |
-| Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
+| Local | http://localhost:3002 | host-local PostgreSQL menara |
+| CI test | no public deployment | Bun 1.3.14, PostgreSQL 16; integration `menara_<slug>_<run-id>_test` (`scripts/test.ts`), image E2E `menara_ci_e2e_test` |
+| Compose deployment | http://localhost:3001 if without a proxy | `oven/bun:1.3.14-slim`, PostgreSQL 16, service db |
+| Recorded production | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, a separate DB resource |
 
-Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL staging, pemilik host, dan SLA belum dipelihara — diisi operator. Compose adalah surface staging/production, bukan DB lokal/test. Host mapping DB Compose 127.0.0.1:5434 → db:5432, volume db-data persisten.
+The recorded production branch is main in the deployment guide; confirmation of the branch/staging URL, the host owner, and the SLA are not maintained — to be filled in by the operator. Compose is a staging/production surface, not a local/test DB. The Compose DB host mapping is 127.0.0.1:5434 → db:5432, with the persistent volume db-data.
 
 ## Environment variables
 
-| Variabel | Kebutuhan |
+| Variable | Need |
 |---|---|
-| DATABASE_URL | Wajib; PostgreSQL + schema=public. Compose override host ke db; Coolify memakai hostname internal resource |
-| NEXTAUTH_SECRET | Wajib secret stabil; generate openssl rand -base64 32 |
-| NEXTAUTH_URL | URL publik; dev 3002, start/image 3001, produksi domain HTTPS |
-| AUTH_TRUST_HOST | true untuk reverse proxy produksi |
-| INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
-| NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
-| POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
-| SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
+| DATABASE_URL | Required; PostgreSQL + schema=public. Compose overrides the host to db; Coolify uses the resource's internal hostname |
+| NEXTAUTH_SECRET | A required stable secret; generate with openssl rand -base64 32 |
+| NEXTAUTH_URL | The public URL; dev 3002, start/image 3001, production the HTTPS domain |
+| AUTH_TRUST_HOST | true for the production reverse proxy |
+| INTERNAL_API_KEY | The legacy integration secret; openssl rand -hex 32; new consumers use a Bearer ApiClient |
+| NODE_ENV / PORT | development for dev; production / 3001 in the runner |
+| POSTGRES_USER/PASSWORD/DB | The Compose DB; change the default password before deployment |
+| SEED_ADMIN_EMAIL/PASSWORD | Override of the admin bootstrap; the password is required when seeding production |
 
-Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kontrak yang dibuktikan source. Source: .env.example, auth config, Dockerfile, Compose, seed.
+Do not print the environment/URLs with credentials. NEXTAUTH_DEBUG is not a contract variable proven by the source. Sources: .env.example, the auth config, the Dockerfile, Compose, the seed.
 
-## Build dan image
+## Build and image
 
-Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
+The Dockerfile stages deps → builder → runner, `oven/bun:1.3.14-slim`. deps installs the frozen lock; the builder generates Prisma, bundles the reference seed, and builds Next standalone. A dummy DATABASE_URL at build time does not open a real DB. The runner uses the non-root user `bun`, the Prisma CLI, the generated client, and `prisma/seed.mjs`; it does not carry private sources or the old staff/ABK import CLI door. Port 3001; health every 30 seconds, timeout 5 seconds, grace 20 seconds, retry 3.
 
 ## Deploy procedure
 
 ```mermaid
 flowchart LR
     Source[Source + frozen lock] --> Build[Build image]
-    Build --> Backup[Backup DB dan catat revision]
-    Backup --> Start[Start app]
+    Build --> Backup[Back up the DB and record the revision]
+    Backup --> Start[Start the app]
     Start --> Migration[entrypoint: prisma migrate deploy]
     Migration --> Server[bun server.js]
     Server --> Verify[health, login, role/scope]
 ```
 
-Operator memastikan backup dan target DB benar sebelum deploy:
+The operator makes sure the backup and the target DB are right before deploying:
 
 ```bash
 docker compose up -d --build
@@ -50,124 +50,124 @@ docker compose ps
 curl --fail http://localhost:3001/api/health
 ```
 
-Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server. Kegagalan migration menggagalkan startup. Jangan db:push pada produksi. Untuk deployment non-image gunakan bun install --frozen-lockfile, bun run db:generate, bun run build, lalu bun run start setelah migrate deploy dengan environment yang tepat.
+Compose waits for pg_isready; the entrypoint does set -e and migrate deploy before the server. A migration failure fails startup. Do not db:push in production. For a non-image deployment use bun install --frozen-lockfile, bun run db:generate, bun run build, then bun run start after migrate deploy with the right environment.
 
 ### Coolify
 
-Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. Resource PostgreSQL terpisah, DATABASE_URL internal, domain produksi dan Let's Encrypt, AUTH_TRUST_HOST=true. Build tidak butuh variabel GITHUB_TOKEN. Bootstrap sekali setelah pemeriksaan operator, via terminal container:
+An app resource with the source bpsprovkaltara/menara, main, Dockerfile, exposed port 3001. A separate PostgreSQL resource, an internal DATABASE_URL, the production domain and Let's Encrypt, AUTH_TRUST_HOST=true. The build does not need a GITHUB_TOKEN variable. Bootstrap once after the operator's check, via the container terminal:
 
 ```sh
 SEED_DEMO_DATA=false SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' bun prisma/seed.mjs
 ```
 
-Instalasi baru hanya mempunyai referensi dan akun bootstrap, tanpa pegawai atau ABK contoh. Setelah login, ADMIN/SUPER_ADMIN mengunggah daftar pegawai di **Pegawai → Import Excel**, memeriksa preview Gabung aman, lalu menerapkan. Hanya SUPER_ADMIN boleh memilih Snapshot penuh; pegawai aktif/cuti yang hilang di-soft-delete, akun aktif terkait dinonaktifkan, dan konsumen Sync API menerima tombstone. Konfirmasi penonaktifan wajib.
+A new installation only has references and the bootstrap account, without sample staff or ABK. After login, an ADMIN/SUPER_ADMIN uploads the staff list at **Pegawai → Import Excel** (UI labels stay Indonesian), checks the Safe merge ("Gabung aman") preview, then applies. Only a SUPER_ADMIN may choose the full snapshot ("Snapshot penuh"); active/on-leave staff who are missing are soft-deleted, the related active accounts are deactivated, and Sync API consumers receive tombstones. The deactivation confirmation is required.
 
-Selanjutnya kelola ejaan yang diperlukan di **Perencanaan → Pemetaan Nama ABK**, lalu unggah workbook di **Import ABK**. Batas berkas `.xls`/`.xlsx` 20 MB; reverse proxy harus menerima multipart sedikitnya 21 MB. Preview/apply tetap memvalidasi workbook dan blocker. **ABK belum diimpor** bukan kebutuhan nol. Jangan mengisi produksi dengan seed demo, menyalin roster ke container, atau menjalankan ulang seed untuk memperbarui data instalasi lama.
+Next, manage the spellings that are needed at **Perencanaan → Pemetaan Nama ABK**, then upload the workbook at **Import ABK**. The file limit is `.xls`/`.xlsx` 20 MB; the reverse proxy must accept multipart of at least 21 MB. Preview/apply still validate the workbook and blockers. **ABK not imported yet** is not a need of zero. Do not fill production with the demo seed, copy a roster into the container, or rerun the seed to update the data of an old installation.
 
-Bundel dibuat oleh `db:bundle-scripts`; operator memverifikasi target serta izin sebelum bootstrap/migrasi aktual. Prosedur berikut menjaga data instalasi lama. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
+The bundle is made by `db:bundle-scripts`; the operator verifies the target and the permission before the actual bootstrap/migration. The following procedure keeps the data of the old installation. The actual version/configuration of the Coolify DB resource is not maintained — to be filled in by the operator.
 
-### Peralihan privat sumber ABK
+### Private ABK source transition
 
-Migrasi konflik dan pemetaan hanya membuat penyimpanan/constraint serta pencatatan transisi; tidak menanam nama/NIP atau mengimpor ulang data. Dua JSON ABK lama tidak ada di HEAD/image baru, tetapi riwayat Git tidak ditulis ulang. Sebelum memakai image baru, siapkan arsip sumber privat dan penanggung jawab rekonsiliasi:
+The conflict and mapping migration only creates storage/constraints and a transition record; it does not plant names/NIPs or re-import data. The two old ABK JSONs are not in HEAD/the new image, but the Git history is not rewritten. Before using the new image, prepare the private source archive and the person responsible for reconciliation:
 
-1. Operator berwenang mencadangkan database dan mengarsipkan kedua JSON ABK
-   lama, pemetaan, serta workbook terkait di penyimpanan privat berizin terbatas,
-   di luar checkout, image, tiket, dan artefak CI. Catat revision dan jumlah
-   entri, bukan nama/NIP dalam laporan publik. Jangan menjalankan ulang seed.
-2. Setelah migrasi diterapkan dalam deployment yang disetujui, pastikan
-   roster tujuan telah tersedia, pegawainya aktif, dan satker sumber/tujuan
-   masih sama. Entri lama yang tidak sah harus diselesaikan oleh pengelola
-   data, bukan dipaksa cocok atau dibuang tanpa keputusan tercatat.
-3. ADMIN/SUPER_ADMIN membuka **Perencanaan → Pemetaan Nama ABK**, memilih
-   satker, memasukkan ejaan sumber persis dari arsip privat, memilih pegawai
-   tujuan, dan mencatat alasan berikut rujukan pemeriksaan privat. Akhiran
-   NIP yang dimasking membantu membedakan nama pegawai yang sama.
-   Keunikan mengikuti normalisasi matcher per satker, bukan nama global;
-   gabungkan duplikat normalisasi hanya setelah konfirmasi pengelola data.
-4. Cocokkan inventaris privat dengan daftar database melalui UI, termasuk
-   alasan setiap entri yang tidak dipindahkan. Tambah, ubah, dan hapus
-   pemetaan membuat audit actor/alasan dalam transaksi yang sama; menghapus
-   pemetaan tidak menghapus riwayat audit.
-5. Unggah workbook terkait melalui **Import ABK**, periksa jumlah override,
-   unmatched, konflik satker, blocker, dan dampak formasi/penugasan.
-   Pemetaan untuk nama/satker lain tidak menghalangi unggahan ini.
-   Jika pemetaan atau data berubah setelah preview, buat preview baru;
-   apply yang memakai dampak lama ditolak. Terapkan hanya dampak yang sudah
-   ditinjau, lalu periksa formasi, kebutuhan, penugasan, dan konflik dari database.
-   Observasi konflik serta riwayat koreksi harus tersedia; peringatan hanya
-   berlaku selama ketidakcocokan masih ada. Unggahan ini bukan izin menghapus
-   atau mengganti data produksi yang sudah tersimpan.
-6. Pengelola menandatangani kesiapan database, rekonsiliasi inventaris, dan
-   cadangan privat sebelum membuang sumber terakhir. Pertahankan arsip privat
-   sesuai retensi; tidak ada backfill PII otomatis dalam migrasi ini.
+1. An authorized operator backs up the database and archives the two old
+   ABK JSONs, the mapping, and the related workbooks in private storage with limited permission,
+   outside the checkout, the image, tickets, and CI artifacts. Record the revision and the number
+   of entries, not names/NIPs in a public report. Do not rerun the seed.
+2. After the migration is applied in an approved deployment, make sure the
+   target roster is available, its staff are active, and the source/target satkers
+   are still the same. An old entry that is not valid must be resolved by the data
+   manager, not forced to match or dropped without a recorded decision.
+3. An ADMIN/SUPER_ADMIN opens **Perencanaan → Pemetaan Nama ABK**, chooses the
+   satker, enters the exact source spelling from the private archive, chooses the target
+   employee, and records a reason together with a private review reference. The masked
+   NIP suffix helps tell apart staff with the same name.
+   Uniqueness follows the matcher normalization per satker, not the global name;
+   merge normalization duplicates only after the data manager confirms.
+4. Match the private inventory with the database list through the UI, including
+   the reason for every entry that was not moved. Adding, changing, and deleting a
+   mapping creates an actor/reason audit in the same transaction; deleting a
+   mapping does not delete the audit history.
+5. Upload the related workbook through **Import ABK**, check the number of overrides,
+   unmatched rows, satker conflicts, blockers, and the impact on formation/assignments.
+   A mapping for another name/satker does not block this upload.
+   If the mapping or data changes after the preview, make a new preview;
+   an apply that uses the old impact is rejected. Apply only the impact that has been
+   reviewed, then check the formation, needs, assignments, and conflicts from the database.
+   Conflict observations and the correction history must be available; a warning
+   only applies while the mismatch remains. This upload is not permission to delete
+   or replace production data that is already stored.
+6. The manager signs off the database readiness, the inventory reconciliation, and the
+   private backup before discarding the last source. Keep the private archive
+   according to retention; there is no automatic PII backfill in this migration.
 
 ## Scheduled tasks
 
-Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
+There is no application scheduler/deployment cron defined in the repo. The previous guide proposed a daily backup at 02:00 on the host; the active schedule, retention, backup location, encryption, failure alerts, and owner are not maintained — to be filled in by the operator. The backup job is separated from application requests and a failure must be visible in the operator's monitoring.
 
-## Health check dan monitoring
+## Health check and monitoring
 
-GET /api/health publik, query SELECT1: 200 {"status":"ok","version":"0.1.0"} dari package.json, atau 503 {"status":"degraded"} bila DB gagal. Ini bukan envelope success/error domain. Dockerfile/Compose memakai endpoint yang sama. curl --fail menangkap503; jangan menganggap /login200 membuktikan DB sehat.
+GET /api/health is public, a SELECT 1 query: 200 {"status":"ok","version":"0.1.0"} from package.json, or 503 {"status":"degraded"} if the DB fails. This is not the domain success/error envelope. The Dockerfile/Compose use the same endpoint. curl --fail catches the 503; do not assume /login 200 proves the DB is healthy.
 
-Setelah deploy: /api/health, /login, dashboard dengan akun sah, API terautentikasi, empty-scope KEPALA, dan log startup tanpa PII. Dashboard monitoring, alert dan kanal eskalasi belum dipelihara — diisi operator. Periksa docker compose logs app dengan akses privat dan tanpa menyalin secret/PII.
+After a deploy: /api/health, /login, the dashboard with a valid account, the authenticated API, the KEPALA empty scope, and the startup log without PII. Monitoring dashboards, alerts, and the escalation channel are not maintained — to be filled in by the operator. Check docker compose logs app with private access and without copying secrets/PII.
 
-## Backup dan restore
+## Backup and restore
 
-Dump konsisten memakai pg_dump; pilih nama/user sesuai POSTGRES_* aktual, simpan file berizin terbatas di luar repo:
+A consistent dump uses pg_dump; choose the name/user according to the actual POSTGRES_*, store the file with limited permission outside the repo:
 
 ```bash
 docker compose exec -T db pg_dump -U menara menara > backup.sql
 ```
 
-Sebelum restore: tentukan titik pemulihan, hentikan writer, simpan backup kondisi sekarang, verifikasi hash/ukuran dump dan target DB. Uji restore lebih dulu pada DB terisolasi. Restore dump SQL hanya ke target kosong yang disiapkan operator:
+Before a restore: decide the recovery point, stop the writers, save a backup of the current state, verify the dump hash/size and the target DB. Test the restore on an isolated DB first. Restore an SQL dump only to an empty target prepared by the operator:
 
 ```bash
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U menara menara < backup.sql
 ```
 
-Dump default tidak membersihkan DB terisi; jangan menganggap restore menimpa/undo migration otomatis. Rekonsiliasi outbox/cursor konsumen bila DB dipulihkan ke titik lama; verifikasi login, jumlah dan relasi, health sebelum membuka writer. Retensi dan bukti restore drill belum dipelihara — diisi operator.
+The default dump does not clean a filled DB; do not assume a restore overwrites/undoes a migration automatically. Reconcile the consumer outbox/cursor if the DB is restored to an old point; verify login, counts and relations, and health before opening the writers. Retention and restore drill evidence are not maintained — to be filled in by the operator.
 
 ## Rollback
 
-Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas schema dan health. Jangan reset/revert working tree pihak lain. Prisma tidak menyediakan rollback otomatis migration: pilih forward-fix atau restore backup/PITR dengan operator. Jangan SQL korektif ad hoc tanpa tinjauan integrity/audit. Downgrade image tidak memulihkan data. Uji migrasi pada DB `*_test` memakai restore disposable dari snapshot, bukan down. Tulisan setelah snapshot tidak kembali, dan menghapus kolom baru tidak memulihkan data yang migrasi buang.
+Application: record the healthy revision/image, redeploy that version, check schema compatibility and health. Do not reset/revert another party's working tree. Prisma provides no automatic migration rollback: choose a forward fix or restore a backup/PITR with the operator. No ad hoc corrective SQL without an integrity/audit review. Downgrading the image does not restore data. Test a migration on a `*_test` DB using a disposable restore from a snapshot, not down. Writes after the snapshot do not come back, and dropping a new column does not restore data that the migration discarded.
 
-## Playbook insiden
+## Incident playbook
 
-| Gejala | Diagnosis dan tindakan |
+| Symptom | Diagnosis and action |
 |---|---|
-| P1 layanan mati/5xx | docker compose ps/logs; cek health, migration startup, DB/network, disk/memori host; restart service terarah; rollback image sehat bila perlu |
-| P2 login/401 | secret stabil, URL/domain, AUTH_TRUST_HOST, akun aktif dan role DB; jangan membuka akses untuk mengatasi401 |
-| P3 sync/internal401 | client aktif/scopes/revocation, Bearer valid; untuk legacy key kedua sistem sesuai secara privat. Jangan log/cetak key atau NIP nyata |
-| P4 DB503/timeout | pg_isready, koneksi/pool, resource DB/disk, target DATABASE_URL; generated client sesuai schema; restart pool setelah akar masalah diperbaiki |
-| Latensi tinggi | periksa indeks filter, N+1, query plan dan koneksi; diagnostik tanpa payload PII |
-| Impor gagal/blocker | preview laporan masking; cocokkan alias/anchor/canonical drift; apply ulang hanya setelah blocker selesai |
-| Scope KEPALA kosong | state sah; tampilkan alasan dan verifikasi penetapan kepala, jangan ubah [] menjadi query tanpa batas |
+| P1 service down/5xx | docker compose ps/logs; check health, startup migration, DB/network, host disk/memory; a targeted service restart; roll back to a healthy image if needed |
+| P2 login/401 | a stable secret, URL/domain, AUTH_TRUST_HOST, the active account and the DB role; do not open access to work around a 401 |
+| P3 sync/internal 401 | the client is active/scopes/revocation, a valid Bearer; for a legacy key, match both systems privately. Do not log/print a real key or NIP |
+| P4 DB 503/timeout | pg_isready, connections/pool, DB/disk resources, the DATABASE_URL target; the generated client matches the schema; restart the pool after the root cause is fixed |
+| High latency | check filter indexes, N+1, query plans, and connections; diagnostics without PII payloads |
+| Import failed/blockers | a masked preview report; match alias/anchor/canonical drift; re-apply only after the blockers are done |
+| Empty KEPALA scope | a valid state; show the reason and verify the head assignment, do not turn [] into an unbounded query |
 
-L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 administrator infrastruktur untuk DB/network/host adalah rancangan eskalasi historis; nama, kontak dan target waktunya belum dipelihara — diisi operator.
+L1 operator responder → L2 application manager if not resolved in 30 minutes → L3 infrastructure administrator for DB/network/host is a historical escalation design; the names, contacts, and time targets are not maintained — to be filled in by the operator.
 
-## Layanan kepegawaian
+## Staff services (Layanan kepegawaian)
 
-**Prasyarat data sebelum gerbang dibuka di produksi** (diperiksa operator, bukan agent):
+**Data prerequisites before the gate is opened in production** (checked by the operator, not an agent):
 
-1. Tim SDM (`tim_kerja.kode_eksternal = 'TIM_SDM'`) punya minimal satu anggota berlaku di satker provinsi.
-2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan anggota Tim SDM. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari Tim SDM tidak punya pembaca.
-3. Setiap satker kab/kota punya pemangku jabatan Kepala Subbagian Umum berstatus `AKTIF`, yaitu jabatan `jabatanKetuaId` milik tim organik Subbagian Umum (`tim_kerja.kode_eksternal = '92810'`). Bila tidak, layanan satker itu tampil "belum dibuka".
-4. Tidak ada anggota Tim SDM yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+1. The HR Team (`tim_kerja.kode_eksternal = 'TIM_SDM'`) has at least one valid member in the province satker.
+2. There is at least one account that holds the ADMIN role, is active, is staff in the province satker, and is not a member of the HR Team. That account is also not a SUPER_ADMIN, not the Head of BPS Provinsi, and not the Kabag Umum. Without this account, a ticket that is hidden from the HR Team has no reader.
+3. Every regency/city satker has a holder of the position Head of the General Sub-division with status `AKTIF`, i.e. the position `jabatanKetuaId` owned by the organic General Sub-division team (`tim_kerja.kode_eksternal = '92810'`). If not, that satker's service shows "not opened yet" ("belum dibuka").
+4. No HR Team member is also the Head of BPS Provinsi, the Kabag Umum, or a holder of the SUPER_ADMIN role, because such a person cannot answer.
 
-Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
+Releases R1 (Consultation) and R4 (attachments) together with their migrations. The Suaraku staff category is deactivated on the same day, after the release is verified ([contract §12](layanan-kepegawaian.md)).
 
-**Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Pantau ukuran tabel serta tinjau object storage bila pertumbuhan mengganggu backup. Tiket tetap dibatasi 3 × 5 MB. `experimental.proxyClientMaxBodySize: "21mb"` menyediakan pengangkutan multipart untuk workbook maksimal 20 MB; batas file dan validasi tiap route tetap berlaku. Reverse proxy harus mengizinkan envelope tersebut, tanpa menaikkan batas file aplikasi.
+**Attachment size.** Ticket attachments are stored as `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), so the database and backups grow. Monitor the table size and review object storage if growth disrupts backups. A ticket is still limited to 3 × 5 MB. `experimental.proxyClientMaxBodySize: "21mb"` provides multipart transport for workbooks of at most 20 MB; the file limit and each route's validation still apply. The reverse proxy must allow that envelope, without raising the application's file limit.
 
-**Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`, `tiket_lampiran`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
+**Direct DB access to the tables `tiket`, `tiket_entri`, `tiket_bacaan`, `tiket_lampiran`.** Their content is private consultations. There is no reader through the application for SUPER_ADMIN, the Head, or the Kabag Umum (contract §4). Direct access is only for incidents and is break-glass by an operator:
 
-- catat sebelum akses: alasan insiden, waktu, operator, dan tabel yang dibuka; jangan catat judul, isi, atau NIP;
-- baca seminimal mungkin, utamakan kolom metadata (`id`, `status`, stempel) daripada `judul` dan `isi`;
-- jangan `UPDATE`/`DELETE` `tiket_entri` atau `tiket_lampiran` (append-only) dan jangan mengubah `jalur` atau `dikecualikan_pegawai_ids`;
-- jangan membaca kolom `tiket_lampiran.isi` maupun `nama_tampil` kecuali insiden memang menyangkut berkas itu;
-- jangan menyalin isi ke tiket insiden, chat, atau log.
+- record before access: the incident reason, the time, the operator, and the tables that are opened; do not record the title, content, or NIP;
+- read as little as possible, prefer the metadata columns (`id`, `status`, timestamps) over `judul` and `isi`;
+- do not `UPDATE`/`DELETE` `tiket_entri` or `tiket_lampiran` (append-only) and do not change `jalur` or `dikecualikan_pegawai_ids`;
+- do not read the column `tiket_lampiran.isi` or `nama_tampil` unless the incident is really about that file;
+- do not copy the content into an incident ticket, chat, or log.
 
-Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
+The approver of access and where the record is kept are not maintained — to be filled in by the operator.
 
 ## Recovery
 
-Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui bun run db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.
+A staff password reset uses the audited account workflow and an authorized role. A direct-DB admin recovery is a break-glass by an operator, with a backup, a change audit, a bcrypt 12 hash, without a password/hash in public logs; do not use a fixed sample password. Reseeding is only for dev/staging after an impact review, not a production reset. Regenerate the client through bun run db:generate or rebuild the image if the schema/client drifts; do not delete the generated output in a running runner. Verify health/session/scope after recovery.
