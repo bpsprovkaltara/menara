@@ -10,6 +10,7 @@ describe("RowDetail", () => {
     err.mockRestore();
     expect(html).toContain('href="/tim-kerja/1"');
     expect(html).toContain('aria-label="Lihat detail X"');
+    expect(html).toMatch(/<a [^>]*href="\/tim-kerja\/1"[^>]*><svg[^>]*aria-hidden="true"/);
     expect(pesan).not.toContain("unique \"key\"");
   });
 });
