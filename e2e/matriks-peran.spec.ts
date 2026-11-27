@@ -53,6 +53,31 @@ for (const baris of MATRIKS) {
   });
 }
 
+// Daftar petugas layanan menentukan hak baca tiket: hanya admin yang boleh membukanya.
+const PETUGAS = "/petugas-layanan";
+for (const email of ["superadmin@test.local", "admin@test.local"]) {
+  test.describe(`${email} petugas layanan`, () => {
+    test.use({ storageState: berkasStatus(email) });
+    test("membuka halaman dan melihat daftar kosong per satker", async ({ page }) => {
+      await page.goto(PETUGAS);
+      await expect(page).toHaveURL((url) => url.pathname === PETUGAS);
+      await expect(page.getByRole("heading", { name: "Petugas Layanan" })).toBeVisible();
+      await expect(page.getByText("Belum ada petugas layanan.").first()).toBeVisible();
+      await periksaAksesibilitas(page);
+    });
+  });
+}
+for (const email of ["kepala@test.local", "pegawai@test.local"]) {
+  test.describe(`${email} petugas layanan`, () => {
+    test.use({ storageState: berkasStatus(email) });
+    test("ditolak di halaman dan API", async ({ page }) => {
+      await page.goto(PETUGAS);
+      await expect(page).not.toHaveURL((url) => url.pathname === PETUGAS);
+      expect((await page.request.get("/api/v1/petugas-layanan")).status()).toBe(403);
+    });
+  });
+}
+
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
   await masuk(page, "nonaktif@test.local", TEST_PASSWORD);
   await expect(page.getByText("Email atau password salah")).toBeVisible();

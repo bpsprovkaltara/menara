@@ -37,6 +37,7 @@ export const SECTION_TAB_GROUPS: SectionTabGroup[] = [
       { href: "/unit-kerja", label: "Unit Kerja", roles: HR_ROLES },
       { href: "/tim-kerja", label: "Tim Kerja", roles: ["SUPER_ADMIN", "ADMIN", "KEPALA"] },
       { href: "/tim-kerja/jabatan-penugasan", label: "Jabatan Penugasan", roles: HR_ROLES },
+      { href: "/petugas-layanan", label: "Petugas Layanan", roles: HR_ROLES },
       { href: "/pegawai/status-data", label: "Status Data", roles: HR_ROLES },
     ],
   },
