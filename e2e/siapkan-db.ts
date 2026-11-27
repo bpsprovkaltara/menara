@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { siapkanDatabaseUjiLokal } from "../tests/helpers/database-uji";
 import { tanamAkunImpor } from "./tanam-worker";
+import { tanamRiwayatTim } from "./tanam-riwayat-tim";
 
 const url = await siapkanDatabaseUjiLokal("_e2e");
 if (!url || url !== process.env.DATABASE_URL) {
@@ -19,3 +20,4 @@ const seed = spawnSync("bun", ["prisma/seed.ts"], {
 });
 if (seed.status !== 0) throw new Error("seed DB E2E gagal");
 if (process.env.E2E_REFERENCE_ONLY === "1") await tanamAkunImpor(url);
+else await tanamRiwayatTim(url);
