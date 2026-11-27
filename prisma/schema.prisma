@@ -181,6 +181,7 @@ model User {
   dokumen                      DokumenKepegawaian[] @relation("DokumenUploadedBy")
   rencanaPenugasanCreated      RencanaPenugasan[]   @relation("RencanaPenugasanCreatedBy")
   periodePerencanaanFinalisasi PeriodePerencanaan[] @relation("PeriodePerencanaanFinalisasiOleh")
+  petugasLayananDitetapkan     PetugasLayanan[]     @relation("PetugasLayananDitetapkanOleh")
 
   @@map("users")
 }
@@ -230,6 +231,7 @@ model UnitKerja {
   tiket          Tiket[]          @relation("TiketSatker")
   abkNameMappings AbkNameMapping[]
   abkConflictSources AbkConflictObservation[]
+  petugasLayanan PetugasLayanan[]
 
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
@@ -461,6 +463,7 @@ model Pegawai {
   rekomendasiDiterima   RekomendasiKepala[]     @relation("RekomendasiPegawai")
   rekomendasiDiajukan   RekomendasiKepala[]     @relation("RekomendasiPengusul")
   keanggotaanTim        KeanggotaanTim[]
+  petugasLayanan        PetugasLayanan[]
   tiketDimiliki         Tiket[]                 @relation("TiketPemilik")
   tiketDibuat           Tiket[]                 @relation("TiketDibuatOleh")
   tiketEntri            TiketEntri[]            @relation("TiketEntriPengirim")
@@ -1135,6 +1138,26 @@ model KeanggotaanTim {
   @@index([timKerjaId])
   @@index([unitKerjaId])
   @@map("keanggotaan_tim")
+}
+
+/// Petugas layanan per satker (ADR 0018). Berdiri sendiri, bukan turunan data tim.
+/// Baris tidak dihapus: mengakhiri penetapan mengisi `tanggalSelesai` (eksklusif).
+model PetugasLayanan {
+  id               String    @id @default(uuid())
+  satkerId         String    @map("satker_id")
+  pegawaiId        String    @map("pegawai_id")
+  tanggalMulai     DateTime  @map("tanggal_mulai") @db.Date
+  tanggalSelesai   DateTime? @map("tanggal_selesai") @db.Date
+  ditetapkanOlehId String?   @map("ditetapkan_oleh_id")
+  ditetapkanPada   DateTime  @default(now()) @map("ditetapkan_pada")
+
+  satker         UnitKerja @relation(fields: [satkerId], references: [id], onDelete: Restrict)
+  pegawai        Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  ditetapkanOleh User?     @relation("PetugasLayananDitetapkanOleh", fields: [ditetapkanOlehId], references: [id], onDelete: SetNull)
+
+  @@index([satkerId])
+  @@index([pegawaiId])
+  @@map("petugas_layanan")
 }
 
 // ─── Modul Layanan Kepegawaian (tiket konsultasi) ────────────────────────────
