@@ -99,11 +99,11 @@ describe("BuatTiket", () => {
 
   it("gerbang tertutup: Conflict dengan alasan, store tidak dipanggil", async () => {
     const { useCase, fake } = bangun({
-      konteksKab: { ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] },
+      konteksKab: { ...KONTEKS_KAB_TERBUKA, petugasLayanan: [] },
     });
     const hasil = await useCase.execute({ userId: "pemilik", ...masukan });
     assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
-    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "KEPALA_SUBBAGIAN_KOSONG" });
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "PETUGAS_KOSONG" });
     assert.equal(fake.dibuat.length, 0);
   });
 

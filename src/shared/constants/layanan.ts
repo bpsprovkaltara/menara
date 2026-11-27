@@ -92,12 +92,8 @@ export function fmtWaktuWita(d: Date): string {
 }
 
 export const ALASAN_GERBANG_LABEL: Record<AlasanGerbangTertutup, string> = {
-  KEPALA_SUBBAGIAN_KOSONG:
-    "Kepala Subbagian Umum di satuan kerja Anda belum ditetapkan, sehingga belum ada petugas yang dapat menjawab.",
-  JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA:
-    "Jabatan Kepala Subbagian Umum di satuan kerja Anda belum terdata, sehingga belum ada petugas yang dapat menjawab.",
-  TIM_SDM_KOSONG:
-    "Tim SDM BPS Provinsi belum memiliki anggota, sehingga belum ada petugas yang dapat menjawab.",
+  PETUGAS_KOSONG:
+    "Satuan kerja Anda belum memiliki petugas layanan yang berlaku, sehingga belum ada yang dapat menjawab.",
   SATKER_TIDAK_TERDATA:
     "Data satuan kerja Anda belum lengkap, sehingga layanan belum dapat dibuka.",
 };

@@ -23,9 +23,7 @@ import {
 /** Tim SDM provinsi beranggota `admin-sdm`; Kasubbag Umum kab adalah `ptg-kab`. */
 const KONTEKS_PROV: KonteksGerbang = {
   jenisSatker: "PROVINSI",
-  jabatanKepalaSubbagianTerdata: false,
-  pemangkuSubbagian: [],
-  anggotaTimSdm: [{ pegawaiId: "admin-sdm", berlaku: true }],
+  petugasLayanan: [{ pegawaiId: "admin-sdm", berlaku: true }],
 };
 
 const ORANG = {

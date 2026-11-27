@@ -61,16 +61,12 @@ export function buatFakeGerbangQuery(
 
 export const KONTEKS_KAB_TERBUKA: KonteksGerbang = {
   jenisSatker: "KABUPATEN",
-  jabatanKepalaSubbagianTerdata: true,
-  pemangkuSubbagian: [{ pegawaiId: "ptg-kab", aktif: true }],
-  anggotaTimSdm: [],
+  petugasLayanan: [{ pegawaiId: "ptg-kab", berlaku: true }],
 };
 
 export const KONTEKS_PROV_TERBUKA: KonteksGerbang = {
   jenisSatker: "PROVINSI",
-  jabatanKepalaSubbagianTerdata: false,
-  pemangkuSubbagian: [],
-  anggotaTimSdm: [{ pegawaiId: "ptg-prov", berlaku: true }],
+  petugasLayanan: [{ pegawaiId: "ptg-prov", berlaku: true }],
 };
 
 export type TiketFake = TiketRow & { pemilikNama?: string };

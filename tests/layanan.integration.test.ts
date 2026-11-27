@@ -27,9 +27,6 @@ import {
   bolehMelihatTiket,
   bolehMenjawabTiket,
   gerbangAntrean,
-  KODE_EKSTERNAL_SUBBAGIAN_UMUM,
-  KODE_EKSTERNAL_TIM_SDM,
-  KODE_FUNGSI_TIM_SDM,
   type GerbangAntrean,
   type PembacaTiket,
 } from "@/core/services/gerbang-layanan";
@@ -41,7 +38,7 @@ const databaseUrl = safeTestDatabaseUrl();
 
 const TERTUTUP: GerbangAntrean = {
   terbuka: false,
-  alasan: "TIM_SDM_KOSONG",
+  alasan: "PETUGAS_KOSONG",
   petugas: [],
 };
 
@@ -66,12 +63,6 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
     [peg.anggotaSdm]: satkerProv,
     [peg.adminProv]: satkerProv,
     [peg.kasubLama]: satkerProv,
-  };
-  const dibuat = {
-    jabatanIds: [] as string[],
-    timIds: [] as string[],
-    fungsiIds: [] as string[],
-    jabatanPenugasanId: randomUUID(),
   };
   const tiketUji: string[] = [];
 
@@ -122,32 +113,6 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
       ],
     });
 
-    // PrismaGerbangLayananQuery mencari tim Subbagian Umum berkode tetap.
-    // Pakai tim yang sudah ada bila ada; bila tidak, buat sementara.
-    const subbagian = await prisma.timKerja.findFirst({
-      where: { kodeEksternal: KODE_EKSTERNAL_SUBBAGIAN_UMUM, deletedAt: null },
-      select: { jabatanKetuaId: true },
-    });
-    let jabatanKasub = subbagian?.jabatanKetuaId ?? null;
-    if (!subbagian) {
-      const jabatan = await prisma.jabatan.create({
-        data: { nama: `${uji} Kasubbag`, rumpun: `${uji} Kasubbag`, jenisJabatan: "PENGAWAS" },
-        select: { id: true },
-      });
-      dibuat.jabatanIds.push(jabatan.id);
-      jabatanKasub = jabatan.id;
-      const tim = await prisma.timKerja.create({
-        data: {
-          nama: `${uji} Subbagian Umum`,
-          kodeEksternal: KODE_EKSTERNAL_SUBBAGIAN_UMUM,
-          jabatanKetuaId: jabatan.id,
-          berlakuPadaJenisSatker: ["PROVINSI", "KABUPATEN", "KOTA"],
-        },
-        select: { id: true },
-      });
-      dibuat.timIds.push(tim.id);
-    }
-
     await prisma.pegawai.createMany({
       data: Object.entries(peg).map(([nama, id]) => ({
         id,
@@ -156,7 +121,6 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
         namaLengkap: `${uji} ${nama}`,
         email: `${nama}.${id}@uji.invalid`,
         jabatan: nama,
-        jabatanId: nama === "kasub" ? jabatanKasub : null,
         jenisJabatan: "PELAKSANA" as const,
         golongan: "III/a",
         status: nama === "pemilikKab" ? ("CUTI" as const) : ("AKTIF" as const),
@@ -164,51 +128,25 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
       })),
     });
 
-    // DB uji bisa sudah di-seed: pakai fungsi SDM dan Tim SDM yang ada,
-    // buat hanya bila belum ada, dan catat hanya ID yang dibuat test ini.
-    let timSdm = await prisma.timKerja.findFirst({
-      where: {
-        kodeEksternal: KODE_EKSTERNAL_TIM_SDM,
-        deletedAt: null,
-        fungsi: { is: { kode: KODE_FUNGSI_TIM_SDM, deletedAt: null } },
-      },
-      select: { id: true },
-    });
-    if (!timSdm) {
-      let fungsi = await prisma.fungsiTim.findFirst({
-        where: { kode: KODE_FUNGSI_TIM_SDM, deletedAt: null },
-        select: { id: true },
-      });
-      if (!fungsi) {
-        fungsi = await prisma.fungsiTim.create({
-          data: { kode: KODE_FUNGSI_TIM_SDM, nama: `${uji} SDM` },
-          select: { id: true },
-        });
-        dibuat.fungsiIds.push(fungsi.id);
-      }
-      timSdm = await prisma.timKerja.create({
-        data: {
-          nama: `${uji} Tim SDM`,
-          kodeEksternal: KODE_EKSTERNAL_TIM_SDM,
-          fungsiTimId: fungsi.id,
-          berlakuPadaJenisSatker: ["PROVINSI"],
+    // Petugas layanan: satker kab = kasub, satker prov = anggotaSdm. Dua baris
+    // lain tidak boleh dihitung: penetapan yang sudah berakhir (kasubLama,
+    // selesai eksklusif hari ini) dan petugas yang beralamat di satker lain.
+    const hariIni = new Date(
+      new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Makassar" }),
+    );
+    await prisma.petugasLayanan.createMany({
+      data: [
+        { satkerId: satkerKab, pegawaiId: peg.kasub, tanggalMulai: new Date(Date.UTC(2020, 0, 1)) },
+        { satkerId: satkerProv, pegawaiId: peg.anggotaSdm, tanggalMulai: new Date(Date.UTC(2020, 0, 1)) },
+        {
+          satkerId: satkerProv,
+          pegawaiId: peg.kasubLama,
+          tanggalMulai: new Date(Date.UTC(2020, 0, 1)),
+          tanggalSelesai: hariIni,
         },
-        select: { id: true },
-      });
-      dibuat.timIds.push(timSdm.id);
-    }
-    // Slot berkode unik milik test; selalu dibuat dan dibersihkan.
-    await prisma.jabatanPenugasan.create({
-      data: { id: dibuat.jabatanPenugasanId, kode: uji, nama: `${uji} anggota` },
-    });
-    await prisma.keanggotaanTim.create({
-      data: {
-        timKerjaId: timSdm.id,
-        unitKerjaId: satkerProv,
-        pegawaiId: peg.anggotaSdm,
-        jabatanPenugasanId: dibuat.jabatanPenugasanId,
-        tglMulai: new Date(Date.UTC(2020, 0, 1)),
-      },
+        // pemilikKab bertugas di satkerKab dan berstatus CUTI: bukan petugas satkerProv.
+        { satkerId: satkerProv, pegawaiId: peg.pemilikKab, tanggalMulai: new Date(Date.UTC(2020, 0, 1)) },
+      ],
     });
 
     // Matriks tiket: satker × jalur × snapshot × pemilik.
@@ -238,12 +176,8 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
       .deleteMany({ where: { satkerId: { in: satker }, asalTiketId: { not: null } } })
       .catch(() => {});
     await prisma.tiket.deleteMany({ where: { satkerId: { in: satker } } }).catch(() => {});
-    await prisma.keanggotaanTim.deleteMany({ where: { pegawaiId: { in: pegawaiIds } } }).catch(() => {});
-    await prisma.timKerja.deleteMany({ where: { id: { in: dibuat.timIds } } }).catch(() => {});
-    await prisma.fungsiTim.deleteMany({ where: { id: { in: dibuat.fungsiIds } } }).catch(() => {});
-    await prisma.jabatanPenugasan.deleteMany({ where: { id: dibuat.jabatanPenugasanId } }).catch(() => {});
+    await prisma.petugasLayanan.deleteMany({ where: { satkerId: { in: satker } } }).catch(() => {});
     await prisma.pegawai.deleteMany({ where: { id: { in: pegawaiIds } } }).catch(() => {});
-    await prisma.jabatan.deleteMany({ where: { id: { in: dibuat.jabatanIds } } }).catch(() => {});
     await prisma.unitKerja.deleteMany({ where: { id: { in: satker } } }).catch(() => {});
     await prisma.$disconnect();
   });
@@ -274,6 +208,14 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
     }
     return hasil;
   }
+
+  it("gerbang hanya menghitung petugas yang berlaku, aktif, dan bertugas di satkernya", async () => {
+    const ids = async (satkerId: string) =>
+      (await gerbangSatker(satkerId)).petugas.map((x) => x.pegawaiId).sort();
+    // satkerProv: kasubLama berakhir hari ini (eksklusif), pemilikKab beralamat di satkerKab.
+    expect(await ids(satkerProv)).toEqual([peg.anggotaSdm]);
+    expect(await ids(satkerKab)).toEqual([peg.kasub]);
+  });
 
   it("daftarTiket SAYA/ANTREAN setara dengan fungsi per objek", async () => {
     const tiket = await prisma.tiket.findMany({
