@@ -55,7 +55,6 @@ const data: PegawaiDetailData = {
   userAkun: null,
   riwayatJabatan: [],
   totalRiwayatJabatan: 0,
-  keanggotaanAktif: [],
 };
 
 function fakeQuery(hasil: PegawaiDetailData | null): IPegawaiDetailQuery {

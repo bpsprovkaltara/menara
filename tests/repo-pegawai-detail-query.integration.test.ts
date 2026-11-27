@@ -11,11 +11,8 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiDetailQuery (DB uji)", () => {
   const marker = randomUUID();
   const unitId = randomUUID();
   const jenjangId = randomUUID();
-  const jabatanId = randomUUID();
   const ids = Array.from({ length: 3 }, () => randomUUID());
-  const timIds = [randomUUID(), randomUUID()];
   const riwayatIds = Array.from({ length: 3 }, () => randomUUID());
-  const anggotaIds = Array.from({ length: 3 }, () => randomUUID());
   const akunId = randomUUID();
 
   beforeAll(async () => {
@@ -23,7 +20,6 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiDetailQuery (DB uji)", () => {
     repo = new PrismaPegawaiDetailQuery(prisma);
     await prisma.unitKerja.create({ data: { id: unitId, code: marker, name: "Unit sintetis" } });
     await prisma.jenjangJabatan.create({ data: { id: jenjangId, nama: marker, kategori: "KEAHLIAN", koefisienTahunan: 25 } });
-    await prisma.jabatanPenugasan.create({ data: { id: jabatanId, kode: marker, nama: "Anggota sintetis" } });
     for (const [i, id] of ids.entries()) {
       await prisma.pegawai.create({ data: {
         id, unitKerjaId: unitId, nip: id, email: `${id}@uji.test`, namaLengkap: `Pegawai sintetis ${i}`, jabatan: "Staf",
@@ -38,24 +34,14 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiDetailQuery (DB uji)", () => {
       await prisma.riwayatJabatan.create({ data: { id, pegawaiId: ids[0]!, unitKerjaId: unitId, jabatan: `Riwayat ${i}`, tglMulai: new Date(`${2022 + i}-01-01`), tglSelesai: i === 2 ? null : new Date(`${2023 + i}-01-01`) } });
     }
     await prisma.riwayatJabatan.create({ data: { pegawaiId: ids[1]!, unitKerjaId: unitId, jabatan: "Riwayat pegawai lain", tglMulai: new Date("2026-01-01") } });
-    for (const [i, id] of timIds.entries()) {
-      await prisma.timKerja.create({ data: { id, nama: `Tim sintetis ${i}`, berlakuPadaJenisSatker: [] } });
-    }
-    for (const [i, id] of anggotaIds.entries()) {
-      await prisma.keanggotaanTim.create({ data: { id, pegawaiId: ids[0]!, unitKerjaId: unitId, timKerjaId: timIds[i === 1 ? 1 : 0]!, jabatanPenugasanId: jabatanId, tglMulai: new Date(`${2022 + i}-01-01`), tglSelesai: i === 2 ? new Date("2025-01-01") : null } });
-    }
-    await prisma.keanggotaanTim.create({ data: { pegawaiId: ids[1]!, unitKerjaId: unitId, timKerjaId: timIds[0]!, jabatanPenugasanId: jabatanId, tglMulai: new Date("2026-01-01") } });
   });
 
   afterAll(async () => {
     try {
-      await prisma.keanggotaanTim.deleteMany({ where: { pegawaiId: { in: ids } } });
       await prisma.riwayatJabatan.deleteMany({ where: { pegawaiId: { in: ids } } });
       await prisma.user.deleteMany({ where: { pegawaiId: { in: ids } } });
       await prisma.pegawai.updateMany({ where: { id: { in: ids } }, data: { atasanId: null } });
       await prisma.pegawai.deleteMany({ where: { id: { in: ids } } });
-      await prisma.timKerja.deleteMany({ where: { id: { in: timIds } } });
-      await prisma.jabatanPenugasan.deleteMany({ where: { id: jabatanId } });
       await prisma.jenjangJabatan.deleteMany({ where: { id: jenjangId } });
       await prisma.unitKerja.deleteMany({ where: { id: unitId } });
     } finally { await prisma.$disconnect(); }
@@ -83,10 +69,6 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiDetailQuery (DB uji)", () => {
     expect(habis!.totalRiwayatJabatan).toBe(3);
   });
 
-  it("keanggotaan hanya pegawai diminta dan yang belum selesai, terbaru dahulu", async () => {
-    const row = await repo.findDetail({ id: ids[0]!, riwayatSkip: 0, riwayatTake: 1 });
-    expect(row!.keanggotaanAktif).toEqual([1, 0].map((i) => ({ id: anggotaIds[i]!, timNama: `Tim sintetis ${i}`, satkerNama: "Unit sintetis", jabatanPenugasanNama: "Anggota sintetis" })));
-  });
 
   it("relasi opsional dan akun soft delete menjadi null, pegawai terhapus tidak tampil", async () => {
     const row = await repo.findDetail({ id: ids[1]!, riwayatSkip: 0, riwayatTake: 1 });

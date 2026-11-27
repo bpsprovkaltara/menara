@@ -17,14 +17,11 @@ const mocks = hoisted(() => ({
   requireHrRead: vi.fn(),
   statistik: vi.fn(),
   notifikasi: vi.fn(),
-  riwayatTim: vi.fn(),
   rekList: vi.fn(),
   rekUpsert: vi.fn(),
   rekDelete: vi.fn(),
   rencanaList: vi.fn(),
   saran: vi.fn(),
-  timList: vi.fn(),
-  timGet: vi.fn(),
   usulanGet: vi.fn(),
   usulanStatus: vi.fn(),
 }));
@@ -38,11 +35,6 @@ vi.mock("@/shared/lib/authz", () => ({
 vi.mock("@/application/composition/dashboard", () => ({
   resolveRingkasanStatistikSDMUseCase: () => ({ execute: mocks.statistik }),
   resolveNotifikasiRingkasanUseCase: () => ({ execute: mocks.notifikasi }),
-}));
-vi.mock("@/application/composition/tim-kerja", () => ({
-  resolveListRiwayatTimPegawaiUseCase: () => ({ execute: mocks.riwayatTim }),
-  resolveListTimKerjaUseCase: () => ({ execute: mocks.timList }),
-  resolveGetTimKerjaUseCase: () => ({ execute: mocks.timGet }),
 }));
 vi.mock("@/application/composition/rekomendasi", () => ({
   resolveListRekomendasiKepalaUseCase: () => ({ execute: mocks.rekList }),
@@ -65,13 +57,10 @@ vi.mock("@/application/composition/usulan-kp", () => ({
 
 import { GET as statistikGET } from "../src/app/api/v1/dashboard/statistik-sdm/route";
 import { GET as notifikasiGET } from "../src/app/api/v1/notifikasi/route";
-import { GET as riwayatTimGET } from "../src/app/api/v1/pegawai/[id]/riwayat-tim/route";
 import { GET as rekGET, POST as rekPOST } from "../src/app/api/v1/rekomendasi/route";
 import { DELETE as rekDELETE } from "../src/app/api/v1/rekomendasi/[id]/route";
 import { GET as rencanaGET } from "../src/app/api/v1/rencana-penugasan/route";
 import { GET as saranGET } from "../src/app/api/v1/saran-promosi/route";
-import { GET as timListGET } from "../src/app/api/v1/tim-kerja/route";
-import { GET as timDetailGET } from "../src/app/api/v1/tim-kerja/[id]/route";
 import {
   GET as usulanGET,
   PATCH as usulanPATCH,
@@ -97,7 +86,6 @@ const SA_KEPALA = [AppRole.SUPER_ADMIN, AppRole.KEPALA];
 const cases: Case[] = [
   { name: "GET dashboard/statistik-sdm", roles: DASHBOARD_ROLES, mock: "statistik", field: "unitKerjaIds", call: () => statistikGET() },
   { name: "GET notifikasi", roles: DASHBOARD_ROLES, mock: "notifikasi", field: "unitKerjaIds", call: () => notifikasiGET() },
-  { name: "GET pegawai/[id]/riwayat-tim", roles: DASHBOARD_ROLES, mock: "riwayatTim", field: "unitKerjaIds", call: () => riwayatTimGET(req(), ctx) },
   { name: "GET rekomendasi", roles: DASHBOARD_ROLES, mock: "rekList", field: "unitKerjaIds", call: () => rekGET(req()) },
   {
     name: "POST rekomendasi",
@@ -115,8 +103,6 @@ const cases: Case[] = [
   { name: "DELETE rekomendasi/[id]", roles: SA_KEPALA, mock: "rekDelete", field: "allowedUnitIds", call: () => rekDELETE(req(), ctx) },
   { name: "GET rencana-penugasan", roles: DASHBOARD_ROLES, mock: "rencanaList", field: "satkerIds", call: () => rencanaGET(req()) },
   { name: "GET saran-promosi", roles: DASHBOARD_ROLES, mock: "saran", field: "unitKerjaIds", call: () => saranGET() },
-  { name: "GET tim-kerja", roles: DASHBOARD_ROLES, mock: "timList", field: "unitKerjaIds", call: () => timListGET(req()) },
-  { name: "GET tim-kerja/[id]", roles: DASHBOARD_ROLES, mock: "timGet", field: "unitKerjaIds", call: () => timDetailGET(req(), ctx) },
   {
     name: "PATCH usulan-kenaikan-pangkat/[id] (statusUsulan)",
     roles: [AppRole.SUPER_ADMIN, AppRole.ADMIN, AppRole.KEPALA],
@@ -143,17 +129,11 @@ beforeEach(() => {
   // Minimal agar route tidak melempar: list → rows kosong, lainnya → objek kosong.
   mocks.statistik.mockResolvedValue(empty);
   mocks.notifikasi.mockResolvedValue(empty);
-  mocks.riwayatTim.mockResolvedValue({ ok: true, value: { rows: [] } });
   mocks.rekList.mockResolvedValue({ ok: true, value: [] });
   mocks.rekUpsert.mockResolvedValue({ ok: true, value: { toJSON: () => ({}) } });
   mocks.rekDelete.mockResolvedValue({ ok: true, value: undefined });
   mocks.rencanaList.mockResolvedValue({ ok: true, value: { data: [], total: 0 } });
   mocks.saran.mockResolvedValue({ ok: true, value: [] });
-  mocks.timList.mockResolvedValue({ ok: true, value: { rows: [], total: 0 } });
-  mocks.timGet.mockResolvedValue({
-    ok: true,
-    value: { tim: { toJSON: () => ({}) }, anggota: [] },
-  });
   mocks.usulanStatus.mockResolvedValue({ ok: true, value: { toJSON: () => ({}) } });
 });
 

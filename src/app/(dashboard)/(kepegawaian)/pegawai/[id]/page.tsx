@@ -245,7 +245,6 @@ export default async function PegawaiDetailPage({
   const p = d.pegawai;
   const riwayatJabatan = d.riwayatJabatan;
   const totalRiwayatJabatan = d.totalRiwayatJabatan;
-  const keanggotaanAktif = d.keanggotaanAktif;
 
   const riwayatPageHref = (target: number) =>
     buildPageHref(
@@ -391,26 +390,7 @@ export default async function PegawaiDetailPage({
             <Field label="Jabatan" value={p.jabatan} />
             <Field
               label="Jabatan Penugasan"
-              value={
-                <>
-                  {keanggotaanAktif.length === 0 ? (
-                    "—"
-                  ) : (
-                    <ul className="space-y-0.5">
-                      {keanggotaanAktif.map((k) => (
-                        <li key={k.id}>
-                          {k.jabatanPenugasanNama} · {k.timNama} · {k.satkerNama}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {p.jabatanPenugasan ? (
-                    <p className="mt-1 text-xs font-normal text-content-tertiary">
-                      Data lama: {p.jabatanPenugasan}
-                    </p>
-                  ) : null}
-                </>
-              }
+              value={p.jabatanPenugasan}
             />
             <Field
               label="Jenis Jabatan"
@@ -453,7 +433,7 @@ export default async function PegawaiDetailPage({
         </div>
       </div>
 
-      <RiwayatTimPanel pegawaiId={id} />
+      <RiwayatTimPanel />
 
       {/* Aksi merusak sengaja ditaruh paling bawah, bukan di hero sebelah
           Edit: pengguna melewati seluruh data pegawai dulu sebelum sampai ke

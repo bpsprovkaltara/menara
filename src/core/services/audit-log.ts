@@ -7,9 +7,6 @@ export type AuditEntityName =
   | "pak_import_batch"
   | "unit_kerja"
   | "rekomendasi_kepala"
-  | "fungsi_tim"
-  | "tim_kerja"
-  | "keanggotaan_tim"
   | "tiket"
   | "petugas_layanan"
   | "kinara_tim_sync";
