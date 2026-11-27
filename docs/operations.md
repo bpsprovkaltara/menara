@@ -165,6 +165,17 @@ L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 a
 2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan petugas layanan provinsi. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari petugas tidak punya pembaca.
 3. Tidak ada petugas layanan provinsi yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
 
+### Langkah setelah deploy: mengisi petugas layanan
+
+Migrasi `petugas_layanan` membuat tabel kosong dan tim lama sudah dihapus, jadi **gerbang layanan tertutup di semua satker sampai daftar ini diisi** (tiket tidak bisa dibuat atau dijawab, tampil "belum dibuka"). Menara tidak mengisinya otomatis dan tidak mengambilnya dari Kinara. Setelah deploy:
+
+1. Masuk sebagai ADMIN atau SUPER_ADMIN, buka `/petugas-layanan`.
+2. Untuk tiap satker yang layanannya dibuka: pilih satker, pegawai aktif satker itu, dan tanggal mulai (kalender WITA); tanggal selesai boleh kosong. Hanya penetapan yang berlaku hari ini yang memberi hak baca.
+3. Periksa tiga prasyarat di atas (satu ADMIN provinsi non-petugas, tidak ada petugas yang juga Kepala/Kabag Umum/SUPER_ADMIN).
+4. Untuk satker provinsi, tetapkan jabatan Kepala Bagian Umum di halaman detail unit kerja (`jabatan-kabag-umum`); tanpanya Kabag Umum tidak dikenali pada pembacaan tiket.
+
+Pemilik daftar petugas dan jadwal peninjauan berkala belum dipelihara; diisi operator.
+
 Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
 
 **Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Pantau ukuran tabel serta tinjau object storage bila pertumbuhan mengganggu backup. Tiket tetap dibatasi 3 × 5 MB. `experimental.proxyClientMaxBodySize: "21mb"` menyediakan pengangkutan multipart untuk workbook maksimal 20 MB; batas file dan validasi tiap route tetap berlaku. Reverse proxy harus mengizinkan envelope tersebut, tanpa menaikkan batas file aplikasi.
@@ -188,6 +199,18 @@ Salinan baca keanggotaan tim (`kinara_tim_keanggotaan`) hanya ditulis layanan si
 - **Changes tidak memuat NIP.** Kontrak Kinara (`docs/sync-api-tim.md`, kinara-app #56/#57/#58) hanya membawa `pegawaiId` Kinara, bukan NIP atau `menaraPegawaiId`. Keputusan: baris yang sudah ada mempertahankan NIP dan tautan pegawainya; keanggotaan baru meminjam NIP dan tautan dari keanggotaan lain milik orang yang sama (`kinara_pegawai_id`) dan nama/unit/periode dari tim yang sama. Bila orang atau tim itu belum dikenal, baris disimpan tak lengkap (`nip = ""` atau `tim_nama = ""`) dan sinkronisasi langsung diikuti snapshot penuh yang melengkapinya. Baris yang pegawainya belum cocok dicocokkan ulang lewat NIP pada tiap sinkronisasi.
 - **Dihapus di sumber.** Keanggotaan dengan `deletedAt`, atau pada tim yang dihapus (`TIM_DIHAPUS`), ditandai `dihapus_di_sumber` dan tidak dibuang oleh changes. `dihapus` pada ringkasan changes = jumlah baris bertanda; pada snapshot = jumlah baris yang disapu.
 - **Pemulihan.** Tombol "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) memuat ulang snapshot penuh dan membuang baris yang tak lagi dikirim Kinara, sehingga salinan sama dengan Kinara. Pakai bila changes gagal terus (mis. cursor ditolak setelah Kinara dipulihkan).
+
+### Kesenjangan kontrak Kinara
+
+Temuan #81 dan #82 pada kontrak Sync API tim Kinara (`docs/sync-api-tim.md` di kinara-app). Belum ada jaminan bahwa Kinara akan menutupnya; Menara tidak mengarang nilainya:
+
+- Payload snapshot tidak membawa id tim KIPAPP, waktu status berubah, waktu sumber diubah, maupun rentang periode (hanya nama dan tahun). Riwayat tim tidak bisa menampilkan atau mengurutkan berdasarkan hal-hal itu.
+- Changes tidak membawa NIP; lihat penanganan di atas. Baris yang belum dilengkapi tampil tak lengkap sampai snapshot penuh berikutnya.
+- Impor contoh `tim_matriks` di Kinara dan sinkronisasi ke Menara belum pernah dijalankan terhadap Kinara asli dari lingkungan pengembangan; yang terbukti hanya terhadap server Kinara palsu berisi contoh payload (`tests/fixtures/kinara/`). Verifikasi pertama terhadap Kinara asli dilakukan operator setelah deploy.
+
+### Riwayat tim dan KEPALA
+
+Riwayat tim tampil di profil pegawai (`/pegawai/:id`, ADMIN/SUPER_ADMIN) dan `/saya` (PEGAWAI). KEPALA saat ini **tidak punya halaman** yang menampilkannya: aturan "KEPALA hanya subtree unitnya" baru ditegakkan di use case `BacaRiwayatTimPegawai`, belum terpakai oleh halaman mana pun untuk KEPALA. Jangan menganggap KEPALA sudah dapat melihat riwayat tim; menambah halaman itu butuh keputusan terpisah.
 
 ## Recovery
 

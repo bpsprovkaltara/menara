@@ -177,26 +177,11 @@ export class PrismaKinaraTimSyncStore implements IKinaraTimSyncStore {
   /** Lengkapi dan cocokkan ulang baris dari data baris lain yang sudah dikenal (idempoten). */
   private async cocokkanUlang(tx: Prisma.TransactionClient): Promise<void> {
     // Orang yang sama (ID Kinara) di keanggotaan lain: pinjam NIP dan tautan pegawainya.
-    await tx.$executeRaw`
-      UPDATE kinara_tim_keanggotaan k
-      SET nip = s.nip, pegawai_id = COALESCE(k.pegawai_id, s.pegawai_id)
-      FROM (SELECT DISTINCT ON (kinara_pegawai_id) kinara_pegawai_id, nip, pegawai_id
-            FROM kinara_tim_keanggotaan WHERE nip <> '' AND kinara_pegawai_id IS NOT NULL
-            ORDER BY kinara_pegawai_id, (pegawai_id IS NULL)) s
-      WHERE k.kinara_pegawai_id = s.kinara_pegawai_id AND k.nip = ''`;
+    await tx.$executeRaw`UPDATE kinara_tim_keanggotaan k SET nip = s.nip, pegawai_id = COALESCE(k.pegawai_id, s.pegawai_id) FROM (SELECT DISTINCT ON (kinara_pegawai_id) kinara_pegawai_id, nip, pegawai_id FROM kinara_tim_keanggotaan WHERE nip <> '' AND kinara_pegawai_id IS NOT NULL ORDER BY kinara_pegawai_id, (pegawai_id IS NULL)) s WHERE k.kinara_pegawai_id = s.kinara_pegawai_id AND k.nip = ''`;
     // Tim yang sama di keanggotaan lain: pinjam nama, unit, dan periode.
-    await tx.$executeRaw`
-      UPDATE kinara_tim_keanggotaan k
-      SET tim_nama = s.tim_nama, unit_kerja_id = s.unit_kerja_id, unit_kerja_nama = s.unit_kerja_nama,
-          periode_nama = s.periode_nama, periode_tahun = s.periode_tahun
-      FROM (SELECT DISTINCT ON (tim_id) tim_id, tim_nama, unit_kerja_id, unit_kerja_nama, periode_nama, periode_tahun
-            FROM kinara_tim_keanggotaan WHERE tim_nama <> '' ORDER BY tim_id, disinkron_pada DESC) s
-      WHERE k.tim_id = s.tim_id AND k.tim_nama = ''`;
+    await tx.$executeRaw`UPDATE kinara_tim_keanggotaan k SET tim_nama = s.tim_nama, unit_kerja_id = s.unit_kerja_id, unit_kerja_nama = s.unit_kerja_nama, periode_nama = s.periode_nama, periode_tahun = s.periode_tahun FROM (SELECT DISTINCT ON (tim_id) tim_id, tim_nama, unit_kerja_id, unit_kerja_nama, periode_nama, periode_tahun FROM kinara_tim_keanggotaan WHERE tim_nama <> '' ORDER BY tim_id, disinkron_pada DESC) s WHERE k.tim_id = s.tim_id AND k.tim_nama = ''`;
     // Pegawai yang baru masuk ke Menara: cocokkan lewat NIP.
-    await tx.$executeRaw`
-      UPDATE kinara_tim_keanggotaan k SET pegawai_id = p.id
-      FROM pegawai p
-      WHERE k.pegawai_id IS NULL AND k.nip <> '' AND p.nip = k.nip AND p.deleted_at IS NULL`;
+    await tx.$executeRaw`UPDATE kinara_tim_keanggotaan k SET pegawai_id = p.id FROM pegawai p WHERE k.pegawai_id IS NULL AND k.nip <> '' AND p.nip = k.nip AND p.deleted_at IS NULL`;
   }
 
   async selesaikanPerubahan(lease: LeaseSinkron, hasil: { halaman: number }, actorId: string | null) {

@@ -146,6 +146,18 @@ client yang disimpan sebagai hash, dengan scope `pegawai:read`.
   data terbatas. Menambah field internal atau PII butuh kebutuhan nyata, threat
   review, scope, dan perubahan kontrak. Jangan log payload sync atau credential.
 
+### Tim kerja dari Kinara (ADR 0018)
+
+Kinara adalah penulis data tim; **Menara tidak menulis tim** dan tidak punya
+modul tim. Salinan baca `kinara_tim_keanggotaan` dan `kinara_tim_sync_state`
+**hanya ditulis layanan sinkronisasi** (`PrismaKinaraTimSyncStore`, lewat
+`SinkronkanTim`: tombol admin dan route cron `CRON_SECRET`). Jangan menambah
+penulis lain; `tests/kinara-tim-penjaga.test.ts` gagal bila ada. **Payload,
+kunci API Kinara (`KINARA_SYNC_API_KEY`), dan cursor mentah tidak dicatat** di
+log, audit, atau pesan galat. Hak baca tiket ditentukan daftar `petugas_layanan`,
+bukan tim. Riwayat tim hanya dibaca dari salinan; KEPALA belum punya halaman
+yang menampilkannya (aturan scope baru ada di use case).
+
 ### Impor ABK dan PAK
 
 Multipart field `file`, hanya `.xls`/`.xlsx`, maksimal 20 MB, runtime Node,
