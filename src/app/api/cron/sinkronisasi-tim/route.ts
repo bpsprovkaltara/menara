@@ -10,7 +10,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { AuthenticationError } from "@/core/errors/domain-error";
 import {
   resolveBacaStatusSinkronTimUseCase,
-  resolveSinkronkanSnapshotTimUseCase,
+  resolveSinkronkanTimUseCase,
 } from "@/application/composition/kinara-tim-sync";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     if (!rahasiaCocok(req.headers.get("authorization"))) throw new AuthenticationError();
     const status = unwrap(await resolveBacaStatusSinkronTimUseCase().execute());
     if (!status.dikonfigurasi) return ok({ status: "DILEWATI", alasan: "BELUM_DIKONFIGURASI" });
-    const hasil = await resolveSinkronkanSnapshotTimUseCase().execute({ actorId: null });
+    const hasil = await resolveSinkronkanTimUseCase().execute({ actorId: null });
     // Satu-satunya Conflict saat sudah terkonfigurasi adalah lease yang sedang dipegang.
     if (!hasil.ok && hasil.error.code === "CONFLICT") return ok({ status: "DILEWATI", alasan: "SEDANG_BERJALAN" });
     return ok(unwrap(hasil));

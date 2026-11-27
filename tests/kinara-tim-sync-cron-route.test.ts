@@ -7,7 +7,7 @@ const mocks = hoisted(() => ({ requireWrite: vi.fn(), sinkron: vi.fn(), status: 
 
 vi.mock("@/shared/lib/authz", () => ({ requireWrite: mocks.requireWrite }));
 vi.mock("@/application/composition/kinara-tim-sync", () => ({
-  resolveSinkronkanSnapshotTimUseCase: () => ({ execute: mocks.sinkron }),
+  resolveSinkronkanTimUseCase: () => ({ execute: mocks.sinkron }),
   resolveBacaStatusSinkronTimUseCase: () => ({ execute: mocks.status }),
 }));
 
