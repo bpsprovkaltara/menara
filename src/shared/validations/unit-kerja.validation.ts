@@ -41,6 +41,11 @@ export const tetapkanKepalaUnitSchema = z.object({
   pegawaiId: z.string().uuid().nullable(),
 });
 
+/** Penunjukan jabatan Kepala Bagian Umum — `null` mengosongkan pilihan. */
+export const tetapkanJabatanKabagUmumSchema = z.object({
+  jabatanId: z.string().uuid().nullable(),
+});
+
 export const listUnitKerjaSchema = z.object({
   search: z.string().optional(),
   parentId: z.string().uuid().optional(),

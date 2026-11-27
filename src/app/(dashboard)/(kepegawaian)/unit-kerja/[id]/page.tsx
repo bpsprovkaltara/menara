@@ -17,6 +17,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListPegawaiUseCase } from "@/application/composition/pegawai";
 import {
   resolveGetUnitKerjaUseCase,
+  resolveJabatanKabagUmumStore,
   resolveListUnitKerjaUseCase,
 } from "@/application/composition/unit-kerja";
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
@@ -31,6 +32,7 @@ import {
 } from "@/shared/constants";
 import { ringkasKepemimpinanUnit } from "@/shared/lib/kepemimpinan-unit";
 import { KepalaUnitPanel } from "./kepala-unit-panel";
+import { JabatanKabagUmumPanel } from "./jabatan-kabag-umum-panel";
 import { isErr } from "@/shared-kernel/result";
 
 type Params = { params: Promise<{ id: string }> };
@@ -51,7 +53,7 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
 
   const tahunIni = new Date().getFullYear();
 
-  const [pegawaiResult, subUnitResult, kepemimpinanMap, rekap, katalogResult] =
+  const [pegawaiResult, subUnitResult, kepemimpinanMap, rekap, katalogResult, kabagUmum] =
     await Promise.all([
       resolveListPegawaiUseCase().execute({
         unitKerjaId: unit.id,
@@ -67,6 +69,9 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
       ]),
       resolveRekapSelisihUseCase().execute({ satkerId: unit.id, tahun: tahunIni }),
       resolveListKatalogJabatanUseCase().execute(),
+      unit.jenisSatker === "PROVINSI"
+        ? resolveJabatanKabagUmumStore().findUnitKerjaAktif(unit.id)
+        : null,
     ]);
   const pegawai = unwrap(pegawaiResult).data;
   const subUnit = unwrap(subUnitResult).data;
@@ -74,6 +79,8 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
     .filter((j) => j.aktif && j.pimpinanUnit)
     .map((j) => ({ id: j.id, nama: j.nama }));
   const subSatker = subUnit;
+  const katalogAktif = unwrap(katalogResult).filter((j) => j.aktif);
+  const jabatanKabagUmumId = kabagUmum?.jabatanKabagUmumId ?? null;
 
   const pimpinan = kepemimpinanMap.get(unit.id) ?? null;
   const total = !isErr(rekap) ? rekap.value.total : null;
@@ -129,6 +136,16 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
           />
         ) : (
           <p className="text-sm text-muted-foreground">Data kepemimpinan tidak dapat dimuat.</p>
+        )}
+        {kabagUmum && (
+          <div className="mt-4 border-t border-border pt-4">
+            <JabatanKabagUmumPanel
+              unitId={unit.id}
+              jabatanKabagUmumId={jabatanKabagUmumId}
+              namaJabatan={katalogAktif.find((j) => j.id === jabatanKabagUmumId)?.nama ?? null}
+              opsi={katalogAktif.map((j) => ({ id: j.id, nama: j.nama }))}
+            />
+          </div>
         )}
       </SectionCard>
 

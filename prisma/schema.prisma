@@ -214,6 +214,9 @@ model UnitKerja {
   wilayah         String?      @map("wilayah")
   /// Jabatan resmi kepala unit ini (flag pimpinanUnit). Syarat penetapan kepala.
   jabatanKepalaId String?      @map("jabatan_kepala_id")
+  /// Jabatan yang berperan sebagai Kepala Bagian Umum. Hanya satker provinsi;
+  /// dibaca pembaca tiket untuk mengenali Kepala Bagian Umum.
+  jabatanKabagUmumId String?   @map("jabatan_kabag_umum_id")
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
   deletedAt       DateTime?    @map("deleted_at")
@@ -223,6 +226,7 @@ model UnitKerja {
   children       UnitKerja[]      @relation("UnitKerjaHierarchy")
   kepala         Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
   jabatanKepala  Jabatan?         @relation("UnitKerjaJabatanKepala", fields: [jabatanKepalaId], references: [id], onDelete: Restrict)
+  jabatanKabagUmum Jabatan?       @relation("UnitKerjaJabatanKabagUmum", fields: [jabatanKabagUmumId], references: [id], onDelete: Restrict)
   createdBy      User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
   pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
   riwayat        RiwayatJabatan[]
@@ -236,6 +240,7 @@ model UnitKerja {
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
   @@index([jabatanKepalaId])
+  @@index([jabatanKabagUmumId])
   @@map("unit_kerja")
 }
 
@@ -304,6 +309,7 @@ model Jabatan {
   digantikanOleh Jabatan?         @relation("JabatanPengganti", fields: [digantikanOlehId], references: [id], onDelete: Restrict)
   menggantikan   Jabatan[]        @relation("JabatanPengganti")
   unitDipimpin   UnitKerja[]      @relation("UnitKerjaJabatanKepala")
+  unitKabagUmum  UnitKerja[]      @relation("UnitKerjaJabatanKabagUmum")
   timDiketuai    TimKerja[]       @relation("TimKerjaJabatanKetua")
 
   @@index([jenisJabatan])
