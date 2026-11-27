@@ -72,6 +72,14 @@ describe("konfigurasi", () => {
     expect(bacaKonfigurasiKinara({ KINARA_SYNC_API_KEY: "k", KINARA_BASE_URL: "  " })).toBeNull();
     expect(buatKlienKinaraDariEnv({})).toBeNull();
   });
+  it("mati bila alamat tidak valid atau cleartext non-loopback", () => {
+    const k = (u: string) => bacaKonfigurasiKinara({ KINARA_BASE_URL: u, KINARA_SYNC_API_KEY: "k" });
+    expect(k("bukan url")).toBeNull();
+    expect(k("http://kinara.example.test")).toBeNull();
+    expect(k("ftp://localhost")).toBeNull();
+    expect(k("https://kinara.example.test")).not.toBeNull();
+    for (const u of ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"]) expect(k(u)).not.toBeNull();
+  });
   it("aktif bila keduanya ada", () => {
     expect(buatKlienKinaraDariEnv({ KINARA_BASE_URL: "https://x.test", KINARA_SYNC_API_KEY: "k" })).toBeInstanceOf(KinaraTimHttpClient);
   });

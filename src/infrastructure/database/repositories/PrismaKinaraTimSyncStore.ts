@@ -145,11 +145,13 @@ export class PrismaKinaraTimSyncStore implements IKinaraTimSyncStore {
             sumber: m.sumber,
             catatan: m.catatan,
             timId: m.timId,
-            // Keanggotaan dihapus sendiri, atau timnya dihapus (TIM_DIHAPUS).
-            dihapusDiSumber: m.deletedAt ? new Date(m.deletedAt) : tim?.deletedAt ? new Date(tim.deletedAt) : null,
             putaranSinkron: lease.putaran,
             disinkronPada: new Date(),
           };
+          // Keanggotaan dihapus sendiri, atau timnya dihapus (TIM_DIHAPUS). Entri tanpa info hapus
+          // (UBAH_STATUS/UBAH_PERAN/KELUAR tanpa tim) tidak boleh menimpa nilai yang sudah ada dengan null.
+          const hapus = m.deletedAt ? new Date(m.deletedAt) : tim?.deletedAt ? new Date(tim.deletedAt) : null;
+          const dataHapus = hapus ? { dihapusDiSumber: hapus } : {};
           // Field tim hanya ada pada TIM_DIUBAH/TIM_DIHAPUS; selain itu baris lama dibiarkan.
           const dataTim = tim
             ? {
@@ -163,8 +165,8 @@ export class PrismaKinaraTimSyncStore implements IKinaraTimSyncStore {
           // Changes tidak memuat NIP: baris baru memakai "" sampai dilengkapi saudara/snapshot.
           await tx.kinaraTimKeanggotaan.upsert({
             where: { id: m.id },
-            create: { id: m.id, nip: "", timNama: "", ...bersama, ...dataTim },
-            update: { ...bersama, ...dataTim },
+            create: { id: m.id, nip: "", timNama: "", ...bersama, ...dataHapus, ...dataTim },
+            update: { ...bersama, ...dataHapus, ...dataTim },
           });
         }
         await tx.kinaraTimSyncState.update({ where: { id: STATE_ID }, data: { cursor: halaman.nextCursor, cursorJenis: "CHANGES" } });
@@ -192,7 +194,7 @@ export class PrismaKinaraTimSyncStore implements IKinaraTimSyncStore {
         tx.kinaraTimKeanggotaan.count(),
         tx.kinaraTimKeanggotaan.count({ where: { pegawaiId: null } }),
         tx.kinaraTimKeanggotaan.count({ where: { dihapusDiSumber: { not: null } } }),
-        tx.kinaraTimKeanggotaan.count({ where: { OR: [{ nip: "" }, { timNama: "" }] } }),
+        tx.kinaraTimKeanggotaan.count({ where: { dihapusDiSumber: null, OR: [{ nip: "" }, { timNama: "" }] } }),
       ]);
       const ringkasan: RingkasanSinkron = { halaman: hasil.halaman, baris: total, belumCocok, dihapus, selesaiPada: new Date().toISOString() };
       await tx.kinaraTimSyncState.update({

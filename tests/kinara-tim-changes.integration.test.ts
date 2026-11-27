@@ -275,6 +275,26 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     expect(await store.baca()).toMatchObject({ cursor: `snap-${marker}`, cursorJenis: "SNAPSHOT", totalBaris: 1 });
   });
 
+  it("entri changes tanpa info hapus tidak menghidupkan lagi baris yang dihapus di sumber", async () => {
+    const m1 = baris(1, { pegawai: { nip: nipA, menaraPegawaiId: null } });
+    const lama = klien([m1], [[ubah(m1, "TIM_DIHAPUS"), ubah(m1, "UBAH_STATUS", { status: "TIDAK_SESUAI" })]]);
+    await layanan(lama.c).execute({ actorId: aktor });
+    await layanan(lama.c).execute({ actorId: aktor });
+    expect(await baru("m1")).toMatchObject({ status: "TIDAK_SESUAI" });
+    expect((await baru("m1")).dihapusDiSumber).not.toBeNull();
+  });
+  it("tidakLengkap hanya menghitung baris aktif", async () => {
+    const m1 = baris(1, { pegawai: { nip: nipA, menaraPegawaiId: null } });
+    await layanan(klien([m1]).c).execute({ actorId: aktor });
+    const lease = (await store.ambilLease(60_000))!;
+    // m9 baru lewat changes (NIP kosong) dan dihapus di sumber; m8 aktif tak lengkap
+    const baru9 = ubah(baris(9), "TIM_DIHAPUS");
+    await store.tulisPerubahan(lease, { items: [baru9], nextCursor: "c1" }, 60_000);
+    expect((await store.selesaikanPerubahan(lease, { halaman: 1 }, aktor)).tidakLengkap).toBe(0);
+    const lease2 = (await store.ambilLease(60_000))!;
+    await store.tulisPerubahan(lease2, { items: [ubah(baris(8), "UBAH_STATUS")], nextCursor: "c2" }, 60_000);
+    expect((await store.selesaikanPerubahan(lease2, { halaman: 1 }, aktor)).tidakLengkap).toBe(1);
+  });
   it("tanpa klien: ditolak tanpa menyentuh data", async () => {
     const r = await layanan(null).execute({ actorId: aktor });
     expect(!r.ok && r.error.code).toBe("CONFLICT");
