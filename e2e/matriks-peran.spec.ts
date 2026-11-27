@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { TEST_PASSWORD } from "../prisma/akun-uji";
 import { periksaAksesibilitas } from "./aksesibilitas";
 import { berkasStatus, masuk } from "./langkah";
+import { CATATAN_DUA, CATATAN_SATU, PEGAWAI_UJI } from "./data-riwayat-tim";
 
 interface Baris {
   email: string;
@@ -106,6 +107,51 @@ for (const email of ["kepala@test.local", "pegawai@test.local"]) {
     });
   });
 }
+
+// Panel riwayat tim: admin melihat semua, pegawai hanya miliknya, KEPALA tidak punya halaman profil.
+const PROFIL_SATU = `/pegawai/${PEGAWAI_UJI.statistisiMuda}`;
+for (const email of ["superadmin@test.local", "admin@test.local"]) {
+  test.describe(`${email} riwayat tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+    test("profil menampilkan riwayat, catatan, status dan asal sebagai teks, tanpa baris dihapus", async ({ page }) => {
+      await page.goto(PROFIL_SATU);
+      const panel = page.getByTestId("riwayat-tim");
+      await expect(panel.getByText("Tim Sintetis Satu")).toBeVisible();
+      await expect(panel.getByText("Ketua", { exact: true })).toBeVisible();
+      await expect(panel.getByText("SESUAI")).toBeVisible();
+      await expect(panel.getByText("KIPAPP")).toBeVisible();
+      await expect(panel.getByText(CATATAN_SATU)).toBeVisible();
+      await expect(panel.getByText(/Sinkron terakhir: (?!belum pernah)/)).toBeVisible();
+      await expect(panel.getByText("Tim Dihapus Sumber")).toHaveCount(0);
+      await periksaAksesibilitas(page);
+    });
+  });
+}
+const SAYA_RIWAYAT: Array<[string, string, string, string]> = [
+  ["pegawai@test.local", "Tim Sintetis Satu", CATATAN_SATU, CATATAN_DUA],
+  ["pegawai2@test.local", "Tim Sintetis Dua", CATATAN_DUA, CATATAN_SATU],
+];
+for (const [email, tim, miliknya, bukan] of SAYA_RIWAYAT) {
+  test.describe(`${email} riwayat tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+    test("halaman saya menampilkan riwayat dan catatan sendiri saja", async ({ page }) => {
+      await page.goto("/saya");
+      const panel = page.getByTestId("riwayat-tim");
+      await expect(panel.getByText(tim)).toBeVisible();
+      await expect(panel.getByText(miliknya)).toBeVisible();
+      await expect(page.getByText(bukan)).toHaveCount(0);
+      await periksaAksesibilitas(page);
+    });
+  });
+}
+test.describe("kepala@test.local riwayat tim", () => {
+  test.use({ storageState: berkasStatus("kepala@test.local") });
+  test("profil pegawai tidak terbuka dan catatan tidak sampai ke klien", async ({ page }) => {
+    await page.goto(PROFIL_SATU);
+    await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
+    await expect(page.getByText(CATATAN_SATU)).toHaveCount(0);
+  });
+});
 
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
   await masuk(page, "nonaktif@test.local", TEST_PASSWORD);

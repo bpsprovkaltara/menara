@@ -41,7 +41,7 @@ import { FormField } from "@/presentation/components/forms/FormField";
 import { Checkbox, TextInput } from "@/presentation/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
 import { HapusPegawai } from "./hapus-pegawai";
-import { RiwayatTimPanel } from "./riwayat-tim-panel";
+import { RiwayatTimPanel } from "../../../riwayat-tim-panel";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   createPegawaiAccountAction,
@@ -433,7 +433,11 @@ export default async function PegawaiDetailPage({
         </div>
       </div>
 
-      <RiwayatTimPanel />
+      <RiwayatTimPanel
+        penampil={{ role: session.user.role, pegawaiId: session.user.pegawaiId ?? null, scope: null }}
+        pegawaiId={p.id}
+        unitKerjaId={p.unitKerjaId}
+      />
 
       {/* Aksi merusak sengaja ditaruh paling bawah, bukan di hero sebelah
           Edit: pengguna melewati seluruh data pegawai dulu sebelum sampai ke

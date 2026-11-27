@@ -25,6 +25,10 @@ const mocks = hoisted(() => ({
   getPegawai: vi.fn(),
   statusKesehatan: vi.fn(),
   listUnit: vi.fn(),
+  bacaRiwayatTim: vi.fn(),
+}));
+vi.mock("@/application/composition/riwayat-tim", () => ({
+  resolveBacaRiwayatTimPegawaiUseCase: () => ({ execute: mocks.bacaRiwayatTim }),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({
@@ -85,7 +89,6 @@ vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions", () 
   togglePegawaiAccountStatusAction: vi.fn(),
   updatePegawaiAccountRolesAction: vi.fn(),
 }));
-import { RiwayatTimPanel } from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel";
 import PegawaiPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/page";
 import PegawaiDetailPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/page";
 import PegawaiEditPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/edit/page";
@@ -550,16 +553,9 @@ describe("PegawaiDetailPage", () => {
     expect(html).toContain("Akun dinonaktifkan otomatis");
   });
 
-  it("panel tim dirender di bagian bawah halaman sebagai empty state", async () => {
+  it("panel riwayat tim terpasang dan menampilkan keadaan memuat selagi data diambil", async () => {
     const html = await renderPage(PegawaiDetailPage, props());
-    expect(html).toContain("Belum ada data tim.");
-  });
-});
-
-describe("RiwayatTimPanel", () => {
-  it("menampilkan empty state yang jelas tanpa memanggil use case tim", async () => {
-    const html = await renderPage(RiwayatTimPanel, {});
     expect(html).toContain("Riwayat Tim");
-    expect(html).toContain("Belum ada data tim.");
+    expect(html).toContain("Memuat riwayat tim");
   });
 });
