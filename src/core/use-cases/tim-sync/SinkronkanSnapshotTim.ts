@@ -20,12 +20,12 @@ export type HasilSinkronSnapshot =
   | { status: "BERHASIL"; ringkasan: RingkasanSinkron }
   | { status: "GAGAL"; pesan: string };
 
-const UKURAN_HALAMAN = 200;
+export const UKURAN_HALAMAN = 200;
 /** Pagar loop bila Kinara mengulang halaman yang sama. */
-const MAKS_HALAMAN = 5000;
+export const MAKS_HALAMAN = 5000;
 
 /** Pesan baca-manusia tanpa isi payload; galat tak dikenal tidak dibocorkan. */
-function pesanGagal(e: unknown): string {
+export function pesanGagal(e: unknown): string {
   if (e instanceof KinaraClientError) return e.message;
   if (e instanceof LeaseHilangError) return "Sinkronisasi dihentikan karena lease hilang; coba lagi.";
   return "Sinkronisasi gagal karena galat internal.";

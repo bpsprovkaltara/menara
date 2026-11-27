@@ -21,6 +21,7 @@ Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL sta
 | AUTH_TRUST_HOST | true untuk reverse proxy produksi |
 | INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
 | KINARA_BASE_URL / KINARA_SYNC_API_KEY | Opsional; alamat dan kunci Bearer (cakupan `tim:read`) Sync API tim Kinara. Salah satu kosong = sinkronisasi tim mati tanpa panggilan keluar; halaman `/sistem/sinkronisasi-tim` menyatakan belum dikonfigurasi. Kunci dibuat di Kinara; jangan dicetak atau dicatat |
+| CRON_SECRET | Opsional; rahasia Bearer untuk `POST /api/cron/sinkronisasi-tim` (openssl rand -hex 32). Kosong = route selalu 401. Jangan dicetak atau dicatat |
 | NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
 | POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
 | SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
@@ -104,6 +105,16 @@ Migrasi konflik dan pemetaan hanya membuat penyimpanan/constraint serta pencatat
 
 ## Scheduled tasks
 
+### Sinkronisasi tim Kinara
+
+Atur `CRON_SECRET` di environment aplikasi, lalu buat Scheduled Task di Coolify (atau cron host) yang memanggil route dengan rahasia itu, misalnya tiap jam:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/sinkronisasi-tim
+```
+
+Route berada di luar `proxy.ts` dan tidak menerima sesi login. Tanpa atau salah rahasia atau `CRON_SECRET` kosong: 401. Kinara belum dikonfigurasi: 200 `DILEWATI/BELUM_DIKONFIGURASI` tanpa panggilan keluar. Bertabrakan dengan pemicu manual: 200 `DILEWATI/SEDANG_BERJALAN` (lease). Kegagalan sinkronisasi tetap 200 dengan `status: "GAGAL"`; pantau di halaman `/sistem/sinkronisasi-tim`.
+
 Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
 
 ## Health check dan monitoring
@@ -167,6 +178,16 @@ Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian
 - jangan menyalin isi ke tiket insiden, chat, atau log.
 
 Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
+
+## Sinkronisasi tim Kinara
+
+Salinan baca keanggotaan tim (`kinara_tim_keanggotaan`) hanya ditulis layanan sinkronisasi. Pintu masuk tunggal: `SinkronkanTim` (tombol di `/sistem/sinkronisasi-tim`; cron memakai pintu yang sama). Tanpa cursor: snapshot awal. Selain itu: changes dari cursor tersimpan.
+
+- **Cursor.** Setelah snapshot, cursor = `snapshotCursor` (`cursor_jenis = SNAPSHOT`, dikirim sebagai `snapshotCursor`); setelah halaman changes pertama, cursor = `nextCursor` (`CHANGES`, dikirim sebagai `cursor`). Format keduanya berbeda di Kinara. Tiap halaman changes ditulis dan cursor dimajukan dalam satu transaksi; gagal di tengah tidak memajukan cursor, ulang melanjutkan dari halaman itu. Entri changes memuat keadaan lengkap, jadi menerapkan halaman yang sama dua kali menghasilkan keadaan yang sama.
+- **Lease.** Satu penulis sekaligus (lease + fencing token). Pemegang lease yang kedaluwarsa dan sudah diambil alih tidak bisa menulis.
+- **Changes tidak memuat NIP.** Kontrak Kinara (`docs/sync-api-tim.md`, kinara-app #56/#57/#58) hanya membawa `pegawaiId` Kinara, bukan NIP atau `menaraPegawaiId`. Keputusan: baris yang sudah ada mempertahankan NIP dan tautan pegawainya; keanggotaan baru meminjam NIP dan tautan dari keanggotaan lain milik orang yang sama (`kinara_pegawai_id`) dan nama/unit/periode dari tim yang sama. Bila orang atau tim itu belum dikenal, baris disimpan tak lengkap (`nip = ""` atau `tim_nama = ""`) dan sinkronisasi langsung diikuti snapshot penuh yang melengkapinya. Baris yang pegawainya belum cocok dicocokkan ulang lewat NIP pada tiap sinkronisasi.
+- **Dihapus di sumber.** Keanggotaan dengan `deletedAt`, atau pada tim yang dihapus (`TIM_DIHAPUS`), ditandai `dihapus_di_sumber` dan tidak dibuang oleh changes. `dihapus` pada ringkasan changes = jumlah baris bertanda; pada snapshot = jumlah baris yang disapu.
+- **Pemulihan.** Tombol "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) memuat ulang snapshot penuh dan membuang baris yang tak lagi dikirim Kinara, sehingga salinan sama dengan Kinara. Pakai bila changes gagal terus (mis. cursor ditolak setelah Kinara dipulihkan).
 
 ## Recovery
 

@@ -62,6 +62,14 @@
       "lines": 80,
       "functions": 80
     },
+    "src/core/use-cases/tim-sync/SinkronkanPerubahanTim.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/core/use-cases/tim-sync/SinkronkanTim.ts": {
+      "lines": 80,
+      "functions": 80
+    },
     "src/core/use-cases/tim-sync/BacaStatusSinkronTim.ts": {
       "lines": 80,
       "functions": 80
