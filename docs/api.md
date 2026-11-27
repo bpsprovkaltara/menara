@@ -147,6 +147,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, PATCH, DELETE | `/api/v1/tim-kerja/:id` | `requireScoped`, `requireWrite` |
 | GET, POST | `/api/v1/tim-kerja` | `requireScoped`, `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |
+| PUT | `/api/v1/unit-kerja/:id/jabatan-kabag-umum` | `requireWrite`; hanya satker provinsi, `jabatanId` null mengosongkan, tercatat di audit log |
 | GET, PATCH, DELETE | `/api/v1/unit-kerja/:id` | `requireHrRead`, `requireWrite`, `requireRole` |
 | GET, POST | `/api/v1/unit-kerja` | `requireHrRead`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireScoped`, `requireWrite` |

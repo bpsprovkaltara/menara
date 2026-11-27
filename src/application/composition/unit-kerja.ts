@@ -12,6 +12,8 @@ import { ListUnitKerja } from "@/core/use-cases/unit-kerja/ListUnitKerja";
 import { GetUnitKerja } from "@/core/use-cases/unit-kerja/GetUnitKerja";
 import { UpdateUnitKerja } from "@/core/use-cases/unit-kerja/UpdateUnitKerja";
 import { DeleteUnitKerja } from "@/core/use-cases/unit-kerja/DeleteUnitKerja";
+import { PrismaJabatanKabagUmumStore } from "@/infrastructure/database/repositories/PrismaJabatanKabagUmumStore";
+import { TetapkanJabatanKabagUmum } from "@/core/use-cases/unit-kerja/TetapkanJabatanKabagUmum";
 import { TetapkanKepalaUnit } from "@/core/use-cases/unit-kerja/TetapkanKepalaUnit";
 import { PohonUnitKerja } from "@/core/use-cases/unit-kerja/PohonUnitKerja";
 import { PetaJabatan } from "@/core/use-cases/abk/PetaJabatan";
@@ -62,4 +64,12 @@ export function resolvePohonUnitKerjaUseCase() {
       return rows;
     }
   );
+}
+
+export function resolveJabatanKabagUmumStore() {
+  return new PrismaJabatanKabagUmumStore(prisma);
+}
+
+export function resolveTetapkanJabatanKabagUmumUseCase() {
+  return new TetapkanJabatanKabagUmum(resolveJabatanKabagUmumStore());
 }
