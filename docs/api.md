@@ -32,6 +32,18 @@ SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional ko
 
 API roster dan CRUD ini masih aktif; keputusan menjadikan impor bulanan satu-satunya jalur ada di [fondasi](fondasi-kepegawaian.md) dan tidak boleh diklaim sudah selesai.
 
+## Sinkronisasi tim Kinara dan petugas layanan
+
+Menara tidak menulis tim; salinan baca keanggotaan tim hanya ditulis layanan sinkronisasi dari Sync API Kinara (Bearer `KINARA_SYNC_API_KEY`, cakupan `tim:read`; env kosong = fitur mati tanpa panggilan keluar).
+
+- `GET /api/v1/sinkronisasi-tim` (`requireWrite`): status (dikonfigurasi, cursor, waktu/pesan sukses dan gagal, ringkasan, jumlah baris, belum cocok).
+- `POST /api/v1/sinkronisasi-tim` (`requireWrite`): sinkronkan sekarang. Tanpa cursor = snapshot awal, selain itu changes dari cursor tersimpan. `?mode=snapshot` = muat ulang penuh (pemulihan). Kegagalan hulu dikembalikan sebagai hasil `status: "GAGAL"` (bukan galat permintaan); belum dikonfigurasi 409. Bukan jalan tulis ke salinan baca dari klien: aksi memicu layanan, tidak membawa data tim.
+- `POST /api/cron/sinkronisasi-tim`: pemicu terjadwal, di luar `proxy.ts` dan sesi login; satu-satunya kredensial `Authorization: Bearer $CRON_SECRET` (tanpa/salah/kosong: 401). Memakai pintu masuk yang sama dengan tombol. 200 `DILEWATI` (`BELUM_DIKONFIGURASI` atau `SEDANG_BERJALAN`) atau hasil sinkronisasi. Jadwal ada di [operations](operations.md#sinkronisasi-tim-kinara).
+- `GET, POST /api/v1/petugas-layanan` dan `PATCH /api/v1/petugas-layanan/:id` (`requireWrite`): daftar, tetapkan, dan akhiri petugas layanan satker.
+- `PUT /api/v1/unit-kerja/:id/jabatan-kabag-umum` (`requireWrite`): jabatan Kepala Bagian Umum satker provinsi.
+
+Payload, kunci API, dan cursor mentah tidak dicatat di log atau pesan galat. Riwayat tim tidak punya endpoint sendiri; dibaca server-side oleh halaman profil pegawai dan `/saya`.
+
 ## Impor ABK dan PAK
 
 POST /api/v1/import/{abk,pak}/preview dan /apply, hanya SUPER_ADMIN/ADMIN, runtime Node. Multipart file .xls/.xlsx maksimal20MB. Preview sebelum apply; apply membangun ulang plan, blocker menggagalkan mutasi. ABK mencocokkan nama normalized secara unik pada satker atau override yang direview; fuzzy tidak menulis. Nama katalog asing, unmatched/konflik satker menjadi blocker. Formasi/kebutuhan/detail/pengisian diterapkan atomik.
@@ -71,6 +83,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/health` | lihat source route |
 | GET | `/api/internal/pegawai/:id` | lihat source route |
 | GET | `/api/internal/pegawai` | `requireApiClient`, `validateInternalApiKey` |
+| POST | `/api/cron/sinkronisasi-tim` | `Bearer CRON_SECRET` (bukan sesi) |
 | GET | `/api/sync/v1/pegawai/changes` | `requireApiClient` |
 | GET | `/api/sync/v1/pegawai/snapshot` | `requireApiClient` |
 | DELETE | `/api/v1/ak-bulanan/:id` | `requireWrite` |
@@ -120,6 +133,8 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | DELETE | `/api/v1/penilaian-tugas-belajar/:id` | `requireWrite` |
 | POST | `/api/v1/penilaian-tugas-belajar/rescore-batch` | `requireWrite` |
 | GET, POST | `/api/v1/penilaian-tugas-belajar` | `requireRole`, `requireWrite` |
+| PATCH | `/api/v1/petugas-layanan/:id` | `requireWrite` |
+| GET, POST | `/api/v1/petugas-layanan` | `requireWrite` |
 | PATCH, DELETE | `/api/v1/penugasan-jabatan/:id` | `requireWrite` |
 | POST | `/api/v1/penugasan-jabatan/batch` | `requireWrite` |
 | GET, POST | `/api/v1/penugasan-jabatan` | `requireHrRead`, `requireWrite` |
@@ -137,6 +152,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, PATCH, DELETE | `/api/v1/riwayat-jabatan/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/riwayat-jabatan` | `requireHrRead`, `requireWrite` |
 | GET | `/api/v1/saran-promosi` | `requireScoped` |
+| GET, POST | `/api/v1/sinkronisasi-tim` | `requireWrite` |
 | GET, DELETE | `/api/v1/skenario-proyeksi/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/skenario-proyeksi` | `requireHrRead`, `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |

@@ -28,6 +28,10 @@ erDiagram
   Tiket ||--o{ TiketEntri : utas
   Tiket ||--o{ TiketBacaan : bacaan
   Tiket |o--o{ Tiket : asal
+  UnitKerja ||--o{ PetugasLayanan : satker
+  Pegawai ||--o{ PetugasLayanan : petugas
+  Pegawai o|--o{ KinaraTimKeanggotaan : salinan_baca
+  UnitKerja o|--o{ KinaraTimKeanggotaan : salinan_baca
 ```
 
 ERD meringkas relasi utama; semua FK, onDelete dan nullability tetap dibaca di schema, bukan diasumsikan dari gambar.
@@ -342,6 +346,28 @@ Unit kerja dan kursi ABK adalah sumbu terpisah. Data tim kerja tidak disimpan di
 
 Proyeksi PAK bulanan dihitung dari anchor + AK, tidak menyimpan tabel hasil proyeksi; AkBulanan menyimpan input AK aktual. Skor mutasi/TBIB berasal dari profil_pengembangan, masa kerja, parameter_poin; hasil total disimpan, rincian dihitung. Jabatan penugasan teks legacy tetap schema/sync fase1, form tidak menulisnya.
 
+### `petugas_layanan` — `PetugasLayanan`
+
+Penetapan pegawai sebagai petugas layanan tiket satker (ADR 0018, #76). Hanya penetapan yang berlaku hari ini (tanggal WITA) yang memberi hak baca tiket satkernya; `tanggal_selesai` eksklusif dan boleh kosong. Ditulis lewat `/api/v1/petugas-layanan` (ADMIN/SUPER_ADMIN), bukan lewat sinkronisasi. Tabel kosong setelah deploy: gerbang layanan tertutup sampai diisi ([operations](operations.md#langkah-setelah-deploy-mengisi-petugas-layanan)).
+
+PK/unique field: `id String @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([satkerId])`; `@@index([pegawaiId])`; FK `satker_id` dan `pegawai_id` RESTRICT, `ditetapkan_oleh_id` SET NULL.
+
+### `kinara_tim_keanggotaan` — `KinaraTimKeanggotaan`
+
+Salinan baca keanggotaan tim dari Kinara (ADR 0018). Menara tidak membuat atau mengubah tim; baris ditulis **hanya** oleh `PrismaKinaraTimSyncStore` (layanan sinkronisasi) dan dijaga `tests/kinara-tim-penjaga.test.ts`. Dibaca oleh `PrismaRiwayatTimQuery` untuk riwayat tim di profil pegawai dan `/saya`. `pegawai_id` nullable (belum cocok lewat NIP/`menaraPegawaiId`); `nip` bisa `""` dan `tim_nama` bisa `""` pada baris dari changes yang belum dilengkapi; `dihapus_di_sumber` menandai keanggotaan atau tim yang dihapus di Kinara (tidak ditampilkan, tidak dibuang oleh changes); `putaran_sinkron` dipakai penyapu snapshot. Tidak ada kolom id tim KIPAPP, waktu status berubah, waktu sumber diubah, ataupun rentang periode: payload Kinara belum membawanya ([operations](operations.md#kesenjangan-kontrak-kinara)).
+
+PK/unique field: `id String @id` (id keanggotaan di Kinara).
+
+Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([nip])`; `@@index([kinaraPegawaiId])`; `@@index([unitKerjaId])`; FK `pegawai_id` dan `unit_kerja_id` SET NULL.
+
+### `kinara_tim_sync_state` — `KinaraTimSyncState`
+
+Satu baris keadaan sinkronisasi (id `tim-keanggotaan`): cursor dan jenisnya (`SNAPSHOT`/`CHANGES`, format Kinara berbeda), status, lease (`lease_expires_at`) dengan `fencing_token`, waktu dan pesan sukses/gagal terakhir, ringkasan. Pesan gagal tidak memuat payload atau kunci API.
+
+PK/unique field: `id String @id`.
+
 ## Enums
 
 Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN, JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema.
@@ -397,6 +423,11 @@ Direktori kronologis di `prisma/migrations/`:
 - `20260922094000_tim_kerja_jabatan_ketua`
 - `20261009153103_layanan_r1_konsultasi`
 - `20261021090000_layanan_r4_lampiran`
+- `20261127010000_petugas_layanan`
+- `20261128010000_unit_kerja_jabatan_kabag_umum`
+- `20261128020000_hapus_modul_tim`
+- `20261129010000_kinara_tim_salinan`
+- `20261129020000_kinara_tim_changes`
 
 ```bash
 bun run db:migrate
@@ -416,6 +447,7 @@ migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang suda
 - Actor, activeRole dan scope objek diverifikasi. [] scope KEPALA tidak pernah diubah menjadi tanpa batas.
 - PegawaiChangeLog dan mutasi pegawai satu transaksi/advisory lock; consumer commit sebelum cursor dan mempertahankan tombstone.
 - PAK anchor/audit/batch dan ABK formasi/kebutuhan/detail/penugasan satu transaksi; SHA-256 APPLIED idempoten. Preview/laporan masking NIP/PII.
+- `kinara_tim_keanggotaan` dan `kinara_tim_sync_state` ditulis hanya oleh `PrismaKinaraTimSyncStore`; Menara tidak menulis tim. Penjaga: `tests/kinara-tim-penjaga.test.ts` (gagal bila ada penulisan lain di `src/`).
 - kepalaId ditulis hanya TetapkanKepalaUnit, tervalidasi aktif/unit/jabatan resmi dan diaudit.
 - Query Prisma/SQL parameterized, pilih field minimum bagi client/konsumen. Client import generated sesuai schema.
 - Integrasi mutasi hanya DB localhost/127.0.0.1 bernama menara_<slug>_test (docs/testing.md); jangan DB development bersama/production.

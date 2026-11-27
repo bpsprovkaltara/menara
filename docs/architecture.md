@@ -33,9 +33,10 @@ flowchart LR
     Menara --> DB[(PostgreSQL)]
     Workbook[Workbook SIMPEG, ABK, PAK] --> Menara
     Menara -->|snapshot dan changes pegawai| Kinara[Kinara dan konsumen API]
+    Kinara -->|snapshot dan changes tim, Sync API Kinara| Menara
 ```
 
-Menara memiliki fakta kepegawaian/organisasi; Kinara memiliki pekerjaan dan kinerja. Login keduanya terpisah. Integrasi sync tim adalah arah produk historis, belum kontrak endpoint aktif.
+Menara memiliki fakta kepegawaian/organisasi; Kinara memiliki pekerjaan dan kinerja. Login keduanya terpisah. Kinara juga penulis data tim kerja; Menara tidak menulis tim dan hanya memegang salinan baca keanggotaan tim, ditulis layanan sinkronisasi (`SinkronkanTim`: snapshot awal, lalu changes dari cursor; tombol `/sistem/sinkronisasi-tim` dan `POST /api/cron/sinkronisasi-tim` memakai pintu yang sama) lewat `KinaraTimHttpClient` (port `IKinaraTimClient`) dan `PrismaKinaraTimSyncStore` (port `IKinaraTimSyncStore`, penulis tunggal). Arah data berlawanan dengan sync pegawai: Menara memanggil Kinara dengan Bearer `KINARA_SYNC_API_KEY`. Dasar keputusan: [ADR 0018](adr/0018-kinara-penulis-tim-petugas-layanan-berdiri-sendiri.md).
 
 ## Struktur dan lapisan
 
@@ -94,6 +95,7 @@ Proxy matcher: `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; se
 
 - Komponen DS adalah salinan shadcn registry BPS (`https://design.kaltarastats.id/r`) yang di-commit di repo (`src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts`, `src/styles/bps-tokens.css`). Install, CI, dan Docker tidak butuh token; registry hanya diakses saat `bunx shadcn@4.22.1 add @bps/<item> --overwrite`.
 - Workbook gagal parsing, referensi tidak dikenal, konflik, atau canonical drift menjadi laporan/blocker sebelum apply.
+- Kinara Sync API tim: konfigurasi `KINARA_BASE_URL`/`KINARA_SYNC_API_KEY` (salah satu kosong = mati tanpa panggilan keluar). Satu penulis sekaligus (lease dengan fencing token); halaman changes ditulis dan cursor dimajukan dalam satu transaksi. Payload dan kunci tidak dicatat. Riwayat tim dibaca `PrismaRiwayatTimQuery` dari salinan; hak baca tiket layanan memakai daftar `petugas_layanan`, bukan tim.
 - Sync memakai snapshot state idempoten dan tombstone, bukan diff atau hard-delete; jangan advance cursor ketika transaksi replika gagal.
 - Database gagal memberi GET /api/health 503 degraded; endpoint publik ini tidak memakai envelope domain.
 

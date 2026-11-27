@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Glob } from "bun";
 import { BacaStatusSinkronTim } from "../src/core/use-cases/tim-sync/BacaStatusSinkronTim";
 
-const TULIS = /\.(kinaraTimKeanggotaan|kinaraTimSyncState)\s*\.\s*(create|createMany|update|updateMany|upsert|delete|deleteMany)\b|(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"?kinara_tim_/i;
+const TULIS = /\.(kinaraTimKeanggotaan|kinaraTimSyncState)\s*\.\s*(create|createMany|update|updateMany|upsert|delete|deleteMany)\b|(INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?)\s+"?kinara_tim_/i;
 const PENULIS = "src/infrastructure/database/repositories/PrismaKinaraTimSyncStore.ts";
 
 describe("penjaga salinan baca tim", () => {
@@ -13,6 +13,23 @@ describe("penjaga salinan baca tim", () => {
       (f) => f !== PENULIS && !f.startsWith("src/generated/") && TULIS.test(readFileSync(f, "utf8")),
     );
     expect(pelanggar).toEqual([]);
+  });
+});
+
+describe("pola penjaga", () => {
+  it.each([
+    "await tx.kinaraTimKeanggotaan.upsert({})",
+    "db.kinaraTimKeanggotaan.deleteMany()",
+    "prisma.kinaraTimSyncState.update({})",
+    "tx.$executeRaw`UPDATE kinara_tim_keanggotaan SET nip = ''`",
+    "tx.$executeRawUnsafe('DELETE FROM kinara_tim_keanggotaan')",
+    "tx.$executeRaw`TRUNCATE kinara_tim_keanggotaan`",
+  ])("menangkap penulisan: %s", (kode) => expect(TULIS.test(kode)).toBe(true));
+
+  it("tidak menandai pembacaan", () => {
+    for (const kode of ["db.kinaraTimKeanggotaan.findMany({})", "tx.kinaraTimKeanggotaan.count()", "SELECT * FROM kinara_tim_keanggotaan"]) {
+      expect(TULIS.test(kode)).toBe(false);
+    }
   });
 });
 
