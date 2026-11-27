@@ -20,6 +20,7 @@ Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL sta
 | NEXTAUTH_URL | URL publik; dev 3002, start/image 3001, produksi domain HTTPS |
 | AUTH_TRUST_HOST | true untuk reverse proxy produksi |
 | INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
+| KINARA_BASE_URL / KINARA_SYNC_API_KEY | Opsional; alamat dan kunci Bearer (cakupan `tim:read`) Sync API tim Kinara. Salah satu kosong = sinkronisasi tim mati tanpa panggilan keluar; halaman `/sistem/sinkronisasi-tim` menyatakan belum dikonfigurasi. Kunci dibuat di Kinara; jangan dicetak atau dicatat |
 | NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
 | POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
 | SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |

@@ -214,19 +214,20 @@ model UnitKerja {
   deletedAt          DateTime?    @map("deleted_at")
   createdById        String?      @map("created_by_id")
 
-  parent             UnitKerja?               @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
-  children           UnitKerja[]              @relation("UnitKerjaHierarchy")
-  kepala             Pegawai?                 @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
-  jabatanKepala      Jabatan?                 @relation("UnitKerjaJabatanKepala", fields: [jabatanKepalaId], references: [id], onDelete: Restrict)
-  jabatanKabagUmum   Jabatan?                 @relation("UnitKerjaJabatanKabagUmum", fields: [jabatanKabagUmumId], references: [id], onDelete: Restrict)
-  createdBy          User?                    @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
-  pegawai            Pegawai[]                @relation("PegawaiUnitKerja")
-  riwayat            RiwayatJabatan[]
-  formasiJabatan     FormasiJabatan[]
-  tiket              Tiket[]                  @relation("TiketSatker")
-  abkNameMappings    AbkNameMapping[]
-  abkConflictSources AbkConflictObservation[]
-  petugasLayanan     PetugasLayanan[]
+  parent               UnitKerja?               @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
+  children             UnitKerja[]              @relation("UnitKerjaHierarchy")
+  kepala               Pegawai?                 @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  jabatanKepala        Jabatan?                 @relation("UnitKerjaJabatanKepala", fields: [jabatanKepalaId], references: [id], onDelete: Restrict)
+  jabatanKabagUmum     Jabatan?                 @relation("UnitKerjaJabatanKabagUmum", fields: [jabatanKabagUmumId], references: [id], onDelete: Restrict)
+  createdBy            User?                    @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
+  pegawai              Pegawai[]                @relation("PegawaiUnitKerja")
+  riwayat              RiwayatJabatan[]
+  formasiJabatan       FormasiJabatan[]
+  tiket                Tiket[]                  @relation("TiketSatker")
+  abkNameMappings      AbkNameMapping[]
+  abkConflictSources   AbkConflictObservation[]
+  petugasLayanan       PetugasLayanan[]
+  kinaraTimKeanggotaan KinaraTimKeanggotaan[]
 
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
@@ -459,6 +460,7 @@ model Pegawai {
   rekomendasiDiterima   RekomendasiKepala[]      @relation("RekomendasiPegawai")
   rekomendasiDiajukan   RekomendasiKepala[]      @relation("RekomendasiPengusul")
   petugasLayanan        PetugasLayanan[]
+  kinaraTimKeanggotaan  KinaraTimKeanggotaan[]
   tiketDimiliki         Tiket[]                  @relation("TiketPemilik")
   tiketDibuat           Tiket[]                  @relation("TiketDibuatOleh")
   tiketEntri            TiketEntri[]             @relation("TiketEntriPengirim")
@@ -1192,4 +1194,58 @@ model TiketBacaan {
   @@id([tiketId, pegawaiId])
   @@index([pegawaiId])
   @@map("tiket_bacaan")
+}
+
+// ─── Salinan baca tim kerja dari Kinara (spec #75) ──────────────────────────
+// Kinara satu-satunya penulis tim kerja. Satu-satunya penulis tabel ini adalah
+// layanan sinkronisasi (`PrismaKinaraTimSyncStore`); Menara tidak punya route tulis.
+
+/// Satu baris per keanggotaan Kinara, dikunci ID keanggotaan Kinara.
+model KinaraTimKeanggotaan {
+  id              String    @id
+  pegawaiId       String?   @map("pegawai_id")
+  nip             String
+  isKetua         Boolean   @map("is_ketua")
+  tanggalMulai    DateTime  @map("tanggal_mulai")
+  tanggalSelesai  DateTime? @map("tanggal_selesai")
+  /// Status lapangan (teks apa adanya dari Kinara).
+  status          String
+  /// "MANUAL" atau "KIPAPP".
+  sumber          String
+  catatan         String?
+  timId           String    @map("tim_id")
+  timNama         String    @map("tim_nama")
+  unitKerjaId     String?   @map("unit_kerja_id")
+  unitKerjaNama   String?   @map("unit_kerja_nama")
+  periodeNama     String?   @map("periode_nama")
+  periodeTahun    Int?      @map("periode_tahun")
+  /// Penanda dihapus di sumber; baris ini tidak ditampilkan.
+  dihapusDiSumber DateTime? @map("dihapus_di_sumber")
+  /// Penanda putaran snapshot yang terakhir menyentuh baris (penyapu baris yang sudah ditarik).
+  putaranSinkron  String    @map("putaran_sinkron")
+  disinkronPada   DateTime  @default(now()) @map("disinkron_pada")
+
+  pegawai   Pegawai?   @relation(fields: [pegawaiId], references: [id], onDelete: SetNull)
+  unitKerja UnitKerja? @relation(fields: [unitKerjaId], references: [id], onDelete: SetNull)
+
+  @@index([pegawaiId])
+  @@index([nip])
+  @@index([unitKerjaId])
+  @@map("kinara_tim_keanggotaan")
+}
+
+/// Satu baris keadaan sinkronisasi (id tetap). `fencingToken` naik tiap lease baru;
+/// setiap tulis harus membawa token yang sama, jadi pemegang lease lama tidak bisa menulis.
+model KinaraTimSyncState {
+  id                 String    @id
+  cursor             String?
+  status             String    @default("IDLE")
+  fencingToken       Int       @default(0) @map("fencing_token")
+  leaseExpiresAt     DateTime? @map("lease_expires_at")
+  lastSuccessAt      DateTime? @map("last_success_at")
+  lastFailureAt      DateTime? @map("last_failure_at")
+  lastFailureMessage String?   @map("last_failure_message")
+  summary            Json?
+
+  @@map("kinara_tim_sync_state")
 }

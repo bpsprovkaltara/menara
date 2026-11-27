@@ -1,0 +1,26 @@
+/** Penjaga: hanya layanan sinkronisasi (store) yang menulis salinan baca tim Kinara. */
+import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { Glob } from "bun";
+import { BacaStatusSinkronTim } from "../src/core/use-cases/tim-sync/BacaStatusSinkronTim";
+
+const TULIS = /\.(kinaraTimKeanggotaan|kinaraTimSyncState)\s*\.\s*(create|createMany|update|updateMany|upsert|delete|deleteMany)\b|(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"?kinara_tim_/i;
+const PENULIS = "src/infrastructure/database/repositories/PrismaKinaraTimSyncStore.ts";
+
+describe("penjaga salinan baca tim", () => {
+  it("tidak ada penulis selain PrismaKinaraTimSyncStore di src/", () => {
+    const pelanggar = [...new Glob("src/**/*.{ts,tsx}").scanSync(".")].filter(
+      (f) => f !== PENULIS && !f.startsWith("src/generated/") && TULIS.test(readFileSync(f, "utf8")),
+    );
+    expect(pelanggar).toEqual([]);
+  });
+});
+
+describe("BacaStatusSinkronTim", () => {
+  it("menambahkan penanda konfigurasi pada keadaan store", async () => {
+    const keadaan = { status: "IDLE", cursor: null, lastSuccessAt: null, lastFailureAt: null, lastFailureMessage: null, summary: null, totalBaris: 0, belumCocok: 0 } as const;
+    const store = { baca: async () => keadaan } as never;
+    const r = await new BacaStatusSinkronTim(store, false).execute();
+    expect(r.ok && r.value).toEqual({ dikonfigurasi: false, ...keadaan });
+  });
+});
