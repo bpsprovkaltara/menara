@@ -1204,7 +1204,10 @@ model TiketBacaan {
 model KinaraTimKeanggotaan {
   id              String    @id
   pegawaiId       String?   @map("pegawai_id")
+  /// Kosong ("") bila baris datang dari changes dan Kinara belum mengirim NIP-nya (changes tidak memuat NIP).
   nip             String
+  /// ID pegawai di Kinara; satu-satunya kunci orang yang dibawa changes.
+  kinaraPegawaiId String?   @map("kinara_pegawai_id")
   isKetua         Boolean   @map("is_ketua")
   tanggalMulai    DateTime  @map("tanggal_mulai")
   tanggalSelesai  DateTime? @map("tanggal_selesai")
@@ -1230,6 +1233,7 @@ model KinaraTimKeanggotaan {
 
   @@index([pegawaiId])
   @@index([nip])
+  @@index([kinaraPegawaiId])
   @@index([unitKerjaId])
   @@map("kinara_tim_keanggotaan")
 }
@@ -1239,6 +1243,8 @@ model KinaraTimKeanggotaan {
 model KinaraTimSyncState {
   id                 String    @id
   cursor             String?
+  /// "SNAPSHOT" = `snapshotCursor` dari snapshot; "CHANGES" = `nextCursor` dari changes (format Kinara berbeda).
+  cursorJenis        String    @default("SNAPSHOT") @map("cursor_jenis")
   status             String    @default("IDLE")
   fencingToken       Int       @default(0) @map("fencing_token")
   leaseExpiresAt     DateTime? @map("lease_expires_at")

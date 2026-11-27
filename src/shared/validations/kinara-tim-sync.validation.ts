@@ -70,3 +70,4 @@ export const KinaraChangesPageSchema = z.object({
 export type KinaraKeanggotaan = z.infer<typeof KinaraKeanggotaanSchema>;
 export type KinaraSnapshotPage = z.infer<typeof KinaraSnapshotPageSchema>;
 export type KinaraChangesPage = z.infer<typeof KinaraChangesPageSchema>;
+export type KinaraChangeItem = z.infer<typeof KinaraChangeItemSchema>;

@@ -7,10 +7,11 @@ const mocks = hoisted(() => ({ requireWrite: vi.fn(), sinkron: vi.fn(), status: 
 
 vi.mock("@/shared/lib/authz", () => ({ requireWrite: mocks.requireWrite }));
 vi.mock("@/application/composition/kinara-tim-sync", () => ({
-  resolveSinkronkanSnapshotTimUseCase: () => ({ execute: mocks.sinkron }),
+  resolveSinkronkanTimUseCase: () => ({ execute: mocks.sinkron }),
   resolveBacaStatusSinkronTimUseCase: () => ({ execute: mocks.status }),
 }));
 
+const post = (q = "") => POST(new Request(`http://localhost/api/v1/sinkronisasi-tim${q}`, { method: "POST" }));
 import { GET, POST } from "../src/app/api/v1/sinkronisasi-tim/route";
 
 beforeEach(() => {
@@ -24,7 +25,7 @@ describe("akses", () => {
   it("403 untuk peran tanpa izin tulis; use case tidak dipanggil", async () => {
     mocks.requireWrite.mockRejectedValue(new AuthorizationError());
     expect((await GET()).status).toBe(403);
-    expect((await POST()).status).toBe(403);
+    expect((await post()).status).toBe(403);
     expect(mocks.sinkron).not.toHaveBeenCalled();
     expect(mocks.status).not.toHaveBeenCalled();
   });
@@ -32,15 +33,20 @@ describe("akses", () => {
 
 describe("pemicu", () => {
   it("menjalankan sinkronisasi atas nama aktor", async () => {
-    const res = await POST();
+    const res = await post();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, data: { status: "BERHASIL" } });
-    expect(mocks.sinkron).toHaveBeenCalledWith({ actorId: "user-1" });
+    expect(mocks.sinkron).toHaveBeenCalledWith({ actorId: "user-1", mode: "OTOMATIS" });
+  });
+
+  it("?mode=snapshot memaksa muat ulang penuh (pemulihan)", async () => {
+    await post("?mode=snapshot");
+    expect(mocks.sinkron).toHaveBeenCalledWith({ actorId: "user-1", mode: "SNAPSHOT" });
   });
 
   it("409 saat belum dikonfigurasi atau sedang berjalan", async () => {
     mocks.sinkron.mockResolvedValue({ ok: false, error: new ConflictError("Sinkronisasi sedang berjalan.") });
-    const res = await POST();
+    const res = await post();
     expect(res.status).toBe(409);
     expect((await res.json()).code).toBe("CONFLICT");
   });

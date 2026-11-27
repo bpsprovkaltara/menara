@@ -2,7 +2,7 @@
  * Port penyimpanan sinkronisasi tim Kinara: salinan baca dan satu baris keadaan.
  * Implementasinya satu-satunya penulis tabel salinan.
  */
-import type { KinaraKeanggotaan } from "@/shared/validations/kinara-tim-sync.validation";
+import type { KinaraChangeItem, KinaraKeanggotaan } from "@/shared/validations/kinara-tim-sync.validation";
 
 export interface LeaseSinkron {
   /** Fencing token: tiap tulis harus membawa token ini. */
@@ -24,6 +24,8 @@ export type StatusSinkron = "IDLE" | "RUNNING" | "SUCCESS" | "FAILED";
 export interface KeadaanSinkron {
   status: StatusSinkron;
   cursor: string | null;
+  /** SNAPSHOT: cursor itu `snapshotCursor` (kirim sebagai snapshotCursor); CHANGES: `nextCursor`. */
+  cursorJenis: "SNAPSHOT" | "CHANGES";
   lastSuccessAt: Date | null;
   lastFailureAt: Date | null;
   lastFailureMessage: string | null;
@@ -51,6 +53,21 @@ export interface IKinaraTimSyncStore {
     hasil: { cursor: string; halaman: number; baris: number },
     actorId: string | null,
   ): Promise<RingkasanSinkron>;
+  /**
+   * Satu transaksi: periksa fencing, terapkan item changes berurutan (keadaan lengkap,
+   * jadi idempoten) dan majukan cursor ke `nextCursor`. Gagal di tengah = tidak ada yang commit.
+   */
+  tulisPerubahan(lease: LeaseSinkron, halaman: { items: KinaraChangeItem[]; nextCursor: string }, ttlMs: number): Promise<number>;
+  /**
+   * Satu transaksi: periksa fencing, cocokkan ulang baris yang pegawainya belum cocok,
+   * simpan ringkasan, lepas lease, audit. `tidakLengkap` = baris tanpa NIP/nama tim
+   * (changes tidak memuatnya) yang hanya bisa dilengkapi snapshot.
+   */
+  selesaikanPerubahan(
+    lease: LeaseSinkron,
+    hasil: { halaman: number },
+    actorId: string | null,
+  ): Promise<{ ringkasan: RingkasanSinkron; tidakLengkap: number }>;
   /** Catat kegagalan dan lepas lease bila token masih pemegang; cursor dan salinan tidak diubah. */
   catatGagal(lease: LeaseSinkron, pesan: string, actorId: string | null): Promise<void>;
   baca(): Promise<KeadaanSinkron>;
