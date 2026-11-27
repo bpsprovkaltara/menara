@@ -1,7 +1,6 @@
 import {
   LayoutDashboard,
   Users,
-  UsersRound,
   ClipboardList,
   TrendingUp,
   ArrowLeftRight,
@@ -52,7 +51,6 @@ export type NavIconKey =
   | "persetujuan"
   | "kandidat"
   | "abk"
-  | "timKerja"
   | "pengguna"
   | "apiClient"
   | "audit"
@@ -77,7 +75,6 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   persetujuan: CheckSquare,
   kandidat: Award,
   abk: Network,
-  timKerja: UsersRound,
   pengguna: ShieldCheck,
   apiClient: KeyRound,
   audit: ScrollText,
@@ -106,7 +103,6 @@ const NAV_DEFS: NavDef[] = [
   // dicapai lewat strip tab di (kepegawaian)/layout.tsx, sama seperti
   // sub-halaman Perencanaan.
   { href: "/pegawai", label: "Pegawai", icon: "pegawai", group: "kepegawaian", roles: HR_ROLES },
-  { href: "/tim-kerja", label: "Tim Kerja", icon: "timKerja", group: "kepegawaian", roles: DASHBOARD_ROLES },
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", group: "proses", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", group: "proses", roles: HR_ROLES },
   { href: "/mutasi", label: "Mutasi & Tugas Belajar", icon: "mutasi", group: "proses", roles: HR_ROLES },

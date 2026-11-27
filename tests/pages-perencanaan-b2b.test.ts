@@ -1,7 +1,6 @@
 /**
  * Halaman (grup B2b) — Server Component: pemetaan nama ABK (WRITE_ROLES),
- * index rencana (redirect ke periode aktif), jabatan penugasan & fungsi tim
- * (tabel referensi), unit kerja (pohon organisasi + parsing tahun).
+ * index rencana (redirect ke periode aktif), unit kerja (pohon organisasi + parsing tahun).
  * Resolver di-mock; render SSR.
  */
 
@@ -17,15 +16,9 @@ const mocks = hoisted(() => ({
   pemetaanList: vi.fn(),
   pemetaanOptions: vi.fn(),
   ensurePeriode: vi.fn(),
-  listJabatanPenugasan: vi.fn(),
-  listFungsi: vi.fn(),
   pohonUnit: vi.fn(),
   pemetaanProps: [] as Array<Record<string, unknown>>,
   pohonProps: [] as Array<Record<string, unknown>>,
-  jabatanSheetRows: [] as Array<Record<string, unknown> | undefined>,
-  jabatanDeleteRows: [] as Array<Record<string, unknown>>,
-  fungsiSheetRows: [] as Array<Record<string, unknown> | undefined>,
-  fungsiDeleteRows: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock("@/shared/lib/authz", () => ({ requirePageRole: mocks.requirePageRole }));
@@ -38,12 +31,6 @@ vi.mock("@/application/composition/abk-name-mapping", () => ({
 }));
 vi.mock("@/application/composition/periode-perencanaan", () => ({
   resolveEnsurePeriodePerencanaanUseCase: () => ({ execute: mocks.ensurePeriode }),
-}));
-vi.mock("@/application/composition/jabatan-penugasan", () => ({
-  resolveListJabatanPenugasanUseCase: () => ({ execute: mocks.listJabatanPenugasan }),
-}));
-vi.mock("@/application/composition/tim-kerja", () => ({
-  resolveListFungsiTimUseCase: () => ({ execute: mocks.listFungsi }),
 }));
 vi.mock("@/application/composition/unit-kerja", () => ({
   resolvePohonUnitKerjaUseCase: () => ({ execute: mocks.pohonUnit }),
@@ -61,35 +48,9 @@ vi.mock("../src/app/(dashboard)/(kepegawaian)/unit-kerja/pohon-unit-kerja-view",
     return "[pohon-view]";
   },
 }));
-vi.mock("../src/app/(dashboard)/(kepegawaian)/tim-kerja/jabatan-penugasan/jabatan-penugasan-form-drawer", () => ({
-  JabatanPenugasanFormSheet: ({ row }: { row?: Record<string, unknown> }) => {
-    mocks.jabatanSheetRows.push(row);
-    return "[sheet-jp]";
-  },
-}));
-vi.mock("../src/app/(dashboard)/(kepegawaian)/tim-kerja/jabatan-penugasan/jabatan-penugasan-row-actions", () => ({
-  JabatanPenugasanDeleteButton: ({ row }: { row: Record<string, unknown> }) => {
-    mocks.jabatanDeleteRows.push(row);
-    return "[hapus-jp]";
-  },
-}));
-vi.mock("../src/app/(dashboard)/(kepegawaian)/tim-kerja/fungsi/fungsi-form-drawer", () => ({
-  FungsiFormSheet: ({ row }: { row?: Record<string, unknown> }) => {
-    mocks.fungsiSheetRows.push(row);
-    return "[sheet-fungsi]";
-  },
-}));
-vi.mock("../src/app/(dashboard)/(kepegawaian)/tim-kerja/fungsi/fungsi-row-actions", () => ({
-  FungsiDeleteButton: ({ row }: { row: Record<string, unknown> }) => {
-    mocks.fungsiDeleteRows.push(row);
-    return "[hapus-fungsi]";
-  },
-}));
 
 import PemetaanNamaPage from "../src/app/(dashboard)/perencanaan/pemetaan-nama/page";
 import RencanaIndexPage from "../src/app/(dashboard)/perencanaan/rencana/page";
-import JabatanPenugasanPage from "../src/app/(dashboard)/(kepegawaian)/tim-kerja/jabatan-penugasan/page";
-import FungsiTimPage from "../src/app/(dashboard)/(kepegawaian)/tim-kerja/fungsi/page";
 import UnitKerjaPage from "../src/app/(dashboard)/(kepegawaian)/unit-kerja/page";
 
 const okv = <T>(value: T) => ({ ok: true as const, value });
@@ -126,15 +87,6 @@ const periode = (id: string) => ({
   updatedAt: new Date("2026-06-01T00:00:00Z"),
 });
 
-const refRow = (id: string, over: Record<string, unknown> = {}) => ({
-  id,
-  kode: "KT",
-  nama: `Nama ${id}`,
-  deskripsi: null,
-  sortOrder: 1,
-  ...over,
-});
-
 const pohonHasil = (over: Record<string, unknown> = {}) => ({
   tahun: 2026,
   tahunTersedia: [2025, 2026],
@@ -153,10 +105,6 @@ beforeEach(() => {
   for (const rekam of [
     mocks.pemetaanProps,
     mocks.pohonProps,
-    mocks.jabatanSheetRows,
-    mocks.jabatanDeleteRows,
-    mocks.fungsiSheetRows,
-    mocks.fungsiDeleteRows,
   ])
     rekam.length = 0;
   mocks.requirePageRole.mockResolvedValue(sesi("ADMIN"));
@@ -164,18 +112,6 @@ beforeEach(() => {
   mocks.pemetaanOptions.mockResolvedValue(okv(pemetaanOptions));
   mocks.ensurePeriode.mockResolvedValue(
     okv({ active: periode("p-1"), next: periode("p-2") }),
-  );
-  mocks.listJabatanPenugasan.mockResolvedValue(
-    okv([
-      refRow("jp-1", { kode: "KETUA", nama: "Ketua Tim", deskripsi: "Memimpin tim", sortOrder: 1 }),
-      refRow("jp-2", { kode: "PPK", nama: "PPK", sortOrder: 2 }),
-    ]),
-  );
-  mocks.listFungsi.mockResolvedValue(
-    okv([
-      refRow("fn-1", { kode: "SOSIAL", nama: "Sosial", deskripsi: "Bidang sosial" }),
-      refRow("fn-2", { kode: "PRODUKSI", nama: "Produksi" }),
-    ]),
   );
   mocks.pohonUnit.mockResolvedValue(okv(pohonHasil()));
 });
@@ -231,78 +167,6 @@ describe("RencanaIndexPage (perencanaan/rencana)", () => {
     mocks.ensurePeriode.mockResolvedValue({ ok: false, error: new Error("gagal periode") });
     await expect(renderPage(RencanaIndexPage, {})).rejects.toThrow("gagal periode");
     expect(mocks.redirect).not.toHaveBeenCalled();
-  });
-});
-
-describe("JabatanPenugasanPage (tim-kerja/jabatan-penugasan)", () => {
-  it("guard peran baca HR; PEGAWAI tidak boleh", async () => {
-    await renderPage(JabatanPenugasanPage, {});
-    const roles = guardRoles(mocks.requirePageRole);
-    expect(roles).toEqual(expect.arrayContaining(["SUPER_ADMIN", "ADMIN"]));
-    expect(roles).not.toContain("PEGAWAI");
-  });
-
-  it("baris terisi: jumlah, kolom, deskripsi null jadi —, tombol edit/hapus per baris", async () => {
-    const html = await renderPage(JabatanPenugasanPage, {});
-    expect(html).toContain("2 jabatan terdaftar");
-    expect(html).toContain("KETUA");
-    expect(html).toContain("Ketua Tim");
-    expect(html).toContain("Memimpin tim");
-    expect(html).toContain("PPK");
-    expect(html).toContain(">—<");
-    expect(html).toContain("[sheet-jp]");
-    expect(html).toContain("[hapus-jp]");
-    expect(mocks.jabatanSheetRows).toEqual([undefined, { id: "jp-1", kode: "KETUA", nama: "Ketua Tim", deskripsi: "Memimpin tim", sortOrder: 1 }, { id: "jp-2", kode: "PPK", nama: "PPK", deskripsi: null, sortOrder: 2 }]);
-    expect(mocks.jabatanDeleteRows).toEqual([
-      { id: "jp-1", kode: "KETUA", nama: "Ketua Tim", deskripsi: "Memimpin tim", sortOrder: 1 },
-      { id: "jp-2", kode: "PPK", nama: "PPK", deskripsi: null, sortOrder: 2 },
-    ]);
-  });
-
-  it("kosong → empty state eksplisit", async () => {
-    mocks.listJabatanPenugasan.mockResolvedValue(okv([]));
-    const html = await renderPage(JabatanPenugasanPage, {});
-    expect(html).toContain("0 jabatan terdaftar");
-    expect(html).toContain("Belum ada jabatan penugasan");
-    expect(html).toContain("Tambah jabatan pertama (mis. KETUA, PPK).");
-  });
-
-  it("error domain dari use case tidak ditelan", async () => {
-    mocks.listJabatanPenugasan.mockResolvedValue({ ok: false, error: new Error("gagal jp") });
-    await expect(renderPage(JabatanPenugasanPage, {})).rejects.toThrow("gagal jp");
-  });
-});
-
-describe("FungsiTimPage (tim-kerja/fungsi)", () => {
-  it("guard peran baca HR; PEGAWAI tidak boleh", async () => {
-    await renderPage(FungsiTimPage, {});
-    const roles = guardRoles(mocks.requirePageRole);
-    expect(roles).toEqual(expect.arrayContaining(["SUPER_ADMIN", "ADMIN"]));
-    expect(roles).not.toContain("PEGAWAI");
-  });
-
-  it("baris terisi: jumlah, kolom, deskripsi null jadi —, tombol edit/hapus per baris", async () => {
-    const html = await renderPage(FungsiTimPage, {});
-    expect(html).toContain("2 fungsi terdaftar");
-    expect(html).toContain("SOSIAL");
-    expect(html).toContain("Sosial");
-    expect(html).toContain("Bidang sosial");
-    expect(html).toContain(">—<");
-    expect(html).toContain("[sheet-fungsi]");
-    expect(html).toContain("[hapus-fungsi]");
-    expect(mocks.fungsiSheetRows).toEqual([
-      undefined,
-      { id: "fn-1", kode: "SOSIAL", nama: "Sosial", deskripsi: "Bidang sosial", sortOrder: 1 },
-      { id: "fn-2", kode: "PRODUKSI", nama: "Produksi", deskripsi: null, sortOrder: 1 },
-    ]);
-  });
-
-  it("kosong → empty state eksplisit; error tidak ditelan", async () => {
-    mocks.listFungsi.mockResolvedValue(okv([]));
-    expect(await renderPage(FungsiTimPage, {})).toContain("Belum ada fungsi tim");
-
-    mocks.listFungsi.mockResolvedValue({ ok: false, error: new Error("gagal fungsi") });
-    await expect(renderPage(FungsiTimPage, {})).rejects.toThrow("gagal fungsi");
   });
 });
 

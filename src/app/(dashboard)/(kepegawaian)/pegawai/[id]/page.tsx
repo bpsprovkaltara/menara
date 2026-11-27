@@ -453,7 +453,7 @@ export default async function PegawaiDetailPage({
         </div>
       </div>
 
-      <RiwayatTimPanel pegawaiId={id} />
+      <RiwayatTimPanel />
 
       {/* Aksi merusak sengaja ditaruh paling bawah, bukan di hero sebelah
           Edit: pengguna melewati seluruh data pegawai dulu sebelum sampai ke
