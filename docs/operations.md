@@ -21,6 +21,7 @@ Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL sta
 | AUTH_TRUST_HOST | true untuk reverse proxy produksi |
 | INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
 | KINARA_BASE_URL / KINARA_SYNC_API_KEY | Opsional; alamat dan kunci Bearer (cakupan `tim:read`) Sync API tim Kinara. Salah satu kosong = sinkronisasi tim mati tanpa panggilan keluar; halaman `/sistem/sinkronisasi-tim` menyatakan belum dikonfigurasi. Kunci dibuat di Kinara; jangan dicetak atau dicatat |
+| CRON_SECRET | Opsional; rahasia Bearer untuk `POST /api/cron/sinkronisasi-tim` (openssl rand -hex 32). Kosong = route selalu 401. Jangan dicetak atau dicatat |
 | NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
 | POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
 | SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
@@ -103,6 +104,16 @@ Migrasi konflik dan pemetaan hanya membuat penyimpanan/constraint serta pencatat
    sesuai retensi; tidak ada backfill PII otomatis dalam migrasi ini.
 
 ## Scheduled tasks
+
+### Sinkronisasi tim Kinara
+
+Atur `CRON_SECRET` di environment aplikasi, lalu buat Scheduled Task di Coolify (atau cron host) yang memanggil route dengan rahasia itu, misalnya tiap jam:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/sinkronisasi-tim
+```
+
+Route berada di luar `proxy.ts` dan tidak menerima sesi login. Tanpa atau salah rahasia atau `CRON_SECRET` kosong: 401. Kinara belum dikonfigurasi: 200 `DILEWATI/BELUM_DIKONFIGURASI` tanpa panggilan keluar. Bertabrakan dengan pemicu manual: 200 `DILEWATI/SEDANG_BERJALAN` (lease). Kegagalan sinkronisasi tetap 200 dengan `status: "GAGAL"`; pantau di halaman `/sistem/sinkronisasi-tim`.
 
 Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
 
