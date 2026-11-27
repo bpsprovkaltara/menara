@@ -1,7 +1,7 @@
 /**
  * Port baca bundle detail pegawai untuk halaman detail: profil entitas +
  * nama relasi (satker/jenjang/atasan) + akun login + riwayat jabatan
- * terpaginasi + keanggotaan tim aktif. Read-model lintas domain — bukan
+ * terpaginasi. Read-model lintas domain — bukan
  * tanggung jawab IPegawaiRepository yang mengembalikan entitas polos.
  */
 
@@ -26,13 +26,6 @@ export interface RiwayatJabatanRead {
   unitKerjaNama: string;
 }
 
-/** Keanggotaan tim yang masih aktif — nama-nama siap tampil. */
-export interface KeanggotaanAktifRead {
-  id: string;
-  timNama: string;
-  satkerNama: string;
-  jabatanPenugasanNama: string;
-}
 
 export interface PegawaiDetailData {
   pegawai: Pegawai;
@@ -42,7 +35,6 @@ export interface PegawaiDetailData {
   userAkun: AkunPegawaiRead | null;
   riwayatJabatan: RiwayatJabatanRead[];
   totalRiwayatJabatan: number;
-  keanggotaanAktif: KeanggotaanAktifRead[];
 }
 
 export interface IPegawaiDetailQuery {

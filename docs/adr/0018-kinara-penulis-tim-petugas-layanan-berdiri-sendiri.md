@@ -1,7 +1,7 @@
 # ADR: Kinara Penulis Tim Kerja, Menara Pembaca, Petugas Layanan Berdiri Sendiri
 
 - Tanggal: 2026-11-27
-- Status: Diterima; daftar petugas layanan dibangun (#76, spec #75). Peralihan gerbang layanan dan penghapusan modul tim menyusul di tiket berikutnya.
+- Status: Diterima; daftar petugas layanan (#76), gerbang layanan dari daftar itu (#77), dan penghapusan modul tim (#80, migrasi `hapus_modul_tim`) sudah diterapkan.
 
 ## Konteks
 

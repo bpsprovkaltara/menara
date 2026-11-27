@@ -166,14 +166,6 @@ const detailFixture = (over: Record<string, unknown> = {}) => ({
     },
   ],
   totalRiwayatJabatan: 2,
-  keanggotaanAktif: [
-    {
-      id: "ka-1",
-      timNama: "Tim Susenas",
-      satkerNama: "BPS Provinsi Kaltara",
-      jabatanPenugasanNama: "Anggota",
-    },
-  ],
   ...over,
 });
 
@@ -492,20 +484,12 @@ describe("PegawaiDetailPage", () => {
     expect(kepala).not.toContain("[hapus:");
   });
 
-  it("jabatan penugasan: keanggotaan aktif dirinci; kosong '—' + data lama bila ada", async () => {
-    const html = await renderPage(PegawaiDetailPage, props());
-    expect(html).toContain("Anggota · Tim Susenas · BPS Provinsi Kaltara");
-
+  it("jabatan penugasan: teks lama pegawai ditampilkan", async () => {
     mocks.getDetail.mockResolvedValue(
-      okv(
-        detailFixture({
-          keanggotaanAktif: [],
-          pegawai: pegawaiFixture({ jabatanPenugasan: "Ketua Tim Lama" }),
-        }),
-      ),
+      okv(detailFixture({ pegawai: pegawaiFixture({ jabatanPenugasan: "Ketua Tim Lama" }) })),
     );
-    const kosong = await renderPage(PegawaiDetailPage, props());
-    expect(kosong).toContain("Data lama: Ketua Tim Lama");
+    const html = await renderPage(PegawaiDetailPage, props());
+    expect(html).toContain("Ketua Tim Lama");
   });
 
   it("atasan: tautan bila ada, tanpa tautan bila null", async () => {

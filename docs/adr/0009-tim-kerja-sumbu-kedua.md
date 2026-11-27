@@ -1,6 +1,6 @@
 # 2026-08-24 — Tim Kerja sebagai Sumbu Kedua Penempatan Pegawai
 
-- **Status:** Diterima — direvisi sebagian 2026-09-03
+- **Status:** Digantikan oleh `0018-kinara-penulis-tim-petugas-layanan-berdiri-sendiri.md` (modul tim dihapus, #80). Dulu: Diterima — direvisi sebagian 2026-09-03
 - **Tanggal:** 2026-08-24
 - **Direvisi 2026-09-03:** keputusan #2 (PRIMARY/SECONDARY) dan instance-per-unit
   (keputusan #1 `tim_kerja` per unit) serta keputusan #4 (`LUAR_SATKER`) oleh

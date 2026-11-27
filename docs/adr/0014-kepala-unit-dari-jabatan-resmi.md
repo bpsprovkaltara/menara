@@ -4,7 +4,7 @@ Date: 2026-09-22 · Direvisi: 2026-09-24
 
 ## Status
 
-Accepted. Menggantikan `0012-kepala-satker-dari-katalog-jabatan.md`.
+Accepted. Menggantikan `0012-kepala-satker-dari-katalog-jabatan.md`. Bagian tim organik (Bagian/Subbagian Umum sebagai `TimKerja`) digantikan ADR 0018: modul tim dihapus (#80). Kepala unit dari jabatan resmi tetap berlaku.
 
 Revisi 2026-09-24 mengganti cara Bagian/Subbagian Umum dimodelkan (lihat
 "Koreksi 2026-09-24"). Bagian tentang jabatan resmi sebagai pegangan kepala

@@ -87,8 +87,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, POST | `/api/v1/dokumen-kepegawaian` | `requireHrRead`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/formasi-jabatan/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/formasi-jabatan` | `requireRole`, `requireWrite` |
-| PATCH, DELETE | `/api/v1/fungsi-tim/:id` | `requireWrite` |
-| GET, POST | `/api/v1/fungsi-tim` | `requireDashboardRead`, `requireWrite` |
 | POST | `/api/v1/import/abk/apply` | `requireWrite` |
 | POST | `/api/v1/import/abk/preview` | `requireRole` |
 | POST | `/api/v1/import/pak/apply` | `requireWrite` |
@@ -110,7 +108,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | POST | `/api/v1/layanan/tiket` | `requireSession` |
 | GET | `/api/v1/notifikasi` | `requireScoped` |
 | GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
-| GET | `/api/v1/pegawai/:id/riwayat-tim` | `requireScoped` |
 | GET, PATCH, DELETE | `/api/v1/pegawai/:id` | `requireRole`, `requireWrite` |
 | GET, POST | `/api/v1/pegawai` | `requireRole`, `requireWrite` |
 | POST | `/api/v1/pegawai/sync/apply` | `requireWrite` |
@@ -142,10 +139,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/v1/saran-promosi` | `requireScoped` |
 | GET, DELETE | `/api/v1/skenario-proyeksi/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/skenario-proyeksi` | `requireHrRead`, `requireWrite` |
-| PATCH, DELETE | `/api/v1/tim-kerja/:id/anggota/:keanggotaanId` | `requireWrite` |
-| POST | `/api/v1/tim-kerja/:id/anggota` | `requireWrite` |
-| GET, PATCH, DELETE | `/api/v1/tim-kerja/:id` | `requireScoped`, `requireWrite` |
-| GET, POST | `/api/v1/tim-kerja` | `requireScoped`, `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/jabatan-kabag-umum` | `requireWrite`; hanya satker provinsi, `jabatanId` null mengosongkan, tercatat di audit log |
 | GET, PATCH, DELETE | `/api/v1/unit-kerja/:id` | `requireHrRead`, `requireWrite`, `requireRole` |

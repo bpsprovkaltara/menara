@@ -111,7 +111,7 @@ Pagar memakai no-restricted-imports dan counter. `(group)`/`[param]` harus di-es
 - Referensi numerik/regulasi ditabelkan; proyeksi/selisih dihitung, data tahunan disimpan long format.
 - Kosakata domain Indonesia menjaga kecocokan dengan nomenklatur kantor.
 - Katalog jabatan/alias kanonis membedakan ejaan dari pergantian nomenklatur. Jabatan resmi pegawai dan kursi formasi bisa sah berbeda.
-- Tim adalah definisi org-wide dengan slot katalog dan keanggotaan berwaktu; Bagian/Subbagian adalah tim organik, bukan alamat unit kedua.
+- Menara tidak menyimpan data tim kerja (dihapus, ADR 0018); alamat organisasi pegawai hanya satker, dan Bagian/Subbagian bukan alamat unit kedua.
 
 Detail historis: [ADR](adr/); keputusan aktif kepala unit: [ADR 0014](adr/0014-kepala-unit-dari-jabatan-resmi.md); arah fondasi berikutnya: [fondasi](fondasi-kepegawaian.md).
 
