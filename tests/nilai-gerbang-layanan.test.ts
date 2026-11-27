@@ -15,23 +15,13 @@ function query(konteks: KonteksGerbang | null): IGerbangLayananQuery {
 
 function buatPrismaMock() {
   const unitKerjaFindFirst = vi.fn();
-  const timKerjaFindFirst = vi.fn();
-  const pegawaiFindMany = vi.fn();
-  const keanggotaanTimFindMany = vi.fn();
+  const petugasFindMany = vi.fn();
   const prisma = {
     unitKerja: { findFirst: unitKerjaFindFirst },
-    timKerja: { findFirst: timKerjaFindFirst },
-    pegawai: { findMany: pegawaiFindMany },
-    keanggotaanTim: { findMany: keanggotaanTimFindMany },
+    petugasLayanan: { findMany: petugasFindMany },
   } as unknown as PrismaClient;
 
-  return {
-    prisma,
-    unitKerjaFindFirst,
-    timKerjaFindFirst,
-    pegawaiFindMany,
-    keanggotaanTimFindMany,
-  };
+  return { prisma, unitKerjaFindFirst, petugasFindMany };
 }
 
 describe("NilaiGerbangLayanan", () => {
@@ -63,30 +53,23 @@ describe("NilaiGerbangLayanan", () => {
     const hasil = await new NilaiGerbangLayanan(
       query({
         jenisSatker: "PROVINSI",
-        jabatanKepalaSubbagianTerdata: true,
-        pemangkuSubbagian: [],
-        anggotaTimSdm: [{ pegawaiId: "anggota", berlaku: true }],
+        petugasLayanan: [{ pegawaiId: "anggota", berlaku: true }],
       }),
     ).execute({ satkerId: "kaltara" });
     assert.deepEqual(hasil.ok ? hasil.value : hasil, {
       terbuka: true,
-      petugas: [{ pegawaiId: "anggota", kapasitas: "ANGGOTA_TIM_SDM" }],
+      petugas: [{ pegawaiId: "anggota", kapasitas: "PETUGAS_LAYANAN" }],
     });
   });
 
-  it("katalog jabatan yang belum lengkap menghasilkan gerbang tertutup", async () => {
+  it("tanpa petugas berlaku menghasilkan gerbang tertutup PETUGAS_KOSONG", async () => {
     const hasil = await new NilaiGerbangLayanan(
-      query({
-        jenisSatker: "KABUPATEN",
-        jabatanKepalaSubbagianTerdata: false,
-        pemangkuSubbagian: [],
-        anggotaTimSdm: [],
-      }),
+      query({ jenisSatker: "KABUPATEN", petugasLayanan: [] }),
     ).execute({ satkerId: "kabupaten" });
 
     assert.deepEqual(hasil.ok ? hasil.value : hasil, {
       terbuka: false,
-      alasan: "JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA",
+      alasan: "PETUGAS_KOSONG",
       petugas: [],
     });
   });
@@ -96,145 +79,79 @@ describe("petakanKonteksGerbang", () => {
   const pada = new Date("2026-09-26T00:00:00.000Z");
   const awal = new Date("2026-01-01T00:00:00.000Z");
   const kemarin = new Date("2026-09-25T00:00:00.000Z");
-  const timBerlaku = { tglMulai: null, tglSelesai: null };
   const diProvinsi = { status: "AKTIF" as const, unitKerjaId: "prov" };
+  const baris = (
+    pegawaiId: string,
+    tanggalMulai: Date,
+    tanggalSelesai: Date | null,
+    pegawai: { status: "AKTIF" | "PENSIUN" | "CUTI"; unitKerjaId: string } = diProvinsi,
+  ) => ({ pegawaiId, tanggalMulai, tanggalSelesai, pegawai });
 
-  it("anggota Tim SDM berlaku hanya bila keanggotaan, tim, status, dan alamat semuanya sah", () => {
+  it("petugas berlaku hanya bila masa, status, dan alamat semuanya sah", () => {
     const konteks = petakanKonteksGerbang(
       {
         jenisSatker: "PROVINSI",
-        jabatanKepalaSubbagianId: "jabatan-kasub",
-        pemangku: [],
-        keanggotaanTimSdm: [
-          {
-            pegawaiId: "sah",
-            tglMulai: awal,
-            tglSelesai: null,
-            tim: timBerlaku,
-            pegawai: diProvinsi,
-          },
-          {
-            pegawaiId: "selesai",
-            tglMulai: awal,
-            tglSelesai: kemarin,
-            tim: timBerlaku,
-            pegawai: diProvinsi,
-          },
-          {
-            pegawaiId: "tim-berakhir",
-            tglMulai: awal,
-            tglSelesai: null,
-            tim: { tglMulai: null, tglSelesai: kemarin },
-            pegawai: diProvinsi,
-          },
-          {
-            pegawaiId: "pensiun",
-            tglMulai: awal,
-            tglSelesai: null,
-            tim: timBerlaku,
-            pegawai: { status: "PENSIUN", unitKerjaId: "prov" },
-          },
-          {
-            pegawaiId: "pindah",
-            tglMulai: awal,
-            tglSelesai: null,
-            tim: timBerlaku,
-            pegawai: { status: "AKTIF", unitKerjaId: "kab" },
-          },
+        petugas: [
+          baris("sah", awal, null),
+          baris("selesai", awal, kemarin),
+          baris("terjadwal", new Date("2026-09-27T00:00:00.000Z"), null),
+          baris("pensiun", awal, null, { status: "PENSIUN", unitKerjaId: "prov" }),
+          baris("cuti", awal, null, { status: "CUTI", unitKerjaId: "prov" }),
+          baris("pindah", awal, null, { status: "AKTIF", unitKerjaId: "kab" }),
         ],
       },
       "prov",
       pada,
     );
 
-    assert.deepEqual(konteks.anggotaTimSdm, [
+    assert.deepEqual(konteks.petugasLayanan, [
       { pegawaiId: "sah", berlaku: true },
       { pegawaiId: "selesai", berlaku: false },
-      { pegawaiId: "tim-berakhir", berlaku: false },
+      { pegawaiId: "terjadwal", berlaku: false },
       { pegawaiId: "pensiun", berlaku: false },
+      { pegawaiId: "cuti", berlaku: false },
       { pegawaiId: "pindah", berlaku: false },
     ]);
   });
 
-  it("pemangku berstatus selain AKTIF, termasuk CUTI, bukan petugas", () => {
-    const konteks = petakanKonteksGerbang(
-      {
-        jenisSatker: "KABUPATEN",
-        jabatanKepalaSubbagianId: "jabatan-kasub",
-        pemangku: [
-          { id: "masih", status: "AKTIF" },
-          { id: "cuti", status: "CUTI" },
-        ],
-        keanggotaanTimSdm: [],
-      },
-      "kab",
-      pada,
-    );
-    assert.equal(konteks.jabatanKepalaSubbagianTerdata, true);
-    assert.deepEqual(konteks.pemangkuSubbagian, [
-      { pegawaiId: "masih", aktif: true },
-      { pegawaiId: "cuti", aktif: false },
-    ]);
-  });
-
-  it("jabatan ketua tim organik yang kosong ditandai tidak terdata", () => {
-    const konteks = petakanKonteksGerbang(
-      {
-        jenisSatker: "KABUPATEN",
-        jabatanKepalaSubbagianId: null,
-        pemangku: [],
-        keanggotaanTimSdm: [],
-      },
-      "kab",
-      pada,
-    );
-    assert.equal(konteks.jabatanKepalaSubbagianTerdata, false);
-  });
-
-  it("tanggal selesai masih berlaku pada hari yang sama", () => {
+  it("tanggal selesai eksklusif: kehilangan hak baca sejak tanggal itu", () => {
     const konteks = petakanKonteksGerbang(
       {
         jenisSatker: "PROVINSI",
-        jabatanKepalaSubbagianId: null,
-        pemangku: [],
-        keanggotaanTimSdm: [
-          {
-            pegawaiId: "hari-terakhir",
-            tglMulai: awal,
-            tglSelesai: new Date("2026-09-26T00:00:00.000Z"),
-            tim: timBerlaku,
-            pegawai: diProvinsi,
-          },
+        petugas: [
+          baris("hari-selesai", awal, new Date("2026-09-26T00:00:00.000Z")),
+          baris("besok-selesai", awal, new Date("2026-09-27T00:00:00.000Z")),
+          baris("mulai-hari-ini", pada, null),
         ],
       },
       "prov",
       pada,
     );
 
-    assert.equal(konteks.anggotaTimSdm[0]?.berlaku, true);
+    assert.deepEqual(konteks.petugasLayanan, [
+      { pegawaiId: "hari-selesai", berlaku: false },
+      { pegawaiId: "besok-selesai", berlaku: true },
+      { pegawaiId: "mulai-hari-ini", berlaku: true },
+    ]);
   });
 
   it("rollover UTC memakai tanggal Asia/Makassar sebagai tanggal acuan", () => {
     const konteks = petakanKonteksGerbang(
       {
         jenisSatker: "PROVINSI",
-        jabatanKepalaSubbagianId: null,
-        pemangku: [],
-        keanggotaanTimSdm: [
-          {
-            pegawaiId: "mulai-hari-lokal",
-            tglMulai: new Date("2026-09-26T00:00:00.000Z"),
-            tglSelesai: null,
-            tim: timBerlaku,
-            pegawai: diProvinsi,
-          },
+        petugas: [
+          baris("mulai-hari-lokal", new Date("2026-09-26T00:00:00.000Z"), null),
+          baris("selesai-hari-lokal", awal, new Date("2026-09-26T00:00:00.000Z")),
         ],
       },
       "prov",
       new Date("2026-09-25T16:30:00.000Z"),
     );
 
-    assert.equal(konteks.anggotaTimSdm[0]?.berlaku, true);
+    assert.deepEqual(konteks.petugasLayanan, [
+      { pegawaiId: "mulai-hari-lokal", berlaku: true },
+      { pegawaiId: "selesai-hari-lokal", berlaku: false },
+    ]);
   });
 });
 
@@ -261,86 +178,36 @@ describe("PrismaGerbangLayananQuery", () => {
           },
         ],
       ]);
-      assert.equal(mock.timKerjaFindFirst.mock.calls.length, 0);
-      assert.equal(mock.pegawaiFindMany.mock.calls.length, 0);
-      assert.equal(mock.keanggotaanTimFindMany.mock.calls.length, 0);
+      assert.equal(mock.petugasFindMany.mock.calls.length, 0);
     }
   });
 
-  it("PROVINSI hanya membaca anggota Tim SDM dengan filter fungsi SDM", async () => {
-    const mock = buatPrismaMock();
-    mock.unitKerjaFindFirst.mockResolvedValue({ jenisSatker: "PROVINSI" });
-    mock.keanggotaanTimFindMany.mockResolvedValue([]);
-
-    const hasil = await new PrismaGerbangLayananQuery(mock.prisma).muatKonteks(
-      "prov",
-    );
-
-    assert.equal(hasil?.jenisSatker, "PROVINSI");
-    assert.equal(mock.timKerjaFindFirst.mock.calls.length, 0);
-    assert.equal(mock.pegawaiFindMany.mock.calls.length, 0);
-    assert.deepEqual(mock.keanggotaanTimFindMany.mock.calls, [
-      [
-        {
-          where: {
-            unitKerjaId: "prov",
-            pegawai: { deletedAt: null },
-            tim: {
-              kodeEksternal: "TIM_SDM",
-              deletedAt: null,
-              fungsi: {
-                is: { kode: "SDM", deletedAt: null },
-              },
-            },
-          },
-          select: {
-            pegawaiId: true,
-            tglMulai: true,
-            tglSelesai: true,
-            tim: { select: { tglMulai: true, tglSelesai: true } },
-            pegawai: { select: { status: true, unitKerjaId: true } },
-          },
-        },
-      ],
-    ]);
-  });
-
-  it.each(["KABUPATEN", "KOTA"] as const)(
-    "%s membaca jabatan ketua Subbagian Umum dan pemangkunya saja",
+  it.each(["PROVINSI", "KABUPATEN", "KOTA"] as const)(
+    "%s hanya membaca tabel petugas layanan satkernya",
     async (jenisSatker) => {
       const mock = buatPrismaMock();
       mock.unitKerjaFindFirst.mockResolvedValue({ jenisSatker });
-      mock.timKerjaFindFirst.mockResolvedValue({
-        jabatanKetuaId: "jabatan-kasub",
-      });
-      mock.pegawaiFindMany.mockResolvedValue([]);
+      mock.petugasFindMany.mockResolvedValue([]);
 
       const hasil = await new PrismaGerbangLayananQuery(
         mock.prisma,
-      ).muatKonteks("kab-kota");
+      ).muatKonteks("satker-x");
 
       assert.equal(hasil?.jenisSatker, jenisSatker);
-      assert.deepEqual(mock.timKerjaFindFirst.mock.calls, [
+      assert.deepEqual(hasil?.petugasLayanan, []);
+      assert.deepEqual(mock.petugasFindMany.mock.calls, [
         [
           {
-            where: { kodeEksternal: "92810", deletedAt: null },
-            select: { jabatanKetuaId: true },
-          },
-        ],
-      ]);
-      assert.deepEqual(mock.pegawaiFindMany.mock.calls, [
-        [
-          {
-            where: {
-              unitKerjaId: "kab-kota",
-              jabatanId: "jabatan-kasub",
-              deletedAt: null,
+            where: { satkerId: "satker-x", pegawai: { deletedAt: null } },
+            select: {
+              pegawaiId: true,
+              tanggalMulai: true,
+              tanggalSelesai: true,
+              pegawai: { select: { status: true, unitKerjaId: true } },
             },
-            select: { id: true, status: true },
           },
         ],
       ]);
-      assert.equal(mock.keanggotaanTimFindMany.mock.calls.length, 0);
     },
   );
 });

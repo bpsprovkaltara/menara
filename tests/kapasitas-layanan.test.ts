@@ -83,10 +83,10 @@ describe("KapasitasLayanan", () => {
 
   it("gerbang tertutup membawa alasannya", async () => {
     const k = await nilai(
-      bangun({ ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] }),
+      bangun({ ...KONTEKS_KAB_TERBUKA, petugasLayanan: [] }),
       "pemilik",
     );
-    assert.equal(k.alasanTertutup, "KEPALA_SUBBAGIAN_KOSONG");
+    assert.equal(k.alasanTertutup, "PETUGAS_KOSONG");
     assert.equal(k.gerbang?.terbuka, false);
     assert.equal(k.bolehAjukan, false);
   });

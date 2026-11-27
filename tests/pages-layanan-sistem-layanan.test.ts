@@ -160,11 +160,11 @@ describe("LayananPage (/layanan)", () => {
 
   it("akun tanpa pegawai dan gerbang tertutup menampilkan peringatannya", async () => {
     mocks.kapasitas.mockResolvedValue(
-      okv(kapasitasDefault({ punyaPegawai: false, alasanTertutup: "TIM_SDM_KOSONG" })),
+      okv(kapasitasDefault({ punyaPegawai: false, alasanTertutup: "PETUGAS_KOSONG" })),
     );
     const html = await renderPage(LayananPage, { searchParams: searchParamsOf() });
     expect(html).toContain("Akun ini tidak tertaut data pegawai.");
-    expect(html).toContain("Tim SDM BPS Provinsi belum memiliki anggota");
+    expect(html).toContain("belum memiliki petugas layanan yang berlaku");
     expect(html).toContain("Hubungi admin kepegawaian untuk melengkapinya.");
   });
 

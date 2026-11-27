@@ -1,29 +1,22 @@
 import type { JenisSatker } from "@/generated/prisma/enums";
 
+// Hanya dipakai uji seed tim; layanan tiket tidak lagi membaca tim. Dihapus bersama modul tim (#79/#80).
 export const KODE_FUNGSI_TIM_SDM = "SDM";
 export const KODE_EKSTERNAL_TIM_SDM = "TIM_SDM";
-/** Tim organik Subbagian Umum (ADR 0014). `jabatanKetuaId`-nya = jabatan Kepala Subbagian Umum. */
 export const KODE_EKSTERNAL_SUBBAGIAN_UMUM = "92810";
-/** Tim organik Bagian Umum (ADR 0014). `jabatanKetuaId`-nya = jabatan Kepala Bagian Umum. */
-export const KODE_EKSTERNAL_BAGIAN_UMUM = "92100";
 
+/** `petugasLayanan` = baris penetapan satker; `berlaku` sudah memperhitungkan masa, status, dan alamat. */
 export interface KonteksGerbang {
   jenisSatker: JenisSatker;
-  /** Tim organik Subbagian Umum punya `jabatanKetuaId`. Hanya berarti bagi kabupaten/kota. */
-  jabatanKepalaSubbagianTerdata: boolean;
-  pemangkuSubbagian: Array<{ pegawaiId: string; aktif: boolean }>;
-  anggotaTimSdm: Array<{ pegawaiId: string; berlaku: boolean }>;
+  petugasLayanan: Array<{ pegawaiId: string; berlaku: boolean }>;
 }
 
 export interface PetugasLayanan {
   pegawaiId: string;
-  kapasitas: "KEPALA_SUBBAGIAN_UMUM" | "ANGGOTA_TIM_SDM";
+  kapasitas: "PETUGAS_LAYANAN";
 }
 
-export type AlasanAntreanTertutup =
-  | "KEPALA_SUBBAGIAN_KOSONG"
-  | "JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA"
-  | "TIM_SDM_KOSONG";
+export type AlasanAntreanTertutup = "PETUGAS_KOSONG";
 
 export type GerbangTerbuka = { terbuka: true; petugas: PetugasLayanan[] };
 
@@ -31,40 +24,17 @@ export type GerbangAntrean =
   | GerbangTerbuka
   | { terbuka: false; alasan: AlasanAntreanTertutup; petugas: [] };
 
-function bentukGerbang(
-  pegawaiIds: string[],
-  kapasitas: PetugasLayanan["kapasitas"],
-  alasanKosong: AlasanAntreanTertutup,
-): GerbangAntrean {
+export function gerbangAntrean(konteks: KonteksGerbang): GerbangAntrean {
+  const pegawaiIds = konteks.petugasLayanan
+    .filter((p) => p.berlaku)
+    .map((p) => p.pegawaiId);
   const petugas = [...new Set(pegawaiIds)].map((pegawaiId) => ({
     pegawaiId,
-    kapasitas,
+    kapasitas: "PETUGAS_LAYANAN" as const,
   }));
   return petugas.length > 0
     ? { terbuka: true, petugas }
-    : { terbuka: false, alasan: alasanKosong, petugas: [] };
-}
-
-export function gerbangAntrean(konteks: KonteksGerbang): GerbangAntrean {
-  if (konteks.jenisSatker === "PROVINSI") {
-    return bentukGerbang(
-      konteks.anggotaTimSdm.filter((a) => a.berlaku).map((a) => a.pegawaiId),
-      "ANGGOTA_TIM_SDM",
-      "TIM_SDM_KOSONG",
-    );
-  }
-  if (!konteks.jabatanKepalaSubbagianTerdata) {
-    return {
-      terbuka: false,
-      alasan: "JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA",
-      petugas: [],
-    };
-  }
-  return bentukGerbang(
-    konteks.pemangkuSubbagian.filter((p) => p.aktif).map((p) => p.pegawaiId),
-    "KEPALA_SUBBAGIAN_UMUM",
-    "KEPALA_SUBBAGIAN_KOSONG",
-  );
+    : { terbuka: false, alasan: "PETUGAS_KOSONG", petugas: [] };
 }
 
 export type JalurTiket = "SATKER" | "PROVINSI";
