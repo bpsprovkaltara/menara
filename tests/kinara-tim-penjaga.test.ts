@@ -18,7 +18,7 @@ describe("penjaga salinan baca tim", () => {
 
 describe("BacaStatusSinkronTim", () => {
   it("menambahkan penanda konfigurasi pada keadaan store", async () => {
-    const keadaan = { status: "IDLE", cursor: null, lastSuccessAt: null, lastFailureAt: null, lastFailureMessage: null, summary: null, totalBaris: 0, belumCocok: 0 } as const;
+    const keadaan = { status: "IDLE", cursor: null, cursorJenis: "SNAPSHOT" as const, lastSuccessAt: null, lastFailureAt: null, lastFailureMessage: null, summary: null, totalBaris: 0, belumCocok: 0 } as const;
     const store = { baca: async () => keadaan } as never;
     const r = await new BacaStatusSinkronTim(store, false).execute();
     expect(r.ok && r.value).toEqual({ dikonfigurasi: false, ...keadaan });

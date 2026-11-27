@@ -168,6 +168,16 @@ Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian
 
 Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
 
+## Sinkronisasi tim Kinara
+
+Salinan baca keanggotaan tim (`kinara_tim_keanggotaan`) hanya ditulis layanan sinkronisasi. Pintu masuk tunggal: `SinkronkanTim` (tombol di `/sistem/sinkronisasi-tim`; cron memakai pintu yang sama). Tanpa cursor: snapshot awal. Selain itu: changes dari cursor tersimpan.
+
+- **Cursor.** Setelah snapshot, cursor = `snapshotCursor` (`cursor_jenis = SNAPSHOT`, dikirim sebagai `snapshotCursor`); setelah halaman changes pertama, cursor = `nextCursor` (`CHANGES`, dikirim sebagai `cursor`). Format keduanya berbeda di Kinara. Tiap halaman changes ditulis dan cursor dimajukan dalam satu transaksi; gagal di tengah tidak memajukan cursor, ulang melanjutkan dari halaman itu. Entri changes memuat keadaan lengkap, jadi menerapkan halaman yang sama dua kali menghasilkan keadaan yang sama.
+- **Lease.** Satu penulis sekaligus (lease + fencing token). Pemegang lease yang kedaluwarsa dan sudah diambil alih tidak bisa menulis.
+- **Changes tidak memuat NIP.** Kontrak Kinara (`docs/sync-api-tim.md`, kinara-app #56/#57/#58) hanya membawa `pegawaiId` Kinara, bukan NIP atau `menaraPegawaiId`. Keputusan: baris yang sudah ada mempertahankan NIP dan tautan pegawainya; keanggotaan baru meminjam NIP dan tautan dari keanggotaan lain milik orang yang sama (`kinara_pegawai_id`) dan nama/unit/periode dari tim yang sama. Bila orang atau tim itu belum dikenal, baris disimpan tak lengkap (`nip = ""` atau `tim_nama = ""`) dan sinkronisasi langsung diikuti snapshot penuh yang melengkapinya. Baris yang pegawainya belum cocok dicocokkan ulang lewat NIP pada tiap sinkronisasi.
+- **Dihapus di sumber.** Keanggotaan dengan `deletedAt`, atau pada tim yang dihapus (`TIM_DIHAPUS`), ditandai `dihapus_di_sumber` dan tidak dibuang oleh changes. `dihapus` pada ringkasan changes = jumlah baris bertanda; pada snapshot = jumlah baris yang disapu.
+- **Pemulihan.** Tombol "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) memuat ulang snapshot penuh dan membuang baris yang tak lagi dikirim Kinara, sehingga salinan sama dengan Kinara. Pakai bila changes gagal terus (mis. cursor ditolak setelah Kinara dipulihkan).
+
 ## Recovery
 
 Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui bun run db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.
