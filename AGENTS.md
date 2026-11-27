@@ -175,7 +175,7 @@ ketiganya dibaca lewat relasi, jadi setiap query yang menampilkan nama kursi
 wajib menyertakan `jabatan`. `Pegawai.jabatanId` nullable permanen karena
 sebagian roster hanya menuliskan "Staf ...".
 
-`UnitKerja.jabatanKepalaId` menunjuk jabatan resmi kepala unit dengan flag `Jabatan.pimpinanUnit`. Bagian/Subbagian Umum adalah tim organik, memakai `TimKerja.jabatanKetuaId`; pegawai tetap beralamat pada satker melalui `unitKerjaId`. Scope ketua tim belum memperluas scope KEPALA satker.
+`UnitKerja.jabatanKepalaId` menunjuk jabatan resmi kepala unit dengan flag `Jabatan.pimpinanUnit`. Bagian/Subbagian Umum bukan baris unit; Kepala Bagian Umum dikenali lewat `UnitKerja.jabatanKabagUmumId` dan pegawai tetap beralamat pada satker melalui `unitKerjaId`. Menara tidak punya modul tim kerja (ADR 0018).
 
 Seluruh penurunan jenis/jenjang dan normalisasi ejaan ada di
 `src/shared/utils/jabatan.ts` — jangan membuat tabel ejaan baru di tempat lain.

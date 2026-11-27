@@ -1,9 +1,5 @@
 import type { JenisSatker } from "@/generated/prisma/enums";
 
-// Hanya dipakai uji seed tim; layanan tiket tidak lagi membaca tim. Dihapus bersama modul tim (#79/#80).
-export const KODE_FUNGSI_TIM_SDM = "SDM";
-export const KODE_EKSTERNAL_TIM_SDM = "TIM_SDM";
-export const KODE_EKSTERNAL_SUBBAGIAN_UMUM = "92810";
 
 /** `petugasLayanan` = baris penetapan satker; `berlaku` sudah memperhitungkan masa, status, dan alamat. */
 export interface KonteksGerbang {

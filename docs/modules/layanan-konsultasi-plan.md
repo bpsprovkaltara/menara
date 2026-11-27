@@ -1,4 +1,5 @@
 # Plan v4: Kanal Konsultasi dan Permintaan Layanan Kepegawaian
+> **Catatan 2026-11-27 (#77, #80):** modul tim kerja Menara sudah dihapus (ADR 0018). Petugas layanan sekarang daftar `petugas_layanan` yang ditetapkan ADMIN per satker, bukan anggota Tim SDM atau pemangku ketua tim organik. Penyebutan Tim SDM, tim organik, dan keanggotaan tim di bawah adalah catatan keputusan lama dan tidak lagi menggambarkan sistem yang berjalan.
 
 > **Catatan 2026-10-08:** refactor `requireScoped` sudah di-merge (#14), jadi prasyarat §0 butir 1–2 terpenuhi; tanda [KOTOR] pada berkas bisa sudah basi, verifikasi ulang dengan `git status`. Spec: `docs/modules/layanan-konsultasi-spec.md`.
 
@@ -91,7 +92,7 @@ CI (`.github/workflows/ci.yml`) menjalankan `prisma migrate deploy` ke `menara_t
      - `kriteriaAksesTiket` dengan `pegawaiId: null` mengembalikan `null`.
    - `petugasDiSatker(p, gerbang)` mengembalikan `p.satkerId` hanya bila `p.pegawaiId ∈ gerbang.petugas`. Untuk gerbang tertutup hasilnya `null`.
 4. **Implementasi:** `src/core/services/akses-tiket.ts` **[BARU]**: `PembacaTiketBerkapasitas`, `petugasDiSatker`, `KriteriaAksesTiket`, `kriteriaAksesTiket`, `evaluasiKriteria`. Rumusnya ada di spec §7.3, dan fungsi ini mengimpor tipe dari `./gerbang-layanan`.
-5. `src/core/services/gerbang-layanan.ts` **[UBAH]**: tambahkan satu baris `export const KODE_EKSTERNAL_BAGIAN_UMUM = "92100";` tepat di bawah `KODE_EKSTERNAL_SUBBAGIAN_UMUM`. Fungsi tidak diubah.
+5. `src/core/services/gerbang-layanan.ts` **[UBAH]**: tambahkan satu baris konstanta kode eksternal Bagian Umum (sejarah; sudah tidak dipakai) tepat di bawah `KODE_EKSTERNAL_SUBBAGIAN_UMUM`. Fungsi tidak diubah.
 6. `src/core/services/audit-log.ts` **[UBAH]**: tambahkan `| "tiket"` ke `AuditEntityName`.
 
 ### R1.2 Port
@@ -559,10 +560,10 @@ Pemeriksaan manual:
 
 ⛔ Agent tidak menjalankan query ke DB produksi. Operator memastikan:
 
-1. Tim SDM (`tim_kerja.kode_eksternal = 'TIM_SDM'`) punya minimal satu anggota yang berlaku di satker provinsi.
-2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan **tidak** termasuk Tim SDM. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum.
-3. Setiap satker kab/kota punya pemangku jabatan ketua Subbagian Umum (`92810`) yang `AKTIF`. Bila tidak, layanan satker itu tampil "belum dibuka".
-4. Tidak ada anggota Tim SDM yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+1. Setiap satker yang melayani punya minimal satu petugas layanan berlaku (`petugas_layanan`).
+2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan **tidak** termasuk petugas layanan provinsi. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum.
+3. Satker tanpa petugas layanan berlaku tampil "belum dibuka".
+4. Tidak ada petugas layanan provinsi yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
 
 ## 6. Urutan merge dan rollback
 

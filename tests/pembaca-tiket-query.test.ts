@@ -155,7 +155,7 @@ describe("PrismaPembacaTiketQuery.muatPembaca", () => {
 
   it("tidak membaca tabel tim untuk penanda ini", async () => {
     const w = bangun({ user: baris("u", { jabatanId: "j", jenisSatker: "PROVINSI", jabatanKabagUmumId: "j" }) });
-    // prisma tiruan tidak punya timKerja: pembacaan tim akan melempar.
+    // prisma tiruan tidak punya tabel tim: pembacaan tim akan melempar.
     assert.equal((await w.query.muatPembaca("u")).kepalaBagianUmum, true);
   });
 });

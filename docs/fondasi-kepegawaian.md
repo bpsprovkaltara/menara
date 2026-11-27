@@ -1,7 +1,7 @@
 # Fondasi Pegawai & Jabatan — Catatan Keputusan
 
 - **Tanggal disepakati:** 2026-09-18
-- **Status:** Keputusan produk disepakati; implementasi bertahap. Referensi/golongan dan kepala unit/tim organik sudah tercermin schema. Bagian siklus hidup, riwayat otomatis, penugasan umum, penghapusan CRUD/SAFE_MERGE serta kontrak sync baru masih arah berikutnya; source aktif mengalahkan status historis.
+- **Status:** Keputusan produk disepakati; implementasi bertahap. Referensi/golongan dan kepala unit sudah tercermin schema. Bagian siklus hidup, riwayat otomatis, penugasan umum, penghapusan CRUD/SAFE_MERGE serta kontrak sync baru masih arah berikutnya; source aktif mengalahkan status historis.
 - **Sifat dokumen:** catatan keputusan (bukan spec implementasi). Kontrak ini dipertahankan durabel setelah artefak rencana diarsipkan.
 
 Dokumen ini berdiri sendiri: pembaca tidak perlu membaca percakapan yang
@@ -115,11 +115,10 @@ manusia yang tercatat audit.
 ### 4.2 Unit kerja dan kepala unit
 
 7. **Enam unit** dikelola di Menara: BPS Provinsi dan 5 BPS Kabupaten/Kota.
-   Bagian Umum dan Subbagian Umum bukan baris `unit_kerja`, melainkan tim
-   organik di bawah `FungsiTim` berkode `UMUM` (K1).
+   Bagian Umum dan Subbagian Umum bukan baris `unit_kerja`. Data tim
+   kerja tidak lagi dikelola Menara (ADR 0018).
 8. **Formasi tetap melekat pada satker.** `pegawai.unitKerjaId` selalu satker
-   dan merupakan satu-satunya alamat organisasi pegawai (K2). Keanggotaan
-   Bagian/Subbagian dicatat sebagai `KeanggotaanTim` berwaktu, bukan kolom
+   dan merupakan satu-satunya alamat organisasi pegawai (K2). Bagian/Subbagian bukan kolom
    lokasi kedua pada pegawai.
 9. **Penetapan kepala unit** tetap aksi manual tim Kepegawaian yang tercatat
    audit, dan merupakan satu-satunya penulis `kepala_id`. Syarat calon:
@@ -132,16 +131,12 @@ manusia yang tercatat audit.
 10. Setelah setiap impor, kepala tercatat yang tidak lagi memenuhi syarat
     muncul sebagai **peringatan drift** — tidak diperbaiki otomatis dan akses
     tidak dicabut diam-diam.
-11. **Bagian/Subbagian Umum adalah tim organik.** Keanggotaannya dicatat
-    berwaktu di dalam satker (K1–K2), dan ketuanya wajib pemangku jabatan
-    struktural yang ditautkan lewat `tim_kerja.jabatanKetuaId` (K3). Ini
-    membedakannya dari tim teknis yang ketuanya ditunjuk bebas. Ketua
-    Bagian/Subbagian tetap dapat memiliki role KEPALA, tetapi scope datanya
-    kosong yang sah dan setiap permukaan menampilkan `scope-empty-state`
-    sampai keanggotaan tim menjadi dasar scope pada bagian berikutnya (K4).
-    Scope tidak boleh dinaikkan ke seluruh satker. BPS Kabupaten/Kota tetap
-    berada di bawah BPS Provinsi (Peraturan BPS 5/2023 Pasal 8).
-
+11. **Bagian/Subbagian Umum bukan alamat kedua.** Ketua Bagian/Subbagian
+    tetap dapat memiliki role KEPALA, tetapi scope datanya kosong yang sah
+    dan setiap permukaan menampilkan `scope-empty-state`. Scope tidak boleh
+    dinaikkan ke seluruh satker. BPS Kabupaten/Kota tetap berada di bawah BPS
+    Provinsi (Peraturan BPS 5/2023 Pasal 8). Modul tim yang dulu mewadahi
+    tim organik sudah dihapus (ADR 0018, #80).
 ### 4.3 Siklus hidup dan riwayat
 
 12. **Riwayat jabatan dan riwayat pangkat dibuat otomatis** dari selisih antar
@@ -217,9 +212,9 @@ manusia yang tercatat audit.
 |---|---|
 | `2026-08-30-kepala-satker-dari-katalog-jabatan` | **Digantikan.** Anchor penetapan kepala pindah dari kursi formasi ke jabatan resmi, dan berlaku untuk semua unit |
 | `2026-08-29-katalog-jabatan-kanonis` | **Diamandemen.** Arti `jabatanId` kosong; kolom jenis/jenjang di tabel pegawai yang dulu dipertahankan kini dihapus |
-| `2026-09-03-tim-seragam-jabatan-penugasan` | **Diamandemen.** Keanggotaan tim digeneralisasi menjadi penugasan dengan tim opsional dan lingkup katalog |
+| `2026-09-03-tim-seragam-jabatan-penugasan` | **Diamandemen, lalu digantikan ADR 0018 (modul tim dihapus).** Keanggotaan tim digeneralisasi menjadi penugasan dengan tim opsional dan lingkup katalog |
 | `0005-data-import-strategy` | **Diamandemen.** Impor bulanan menjadi jalur operasional resmi, bukan pengisian awal |
-| `2026-08-24-tim-kerja-sumbu-kedua` | Tetap. Sifat append-only dipertahankan |
+| `2026-08-24-tim-kerja-sumbu-kedua` | **Digantikan** ADR 0018 (modul tim dihapus, #80) |
 | `2026-08-31-retire-existing-manual` | Tetap |
 | `0014-kepala-unit-dari-jabatan-resmi` | Menggantikan `0011-kepala-satker-dari-katalog-jabatan` (dulu `2026-08-30-kepala-satker-dari-katalog-jabatan`). Pohon 6 satker Pasal 8, `unit_kerja.jabatan_kepala_id` per satker, `TetapkanKepalaUnit`, satu alamat organisasi `pegawai.unit_kerja_id`, serta Bagian/Subbagian sebagai tim organik berketua jabatan struktural |
 

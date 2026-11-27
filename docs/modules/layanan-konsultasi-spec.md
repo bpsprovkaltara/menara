@@ -1,4 +1,5 @@
 # Spec v4: Kanal Konsultasi dan Permintaan Layanan Kepegawaian (Irisan 2 kontrak)
+> **Catatan 2026-11-27 (#77, #80):** modul tim kerja Menara sudah dihapus (ADR 0018). Petugas layanan sekarang daftar `petugas_layanan` yang ditetapkan ADMIN per satker, bukan anggota Tim SDM atau pemangku ketua tim organik. Penyebutan Tim SDM, tim organik, dan keanggotaan tim di bawah adalah catatan keputusan lama dan tidak lagi menggambarkan sistem yang berjalan.
 
 > **Catatan 2026-10-13:** Entri §16 disetujui pemilik dan ditulis sebagai kontrak §11 (`docs/layanan-kepegawaian.md`), dengan tambahan: lampiran dimajukan, dikerjakan sesudah R1 dan sebelum R2, dan gerbang produksi dibuka bersamanya (KT1 dibatalkan); penyimpanan `bytea`, 5 MB, 3 berkas per pesan, PDF/JPEG/PNG, tidak dapat dihapus (KT2 ditutup, ADR 0015); `SALINAN_SK` dibuka di R2, bersama laci Permintaan dan setelah lampiran tersedia (DIKABULKAN mensyaratkan paling sedikit satu lampiran petugas); satker tanpa buku nomor tidak ditawari `NOMOR_SK`; ADMIN provinsi boleh membuat buku untuk satker lain; catatan `DITERUSKAN` berupa teks bebas wajib. Label "R4" dipertahankan untuk lampiran, tetapi urutan rilis menjadi R1 → R4 → R2 → R3. Teks §16 di bawah menjadi sejarah; kontrak §11 yang berlaku. Spec lampiran terpisah masih harus ditulis.
 >
@@ -37,10 +38,9 @@
 Istilah domain:
 
 - **Satker** (satuan kerja): BPS Provinsi Kalimantan Utara dan lima BPS Kabupaten/Kota. Ini satu-satunya alamat pegawai (`Pegawai.unitKerjaId`). Kata "sub-unit" tidak dipakai.
-- **Bagian Umum** (BPS Provinsi) dan **Subbagian Umum** (BPS Kabupaten/Kota) adalah tim organik, bukan baris `unit_kerja` (ADR 0014). Kode eksternal masing-masing `92100` dan `92810`.
-- **Kepala Subbagian Umum (Kasubbag Umum):** pemangku jabatan ketua tim organik Subbagian Umum di satker kab/kota.
-- **Kepala Bagian Umum (Kabag Umum):** pemangku jabatan ketua tim organik Bagian Umum di satker provinsi.
-- **Tim SDM:** tim fungsi berkode eksternal `TIM_SDM` dengan fungsi `SDM`, hanya ada di satker provinsi (seed `6402b1a`).
+- **Bagian Umum** (BPS Provinsi) dan **Subbagian Umum** (BPS Kabupaten/Kota) bukan baris `unit_kerja` (ADR 0014). Kode eksternal masing-masing `92100` dan `92810`.
+- **Kepala Subbagian Umum (Kasubbag Umum):** pemangku jabatan Subbagian Umum di satker kab/kota (istilah lama).
+- **Kepala Bagian Umum (Kabag Umum):** pemangku jabatan `UnitKerja.jabatanKabagUmumId` di satker provinsi.
 - **Tim Kepegawaian:** sebutan fungsi yang menjawab layanan (§1). Dalam Menara, fungsi ini diwujudkan sebagai **petugas** gerbang.
 - **Petugas:** orang yang ditetapkan `gerbangAntrean`. Di satker kab/kota petugasnya pemangku Kasubbag Umum. Di satker provinsi petugasnya anggota Tim SDM yang sedang berlaku (§3).
 - **ADMIN provinsi:** akun dengan peran aktif ADMIN yang pegawainya beralamat di satker provinsi (§4, tambahan 26 September).
@@ -372,7 +372,7 @@ ALTER TABLE tiket ADD CONSTRAINT tiket_nomor_sk_bukan_turunan
   CHECK (jenis_permintaan::text IS DISTINCT FROM 'NOMOR_SK' OR asal_tiket_id IS NULL);
 ```
 
-Partial unique ditulis sebagai SQL mentah, bukan `@@unique(…, where:)` Prisma, mengikuti preseden `keanggotaan_tim` (ADR 0009 butir 3; `prisma/migrations/20260902163527_tim_seragam_jabatan_penugasan/migration.sql`). Setelah migrasi diterapkan, menjalankan `prisma migrate dev` sekali lagi **tidak boleh** menghasilkan migrasi baru (pemeriksaan drift, plan R3).
+Partial unique ditulis sebagai SQL mentah, bukan `@@unique(…, where:)` Prisma, mengikuti preseden migrasi lama (`prisma/migrations/20260902163527_tim_seragam_jabatan_penugasan/migration.sql`). Setelah migrasi diterapkan, menjalankan `prisma migrate dev` sekali lagi **tidak boleh** menghasilkan migrasi baru (pemeriksaan drift, plan R3).
 
 **R4:** di luar dokumen ini (`layanan-lampiran-spec.md`; penyimpanan sudah diputuskan di ADR 0015).
 
@@ -387,7 +387,7 @@ Partial unique ditulis sebagai SQL mentah, bukan `@@unique(…, where:)` Prisma,
 | `superAdmin` | ada `UserRole{ userId, role: SUPER_ADMIN }` |
 | `adminProvinsi` | `User.activeRole = ADMIN` dan `UnitKerja(satkerId){deletedAt: null}.jenisSatker = PROVINSI` |
 | `kepalaSatker` | (fail-closed: OR dua sumber) ada `UnitKerja{ deletedAt: null, jenisSatker: not null, kepalaId: pegawaiId }`, **atau** `UnitKerja(satkerId).jabatanKepalaId` tidak null dan sama dengan `Pegawai.jabatanId` |
-| `kepalaBagianUmum` | `UnitKerja(satkerId).jenisSatker = PROVINSI` dan `Pegawai.jabatanId` tidak null dan sama dengan `TimKerja{ kodeEksternal: "92100", deletedAt: null }.jabatanKetuaId` (konstanta baru `KODE_EKSTERNAL_BAGIAN_UMUM = "92100"`, ADR 0014) |
+| `kepalaBagianUmum` | `UnitKerja(satkerId).jenisSatker = PROVINSI` dan `Pegawai.jabatanId` tidak null dan sama dengan `UnitKerja(satkerId).jabatanKabagUmumId` |
 
 Bila `pegawaiId` null, semua flag pembuka akses (`adminProvinsi`) bernilai `false`.
 
@@ -397,7 +397,7 @@ Turunan:
 - `gerbangSendiri = gerbangAntrean(muatKonteks(satkerId))`. Bila `muatKonteks` mengembalikan `null`, gerbang dianggap tertutup.
 - `petugasDiSatkerId = satkerId` bila `pegawaiId ∈ gerbangSendiri.petugas`, selain itu `null`.
 
-Seorang pegawai hanya bisa menjadi petugas di satkernya sendiri. Ini dijamin `PrismaGerbangLayananQuery`: pemangku Kasubbag Umum difilter `unitKerjaId: satkerId`, dan anggota Tim SDM berlaku hanya bila `pegawai.unitKerjaId === satkerId`, `AKTIF`, dan masa keanggotaan serta masa tim berlaku (`src/infrastructure/database/repositories/PrismaGerbangLayananQuery.ts:42-53`). Petugas yang pindah jabatan, keluar Tim SDM, pensiun, atau terhapus otomatis kehilangan akses.
+Seorang pegawai hanya bisa menjadi petugas di satkernya sendiri. Penetapan `petugas_layanan` hanya berlaku bila pegawai `AKTIF`, belum terhapus, beralamat di satker itu, dan masa penetapan berlaku. Petugas yang pindah satker, pensiun, atau terhapus otomatis kehilangan akses.
 
 Use case memakai bentuk `PembacaTiket` dari `gerbang-layanan.ts:77-85` untuk `bolehMelihatTiket`/`bolehMenjawabTiket`.
 
@@ -624,7 +624,7 @@ Aturan tambahan:
 
 ### 10.1 Pola semua route
 
-Setiap route mengikuti pola `src/app/api/v1/tim-kerja/route.ts` dan `[id]/route.ts`:
+Setiap route mengikuti pola route `/api/v1` yang ada (mis. `src/app/api/v1/petugas-layanan/route.ts`):
 
 ```
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -730,7 +730,7 @@ Lokasi: `src/app/(dashboard)/layanan/`. Komponen dari salinan registry design sy
 | `layanan/[id]/page.tsx` | `resolveGetTiketUseCase()`. Bila `NotFoundError`, panggil `notFound()`. `SetBreadcrumbLabel` dengan judul **setelah** otorisasi lolos. `DetailHero` (judul, `#xxxxxxxx`, status, laci). Utas `<ol>` kronologis: setiap entri menampilkan `pengirim.namaLengkap` dan waktu WITA, dan entri status dirender sebagai baris sistem. Komponen klien: `balas-form.tsx` (bila `bolehMembalas`), `aksi-status.tsx` (`ConfirmDialog` untuk setiap `transisi`, catatan wajib sesuai §9.1), `tandai-dibaca.tsx` (`useEffect` sekali, `POST …/dibaca`, fail-silent). Status akhir: "Tiket ini sudah ditutup. Ajukan tiket baru untuk urusan lanjutan." Bila gerbang kosong: teks §8.1. R2 menambah tautan asal/turunan dan `buka-permintaan.tsx`. R3 menambah `catat-nomor.tsx` (select buku, input nomor dengan placeholder `polaContoh`, `DateInput`, select jenis SK, perihal final, `ConfirmDialog`), tampilan nomor yang tercatat atau batal, dan tombol batal bagi pemegang buku | R1 |
 | `layanan/buku-nomor/page.tsx` + `catat-langsung.tsx` + `batalkan-nomor.tsx` | Hanya untuk pemegang buku atau ADMIN provinsi; selain itu `redirect("/layanan")`. Register per buku dengan filter tahun dan paginasi 20 per halaman. Nomor BATAL tetap tampil dengan label dan alasan. Aksi "Catat langsung" dan "Batalkan" (alasan wajib) hanya untuk pemegang buku | R3 |
 
-**Datepicker:** `DateInput` dari `src/presentation/components/forms/inputs.tsx` (membungkus DS `DatePicker`; sudah dipakai di `src/app/(dashboard)/(kepegawaian)/tim-kerja/anggota-drawer.tsx`). Tidak membuat komponen baru.
+**Datepicker:** `DateInput` dari `src/presentation/components/forms/inputs.tsx` (membungkus DS `DatePicker`). Tidak membuat komponen baru.
 
 **Navigasi:** `NavIconKey` ditambah `"layanan"`, dan `NAV_ICONS.layanan = MessagesSquare` dari `lucide-react`. `NAV_DEFS` ditambah `{ href: "/layanan", label: "Layanan Kepegawaian", icon: "layanan", group: "kepegawaian", roles: null }`. `breadcrumb-config.ts` `SEGMENT_LABELS` ditambah `layanan`, `antrean`, `baru`, dan (R3) `buku-nomor`.
 
@@ -936,7 +936,7 @@ Ringkasan: 68 temuan ber-ID — **diterima 59, diterima sebagian 6** (K1, S1, S5
 | S7 | Diterima | `tanpaNul`; P2002 ditangkap sendiri; `details = { alasan }` | §10.3, §10.4 |
 | S8 | Diterima | Kode tiket tahunan dibuang (keputusan pemilik) | D12 |
 | S9 | Diterima | Test arsitektur menjaga kolom snapshot tiket | plan R1 `layanan-arsitektur` |
-| S10 | Ditolak (di luar lingkup) | Postur CSRF sama dengan seluruh route `/api/v1` POST yang ada (pola `tim-kerja/route.ts`). Bila perlu diperbaiki, perbaikannya untuk seluruh repo, bukan khusus modul ini | §13 red-team |
+| S10 | Ditolak (di luar lingkup) | Postur CSRF sama dengan seluruh route `/api/v1` POST yang ada (pola route yang ada). Bila perlu diperbaiki, perbaikannya untuk seluruh repo, bukan khusus modul ini | §13 red-team |
 | T1 | Diterima | `z.iso.date()` | §10.3 |
 | T2 | Diterima | Tinjau `migration.sql` sebelum diterapkan; ada pemeriksaan drift | plan R1/R2/R3 langkah migrasi |
 | T3 | Diterima | Koreksi lewat tiket mempertahankan pemohon; entri dan pemberitahuan pembatalan; `tiketId` dibuang dari catat langsung | §9.3 R3, §10.3 |
