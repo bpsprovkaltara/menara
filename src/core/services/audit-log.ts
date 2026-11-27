@@ -11,7 +11,8 @@ export type AuditEntityName =
   | "tim_kerja"
   | "keanggotaan_tim"
   | "tiket"
-  | "petugas_layanan";
+  | "petugas_layanan"
+  | "kinara_tim_sync";
 
 /**
  * Port struktural transaksi untuk audit log: subset minimal kemampuan yang

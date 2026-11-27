@@ -78,6 +78,35 @@ for (const email of ["kepala@test.local", "pegawai@test.local"]) {
   });
 }
 
+// Halaman status sinkronisasi tim dari Kinara: admin saja. Env uji tanpa Kinara, jadi "belum dikonfigurasi".
+const SINKRON = "/sistem/sinkronisasi-tim";
+for (const email of ["superadmin@test.local", "admin@test.local"]) {
+  test.describe(`${email} sinkronisasi tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+    test("membuka status dan melihat sinkronisasi belum dikonfigurasi", async ({ page }) => {
+      await page.goto(SINKRON);
+      await expect(page).toHaveURL((url) => url.pathname === SINKRON);
+      await expect(page.getByRole("heading", { name: "Sinkronisasi Tim dari Kinara" })).toBeVisible();
+      await expect(page.getByText("Sinkronisasi belum dikonfigurasi.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sinkronkan sekarang" })).toBeDisabled();
+      await periksaAksesibilitas(page);
+      // Tanpa konfigurasi, pemicu API menolak tanpa panggilan keluar.
+      expect((await page.request.post("/api/v1/sinkronisasi-tim")).status()).toBe(409);
+    });
+  });
+}
+for (const email of ["kepala@test.local", "pegawai@test.local"]) {
+  test.describe(`${email} sinkronisasi tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+    test("ditolak di halaman dan API", async ({ page }) => {
+      await page.goto(SINKRON);
+      await expect(page).not.toHaveURL((url) => url.pathname === SINKRON);
+      expect((await page.request.get("/api/v1/sinkronisasi-tim")).status()).toBe(403);
+      expect((await page.request.post("/api/v1/sinkronisasi-tim")).status()).toBe(403);
+    });
+  });
+}
+
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
   await masuk(page, "nonaktif@test.local", TEST_PASSWORD);
   await expect(page.getByText("Email atau password salah")).toBeVisible();
