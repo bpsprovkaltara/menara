@@ -50,7 +50,8 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     changeType: KinaraChangeItem["changeType"] = "UBAH_STATUS",
     over: Partial<KinaraChangeItem["membership"]> = {},
   ): KinaraChangeItem => {
-    const { pegawai: _p, tim, ...m } = k;
+    const { tim, ...m } = k;
+    delete (m as { pegawai?: unknown }).pegawai;
     const timTim = changeType.startsWith("TIM_") ? { ...tim, deletedAt: changeType === "TIM_DIHAPUS" ? "2026-03-01T00:00:00.000Z" : null } : undefined;
     return { cursor: `k-${randomUUID()}`, changeType, occurredAt: "2026-02-01T00:00:00.000Z", membership: { ...m, ...(timTim ? { tim: timTim } : {}), ...over } };
   };

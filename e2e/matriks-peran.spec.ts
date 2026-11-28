@@ -59,6 +59,7 @@ const PETUGAS = "/petugas-layanan";
 for (const email of ["superadmin@test.local", "admin@test.local"]) {
   test.describe(`${email} petugas layanan`, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("membuka halaman dan melihat daftar kosong per satker", async ({ page }) => {
       await page.goto(PETUGAS);
       await expect(page).toHaveURL((url) => url.pathname === PETUGAS);
@@ -71,6 +72,7 @@ for (const email of ["superadmin@test.local", "admin@test.local"]) {
 for (const email of ["kepala@test.local", "pegawai@test.local"]) {
   test.describe(`${email} petugas layanan`, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("ditolak di halaman dan API", async ({ page }) => {
       await page.goto(PETUGAS);
       await expect(page).not.toHaveURL((url) => url.pathname === PETUGAS);
@@ -84,6 +86,7 @@ const SINKRON = "/sistem/sinkronisasi-tim";
 for (const email of ["superadmin@test.local", "admin@test.local"]) {
   test.describe(`${email} sinkronisasi tim`, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("membuka status dan melihat sinkronisasi belum dikonfigurasi", async ({ page }) => {
       await page.goto(SINKRON);
       await expect(page).toHaveURL((url) => url.pathname === SINKRON);
@@ -99,6 +102,7 @@ for (const email of ["superadmin@test.local", "admin@test.local"]) {
 for (const email of ["kepala@test.local", "pegawai@test.local"]) {
   test.describe(`${email} sinkronisasi tim`, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("ditolak di halaman dan API", async ({ page }) => {
       await page.goto(SINKRON);
       await expect(page).not.toHaveURL((url) => url.pathname === SINKRON);
@@ -113,6 +117,7 @@ const PROFIL_SATU = `/pegawai/${PEGAWAI_UJI.statistisiMuda}`;
 for (const email of ["superadmin@test.local", "admin@test.local"]) {
   test.describe(`${email} riwayat tim`, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("profil menampilkan riwayat, catatan, status dan asal sebagai teks, tanpa baris dihapus", async ({ page }) => {
       await page.goto(PROFIL_SATU);
       const panel = page.getByTestId("riwayat-tim");
@@ -134,6 +139,7 @@ const SAYA_RIWAYAT: Array<[string, string, string, string]> = [
 for (const [email, tim, miliknya, bukan] of SAYA_RIWAYAT) {
   test.describe(`${email} riwayat tim`, () => {
     test.use({ storageState: berkasStatus(email) });
+
     test("halaman saya menampilkan riwayat dan catatan sendiri saja", async ({ page }) => {
       await page.goto("/saya");
       const panel = page.getByTestId("riwayat-tim");
@@ -144,8 +150,10 @@ for (const [email, tim, miliknya, bukan] of SAYA_RIWAYAT) {
     });
   });
 }
+
 test.describe("kepala@test.local riwayat tim", () => {
   test.use({ storageState: berkasStatus("kepala@test.local") });
+
   test("profil pegawai tidak terbuka dan catatan tidak sampai ke klien", async ({ page }) => {
     await page.goto(PROFIL_SATU);
     await expect(page).toHaveURL((url) => url.pathname === "/dashboard");

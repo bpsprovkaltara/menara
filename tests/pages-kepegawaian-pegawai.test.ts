@@ -91,9 +91,6 @@ vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions", () 
 }));
 import PegawaiPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/page";
 import PegawaiDetailPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/page";
-import PegawaiEditPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/edit/page";
-import KesehatanDataPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/kesehatan-data/page";
-import { NotFoundError } from "../src/core/errors/domain-error";
 import { formatDurasi, hitungMasaKerja, hitungUsia } from "../src/shared/utils/masa-kerja";
 
 const okv = <T>(value: T) => ({ ok: true as const, value });

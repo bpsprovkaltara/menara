@@ -23,3 +23,10 @@ export async function tanamRiwayatTim(databaseUrl: string): Promise<void> {
     await prisma.$disconnect();
   }
 }
+
+// CI menguji image tanpa webServer Playwright, jadi siapkan-db tidak jalan: tanam lewat CLI.
+if (import.meta.main) {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL wajib untuk menanam riwayat tim");
+  await tanamRiwayatTim(url);
+}
