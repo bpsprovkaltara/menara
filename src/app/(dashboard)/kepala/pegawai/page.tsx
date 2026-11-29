@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { resolveListPegawaiUseCase, resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
@@ -95,7 +96,12 @@ export default async function KepalaPegawaiPage({
             {rows.map((p) => (
               <TableRow key={p.id}>
                 <TableCell>
-                  <div className="font-medium">{p.namaLengkap}</div>
+                  <Link
+                    href={`/kepala/pegawai/${p.id}`}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {p.namaLengkap}
+                  </Link>
                   <div className="text-xs text-muted-foreground">{p.nip}</div>
                 </TableCell>
                 <TableCell>{p.jabatan}</TableCell>

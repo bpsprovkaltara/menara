@@ -159,6 +159,30 @@ test.describe("kepala@test.local riwayat tim", () => {
     await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
     await expect(page.getByText(CATATAN_SATU)).toHaveCount(0);
   });
+
+  test("daftar menautkan ke detail unit sendiri; id tak dikenal 404", async ({ page }) => {
+    await page.goto("/kepala/pegawai");
+    await page.getByRole("link", { name: "Nadya Prameswari" }).first().click();
+    await expect(page).toHaveURL((url) => url.pathname.startsWith("/kepala/pegawai/"));
+    await expect(page.getByTestId("riwayat-tim")).toBeVisible();
+    await periksaAksesibilitas(page);
+
+    const respons = await page.goto("/kepala/pegawai/00000000-0000-0000-0000-00000000dead");
+    expect(respons?.status()).toBe(404);
+  });
+});
+
+test.describe("peran lain tidak membuka /kepala/pegawai/[id]", () => {
+  for (const email of ["admin@test.local", "pegawai@test.local"]) {
+    test.describe(email, () => {
+      test.use({ storageState: berkasStatus(email) });
+
+      test("dialihkan", async ({ page }) => {
+        await page.goto(`/kepala/pegawai/${PEGAWAI_UJI.statistisiMuda}`);
+        await expect(page).not.toHaveURL((url) => url.pathname.startsWith("/kepala/"));
+      });
+    });
+  }
 });
 
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
