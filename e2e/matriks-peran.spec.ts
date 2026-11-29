@@ -164,11 +164,15 @@ test.describe("kepala@test.local riwayat tim", () => {
     await page.goto("/kepala/pegawai");
     await page.getByRole("link", { name: "Nadya Prameswari" }).first().click();
     await expect(page).toHaveURL((url) => url.pathname.startsWith("/kepala/pegawai/"));
-    await expect(page.getByTestId("riwayat-tim")).toBeVisible();
+    const panel = page.getByTestId("riwayat-tim");
+    await expect(panel.getByText("Tim Sintetis Satu")).toBeVisible();
+    await expect(panel.getByText(CATATAN_SATU)).toBeVisible();
     await periksaAksesibilitas(page);
 
-    const respons = await page.goto("/kepala/pegawai/00000000-0000-0000-0000-00000000dead");
-    expect(respons?.status()).toBe(404);
+    // Streaming (loading.tsx) membuat status 200; yang dijamin adalah tampilan 404 tanpa panel.
+    await page.goto("/kepala/pegawai/00000000-0000-0000-0000-00000000dead");
+    await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+    await expect(page.getByTestId("riwayat-tim")).toHaveCount(0);
   });
 });
 
