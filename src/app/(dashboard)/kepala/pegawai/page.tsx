@@ -20,7 +20,7 @@ import {
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { parsePageParam } from "@/shared/utils/pagination";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
-import { AppTablePagination } from "@/presentation/lib/ds-link";
+import { AppLinkButton, AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -95,7 +95,9 @@ export default async function KepalaPegawaiPage({
             {rows.map((p) => (
               <TableRow key={p.id}>
                 <TableCell>
-                  <div className="font-medium">{p.namaLengkap}</div>
+                  <AppLinkButton variant="link" href={`/kepala/pegawai/${p.id}`} className="font-medium">
+                    {p.namaLengkap}
+                  </AppLinkButton>
                   <div className="text-xs text-muted-foreground">{p.nip}</div>
                 </TableCell>
                 <TableCell>{p.jabatan}</TableCell>
