@@ -117,7 +117,7 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
       ["usulan_kp", "ent-u1", 10],
       ["ak_bulanan", "ent-ak1", 20],
       ["usulan_kp", "ent-u2", 30],
-      ["tim_kerja", "ent-tk", 40], // bukan entitas dashboard
+      ["unit_kerja", "ent-tk", 40], // bukan entitas dashboard
     ] as const) {
       const id = randomUUID();
       auditIds.push(id);
@@ -213,7 +213,7 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
   describe("listAktivitasAudit", () => {
     it("hanya entitas ak_bulanan/usulan_kp, terurut occurredAt desc, dibatasi take", async () => {
       const rows = await repo.listAktivitasAudit(2);
-      // Baris tim_kerja terbaru tersaring keluar meski paling baru.
+      // Baris unit_kerja terbaru tersaring keluar meski paling baru.
       expect(rows).toHaveLength(2);
       expect(rows.every((r) => r.entity === "usulan_kp" || r.entity === "ak_bulanan")).toBe(true);
       // Dua baris termuda milik berkas ini: ent-u2 (menit 30) lalu ent-ak1 (menit 20).

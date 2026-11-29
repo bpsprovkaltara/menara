@@ -1,8 +1,0 @@
-[
-  { "kode": "KETUA", "nama": "Ketua", "sortOrder": 10 },
-  { "kode": "ANGGOTA", "nama": "Anggota", "sortOrder": 20 },
-  { "kode": "GARDA", "nama": "Garda", "sortOrder": 30 },
-  { "kode": "PPK", "nama": "PPK", "sortOrder": 40 },
-  { "kode": "PENGELOLA_APLIKASI", "nama": "Pengelola Aplikasi Internal", "sortOrder": 50 },
-  { "kode": "BENDAHARA_PENGELUARAN", "nama": "Bendahara Pengeluaran", "sortOrder": 60 }
-]

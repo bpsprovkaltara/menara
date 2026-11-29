@@ -152,14 +152,6 @@ enum StatusUjiKompetensi {
   LULUS
 }
 
-/// Asal baris keanggotaan. MANUAL untuk input admin di rilis pertama.
-/// PENGAJUAN dan KIPAPP disiapkan untuk modul lanjutan (lihat §18).
-enum SumberKeanggotaan {
-  MANUAL
-  PENGAJUAN
-  KIPAPP
-}
-
 // ─── Akun & Organisasi ───────────────────────────────────────────────────────
 
 model User {
@@ -181,6 +173,7 @@ model User {
   dokumen                      DokumenKepegawaian[] @relation("DokumenUploadedBy")
   rencanaPenugasanCreated      RencanaPenugasan[]   @relation("RencanaPenugasanCreatedBy")
   periodePerencanaanFinalisasi PeriodePerencanaan[] @relation("PeriodePerencanaanFinalisasiOleh")
+  petugasLayananDitetapkan     PetugasLayanan[]     @relation("PetugasLayananDitetapkanOleh")
 
   @@map("users")
 }
@@ -198,42 +191,48 @@ model UserRole {
 }
 
 model UnitKerja {
-  id              String       @id @default(uuid())
-  code            String
-  name            String
-  level           Int          @default(1)
-  parentId        String?      @map("parent_id")
-  kepalaId        String?      @map("kepala_id")
-  sortOrder       Float        @default(65535) @map("sort_order")
+  id                 String       @id @default(uuid())
+  code               String
+  name               String
+  level              Int          @default(1)
+  parentId           String?      @map("parent_id")
+  kepalaId           String?      @map("kepala_id")
+  sortOrder          Float        @default(65535) @map("sort_order")
   // Atribut satker (kodeBps, jenisSatker) dan kunci SIMPEG (kodeOrg, wilayah).
-  kodeBps         String?      @unique(where: { deletedAt: null }) @map("kode_bps")
-  kodeOrg         String?      @map("kode_org")
-  jenisSatker     JenisSatker? @map("jenis_satker")
+  kodeBps            String?      @unique(where: { deletedAt: null }) @map("kode_bps")
+  kodeOrg            String?      @map("kode_org")
+  jenisSatker        JenisSatker? @map("jenis_satker")
   /// Teks kolom Wilayah SIMPEG, mis. "Kab. Nunukan". Bersama kodeOrg menjadi kunci impor.
-  wilayah         String?      @map("wilayah")
+  wilayah            String?      @map("wilayah")
   /// Jabatan resmi kepala unit ini (flag pimpinanUnit). Syarat penetapan kepala.
-  jabatanKepalaId String?      @map("jabatan_kepala_id")
-  createdAt       DateTime     @default(now()) @map("created_at")
-  updatedAt       DateTime     @updatedAt @map("updated_at")
-  deletedAt       DateTime?    @map("deleted_at")
-  createdById     String?      @map("created_by_id")
+  jabatanKepalaId    String?      @map("jabatan_kepala_id")
+  /// Jabatan yang berperan sebagai Kepala Bagian Umum. Hanya satker provinsi;
+  /// dibaca pembaca tiket untuk mengenali Kepala Bagian Umum.
+  jabatanKabagUmumId String?      @map("jabatan_kabag_umum_id")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  deletedAt          DateTime?    @map("deleted_at")
+  createdById        String?      @map("created_by_id")
 
-  parent         UnitKerja?       @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
-  children       UnitKerja[]      @relation("UnitKerjaHierarchy")
-  kepala         Pegawai?         @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
-  jabatanKepala  Jabatan?         @relation("UnitKerjaJabatanKepala", fields: [jabatanKepalaId], references: [id], onDelete: Restrict)
-  createdBy      User?            @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
-  pegawai        Pegawai[]        @relation("PegawaiUnitKerja")
-  riwayat        RiwayatJabatan[]
-  formasiJabatan FormasiJabatan[]
-  keanggotaanTim KeanggotaanTim[]
-  tiket          Tiket[]          @relation("TiketSatker")
-  abkNameMappings AbkNameMapping[]
-  abkConflictSources AbkConflictObservation[]
+  parent               UnitKerja?               @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
+  children             UnitKerja[]              @relation("UnitKerjaHierarchy")
+  kepala               Pegawai?                 @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  jabatanKepala        Jabatan?                 @relation("UnitKerjaJabatanKepala", fields: [jabatanKepalaId], references: [id], onDelete: Restrict)
+  jabatanKabagUmum     Jabatan?                 @relation("UnitKerjaJabatanKabagUmum", fields: [jabatanKabagUmumId], references: [id], onDelete: Restrict)
+  createdBy            User?                    @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
+  pegawai              Pegawai[]                @relation("PegawaiUnitKerja")
+  riwayat              RiwayatJabatan[]
+  formasiJabatan       FormasiJabatan[]
+  tiket                Tiket[]                  @relation("TiketSatker")
+  abkNameMappings      AbkNameMapping[]
+  abkConflictSources   AbkConflictObservation[]
+  petugasLayanan       PetugasLayanan[]
+  kinaraTimKeanggotaan KinaraTimKeanggotaan[]
 
   @@unique([code], where: { deletedAt: null })
   @@unique([kodeOrg, wilayah], where: { deletedAt: null }, map: "unit_kerja_kode_org_wilayah_aktif_key")
   @@index([jabatanKepalaId])
+  @@index([jabatanKabagUmumId])
   @@map("unit_kerja")
 }
 
@@ -302,7 +301,7 @@ model Jabatan {
   digantikanOleh Jabatan?         @relation("JabatanPengganti", fields: [digantikanOlehId], references: [id], onDelete: Restrict)
   menggantikan   Jabatan[]        @relation("JabatanPengganti")
   unitDipimpin   UnitKerja[]      @relation("UnitKerjaJabatanKepala")
-  timDiketuai    TimKerja[]       @relation("TimKerjaJabatanKetua")
+  unitKabagUmum  UnitKerja[]      @relation("UnitKerjaJabatanKabagUmum")
 
   @@index([jenisJabatan])
   @@index([rumpun])
@@ -439,13 +438,13 @@ model Pegawai {
   updatedAt          DateTime           @updatedAt @map("updated_at")
   deletedAt          DateTime?          @map("deleted_at")
 
-  unitKerja             UnitKerja               @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
-  atasan                Pegawai?                @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
-  bawahan               Pegawai[]               @relation("PegawaiHierarchy")
-  golonganRef           Golongan?               @relation(fields: [golonganId], references: [id])
-  jabatanRef            Jabatan?                @relation(fields: [jabatanId], references: [id], onDelete: Restrict)
-  jenjangJabatan        JenjangJabatan?         @relation(fields: [jenjangJabatanId], references: [id])
-  kepalaUnitKerja       UnitKerja[]             @relation("UnitKerjaKepala")
+  unitKerja             UnitKerja                @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
+  atasan                Pegawai?                 @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
+  bawahan               Pegawai[]                @relation("PegawaiHierarchy")
+  golonganRef           Golongan?                @relation(fields: [golonganId], references: [id])
+  jabatanRef            Jabatan?                 @relation(fields: [jabatanId], references: [id], onDelete: Restrict)
+  jenjangJabatan        JenjangJabatan?          @relation(fields: [jenjangJabatanId], references: [id])
+  kepalaUnitKerja       UnitKerja[]              @relation("UnitKerjaKepala")
   riwayatJabatan        RiwayatJabatan[]
   dokumen               DokumenKepegawaian[]
   profilPengembangan    ProfilPengembangan?
@@ -457,15 +456,16 @@ model Pegawai {
   penilaianMutasi       PenilaianMutasi[]
   penilaianTugasBelajar PenilaianTugasBelajar[]
   usulanKenaikanPangkat UsulanKenaikanPangkat[]
-  userAkun              User?                   @relation("UserPegawai")
-  rekomendasiDiterima   RekomendasiKepala[]     @relation("RekomendasiPegawai")
-  rekomendasiDiajukan   RekomendasiKepala[]     @relation("RekomendasiPengusul")
-  keanggotaanTim        KeanggotaanTim[]
-  tiketDimiliki         Tiket[]                 @relation("TiketPemilik")
-  tiketDibuat           Tiket[]                 @relation("TiketDibuatOleh")
-  tiketEntri            TiketEntri[]            @relation("TiketEntriPengirim")
-  tiketBacaan           TiketBacaan[]           @relation("TiketBacaanPegawai")
-  abkNameMappings AbkNameMapping[]
+  userAkun              User?                    @relation("UserPegawai")
+  rekomendasiDiterima   RekomendasiKepala[]      @relation("RekomendasiPegawai")
+  rekomendasiDiajukan   RekomendasiKepala[]      @relation("RekomendasiPengusul")
+  petugasLayanan        PetugasLayanan[]
+  kinaraTimKeanggotaan  KinaraTimKeanggotaan[]
+  tiketDimiliki         Tiket[]                  @relation("TiketPemilik")
+  tiketDibuat           Tiket[]                  @relation("TiketDibuatOleh")
+  tiketEntri            TiketEntri[]             @relation("TiketEntriPengirim")
+  tiketBacaan           TiketBacaan[]            @relation("TiketBacaanPegawai")
+  abkNameMappings       AbkNameMapping[]
   abkConflicts          AbkConflictObservation[]
 
   @@index([unitKerjaId])
@@ -535,16 +535,16 @@ model DokumenKepegawaian {
 // ─── Modul Perencanaan Kebutuhan (ABK) ───────────────────────────────────────
 
 model AbkNameMapping {
-  id              String   @id @default(uuid())
-  satkerId        String   @map("satker_id")
-  namaSumber      String   @map("nama_sumber")
-  namaNormal      String   @map("nama_normal")
-  pegawaiId       String   @map("pegawai_id")
-  alasan          String
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-  satker          UnitKerja @relation(fields: [satkerId], references: [id], onDelete: Restrict)
-  pegawai         Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  id         String    @id @default(uuid())
+  satkerId   String    @map("satker_id")
+  namaSumber String    @map("nama_sumber")
+  namaNormal String    @map("nama_normal")
+  pegawaiId  String    @map("pegawai_id")
+  alasan     String
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  satker     UnitKerja @relation(fields: [satkerId], references: [id], onDelete: Restrict)
+  pegawai    Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
 
   @@unique([satkerId, namaNormal])
   @@index([pegawaiId])
@@ -553,18 +553,18 @@ model AbkNameMapping {
 
 /// Asal konflik tidak dihapus saat satker/penempatan diperbaiki.
 model AbkConflictObservation {
-  id                  String   @id @default(uuid())
-  pegawaiId           String   @map("pegawai_id")
-  satkerSumberId      String   @map("satker_sumber_id")
-  namaJabatanSumber   String   @map("nama_jabatan_sumber")
-  sourceRow           Int      @map("source_row")
+  id                  String                  @id @default(uuid())
+  pegawaiId           String                  @map("pegawai_id")
+  satkerSumberId      String                  @map("satker_sumber_id")
+  namaJabatanSumber   String                  @map("nama_jabatan_sumber")
+  sourceRow           Int                     @map("source_row")
   workbook            String
   regulation          String
-  observedUnitKerjaId String   @map("observed_unit_kerja_id")
-  observedAt          DateTime @default(now()) @map("observed_at")
-  active              Boolean  @default(true)
-  pegawai             Pegawai  @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
-  satkerSumber        UnitKerja @relation(fields: [satkerSumberId], references: [id], onDelete: Restrict)
+  observedUnitKerjaId String                  @map("observed_unit_kerja_id")
+  observedAt          DateTime                @default(now()) @map("observed_at")
+  active              Boolean                 @default(true)
+  pegawai             Pegawai                 @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  satkerSumber        UnitKerja               @relation(fields: [satkerSumberId], references: [id], onDelete: Restrict)
   history             AbkConflictTransition[]
 
   @@unique([pegawaiId, satkerSumberId, namaJabatanSumber], map: "abk_conflict_origin_key")
@@ -574,12 +574,12 @@ model AbkConflictObservation {
 
 /// Append-only, ditulis trigger bersama koreksi pegawai/penugasan.
 model AbkConflictTransition {
-  id            BigInt   @id @default(autoincrement())
-  observationId String   @map("observation_id")
+  id            BigInt                 @id @default(autoincrement())
+  observationId String                 @map("observation_id")
   active        Boolean
   reason        String
-  unitKerjaId   String   @map("unit_kerja_id")
-  occurredAt    DateTime @default(now()) @map("occurred_at")
+  unitKerjaId   String                 @map("unit_kerja_id")
+  occurredAt    DateTime               @default(now()) @map("occurred_at")
   observation   AbkConflictObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
 
   @@index([observationId, occurredAt])
@@ -1042,99 +1042,24 @@ model RekomendasiKepala {
   @@map("rekomendasi_kepala")
 }
 
-// ─── Modul Tim Kerja ──────────────────────────────────────────────────────────
+/// Petugas layanan per satker (ADR 0018). Berdiri sendiri, bukan turunan data tim.
+/// Baris tidak dihapus: mengakhiri penetapan mengisi `tanggalSelesai` (eksklusif).
+model PetugasLayanan {
+  id               String    @id @default(uuid())
+  satkerId         String    @map("satker_id")
+  pegawaiId        String    @map("pegawai_id")
+  tanggalMulai     DateTime  @map("tanggal_mulai") @db.Date
+  tanggalSelesai   DateTime? @map("tanggal_selesai") @db.Date
+  ditetapkanOlehId String?   @map("ditetapkan_oleh_id")
+  ditetapkanPada   DateTime  @default(now()) @map("ditetapkan_pada")
 
-model FungsiTim {
-  id        String    @id @default(uuid())
-  kode      String
-  nama      String
-  deskripsi String?
-  sortOrder Float     @default(65535) @map("sort_order")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
+  satker         UnitKerja @relation(fields: [satkerId], references: [id], onDelete: Restrict)
+  pegawai        Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+  ditetapkanOleh User?     @relation("PetugasLayananDitetapkanOleh", fields: [ditetapkanOlehId], references: [id], onDelete: SetNull)
 
-  tim TimKerja[]
-
-  @@map("fungsi_tim")
-}
-
-/// Katalog jabatan penugasan. Bukan enum — admin menambah tanpa migrasi.
-model JabatanPenugasan {
-  id        String    @id @default(uuid())
-  kode      String // immutable setelah create; pola FungsiTim.kode
-  nama      String
-  deskripsi String?
-  sortOrder Float     @default(65535) @map("sort_order")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-
-  slotTim     TimJabatanPenugasan[]
-  keanggotaan KeanggotaanTim[]
-
-  @@map("jabatan_penugasan")
-}
-
-model TimKerja {
-  id                     String        @id @default(uuid())
-  fungsiTimId            String?       @map("fungsi_tim_id")
-  /// Jabatan struktural yang wajib dipegang ketua tim organik (flag pimpinanUnit).
-  /// Null untuk tim teknis, yang ketuanya ditunjuk bebas.
-  jabatanKetuaId         String?       @map("jabatan_ketua_id")
-  nama                   String
-  deskripsi              String?
-  kodeEksternal          String?       @map("kode_eksternal")
-  berlakuPadaJenisSatker JenisSatker[] @map("berlaku_pada_jenis_satker")
-  tglMulai               DateTime?     @map("tgl_mulai") @db.Date
-  tglSelesai             DateTime?     @map("tgl_selesai") @db.Date
-  createdAt              DateTime      @default(now()) @map("created_at")
-  updatedAt              DateTime      @updatedAt @map("updated_at")
-  deletedAt              DateTime?     @map("deleted_at")
-
-  fungsi       FungsiTim?            @relation(fields: [fungsiTimId], references: [id])
-  jabatanKetua Jabatan?              @relation("TimKerjaJabatanKetua", fields: [jabatanKetuaId], references: [id], onDelete: Restrict)
-  slot         TimJabatanPenugasan[]
-  keanggotaan  KeanggotaanTim[]
-
-  @@index([fungsiTimId])
-  @@index([jabatanKetuaId])
-  @@map("tim_kerja")
-}
-
-model TimJabatanPenugasan {
-  timKerjaId         String @map("tim_kerja_id")
-  jabatanPenugasanId String @map("jabatan_penugasan_id")
-
-  tim              TimKerja         @relation(fields: [timKerjaId], references: [id])
-  jabatanPenugasan JabatanPenugasan @relation(fields: [jabatanPenugasanId], references: [id])
-
-  @@id([timKerjaId, jabatanPenugasanId])
-  @@map("tim_jabatan_penugasan")
-}
-
-model KeanggotaanTim {
-  id                 String            @id @default(uuid())
-  timKerjaId         String            @map("tim_kerja_id")
-  unitKerjaId        String            @map("unit_kerja_id")
-  pegawaiId          String            @map("pegawai_id")
-  jabatanPenugasanId String            @map("jabatan_penugasan_id")
-  sumber             SumberKeanggotaan @default(MANUAL)
-  tglMulai           DateTime          @map("tgl_mulai") @db.Date
-  tglSelesai         DateTime?         @map("tgl_selesai") @db.Date
-  keterangan         String?
-  createdAt          DateTime          @default(now()) @map("created_at")
-  updatedAt          DateTime          @updatedAt @map("updated_at")
-
-  tim              TimKerja         @relation(fields: [timKerjaId], references: [id])
-  unitKerja        UnitKerja        @relation(fields: [unitKerjaId], references: [id])
-  pegawai          Pegawai          @relation(fields: [pegawaiId], references: [id])
-  jabatanPenugasan JabatanPenugasan @relation(fields: [jabatanPenugasanId], references: [id])
-
+  @@index([satkerId])
   @@index([pegawaiId])
-  @@index([timKerjaId])
-  @@index([unitKerjaId])
-  @@map("keanggotaan_tim")
+  @@map("petugas_layanan")
 }
 
 // ─── Modul Layanan Kepegawaian (tiket konsultasi) ────────────────────────────
@@ -1269,4 +1194,64 @@ model TiketBacaan {
   @@id([tiketId, pegawaiId])
   @@index([pegawaiId])
   @@map("tiket_bacaan")
+}
+
+// ─── Salinan baca tim kerja dari Kinara (spec #75) ──────────────────────────
+// Kinara satu-satunya penulis tim kerja. Satu-satunya penulis tabel ini adalah
+// layanan sinkronisasi (`PrismaKinaraTimSyncStore`); Menara tidak punya route tulis.
+
+/// Satu baris per keanggotaan Kinara, dikunci ID keanggotaan Kinara.
+model KinaraTimKeanggotaan {
+  id              String    @id
+  pegawaiId       String?   @map("pegawai_id")
+  /// Kosong ("") bila baris datang dari changes dan Kinara belum mengirim NIP-nya (changes tidak memuat NIP).
+  nip             String
+  /// ID pegawai di Kinara; satu-satunya kunci orang yang dibawa changes.
+  kinaraPegawaiId String?   @map("kinara_pegawai_id")
+  isKetua         Boolean   @map("is_ketua")
+  tanggalMulai    DateTime  @map("tanggal_mulai")
+  tanggalSelesai  DateTime? @map("tanggal_selesai")
+  /// Status lapangan (teks apa adanya dari Kinara).
+  status          String
+  /// "MANUAL" atau "KIPAPP".
+  sumber          String
+  catatan         String?
+  timId           String    @map("tim_id")
+  timNama         String    @map("tim_nama")
+  unitKerjaId     String?   @map("unit_kerja_id")
+  unitKerjaNama   String?   @map("unit_kerja_nama")
+  periodeNama     String?   @map("periode_nama")
+  periodeTahun    Int?      @map("periode_tahun")
+  /// Penanda dihapus di sumber; baris ini tidak ditampilkan.
+  dihapusDiSumber DateTime? @map("dihapus_di_sumber")
+  /// Penanda putaran snapshot yang terakhir menyentuh baris (penyapu baris yang sudah ditarik).
+  putaranSinkron  String    @map("putaran_sinkron")
+  disinkronPada   DateTime  @default(now()) @map("disinkron_pada")
+
+  pegawai   Pegawai?   @relation(fields: [pegawaiId], references: [id], onDelete: SetNull)
+  unitKerja UnitKerja? @relation(fields: [unitKerjaId], references: [id], onDelete: SetNull)
+
+  @@index([pegawaiId])
+  @@index([nip])
+  @@index([kinaraPegawaiId])
+  @@index([unitKerjaId])
+  @@map("kinara_tim_keanggotaan")
+}
+
+/// Satu baris keadaan sinkronisasi (id tetap). `fencingToken` naik tiap lease baru;
+/// setiap tulis harus membawa token yang sama, jadi pemegang lease lama tidak bisa menulis.
+model KinaraTimSyncState {
+  id                 String    @id
+  cursor             String?
+  /// "SNAPSHOT" = `snapshotCursor` dari snapshot; "CHANGES" = `nextCursor` dari changes (format Kinara berbeda).
+  cursorJenis        String    @default("SNAPSHOT") @map("cursor_jenis")
+  status             String    @default("IDLE")
+  fencingToken       Int       @default(0) @map("fencing_token")
+  leaseExpiresAt     DateTime? @map("lease_expires_at")
+  lastSuccessAt      DateTime? @map("last_success_at")
+  lastFailureAt      DateTime? @map("last_failure_at")
+  lastFailureMessage String?   @map("last_failure_message")
+  summary            Json?
+
+  @@map("kinara_tim_sync_state")
 }

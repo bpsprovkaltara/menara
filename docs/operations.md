@@ -20,6 +20,8 @@ Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL sta
 | NEXTAUTH_URL | URL publik; dev 3002, start/image 3001, produksi domain HTTPS |
 | AUTH_TRUST_HOST | true untuk reverse proxy produksi |
 | INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
+| KINARA_BASE_URL / KINARA_SYNC_API_KEY | Opsional; alamat dan kunci Bearer (cakupan `tim:read`) Sync API tim Kinara. Salah satu kosong = sinkronisasi tim mati tanpa panggilan keluar; halaman `/sistem/sinkronisasi-tim` menyatakan belum dikonfigurasi. Kunci dibuat di Kinara; jangan dicetak atau dicatat |
+| CRON_SECRET | Opsional; rahasia Bearer untuk `POST /api/cron/sinkronisasi-tim` (openssl rand -hex 32). Kosong = route selalu 401. Jangan dicetak atau dicatat |
 | NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
 | POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
 | SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
@@ -103,6 +105,16 @@ Migrasi konflik dan pemetaan hanya membuat penyimpanan/constraint serta pencatat
 
 ## Scheduled tasks
 
+### Sinkronisasi tim Kinara
+
+Atur `CRON_SECRET` di environment aplikasi, lalu buat Scheduled Task di Coolify (atau cron host) yang memanggil route dengan rahasia itu, misalnya tiap jam:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/sinkronisasi-tim
+```
+
+Route berada di luar `proxy.ts` dan tidak menerima sesi login. Tanpa atau salah rahasia atau `CRON_SECRET` kosong: 401. Kinara belum dikonfigurasi: 200 `DILEWATI/BELUM_DIKONFIGURASI` tanpa panggilan keluar. Bertabrakan dengan pemicu manual: 200 `DILEWATI/SEDANG_BERJALAN` (lease). Kegagalan sinkronisasi tetap 200 dengan `status: "GAGAL"`; pantau di halaman `/sistem/sinkronisasi-tim`.
+
 Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
 
 ## Health check dan monitoring
@@ -149,10 +161,20 @@ L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 a
 
 **Prasyarat data sebelum gerbang dibuka di produksi** (diperiksa operator, bukan agent):
 
-1. Tim SDM (`tim_kerja.kode_eksternal = 'TIM_SDM'`) punya minimal satu anggota berlaku di satker provinsi.
-2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan anggota Tim SDM. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari Tim SDM tidak punya pembaca.
-3. Setiap satker kab/kota punya pemangku jabatan Kepala Subbagian Umum berstatus `AKTIF`, yaitu jabatan `jabatanKetuaId` milik tim organik Subbagian Umum (`tim_kerja.kode_eksternal = '92810'`). Bila tidak, layanan satker itu tampil "belum dibuka".
-4. Tidak ada anggota Tim SDM yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+1. Setiap satker yang layanannya dibuka punya minimal satu petugas layanan berlaku (`petugas_layanan`, dikelola ADMIN/SUPER_ADMIN). Satker tanpa petugas tampil "belum dibuka".
+2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan petugas layanan provinsi. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari petugas tidak punya pembaca.
+3. Tidak ada petugas layanan provinsi yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+
+### Langkah setelah deploy: mengisi petugas layanan
+
+Migrasi `petugas_layanan` membuat tabel kosong dan tim lama sudah dihapus, jadi **gerbang layanan tertutup di semua satker sampai daftar ini diisi** (tiket tidak bisa dibuat atau dijawab, tampil "belum dibuka"). Menara tidak mengisinya otomatis dan tidak mengambilnya dari Kinara. Setelah deploy:
+
+1. Masuk sebagai ADMIN atau SUPER_ADMIN, buka `/petugas-layanan`.
+2. Untuk tiap satker yang layanannya dibuka: pilih satker, pegawai aktif satker itu, dan tanggal mulai (kalender WITA); tanggal selesai boleh kosong. Hanya penetapan yang berlaku hari ini yang memberi hak baca.
+3. Periksa tiga prasyarat di atas (satu ADMIN provinsi non-petugas, tidak ada petugas yang juga Kepala/Kabag Umum/SUPER_ADMIN).
+4. Untuk satker provinsi, tetapkan jabatan Kepala Bagian Umum di halaman detail unit kerja (`jabatan-kabag-umum`); tanpanya Kabag Umum tidak dikenali pada pembacaan tiket.
+
+Pemilik daftar petugas dan jadwal peninjauan berkala belum dipelihara; diisi operator.
 
 Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
 
@@ -167,6 +189,28 @@ Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian
 - jangan menyalin isi ke tiket insiden, chat, atau log.
 
 Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
+
+## Sinkronisasi tim Kinara
+
+Salinan baca keanggotaan tim (`kinara_tim_keanggotaan`) hanya ditulis layanan sinkronisasi. Pintu masuk tunggal: `SinkronkanTim` (tombol di `/sistem/sinkronisasi-tim`; cron memakai pintu yang sama). Tanpa cursor: snapshot awal. Selain itu: changes dari cursor tersimpan.
+
+- **Cursor.** Setelah snapshot, cursor = `snapshotCursor` (`cursor_jenis = SNAPSHOT`, dikirim sebagai `snapshotCursor`); setelah halaman changes pertama, cursor = `nextCursor` (`CHANGES`, dikirim sebagai `cursor`). Format keduanya berbeda di Kinara. Tiap halaman changes ditulis dan cursor dimajukan dalam satu transaksi; gagal di tengah tidak memajukan cursor, ulang melanjutkan dari halaman itu. Entri changes memuat keadaan lengkap, jadi menerapkan halaman yang sama dua kali menghasilkan keadaan yang sama.
+- **Lease.** Satu penulis sekaligus (lease + fencing token). Pemegang lease yang kedaluwarsa dan sudah diambil alih tidak bisa menulis.
+- **Changes tidak memuat NIP.** Kontrak Kinara (`docs/sync-api-tim.md`, kinara-app #56/#57/#58) hanya membawa `pegawaiId` Kinara, bukan NIP atau `menaraPegawaiId`. Keputusan: baris yang sudah ada mempertahankan NIP dan tautan pegawainya; keanggotaan baru meminjam NIP dan tautan dari keanggotaan lain milik orang yang sama (`kinara_pegawai_id`) dan nama/unit/periode dari tim yang sama. Bila orang atau tim itu belum dikenal, baris disimpan tak lengkap (`nip = ""` atau `tim_nama = ""`) dan sinkronisasi langsung diikuti snapshot penuh yang melengkapinya. Baris yang pegawainya belum cocok dicocokkan ulang lewat NIP pada tiap sinkronisasi.
+- **Dihapus di sumber.** Keanggotaan dengan `deletedAt`, atau pada tim yang dihapus (`TIM_DIHAPUS`), ditandai `dihapus_di_sumber` dan tidak dibuang oleh changes. `dihapus` pada ringkasan changes = jumlah baris bertanda; pada snapshot = jumlah baris yang disapu.
+- **Pemulihan.** Tombol "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) memuat ulang snapshot penuh dan membuang baris yang tak lagi dikirim Kinara, sehingga salinan sama dengan Kinara. Pakai bila changes gagal terus (mis. cursor ditolak setelah Kinara dipulihkan).
+
+### Kesenjangan kontrak Kinara
+
+Temuan #81 dan #82 pada kontrak Sync API tim Kinara (`docs/sync-api-tim.md` di kinara-app). Belum ada jaminan bahwa Kinara akan menutupnya; Menara tidak mengarang nilainya:
+
+- Payload snapshot tidak membawa id tim KIPAPP, waktu status berubah, waktu sumber diubah, maupun rentang periode (hanya nama dan tahun). Riwayat tim tidak bisa menampilkan atau mengurutkan berdasarkan hal-hal itu.
+- Changes tidak membawa NIP; lihat penanganan di atas. Baris yang belum dilengkapi tampil tak lengkap sampai snapshot penuh berikutnya.
+- Impor contoh `tim_matriks` di Kinara dan sinkronisasi ke Menara belum pernah dijalankan terhadap Kinara asli dari lingkungan pengembangan; yang terbukti hanya terhadap server Kinara palsu berisi contoh payload (`tests/fixtures/kinara/`). Verifikasi pertama terhadap Kinara asli dilakukan operator setelah deploy.
+
+### Riwayat tim dan KEPALA
+
+Riwayat tim tampil di profil pegawai (`/pegawai/:id`, ADMIN/SUPER_ADMIN) dan `/saya` (PEGAWAI). KEPALA saat ini **tidak punya halaman** yang menampilkannya: aturan "KEPALA hanya subtree unitnya" baru ditegakkan di use case `BacaRiwayatTimPegawai`, belum terpakai oleh halaman mana pun untuk KEPALA. Jangan menganggap KEPALA sudah dapat melihat riwayat tim; menambah halaman itu butuh keputusan terpisah.
 
 ## Recovery
 

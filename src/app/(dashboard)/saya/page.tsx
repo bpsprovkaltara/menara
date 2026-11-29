@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
+import { RiwayatTimPanel } from "../riwayat-tim-panel";
 import { PageHeader } from "@/presentation/components/ui/page-header";
 
 import { KpiCard } from "@/presentation/components/ui/kpi-card";
@@ -413,6 +414,12 @@ export default async function DataSayaPage({
           )}
         </CardContent>
       </Card>
+
+      <RiwayatTimPanel
+        penampil={{ role: session.user.role, pegawaiId, scope: null }}
+        pegawaiId={pegawaiId}
+        unitKerjaId={null}
+      />
     </div>
   );
 }

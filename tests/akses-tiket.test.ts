@@ -22,10 +22,10 @@ const gerbang = (ids: string[]): GerbangAntrean =>
         terbuka: true,
         petugas: ids.map((pegawaiId) => ({
           pegawaiId,
-          kapasitas: "ANGGOTA_TIM_SDM" as const,
+          kapasitas: "PETUGAS_LAYANAN" as const,
         })),
       }
-    : { terbuka: false, alasan: "TIM_SDM_KOSONG", petugas: [] };
+    : { terbuka: false, alasan: "PETUGAS_KOSONG", petugas: [] };
 
 /** Petugas satker X beralamat di X (dijamin PrismaGerbangLayananQuery). */
 const GERBANG: Record<string, GerbangAntrean> = {

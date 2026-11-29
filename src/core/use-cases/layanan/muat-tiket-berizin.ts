@@ -23,7 +23,7 @@ export interface TiketBerizin {
 
 export const GERBANG_TERTUTUP: GerbangAntrean = {
   terbuka: false,
-  alasan: "TIM_SDM_KOSONG",
+  alasan: "PETUGAS_KOSONG",
   petugas: [],
 };
 

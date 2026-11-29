@@ -81,14 +81,14 @@ describe("GetTiket", () => {
   });
 
   it("gerbang kosong ditandai agar UI menampilkan penjelasan", async () => {
-    const hasil = await ambil(bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] }), "pemilik");
+    const hasil = await ambil(bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, petugasLayanan: [] }), "pemilik");
     assert.ok(hasil.ok);
     assert.equal(hasil.value.gerbangKosong, true);
   });
 
   it("gerbang satker kosong tidak memengaruhi tiket jalur PROVINSI (§8.1)", async () => {
     const hasil = await ambil(
-      bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] }, "PROVINSI"),
+      bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, petugasLayanan: [] }, "PROVINSI"),
       "pemilik",
     );
     assert.ok(hasil.ok);

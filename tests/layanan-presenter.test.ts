@@ -67,10 +67,8 @@ describe("presenter layanan", () => {
 
   it("setiap alasan gerbang punya penjelasan awam", () => {
     expect(Object.keys(ALASAN_GERBANG_LABEL).sort()).toEqual([
-      "JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA",
-      "KEPALA_SUBBAGIAN_KOSONG",
+      "PETUGAS_KOSONG",
       "SATKER_TIDAK_TERDATA",
-      "TIM_SDM_KOSONG",
     ]);
     for (const teks of Object.values(ALASAN_GERBANG_LABEL)) {
       expect(teks).not.toMatch(/_/);

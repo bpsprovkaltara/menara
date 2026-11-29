@@ -23,17 +23,15 @@ erDiagram
   Pegawai ||--o{ PenetapanPak : anchor
   Pegawai ||--o{ AkBulanan : ak
   Pegawai ||--o{ UsulanKenaikanPangkat : usulan
-  FungsiTim o|--o{ TimKerja : fungsi
-  TimKerja ||--o{ TimJabatanPenugasan : slot
-  JabatanPenugasan ||--o{ TimJabatanPenugasan : katalog
-  TimKerja ||--o{ KeanggotaanTim : sejarah
-  UnitKerja ||--o{ KeanggotaanTim : satker
-  Pegawai ||--o{ KeanggotaanTim : anggota
   Pegawai ||--o{ Tiket : pemilik
   UnitKerja ||--o{ Tiket : satker
   Tiket ||--o{ TiketEntri : utas
   Tiket ||--o{ TiketBacaan : bacaan
   Tiket |o--o{ Tiket : asal
+  UnitKerja ||--o{ PetugasLayanan : satker
+  Pegawai ||--o{ PetugasLayanan : petugas
+  Pegawai o|--o{ KinaraTimKeanggotaan : salinan_baca
+  UnitKerja o|--o{ KinaraTimKeanggotaan : salinan_baca
 ```
 
 ERD meringkas relasi utama; semua FK, onDelete dan nullability tetap dibaca di schema, bukan diasumsikan dari gambar.
@@ -304,43 +302,6 @@ PK/unique field: `id         String    @id @default(uuid())`.
 
 Constraint/index eksplisit: `@@unique([pegawaiId, periode, modul, pengusulId])`; `@@index([periode, modul])`.
 
-### `fungsi_tim` — `FungsiTim`
-
-Katalog fungsi tim lintas satker, kode unik hanya baris aktif.
-
-PK/unique field: `id        String    @id @default(uuid())`.
-
-
-### `jabatan_penugasan` — `JabatanPenugasan`
-
-Katalog slot tim seperti Ketua/Anggota/PPK, kode immutable.
-
-PK/unique field: `id        String    @id @default(uuid())`.
-
-
-### `tim_kerja` — `TimKerja`
-
-Definisi org-wide, cakupan jenis satker dan masa aktif; jabatanKetuaId untuk tim organik.
-
-PK/unique field: `id                     String        @id @default(uuid())`.
-
-Constraint/index eksplisit: `@@index([fungsiTimId])`; `@@index([jabatanKetuaId])`.
-
-### `tim_jabatan_penugasan` — `TimJabatanPenugasan`
-
-Subset slot katalog yang boleh dipakai tiap definisi tim.
-
-PK/unique field: .
-
-
-### `keanggotaan_tim` — `KeanggotaanTim`
-
-Riwayat pegawai/tim/satker/slot berwaktu, append-only tanpa deletedAt; tidak ada PRIMARY/SECONDARY.
-
-PK/unique field: `id                 String            @id @default(uuid())`.
-
-Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([timKerjaId])`; `@@index([unitKerjaId])`.
-
 ### `tiket` — `Tiket`
 
 Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_permintaan` `PERUBAHAN_DATA`/`SALINAN_SK`; `kategori_perubahan_data` hanya untuk perubahan data). `asal_tiket_id` menautkan permintaan ke konsultasi asal, FK RESTRICT ke `tiket` sendiri. Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
@@ -381,19 +342,41 @@ Master pegawai menyimpan kolom sumber roster dan kolom milik Menara. kinaraUserI
 
 Sumber referensi historis: Proyeksi PAK.xlsx (Golongan, Jafung, Nilai SKP, AK_Fungsional); Database Pegawai…Revisi.xlsx (Keterangan Mutasi/TBIB); ABK Kepka182 per satker. Workbook analisis bukan pengganti roster resmi SIMPEG.
 
-Unit kerja, kursi ABK, dan penugasan tim adalah sumbu terpisah. Bagian/Subbagian Umum memakai tim organik berketua jabatan struktural; alamat organisasi hanya pegawai.unitKerjaId satker. Rencana memiliki periode perencanaan dan tahun target terpisah; finalisasi periode membekukan perubahan. Tersedia/pengisian aktual dan selisih dihitung, bukan existing manual.
+Unit kerja dan kursi ABK adalah sumbu terpisah. Data tim kerja tidak disimpan di Menara (tabel tim dihapus, ADR 0018); alamat organisasi hanya pegawai.unitKerjaId satker. Rencana memiliki periode perencanaan dan tahun target terpisah; finalisasi periode membekukan perubahan. Tersedia/pengisian aktual dan selisih dihitung, bukan existing manual.
 
 Proyeksi PAK bulanan dihitung dari anchor + AK, tidak menyimpan tabel hasil proyeksi; AkBulanan menyimpan input AK aktual. Skor mutasi/TBIB berasal dari profil_pengembangan, masa kerja, parameter_poin; hasil total disimpan, rincian dihitung. Jabatan penugasan teks legacy tetap schema/sync fase1, form tidak menulisnya.
 
+### `petugas_layanan` — `PetugasLayanan`
+
+Penetapan pegawai sebagai petugas layanan tiket satker (ADR 0018, #76). Hanya penetapan yang berlaku hari ini (tanggal WITA) yang memberi hak baca tiket satkernya; `tanggal_selesai` eksklusif dan boleh kosong. Ditulis lewat `/api/v1/petugas-layanan` (ADMIN/SUPER_ADMIN), bukan lewat sinkronisasi. Tabel kosong setelah deploy: gerbang layanan tertutup sampai diisi ([operations](operations.md#langkah-setelah-deploy-mengisi-petugas-layanan)).
+
+PK/unique field: `id String @id @default(uuid())`.
+
+Constraint/index eksplisit: `@@index([satkerId])`; `@@index([pegawaiId])`; FK `satker_id` dan `pegawai_id` RESTRICT, `ditetapkan_oleh_id` SET NULL.
+
+### `kinara_tim_keanggotaan` — `KinaraTimKeanggotaan`
+
+Salinan baca keanggotaan tim dari Kinara (ADR 0018). Menara tidak membuat atau mengubah tim; baris ditulis **hanya** oleh `PrismaKinaraTimSyncStore` (layanan sinkronisasi) dan dijaga `tests/kinara-tim-penjaga.test.ts`. Dibaca oleh `PrismaRiwayatTimQuery` untuk riwayat tim di profil pegawai dan `/saya`. `pegawai_id` nullable (belum cocok lewat NIP/`menaraPegawaiId`); `nip` bisa `""` dan `tim_nama` bisa `""` pada baris dari changes yang belum dilengkapi; `dihapus_di_sumber` menandai keanggotaan atau tim yang dihapus di Kinara (tidak ditampilkan, tidak dibuang oleh changes); `putaran_sinkron` dipakai penyapu snapshot. Tidak ada kolom id tim KIPAPP, waktu status berubah, waktu sumber diubah, ataupun rentang periode: payload Kinara belum membawanya ([operations](operations.md#kesenjangan-kontrak-kinara)).
+
+PK/unique field: `id String @id` (id keanggotaan di Kinara).
+
+Constraint/index eksplisit: `@@index([pegawaiId])`; `@@index([nip])`; `@@index([kinaraPegawaiId])`; `@@index([unitKerjaId])`; FK `pegawai_id` dan `unit_kerja_id` SET NULL.
+
+### `kinara_tim_sync_state` — `KinaraTimSyncState`
+
+Satu baris keadaan sinkronisasi (id `tim-keanggotaan`): cursor dan jenisnya (`SNAPSHOT`/`CHANGES`, format Kinara berbeda), status, lease (`lease_expires_at`) dengan `fencing_token`, waktu dan pesan sukses/gagal terakhir, ringkasan. Pesan gagal tidak memuat payload atau kunci API.
+
+PK/unique field: `id String @id`.
+
 ## Enums
 
-Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. SumberKeanggotaan = MANUAL/PENGAJUAN/KIPAPP. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN, JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema; jangan membuat enum slot tim karena slot adalah katalog.
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN, JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema.
 
 ## Indexing strategy
 
 PK dan unique eksplisit berasal dari schema dan SQL; FK PostgreSQL tidak otomatis mendapat index. Gunakan @@index dan indeks migration sesuai filter/relasi. Partial unique aktif tidak bisa diasumsikan dari nullable composite Prisma.
 
-SQL menjaga formasi aktif per satker/jabatan, fungsi/slot tim berkode aktif, dan keanggotaan aktif per (tim_kerja_id, unit_kerja_id, pegawai_id) WHERE tgl_selesai IS NULL. Tim tidak punya unique Ketua/PRIMARY; lebih dari satu pemegang slot dapat sah. CHECK tanggal akhir >= awal; overlap sejarah juga dicegah use case. Index outbox cursor menopang keyset changes. Tinjau SQL migration sebelum perubahan query/constraint.
+SQL menjaga formasi aktif per satker/jabatan. CHECK tanggal akhir >= awal pada tabel berwaktu. Index outbox cursor menopang keyset changes. Tinjau SQL migration sebelum perubahan query/constraint.
 
 ## Migrations
 
@@ -440,6 +423,11 @@ Direktori kronologis di `prisma/migrations/`:
 - `20260922094000_tim_kerja_jabatan_ketua`
 - `20261009153103_layanan_r1_konsultasi`
 - `20261021090000_layanan_r4_lampiran`
+- `20261127010000_petugas_layanan`
+- `20261128010000_unit_kerja_jabatan_kabag_umum`
+- `20261128020000_hapus_modul_tim`
+- `20261129010000_kinara_tim_salinan`
+- `20261129020000_kinara_tim_changes`
 
 ```bash
 bun run db:migrate
@@ -455,14 +443,15 @@ migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang suda
 
 ## Aturan akses data
 
-- Model deletedAt dibaca dengan filter deletedAt:null dan dihapus lunak. Riwayat tanpa deletedAt tidak otomatis boleh dihapus: keanggotaan tim append-only, akhir tanggal bukan delete.
+- Model deletedAt dibaca dengan filter deletedAt:null dan dihapus lunak. Riwayat tanpa deletedAt tidak otomatis boleh dihapus; akhir tanggal bukan delete.
 - Actor, activeRole dan scope objek diverifikasi. [] scope KEPALA tidak pernah diubah menjadi tanpa batas.
 - PegawaiChangeLog dan mutasi pegawai satu transaksi/advisory lock; consumer commit sebelum cursor dan mempertahankan tombstone.
 - PAK anchor/audit/batch dan ABK formasi/kebutuhan/detail/penugasan satu transaksi; SHA-256 APPLIED idempoten. Preview/laporan masking NIP/PII.
-- kepalaId ditulis hanya TetapkanKepalaUnit, tervalidasi aktif/unit/jabatan resmi dan diaudit. Slot tim hanya subset definisi; cabut slot ditolak bila anggota aktif.
+- `kinara_tim_keanggotaan` dan `kinara_tim_sync_state` ditulis hanya oleh `PrismaKinaraTimSyncStore`; Menara tidak menulis tim. Penjaga: `tests/kinara-tim-penjaga.test.ts` (gagal bila ada penulisan lain di `src/`).
+- kepalaId ditulis hanya TetapkanKepalaUnit, tervalidasi aktif/unit/jabatan resmi dan diaudit.
 - Query Prisma/SQL parameterized, pilih field minimum bagi client/konsumen. Client import generated sesuai schema.
 - Integrasi mutasi hanya DB localhost/127.0.0.1 bernama menara_<slug>_test (docs/testing.md); jangan DB development bersama/production.
 
 ## Migration notes
 
-skp_tahunan diganti ak_bulanan; existing manual dihapus; katalog jabatan memindahkan nama/jenis/jenjang kursi ke relasi jabatan. kepalaSatker dicabut dan kepala unit memakai UnitKerja.jabatanKepalaId; pimpinanUnit menandai katalog. Tim org-wide tidak memiliki unitKerjaId; konteks satker ada pada keanggotaan. Rencana perubahan roster/fondasi berikutnya belum seluruhnya diterapkan: [fondasi](fondasi-kepegawaian.md). ADR immutable menyimpan sejarah [ADR](adr/).
+skp_tahunan diganti ak_bulanan; existing manual dihapus; katalog jabatan memindahkan nama/jenis/jenjang kursi ke relasi jabatan. kepalaSatker dicabut dan kepala unit memakai UnitKerja.jabatanKepalaId; pimpinanUnit menandai katalog. Migrasi `20261128020000_hapus_modul_tim` menghapus lima tabel modul tim (daftar di berkas migrasi) dan enum sumber keanggotaan tanpa memindahkan data; tidak dapat dibalik. Kolom teks `pegawai.jabatan_penugasan` tetap. Rencana perubahan roster/fondasi berikutnya belum seluruhnya diterapkan: [fondasi](fondasi-kepegawaian.md). ADR immutable menyimpan sejarah [ADR](adr/).

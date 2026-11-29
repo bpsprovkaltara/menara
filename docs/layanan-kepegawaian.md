@@ -1,4 +1,5 @@
 # Layanan Kepegawaian — Catatan Keputusan
+> **Catatan 2026-11-27 (#77, #80):** modul tim kerja Menara sudah dihapus (ADR 0018). Petugas layanan sekarang daftar `petugas_layanan` yang ditetapkan ADMIN per satker, bukan anggota Tim SDM atau pemangku ketua tim organik. Penyebutan Tim SDM, tim organik, dan keanggotaan tim di bawah adalah catatan keputusan lama dan tidak lagi menggambarkan sistem yang berjalan.
 
 - **Tanggal disepakati:** 2026-09-26
 - **Status:** Kontrak produk disepakati; diperbarui 2026-10-13 (§11) dan 2026-10-18 (§12). Gerbang petugas/core services dan query sudah ada; tiket/utas/lampiran/pustaka dan layar layanan belum ada pada inventory route/schema saat standardisasi. Sejak itu tiket/utas (R1) dan lampiran (R4, ADR 0015) diimplementasikan di branch `feature/layanan-r1`; pustaka belum. Pencabutan kutipan skor tetap berlaku.
@@ -11,7 +12,7 @@ Dokumen ini berdiri sendiri. Pembaca tidak perlu membaca percakapan yang melahir
 ## 1. Istilah
 
 - **Satker** = satuan kerja = unit kerja = BPS Provinsi Kalimantan Utara dan lima BPS Kabupaten/Kota. Alamat pegawai hanya satuan kerja (`Pegawai.unitKerjaId`).
-- **Bagian Umum** ada di dalam BPS Provinsi. **Subbagian Umum** ada di dalam tiap BPS Kabupaten/Kota. Keduanya tim organik, bukan baris `unit_kerja`.
+- **Bagian Umum** ada di dalam BPS Provinsi. **Subbagian Umum** ada di dalam tiap BPS Kabupaten/Kota. Keduanya bukan baris `unit_kerja`.
 - **Tim Kepegawaian** adalah fungsi yang menjawab layanan. Bukan nama peran baru.
 - **SK** adalah Surat Keputusan: naskah keputusan pejabat yang berwenang.
 - **SIPECUT** adalah sistem resmi BPS untuk pengajuan cuti. Menara bukan tempat mengajukan cuti.
@@ -37,14 +38,13 @@ Tiket mengikuti alamat satuan kerja pegawai.
 
 | Pegawai beralamat di | Yang menjawab | Antrean terbuka bila |
 |---|---|---|
-| BPS Kabupaten/Kota | Orang yang sedang tercatat memegang jabatan Kepala Subbagian Umum pada satuan kerja itu | Jabatan itu ada pemangkunya |
-| BPS Provinsi | Setiap anggota Tim SDM yang keanggotaannya sedang berlaku | Tim SDM punya paling sedikit satu anggota. Ketua tidak wajib ada |
+| Satuan kerja mana pun | Setiap petugas layanan yang penetapannya sedang berlaku pada satuan kerja itu (ditetapkan ADMIN) | Ada paling sedikit satu petugas berlaku |
 
-Anggota lain pada tim Subbagian Umum tidak melihat isi tiket. Keluar dari jabatan atau dari Tim SDM menghapus akses antrean itu. Pindah jabatan memindahkan akses.
+Pegawai lain pada satuan kerja itu tidak melihat isi tiket. Berakhirnya penetapan menghapus akses antrean itu.
 
-Wewenang peran Kepala yang sudah ada, termasuk dashboard dan persetujuan yang sudah berjalan, tidak bertambah karena tiket. Scope tiket Kepala Subbagian Umum adalah seluruh pegawai satuan kerjanya. Scope dashboard Kepala tetap aturan yang sudah ada, termasuk scope kosong sampai keanggotaan tim terdata.
+Wewenang peran Kepala yang sudah ada, termasuk dashboard dan persetujuan yang sudah berjalan, tidak bertambah karena tiket. Scope tiket Kepala Subbagian Umum adalah seluruh pegawai satuan kerjanya. Scope dashboard Kepala tetap aturan yang sudah ada, termasuk scope kosong yang sah.
 
-Tim SDM adalah tim fungsi di BPS Provinsi saja. Ketuanya ditunjuk. Dasar pembentukannya **tidak diatur**, sama seperti tim fungsi lain. Kabupaten dan kota tidak punya Tim SDM. Yang membuat tim dan mengisi anggotanya adalah ADMIN provinsi. Petugas antrean tidak mengubah daftar pegawai, formasi, skor, akun, atau pustaka.
+Yang menetapkan petugas layanan adalah ADMIN. Petugas antrean tidak mengubah daftar pegawai, formasi, skor, akun, atau pustaka.
 
 Selama syarat pada tabel belum terpenuhi, pegawai satuan kerja itu tidak dapat mengirim tiket. Halaman menjelaskan bahwa layanan belum dibuka. Tidak ada tiket pengganti. ADMIN tidak membalas untuk mengisi kursi yang kosong.
 
@@ -58,10 +58,10 @@ ADMIN provinsi melihat antrean biasa dan tidak membalas di sana. ADMIN membalas 
 
 Sembunyi mengikuti orangnya, bukan hanya perannya.
 
-- Anggota Tim SDM tidak melihat tiket pegawai provinsi yang disembunyikan dari tim itu, walaupun akunnya juga ADMIN.
+- Petugas layanan provinsi tidak melihat tiket pegawai provinsi yang disembunyikan dari petugas, walaupun akunnya juga ADMIN.
 - Kepala Subbagian Umum tidak melihat tiket satuan kerjanya yang dikirim ke provinsi, walaupun akunnya juga ADMIN.
 - Tiket tersembunyi hanya terlihat oleh akun ADMIN provinsi yang bukan bagian dari petugas yang dikecualikan pada tiket itu.
-- Paling sedikit satu ADMIN provinsi harus bukan anggota Tim SDM, supaya tiket tersembunyi dari provinsi punya pembaca.
+- Paling sedikit satu ADMIN provinsi harus bukan petugas layanan provinsi, supaya tiket tersembunyi dari provinsi punya pembaca.
 
 Tambahan keputusan 26 September 2026, setelah reviu rencana gerbang petugas:
 
@@ -107,7 +107,7 @@ Isi awal adalah peraturan yang naskah atau metadatanya dibuka pada riset 26 Sept
 
 ## 8. Keputusan yang menyentuh modul yang sudah ada
 
-Alamat pegawai tetap satuan kerja. Bagian Umum dan Subbagian Umum tetap tim organik. Dua Bidang pada Peraturan BPS Nomor 3 Tahun 2026 (Bidang Produksi Statistik, serta Bidang Pengolahan, Diseminasi, dan Evaluasi Statistik) menyusul dengan bentuk yang sama: tim organik yang ketuanya wajib Kepala Bidang, setelah kode SIMPEG-nya ada. Sebelum itu tidak ada baris kosong. Keputusan 24 September 2026 yang menolak alamat kedua tetap berlaku.
+Alamat pegawai tetap satuan kerja. Dua Bidang pada Peraturan BPS Nomor 3 Tahun 2026 (Bidang Produksi Statistik, serta Bidang Pengolahan, Diseminasi, dan Evaluasi Statistik) menyusul dengan bentuk yang sama: tim organik yang ketuanya wajib Kepala Bidang, setelah kode SIMPEG-nya ada. Sebelum itu tidak ada baris kosong. Keputusan 24 September 2026 yang menolak alamat kedua tetap berlaku.
 
 Tim fungsi yang sudah ada tetap dipakai. Kutipan Pasal 15 Peraturan BPS Nomor 5 Tahun 2023 tidak lagi menjadi dasar yang berlaku, karena peraturan itu dicabut Peraturan BPS Nomor 3 Tahun 2026. Dasar tim fungsi ditulis **tidak diatur**. Kajian 22 September 2026 butir 16 dan 18 tetap sebagai catatan sejarah. Butir itu tidak dipakai sebagai hukum yang masih hidup.
 
@@ -117,7 +117,7 @@ Angka skor mutasi dan tugas belajar tetap di `parameter_poin`. Kutipan Peraturan
 
 Tiga irisan. Masing-masing punya rencana implementasi sendiri. Irisan yang belakangan tidak dimulai sebelum irisan sebelumnya dipakai.
 
-1. **Gerbang petugas.** Tim SDM sebagai tim fungsi di BPS Provinsi. Aturan murni: siapa yang menjawab, kapan antrean terbuka, siapa yang melihat tiket tersembunyi. Belum ada layar layanan.
+1. **Gerbang petugas.** Daftar petugas layanan per satker. Aturan murni: siapa yang menjawab, kapan antrean terbuka, siapa yang melihat tiket tersembunyi. Belum ada layar layanan.
 2. **Konsultasi dan permintaan.** Utas, status, lampiran, tautan antarlaci, pemberitahuan di dalam Menara, halaman pegawai dan antrean petugas.
 3. **Pustaka.** Entri berstatus dan bertautan resmi, diisi ADMIN provinsi, dibaca semua yang sudah masuk.
 
@@ -126,7 +126,6 @@ Tiga irisan. Masing-masing punya rencana implementasi sendiri. Irisan yang belak
 - Kewajiban setiap urusan kepegawaian lewat tiket.
 - Pilihan kirim ke provinsi.
 - Perbaikan presensi.
-- Tim fungsi, termasuk Tim SDM.
 - Angka skor mutasi dan tugas belajar.
 - Perubahan data, termasuk kategori presensi, dan arti diteruskan beserta catatannya.
 - Buku nomor SK di Menara dan pembagiannya per satuan kerja penerbit.

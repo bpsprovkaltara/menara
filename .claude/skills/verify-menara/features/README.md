@@ -50,6 +50,11 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `abk-kepala` | [Kondisi ABK unit](./abk-kepala.md) | `journeys/abk-kepala.spec.ts` | KEPALA |
 | `abk-konflik` | [Konflik ABK dan koreksi](./abk-konflik.md) | `journeys/abk-konflik.spec.ts` | ADMIN |
 | `sync-api` | [Sync API baca pegawai](./sync-api.md) | `journeys/sync-api.spec.ts` | SUPER_ADMIN + konsumen API |
+| `sinkronisasi-tim` | [Sinkronisasi tim Kinara, riwayat tim, cron](./sinkronisasi-tim.md) | `journeys/sinkronisasi-tim.spec.ts` | ADMIN + route cron |
+| `petugas-layanan` | [Petugas layanan](./petugas-layanan.md) | `journeys/petugas-layanan.spec.ts` | ADMIN |
+| `jabatan-kabag-umum` | [Jabatan Kepala Bagian Umum](./jabatan-kabag-umum.md) | `journeys/jabatan-kabag-umum.spec.ts` | ADMIN |
 | `pegawai-import` | [Impor daftar pegawai](./pegawai-import.md) | `journeys/pegawai-import.spec.ts` | ADMIN + SUPER_ADMIN |
 
 Journey `abk-konflik` memakai instance baru dari `VERIFY_REFERENCE_ONLY=1 .claude/skills/verify-menara/scripts/verify.ts launch`: referensi dan akun uji, tanpa pegawai/ABK demo. Jangan menjalankannya pada instance default atau melonggarkan guard dataset demo.
+
+Journey `sinkronisasi-tim` butuh Kinara palsu (`scripts/fake-kinara.ts`) dan env `KINARA_BASE_URL`, `KINARA_SYNC_API_KEY`, `CRON_SECRET` pada `launch` (lihat berkas fiturnya); bukan Kinara asli. Journey `sinkronisasi-tim` dan `petugas-layanan` mensyaratkan tabel terkait kosong, jadi jalankan pada instance baru.

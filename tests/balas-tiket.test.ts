@@ -102,7 +102,7 @@ describe("BalasTiket", () => {
   });
 
   it("pemilik tetap boleh membalas walau gerbang tertutup", async () => {
-    const { useCase, fake } = bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, pemangkuSubbagian: [] });
+    const { useCase, fake } = bangun("TERBUKA", { ...KONTEKS_KAB_TERBUKA, petugasLayanan: [] });
     const hasil = await useCase.execute(balas("pemilik"));
     assert.equal(hasil.ok, true);
     assert.equal(fake.tulis.length, 1);

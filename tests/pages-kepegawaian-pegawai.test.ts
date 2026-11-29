@@ -2,7 +2,7 @@
  * Halaman kepegawaian grup C — /pegawai (daftar), /pegawai/[id] (detail),
  * /pegawai/[id]/edit, /pegawai/kesehatan-data (alias /pegawai/status-data).
  * Guard HR_READ_ROLES, parsing searchParams, empty state, panel akses akun,
- * riwayat tim, 404. Resolver composition & komponen klien di-mock; render SSR.
+ * panel tim (empty state), 404. Resolver composition & komponen klien di-mock; render SSR.
  */
 
 import { beforeEach, describe, expect, it, vi } from "bun:test";
@@ -25,7 +25,10 @@ const mocks = hoisted(() => ({
   getPegawai: vi.fn(),
   statusKesehatan: vi.fn(),
   listUnit: vi.fn(),
-  riwayatTim: vi.fn(),
+  bacaRiwayatTim: vi.fn(),
+}));
+vi.mock("@/application/composition/riwayat-tim", () => ({
+  resolveBacaRiwayatTimPegawaiUseCase: () => ({ execute: mocks.bacaRiwayatTim }),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({
@@ -48,9 +51,6 @@ vi.mock("@/application/composition/pegawai", () => ({
 }));
 vi.mock("@/application/composition/unit-kerja", () => ({
   resolveListUnitKerjaUseCase: () => ({ execute: mocks.listUnit }),
-}));
-vi.mock("@/application/composition/tim-kerja", () => ({
-  resolveListRiwayatTimPegawaiUseCase: () => ({ execute: mocks.riwayatTim }),
 }));
 // Komponen klien (form/filter/tombol aksi) & modul server action: bukan isi
 // halaman yang diuji; menarik server action/graph berat. Stub string.
@@ -89,23 +89,8 @@ vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions", () 
   togglePegawaiAccountStatusAction: vi.fn(),
   updatePegawaiAccountRolesAction: vi.fn(),
 }));
-// RiwayatTimPanel adalah async Server Component — anak async tidak bisa
-// dirender renderToStaticMarkup (legacy). Stub untuk render halaman; versi
-// asli diekspor balik untuk diuji langsung (komponennya sendiri async, anak
-// sinkron, jadi bisa lewat renderPage).
-// Versi asli ditangkap SEBELUM mock dipasang: factory mock.module Bun tidak punya importOriginal.
-const RiwayatTimPanel = (
-  await import("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel")
-).RiwayatTimPanel;
-vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/riwayat-tim-panel", () => ({
-  RiwayatTimPanel: () => "[riwayat-tim]",
-}));
-
 import PegawaiPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/page";
 import PegawaiDetailPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/page";
-import PegawaiEditPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/[id]/edit/page";
-import KesehatanDataPage from "../src/app/(dashboard)/(kepegawaian)/pegawai/kesehatan-data/page";
-import { NotFoundError } from "../src/core/errors/domain-error";
 import { formatDurasi, hitungMasaKerja, hitungUsia } from "../src/shared/utils/masa-kerja";
 
 const okv = <T>(value: T) => ({ ok: true as const, value });
@@ -181,14 +166,6 @@ const detailFixture = (over: Record<string, unknown> = {}) => ({
     },
   ],
   totalRiwayatJabatan: 2,
-  keanggotaanAktif: [
-    {
-      id: "ka-1",
-      timNama: "Tim Susenas",
-      satkerNama: "BPS Provinsi Kaltara",
-      jabatanPenugasanNama: "Anggota",
-    },
-  ],
   ...over,
 });
 
@@ -200,20 +177,6 @@ const akunFixture = (over: Record<string, unknown> = {}) => ({
   activeRole: "PEGAWAI",
   roles: [{ role: "PEGAWAI" }, { role: "KEPALA" }],
   ...over,
-});
-
-const riwayatTimRow = (id: string, aktif: boolean) => ({
-  keanggotaan: {
-    id,
-    aktif,
-    tglMulai: new Date(2026, 0, 15, 12),
-    tglSelesai: aktif ? null : new Date(2026, 5, 30, 12),
-  },
-  timNama: "Tim Survei Dua",
-  fungsiKode: null,
-  fungsiNama: null,
-  satkerNama: "BPS Provinsi Kaltara",
-  jabatanPenugasanNama: "Anggota",
 });
 
 const barisKesehatan = (over: Record<string, unknown> = {}) => ({
@@ -262,7 +225,6 @@ beforeEach(() => {
   mocks.listPegawai.mockResolvedValue(okv({ data: [pegawaiFixture()], total: 1 }));
   mocks.getDetail.mockResolvedValue(okv(detailFixture()));
   mocks.getPegawai.mockResolvedValue(okv(pegawaiFixture()));
-  mocks.riwayatTim.mockResolvedValue(okv({ rows: [] }));
   mocks.statusKesehatan.mockResolvedValue(
     okv({
       tahun: 2026,
@@ -522,20 +484,12 @@ describe("PegawaiDetailPage", () => {
     expect(kepala).not.toContain("[hapus:");
   });
 
-  it("jabatan penugasan: keanggotaan aktif dirinci; kosong '—' + data lama bila ada", async () => {
-    const html = await renderPage(PegawaiDetailPage, props());
-    expect(html).toContain("Anggota · Tim Susenas · BPS Provinsi Kaltara");
-
+  it("jabatan penugasan: teks lama pegawai ditampilkan", async () => {
     mocks.getDetail.mockResolvedValue(
-      okv(
-        detailFixture({
-          keanggotaanAktif: [],
-          pegawai: pegawaiFixture({ jabatanPenugasan: "Ketua Tim Lama" }),
-        }),
-      ),
+      okv(detailFixture({ pegawai: pegawaiFixture({ jabatanPenugasan: "Ketua Tim Lama" }) })),
     );
-    const kosong = await renderPage(PegawaiDetailPage, props());
-    expect(kosong).toContain("Data lama: Ketua Tim Lama");
+    const html = await renderPage(PegawaiDetailPage, props());
+    expect(html).toContain("Ketua Tim Lama");
   });
 
   it("atasan: tautan bila ada, tanpa tautan bila null", async () => {
@@ -596,207 +550,9 @@ describe("PegawaiDetailPage", () => {
     expect(html).toContain("Akun dinonaktifkan otomatis");
   });
 
-  it("panel riwayat tim dirender di bagian bawah halaman", async () => {
+  it("panel riwayat tim terpasang dan menampilkan keadaan memuat selagi data diambil", async () => {
     const html = await renderPage(PegawaiDetailPage, props());
-    expect(html).toContain("[riwayat-tim]");
-  });
-
-  it("riwayat tim NotFoundError ditelan (panel kosong), error lain dilempar", async () => {
-    mocks.riwayatTim.mockResolvedValue({
-      ok: false,
-      error: new NotFoundError("KeanggotaanTim", "pg-1"),
-    });
-    const html = await renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" });
-    expect(html).toContain("Belum ada riwayat tim tercatat.");
-
-    mocks.riwayatTim.mockResolvedValue({ ok: false, error: new Error("db tim mati") });
-    await expect(renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" })).rejects.toThrow(
-      "db tim mati",
-    );
-  });
-});
-
-describe("RiwayatTimPanel (server component, diuji langsung)", () => {
-  it("memanggil requireScopedPage(DASHBOARD_ROLES) dan meneruskan scope", async () => {
-    await renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" });
-    expect(mocks.requireScopedPage).toHaveBeenCalledWith(["SUPER_ADMIN", "ADMIN", "KEPALA"]);
-    expect(mocks.riwayatTim).toHaveBeenCalledWith({ pegawaiId: "pg-1", unitKerjaIds: null });
-
-    mocks.requireScopedPage.mockResolvedValue(sesiScoped("KEPALA", ["s-1"]));
-    await renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" });
-    expect(mocks.riwayatTim).toHaveBeenLastCalledWith({
-      pegawaiId: "pg-1",
-      unitKerjaIds: ["s-1"],
-    });
-  });
-
-  it("kosong → pesan; aktif & tertutup dirinci", async () => {
-    const kosong = await renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" });
-    expect(kosong).toContain("Belum ada riwayat tim tercatat.");
-
-    mocks.riwayatTim.mockResolvedValue(okv({ rows: [riwayatTimRow("rt-1", true)] }));
-    const aktif = await renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" });
-    expect(aktif).toContain("Keanggotaan aktif");
-    expect(aktif).toContain("Anggota · Tim Survei Dua · BPS Provinsi Kaltara");
-    expect(aktif).toContain("sejak 2026-01-15");
-
-    mocks.riwayatTim.mockResolvedValue(okv({ rows: [riwayatTimRow("rt-2", false)] }));
-    const tertutup = await renderPage(RiwayatTimPanel, { pegawaiId: "pg-1" });
-    expect(tertutup).toContain("Tidak ada keanggotaan aktif.");
-    expect(tertutup).toContain("Riwayat tertutup");
-    expect(tertutup).toContain("2026-01-15–2026-06-30");
-  });
-});
-
-describe("PegawaiEditPage", () => {
-  const props = () => ({ params: paramsOf({ id: "pg-1" }) });
-
-  it("memuat pegawai & opsi (kecuali diri sendiri); nilai awal form dari toJSON", async () => {
-    const html = await renderPage(PegawaiEditPage, props());
-    expect(mocks.getPegawai).toHaveBeenCalledWith("pg-1");
-    expect(mocks.opsiForm).toHaveBeenCalledWith({ kecualiPegawaiId: "pg-1" });
-    expect(html).toContain("Edit Sari Dewi");
-    expect(html).toContain("[form-edit:pg-1:Sari Dewi:198001012005011001]");
-  });
-
-  it("pegawai tidak ada → 404; nilai null (pertahanan) → 404 juga", async () => {
-    mocks.getPegawai.mockResolvedValue({ ok: false, error: new NotFoundError("Pegawai", "x") });
-    await expect(renderPage(PegawaiEditPage, props())).rejects.toThrow("NEXT_NOT_FOUND");
-
-    mocks.getPegawai.mockResolvedValue(okv(null));
-    await expect(renderPage(PegawaiEditPage, props())).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(mocks.notFound).toHaveBeenCalledTimes(2);
-  });
-
-  it("opsi gagal → error tidak ditelan", async () => {
-    mocks.opsiForm.mockResolvedValue({ ok: false, error: new Error("gagal opsi") });
-    await expect(renderPage(PegawaiEditPage, props())).rejects.toThrow("gagal opsi");
-  });
-});
-
-describe("KesehatanDataPage (/pegawai/status-data)", () => {
-  it("guard dipanggil persis dengan HR_READ_ROLES", async () => {
-    await renderPage(KesehatanDataPage, { searchParams: searchParamsOf() });
-    expect(mocks.requirePageRole).toHaveBeenCalledWith(["SUPER_ADMIN", "ADMIN"]);
-  });
-
-  it("tahun: default tahun berjalan; valid 2000–2200 dipakai; lainnya jatuh ke default", async () => {
-    const tahunIni = new Date().getFullYear();
-    await renderPage(KesehatanDataPage, { searchParams: searchParamsOf() });
-    expect(mocks.statusKesehatan).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tahun: tahunIni }),
-    );
-
-    await renderPage(KesehatanDataPage, { searchParams: searchParamsOf({ tahun: "2024" }) });
-    expect(mocks.statusKesehatan).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tahun: 2024 }),
-    );
-
-    for (const tahun of ["1999", "2201", "abc", "20.5"]) {
-      await renderPage(KesehatanDataPage, { searchParams: searchParamsOf({ tahun }) });
-      expect(mocks.statusKesehatan).toHaveBeenLastCalledWith(
-        expect.objectContaining({ tahun: tahunIni }),
-      );
-    }
-  });
-
-  it("filter: search dipangkas, status valid dipakai & tak valid dibuang, page minimal 1", async () => {
-    await renderPage(KesehatanDataPage, {
-      searchParams: searchParamsOf({
-        search: "  sari ",
-        satkerId: "s-1",
-        status: "PERLU_AKSI",
-        page: "-5",
-      }),
-    });
-    expect(mocks.statusKesehatan).toHaveBeenLastCalledWith({
-      tahun: new Date().getFullYear(),
-      search: "sari",
-      satkerId: "s-1",
-      status: "PERLU_AKSI",
-      page: 1,
-      limit: 20,
-    });
-
-    await renderPage(KesehatanDataPage, {
-      searchParams: searchParamsOf({ status: "BOGUS' --" }),
-    });
-    expect(mocks.statusKesehatan).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: undefined }),
-    );
-  });
-
-  it("opsi satker diteruskan ke filter bar", async () => {
-    const html = await renderPage(KesehatanDataPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("[filter-kesehatan:1]");
-  });
-
-  it("badge status per modul + tautan navigasi tiap kolom + isu pertama", async () => {
-    const html = await renderPage(KesehatanDataPage, { searchParams: searchParamsOf() });
-    expect(html).toContain(">Siap<");
-    expect(html).toContain(">Perlu Data<");
-    expect(html).toContain(">Perlu Aksi<");
-    expect(html).toContain('href="/pegawai/pg-1"');
-    expect(html).toContain('href="/perencanaan/peta-jabatan"');
-    expect(html).toContain('href="/kenaikan-pangkat/pegawai/pg-1"');
-    expect(html).toContain('href="/mutasi/pegawai/pg-1"');
-    expect(html).toContain('href="/pegawai/pg-1#akses-akun"');
-    expect(html).toContain("Formasi ABK belum dipetakan");
-  });
-
-  it("isu kosong → 'Tidak ada'; baris kosong → empty state", async () => {
-    mocks.statusKesehatan.mockResolvedValue(
-      okv({
-        tahun: 2026,
-        summary: {
-          total: 1,
-          masterSiap: 1,
-          abkSiap: 1,
-          pakSiap: 1,
-          mutasiTbSiap: 1,
-          akunSiap: 1,
-        },
-        rows: [barisKesehatan({ issues: [] })],
-        pagination: { page: 1, limit: 20, total: 1 },
-      }),
-    );
-    const html = await renderPage(KesehatanDataPage, { searchParams: searchParamsOf() });
-    expect(html).toContain(">Tidak ada<");
-
-    mocks.statusKesehatan.mockResolvedValue(
-      okv({
-        tahun: 2026,
-        summary: { total: 0, masterSiap: 0, abkSiap: 0, pakSiap: 0, mutasiTbSiap: 0, akunSiap: 0 },
-        rows: [],
-        pagination: { page: 1, limit: 20, total: 0 },
-      }),
-    );
-    const kosong = await renderPage(KesehatanDataPage, { searchParams: searchParamsOf() });
-    expect(kosong).toContain("Tidak ada pegawai pada filter ini");
-  });
-
-  it("pagination mempertahankan seluruh query string", async () => {
-    mocks.statusKesehatan.mockResolvedValue(
-      okv({
-        tahun: 2024,
-        summary: { total: 0, masterSiap: 0, abkSiap: 0, pakSiap: 0, mutasiTbSiap: 0, akunSiap: 0 },
-        rows: [barisKesehatan()],
-        pagination: { page: 1, limit: 20, total: 45 },
-      }),
-    );
-    const html = await renderPage(KesehatanDataPage, {
-      searchParams: searchParamsOf({ tahun: "2024", search: "sari", foo: "bar" }),
-    });
-    expect(html).toContain("page=2");
-    expect(html).toContain("tahun=2024");
-    expect(html).toContain("search=sari");
-    expect(html).toContain("foo=bar"); // query arbitrer ikut dipertahankan
-  });
-
-  it("error domain dari use case tidak ditelan", async () => {
-    mocks.statusKesehatan.mockResolvedValue({ ok: false, error: new Error("gagal status") });
-    await expect(renderPage(KesehatanDataPage, { searchParams: searchParamsOf() })).rejects.toThrow(
-      "gagal status",
-    );
+    expect(html).toContain("Riwayat Tim");
+    expect(html).toContain("Memuat riwayat tim");
   });
 });

@@ -14,94 +14,74 @@ import {
 
 const kabupaten: KonteksGerbang = {
   jenisSatker: "KABUPATEN",
-  jabatanKepalaSubbagianTerdata: true,
-  pemangkuSubbagian: [],
-  anggotaTimSdm: [],
+  petugasLayanan: [],
 };
 
 describe("gerbangAntrean", () => {
-  it("kabupaten tanpa pemangku aktif tertutup, anggota Tim SDM tidak mengisi", () => {
+  it("tanpa petugas yang berlaku gerbang tertutup dengan alasan PETUGAS_KOSONG", () => {
     assert.deepEqual(
       gerbangAntrean({
         ...kabupaten,
-        pemangkuSubbagian: [{ pegawaiId: "kasub-cuti", aktif: false }],
-        anggotaTimSdm: [{ pegawaiId: "anggota-sdm", berlaku: true }],
+        petugasLayanan: [{ pegawaiId: "berakhir", berlaku: false }],
       }),
-      { terbuka: false, alasan: "KEPALA_SUBBAGIAN_KOSONG", petugas: [] },
+      { terbuka: false, alasan: "PETUGAS_KOSONG", petugas: [] },
     );
+    assert.deepEqual(gerbangAntrean(kabupaten), {
+      terbuka: false,
+      alasan: "PETUGAS_KOSONG",
+      petugas: [],
+    });
   });
 
-  it("kabupaten tertutup bila jabatan Kepala Subbagian Umum tidak terdata", () => {
-    assert.deepEqual(
-      gerbangAntrean({
-        ...kabupaten,
-        jabatanKepalaSubbagianTerdata: false,
-        pemangkuSubbagian: [{ pegawaiId: "kasub", aktif: true }],
-      }),
-      {
-        terbuka: false,
-        alasan: "JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA",
-        petugas: [],
-      },
-    );
-  });
-
-  it("kota dijawab pemangku aktif, tanpa duplikat", () => {
+  it("kabupaten/kota dijawab petugas yang berlaku, tanpa duplikat", () => {
     assert.deepEqual(
       gerbangAntrean({
         ...kabupaten,
         jenisSatker: "KOTA",
-        pemangkuSubbagian: [
-          { pegawaiId: "kasub", aktif: true },
-          { pegawaiId: "kasub", aktif: true },
-          { pegawaiId: "nonaktif", aktif: false },
+        petugasLayanan: [
+          { pegawaiId: "ptg", berlaku: true },
+          { pegawaiId: "ptg", berlaku: true },
+          { pegawaiId: "berakhir", berlaku: false },
         ],
       }),
       {
         terbuka: true,
-        petugas: [{ pegawaiId: "kasub", kapasitas: "KEPALA_SUBBAGIAN_UMUM" }],
+        petugas: [{ pegawaiId: "ptg", kapasitas: "PETUGAS_LAYANAN" }],
       },
     );
   });
 
-  it("provinsi terbuka bila ada anggota berlaku, tanpa ketua, walau katalog tidak lengkap", () => {
+  it("provinsi memakai aturan yang sama", () => {
     assert.deepEqual(
       gerbangAntrean({
         jenisSatker: "PROVINSI",
-        jabatanKepalaSubbagianTerdata: false,
-        pemangkuSubbagian: [{ pegawaiId: "kasub-salah-tempat", aktif: true }],
-        anggotaTimSdm: [
+        petugasLayanan: [
           { pegawaiId: "anggota", berlaku: true },
           { pegawaiId: "keluar", berlaku: false },
         ],
       }),
       {
         terbuka: true,
-        petugas: [{ pegawaiId: "anggota", kapasitas: "ANGGOTA_TIM_SDM" }],
+        petugas: [{ pegawaiId: "anggota", kapasitas: "PETUGAS_LAYANAN" }],
       },
     );
-  });
-
-  it("provinsi tanpa anggota berlaku tertutup", () => {
     assert.deepEqual(
       gerbangAntrean({
         jenisSatker: "PROVINSI",
-        jabatanKepalaSubbagianTerdata: true,
-        pemangkuSubbagian: [{ pegawaiId: "kasub", aktif: true }],
-        anggotaTimSdm: [{ pegawaiId: "keluar", berlaku: false }],
+        petugasLayanan: [{ pegawaiId: "keluar", berlaku: false }],
       }),
-      { terbuka: false, alasan: "TIM_SDM_KOSONG", petugas: [] },
+      { terbuka: false, alasan: "PETUGAS_KOSONG", petugas: [] },
     );
   });
 });
 
 const gerbangKab: GerbangTerbuka = {
   terbuka: true,
-  petugas: [{ pegawaiId: "kasub", kapasitas: "KEPALA_SUBBAGIAN_UMUM" }],
+  petugas: [{ pegawaiId: "kasub", kapasitas: "PETUGAS_LAYANAN" }],
 };
 const gerbangProv: GerbangTerbuka = {
   terbuka: true,
-  petugas: [{ pegawaiId: "anggota-sdm", kapasitas: "ANGGOTA_TIM_SDM" }],
+  petugas: [{ pegawaiId: "anggota-sdm", kapasitas: "PETUGAS_LAYANAN" }],
 };
 
 function pembaca(sebagian: Partial<PembacaTiket>): PembacaTiket {
@@ -271,7 +251,7 @@ describe("bolehMelihatTiket dan bolehMenjawabTiket", () => {
     const gerbangSekarang: GerbangTerbuka = {
       terbuka: true,
       petugas: [
-        { pegawaiId: "kasub-baru", kapasitas: "KEPALA_SUBBAGIAN_UMUM" },
+        { pegawaiId: "kasub-baru", kapasitas: "PETUGAS_LAYANAN" },
       ],
     };
     const kasubLama = pembaca({
@@ -282,7 +262,7 @@ describe("bolehMelihatTiket dan bolehMenjawabTiket", () => {
     assert.equal(bolehMenjawabTiket(tiket, kasubLama, gerbangSekarang), false);
   });
 
-  it("anggota Tim SDM yang masuk setelah tiket dibuat juga tertutup", () => {
+  it("petugas yang masuk setelah tiket dibuat juga tertutup", () => {
     const tiket = tetapkanJalurTiket({
       pemilikPegawaiId: "pegawai-prov",
       kirimKeProvinsi: true,
@@ -292,7 +272,7 @@ describe("bolehMelihatTiket dan bolehMenjawabTiket", () => {
       terbuka: true,
       petugas: [
         ...gerbangProv.petugas,
-        { pegawaiId: "anggota-baru", kapasitas: "ANGGOTA_TIM_SDM" },
+        { pegawaiId: "anggota-baru", kapasitas: "PETUGAS_LAYANAN" },
       ],
     };
     const anggotaBaru = pembaca({

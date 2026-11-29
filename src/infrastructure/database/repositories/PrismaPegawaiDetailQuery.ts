@@ -1,8 +1,8 @@
 /**
  * Modul: PrismaPegawaiDetailQuery
- * Tanggung jawab: Implementasi port IPegawaiDetailQuery — empat bacaan
+ * Tanggung jawab: Implementasi port IPegawaiDetailQuery — tiga bacaan
  * halaman detail pegawai (profil + relasi bernama + akun, riwayat jabatan
- * terpaginasi + count, keanggotaan tim aktif) dalam satu findDetail.
+ * terpaginasi + count) dalam satu findDetail.
  */
 
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -20,7 +20,7 @@ export class PrismaPegawaiDetailQuery implements IPegawaiDetailQuery {
     riwayatSkip: number;
     riwayatTake: number;
   }): Promise<PegawaiDetailData | null> {
-    const [row, riwayatRows, totalRiwayat, keanggotaanRows] =
+    const [row, riwayatRows, totalRiwayat] =
       await Promise.all([
         this.prisma.pegawai.findFirst({
           where: { id: input.id, deletedAt: null },
@@ -49,15 +49,6 @@ export class PrismaPegawaiDetailQuery implements IPegawaiDetailQuery {
           take: input.riwayatTake,
         }),
         this.prisma.riwayatJabatan.count({ where: { pegawaiId: input.id } }),
-        this.prisma.keanggotaanTim.findMany({
-          where: { pegawaiId: input.id, tglSelesai: null },
-          orderBy: { tglMulai: "desc" },
-          include: {
-            tim: { select: { nama: true } },
-            unitKerja: { select: { name: true } },
-            jabatanPenugasan: { select: { nama: true } },
-          },
-        }),
       ]);
 
     if (!row) return null;
@@ -76,12 +67,6 @@ export class PrismaPegawaiDetailQuery implements IPegawaiDetailQuery {
         unitKerjaNama: r.unitKerja.name,
       })),
       totalRiwayatJabatan: totalRiwayat,
-      keanggotaanAktif: keanggotaanRows.map((k) => ({
-        id: k.id,
-        timNama: k.tim.nama,
-        satkerNama: k.unitKerja.name,
-        jabatanPenugasanNama: k.jabatanPenugasan.nama,
-      })),
     };
   }
 }

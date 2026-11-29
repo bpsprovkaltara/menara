@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { TEST_PASSWORD } from "../prisma/akun-uji";
 import { periksaAksesibilitas } from "./aksesibilitas";
 import { berkasStatus, masuk } from "./langkah";
+import { CATATAN_DUA, CATATAN_SATU, PEGAWAI_UJI } from "./data-riwayat-tim";
 
 interface Baris {
   email: string;
@@ -52,6 +53,113 @@ for (const baris of MATRIKS) {
     }
   });
 }
+
+// Daftar petugas layanan menentukan hak baca tiket: hanya admin yang boleh membukanya.
+const PETUGAS = "/petugas-layanan";
+for (const email of ["superadmin@test.local", "admin@test.local"]) {
+  test.describe(`${email} petugas layanan`, () => {
+    test.use({ storageState: berkasStatus(email) });
+
+    test("membuka halaman dan melihat daftar kosong per satker", async ({ page }) => {
+      await page.goto(PETUGAS);
+      await expect(page).toHaveURL((url) => url.pathname === PETUGAS);
+      await expect(page.getByRole("heading", { name: "Petugas Layanan" })).toBeVisible();
+      await expect(page.getByText("Belum ada petugas layanan.").first()).toBeVisible();
+      await periksaAksesibilitas(page);
+    });
+  });
+}
+for (const email of ["kepala@test.local", "pegawai@test.local"]) {
+  test.describe(`${email} petugas layanan`, () => {
+    test.use({ storageState: berkasStatus(email) });
+
+    test("ditolak di halaman dan API", async ({ page }) => {
+      await page.goto(PETUGAS);
+      await expect(page).not.toHaveURL((url) => url.pathname === PETUGAS);
+      expect((await page.request.get("/api/v1/petugas-layanan")).status()).toBe(403);
+    });
+  });
+}
+
+// Halaman status sinkronisasi tim dari Kinara: admin saja. Env uji tanpa Kinara, jadi "belum dikonfigurasi".
+const SINKRON = "/sistem/sinkronisasi-tim";
+for (const email of ["superadmin@test.local", "admin@test.local"]) {
+  test.describe(`${email} sinkronisasi tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+
+    test("membuka status dan melihat sinkronisasi belum dikonfigurasi", async ({ page }) => {
+      await page.goto(SINKRON);
+      await expect(page).toHaveURL((url) => url.pathname === SINKRON);
+      await expect(page.getByRole("heading", { name: "Sinkronisasi Tim dari Kinara" })).toBeVisible();
+      await expect(page.getByText("Sinkronisasi belum dikonfigurasi.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sinkronkan sekarang" })).toBeDisabled();
+      await periksaAksesibilitas(page);
+      // Tanpa konfigurasi, pemicu API menolak tanpa panggilan keluar.
+      expect((await page.request.post("/api/v1/sinkronisasi-tim")).status()).toBe(409);
+    });
+  });
+}
+for (const email of ["kepala@test.local", "pegawai@test.local"]) {
+  test.describe(`${email} sinkronisasi tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+
+    test("ditolak di halaman dan API", async ({ page }) => {
+      await page.goto(SINKRON);
+      await expect(page).not.toHaveURL((url) => url.pathname === SINKRON);
+      expect((await page.request.get("/api/v1/sinkronisasi-tim")).status()).toBe(403);
+      expect((await page.request.post("/api/v1/sinkronisasi-tim")).status()).toBe(403);
+    });
+  });
+}
+
+// Panel riwayat tim: admin melihat semua, pegawai hanya miliknya, KEPALA tidak punya halaman profil.
+const PROFIL_SATU = `/pegawai/${PEGAWAI_UJI.statistisiMuda}`;
+for (const email of ["superadmin@test.local", "admin@test.local"]) {
+  test.describe(`${email} riwayat tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+
+    test("profil menampilkan riwayat, catatan, status dan asal sebagai teks, tanpa baris dihapus", async ({ page }) => {
+      await page.goto(PROFIL_SATU);
+      const panel = page.getByTestId("riwayat-tim");
+      await expect(panel.getByText("Tim Sintetis Satu")).toBeVisible();
+      await expect(panel.getByText("Ketua", { exact: true })).toBeVisible();
+      await expect(panel.getByText("SESUAI")).toBeVisible();
+      await expect(panel.getByText("KIPAPP")).toBeVisible();
+      await expect(panel.getByText(CATATAN_SATU)).toBeVisible();
+      await expect(panel.getByText(/Sinkron terakhir: (?!belum pernah)/)).toBeVisible();
+      await expect(panel.getByText("Tim Dihapus Sumber")).toHaveCount(0);
+      await periksaAksesibilitas(page);
+    });
+  });
+}
+const SAYA_RIWAYAT: Array<[string, string, string, string]> = [
+  ["pegawai@test.local", "Tim Sintetis Satu", CATATAN_SATU, CATATAN_DUA],
+  ["pegawai2@test.local", "Tim Sintetis Dua", CATATAN_DUA, CATATAN_SATU],
+];
+for (const [email, tim, miliknya, bukan] of SAYA_RIWAYAT) {
+  test.describe(`${email} riwayat tim`, () => {
+    test.use({ storageState: berkasStatus(email) });
+
+    test("halaman saya menampilkan riwayat dan catatan sendiri saja", async ({ page }) => {
+      await page.goto("/saya");
+      const panel = page.getByTestId("riwayat-tim");
+      await expect(panel.getByText(tim)).toBeVisible();
+      await expect(panel.getByText(miliknya)).toBeVisible();
+      await expect(page.getByText(bukan)).toHaveCount(0);
+      await periksaAksesibilitas(page);
+    });
+  });
+}
+
+test.describe("kepala@test.local riwayat tim", () => {
+  test.use({ storageState: berkasStatus("kepala@test.local") });
+
+  test("profil pegawai tidak terbuka dan catatan tidak sampai ke klien", async ({ page }) => {
+    await page.goto(PROFIL_SATU);
+    await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
+    await expect(page.getByText(CATATAN_SATU)).toHaveCount(0);
+  });
+});
 
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
   await masuk(page, "nonaktif@test.local", TEST_PASSWORD);

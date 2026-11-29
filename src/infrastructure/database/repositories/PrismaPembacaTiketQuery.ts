@@ -9,10 +9,7 @@ import type {
   IPembacaTiketQuery,
   PembacaTiketTermuat,
 } from "@/core/repositories/IPembacaTiketQuery";
-import {
-  KODE_EKSTERNAL_BAGIAN_UMUM,
-  type PembacaTiket,
-} from "@/core/services/gerbang-layanan";
+import type { PembacaTiket } from "@/core/services/gerbang-layanan";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 const SELECT_PENGGUNA = {
@@ -26,7 +23,12 @@ const SELECT_PENGGUNA = {
       jabatanId: true,
       deletedAt: true,
       unitKerja: {
-        select: { jenisSatker: true, deletedAt: true, jabatanKepalaId: true },
+        select: {
+          jenisSatker: true,
+          deletedAt: true,
+          jabatanKepalaId: true,
+          jabatanKabagUmumId: true,
+        },
       },
     },
   },
@@ -44,6 +46,7 @@ type Pengguna = {
       jenisSatker: string | null;
       deletedAt: Date | null;
       jabatanKepalaId: string | null;
+      jabatanKabagUmumId: string | null;
     };
   } | null;
 };
@@ -103,7 +106,7 @@ export class PrismaPembacaTiketQuery implements IPembacaTiketQuery {
     }));
   }
 
-  /** Turunan flag secara batch: satu query kepala dan satu query tim Bagian Umum. */
+  /** Turunan flag secara batch: satu query kepala. */
   private async turunkan(
     pengguna: Pengguna[],
     adminDariRole: boolean,
@@ -115,27 +118,15 @@ export class PrismaPembacaTiketQuery implements IPembacaTiketQuery {
     if (aktif.length === 0) return [];
 
     const pegawaiIds = [...new Set(aktif.map((p) => p.pegawai.id))];
-    const butuhBagianUmum = aktif.some(
-      (p) => p.pegawai.jabatanId !== null && jenisSatker(p.pegawai) === "PROVINSI",
-    );
-    const [kepala, timBagianUmum] = await Promise.all([
-      this.prisma.unitKerja.findMany({
-        where: {
-          kepalaId: { in: pegawaiIds },
-          deletedAt: null,
-          jenisSatker: { not: null },
-        },
-        select: { kepalaId: true },
-      }),
-      butuhBagianUmum
-        ? this.prisma.timKerja.findFirst({
-            where: { kodeEksternal: KODE_EKSTERNAL_BAGIAN_UMUM, deletedAt: null },
-            select: { jabatanKetuaId: true },
-          })
-        : null,
-    ]);
+    const kepala = await this.prisma.unitKerja.findMany({
+      where: {
+        kepalaId: { in: pegawaiIds },
+        deletedAt: null,
+        jenisSatker: { not: null },
+      },
+      select: { kepalaId: true },
+    });
     const kepalaIds = new Set(kepala.map((k) => k.kepalaId));
-    const jabatanKabag = timBagianUmum?.jabatanKetuaId ?? null;
 
     return aktif.map((p) => {
       const pegawai = p.pegawai;
@@ -155,7 +146,7 @@ export class PrismaPembacaTiketQuery implements IPembacaTiketQuery {
         kepalaBagianUmum:
           jenis === "PROVINSI" &&
           pegawai.jabatanId !== null &&
-          pegawai.jabatanId === jabatanKabag,
+          pegawai.jabatanId === pegawai.unitKerja.jabatanKabagUmumId,
       };
     });
   }

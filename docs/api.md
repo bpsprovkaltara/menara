@@ -32,6 +32,18 @@ SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional ko
 
 API roster dan CRUD ini masih aktif; keputusan menjadikan impor bulanan satu-satunya jalur ada di [fondasi](fondasi-kepegawaian.md) dan tidak boleh diklaim sudah selesai.
 
+## Sinkronisasi tim Kinara dan petugas layanan
+
+Menara tidak menulis tim; salinan baca keanggotaan tim hanya ditulis layanan sinkronisasi dari Sync API Kinara (Bearer `KINARA_SYNC_API_KEY`, cakupan `tim:read`; env kosong = fitur mati tanpa panggilan keluar).
+
+- `GET /api/v1/sinkronisasi-tim` (`requireWrite`): status (dikonfigurasi, cursor, waktu/pesan sukses dan gagal, ringkasan, jumlah baris, belum cocok).
+- `POST /api/v1/sinkronisasi-tim` (`requireWrite`): sinkronkan sekarang. Tanpa cursor = snapshot awal, selain itu changes dari cursor tersimpan. `?mode=snapshot` = muat ulang penuh (pemulihan). Kegagalan hulu dikembalikan sebagai hasil `status: "GAGAL"` (bukan galat permintaan); belum dikonfigurasi 409. Bukan jalan tulis ke salinan baca dari klien: aksi memicu layanan, tidak membawa data tim.
+- `POST /api/cron/sinkronisasi-tim`: pemicu terjadwal, di luar `proxy.ts` dan sesi login; satu-satunya kredensial `Authorization: Bearer $CRON_SECRET` (tanpa/salah/kosong: 401). Memakai pintu masuk yang sama dengan tombol. 200 `DILEWATI` (`BELUM_DIKONFIGURASI` atau `SEDANG_BERJALAN`) atau hasil sinkronisasi. Jadwal ada di [operations](operations.md#sinkronisasi-tim-kinara).
+- `GET, POST /api/v1/petugas-layanan` dan `PATCH /api/v1/petugas-layanan/:id` (`requireWrite`): daftar, tetapkan, dan akhiri petugas layanan satker.
+- `PUT /api/v1/unit-kerja/:id/jabatan-kabag-umum` (`requireWrite`): jabatan Kepala Bagian Umum satker provinsi.
+
+Payload, kunci API, dan cursor mentah tidak dicatat di log atau pesan galat. Riwayat tim tidak punya endpoint sendiri; dibaca server-side oleh halaman profil pegawai dan `/saya`.
+
 ## Impor ABK dan PAK
 
 POST /api/v1/import/{abk,pak}/preview dan /apply, hanya SUPER_ADMIN/ADMIN, runtime Node. Multipart file .xls/.xlsx maksimal20MB. Preview sebelum apply; apply membangun ulang plan, blocker menggagalkan mutasi. ABK mencocokkan nama normalized secara unik pada satker atau override yang direview; fuzzy tidak menulis. Nama katalog asing, unmatched/konflik satker menjadi blocker. Formasi/kebutuhan/detail/pengisian diterapkan atomik.
@@ -60,7 +72,7 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 
 Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG dari magic bytes, 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
 
-Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `KEPALA_SUBBAGIAN_KOSONG`, `JABATAN_KEPALA_SUBBAGIAN_TIDAK_TERDATA`, `TIM_SDM_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
+Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `PETUGAS_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
 
 ## Inventaris endpoint
 
@@ -71,6 +83,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/health` | lihat source route |
 | GET | `/api/internal/pegawai/:id` | lihat source route |
 | GET | `/api/internal/pegawai` | `requireApiClient`, `validateInternalApiKey` |
+| POST | `/api/cron/sinkronisasi-tim` | `Bearer CRON_SECRET` (bukan sesi) |
 | GET | `/api/sync/v1/pegawai/changes` | `requireApiClient` |
 | GET | `/api/sync/v1/pegawai/snapshot` | `requireApiClient` |
 | DELETE | `/api/v1/ak-bulanan/:id` | `requireWrite` |
@@ -87,8 +100,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, POST | `/api/v1/dokumen-kepegawaian` | `requireHrRead`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/formasi-jabatan/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/formasi-jabatan` | `requireRole`, `requireWrite` |
-| PATCH, DELETE | `/api/v1/fungsi-tim/:id` | `requireWrite` |
-| GET, POST | `/api/v1/fungsi-tim` | `requireDashboardRead`, `requireWrite` |
 | POST | `/api/v1/import/abk/apply` | `requireWrite` |
 | POST | `/api/v1/import/abk/preview` | `requireRole` |
 | POST | `/api/v1/import/pak/apply` | `requireWrite` |
@@ -110,7 +121,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | POST | `/api/v1/layanan/tiket` | `requireSession` |
 | GET | `/api/v1/notifikasi` | `requireScoped` |
 | GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
-| GET | `/api/v1/pegawai/:id/riwayat-tim` | `requireScoped` |
 | GET, PATCH, DELETE | `/api/v1/pegawai/:id` | `requireRole`, `requireWrite` |
 | GET, POST | `/api/v1/pegawai` | `requireRole`, `requireWrite` |
 | POST | `/api/v1/pegawai/sync/apply` | `requireWrite` |
@@ -123,6 +133,8 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | DELETE | `/api/v1/penilaian-tugas-belajar/:id` | `requireWrite` |
 | POST | `/api/v1/penilaian-tugas-belajar/rescore-batch` | `requireWrite` |
 | GET, POST | `/api/v1/penilaian-tugas-belajar` | `requireRole`, `requireWrite` |
+| PATCH | `/api/v1/petugas-layanan/:id` | `requireWrite` |
+| GET, POST | `/api/v1/petugas-layanan` | `requireWrite` |
 | PATCH, DELETE | `/api/v1/penugasan-jabatan/:id` | `requireWrite` |
 | POST | `/api/v1/penugasan-jabatan/batch` | `requireWrite` |
 | GET, POST | `/api/v1/penugasan-jabatan` | `requireHrRead`, `requireWrite` |
@@ -140,13 +152,11 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, PATCH, DELETE | `/api/v1/riwayat-jabatan/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/riwayat-jabatan` | `requireHrRead`, `requireWrite` |
 | GET | `/api/v1/saran-promosi` | `requireScoped` |
+| GET, POST | `/api/v1/sinkronisasi-tim` | `requireWrite` |
 | GET, DELETE | `/api/v1/skenario-proyeksi/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/skenario-proyeksi` | `requireHrRead`, `requireWrite` |
-| PATCH, DELETE | `/api/v1/tim-kerja/:id/anggota/:keanggotaanId` | `requireWrite` |
-| POST | `/api/v1/tim-kerja/:id/anggota` | `requireWrite` |
-| GET, PATCH, DELETE | `/api/v1/tim-kerja/:id` | `requireScoped`, `requireWrite` |
-| GET, POST | `/api/v1/tim-kerja` | `requireScoped`, `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |
+| PUT | `/api/v1/unit-kerja/:id/jabatan-kabag-umum` | `requireWrite`; hanya satker provinsi, `jabatanId` null mengosongkan, tercatat di audit log |
 | GET, PATCH, DELETE | `/api/v1/unit-kerja/:id` | `requireHrRead`, `requireWrite`, `requireRole` |
 | GET, POST | `/api/v1/unit-kerja` | `requireHrRead`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireScoped`, `requireWrite` |

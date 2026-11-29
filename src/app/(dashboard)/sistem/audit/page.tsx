@@ -36,6 +36,7 @@ const ENTITAS_LABEL: Record<string, string> = {
   unit_kerja: "Unit Kerja",
   rekomendasi_kepala: "Rekomendasi Kepala",
   user_role: "Peran Pengguna",
+  petugas_layanan: "Petugas Layanan",
   tiket: "Tiket Layanan",
 };
 

@@ -57,6 +57,42 @@
     "src/app/api/sync/v1/pegawai/snapshot/route.ts": {
       "lines": 80,
       "functions": 80
+    },
+    "src/core/use-cases/tim-sync/SinkronkanSnapshotTim.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/core/use-cases/tim-sync/SinkronkanPerubahanTim.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/core/use-cases/tim-sync/SinkronkanTim.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/core/use-cases/tim-sync/BacaStatusSinkronTim.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/infrastructure/database/repositories/PrismaKinaraTimSyncStore.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/infrastructure/kinara/KinaraTimHttpClient.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/infrastructure/kinara/config.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/shared/validations/kinara-tim-sync.validation.ts": {
+      "lines": 80,
+      "functions": 80
+    },
+    "src/app/api/v1/sinkronisasi-tim/route.ts": {
+      "lines": 80,
+      "functions": 80
     }
   }
 }

@@ -232,6 +232,14 @@ historis identik; angkanya disimpan sebagai riwayat:
   `src/core/services/pegawai-change-log.ts` dan
   `src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`, kini dihitung
   dari seluruh suite, bukan hanya test sync.
+- Gate 80% lines/functions juga berlaku untuk berkas konsumen sinkronisasi tim
+  Kinara (#85; daftar di `files` pada `scripts/coverage-thresholds.json`:
+  `tim-sync/*`, `PrismaKinaraTimSyncStore`, `KinaraTimHttpClient`, `kinara/config`,
+  `kinara-tim-sync.validation`, route `/api/v1/sinkronisasi-tim`). Catatan ukur:
+  Bun menghitung baris dalam template literal SQL multi-baris sebagai baris tak
+  tercapai, jadi SQL mentah di store ditulis satu baris per pernyataan.
+  `tests/kinara-tim-penjaga.test.ts` gagal bila ada penulis salinan baca
+  (`kinara_tim_*`) selain `PrismaKinaraTimSyncStore`.
 
 ## Aturan lint test
 

@@ -20,6 +20,7 @@ const mocks = hoisted(() => ({
   listKatalog: vi.fn(),
   rekapSelisih: vi.fn(),
   ringkasKepemimpinan: vi.fn(),
+  findUnitKabag: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({ requirePageRole: mocks.requirePageRole }));
@@ -30,6 +31,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/application/composition/unit-kerja", () => ({
   resolveGetUnitKerjaUseCase: () => ({ execute: mocks.getUnit }),
   resolveListUnitKerjaUseCase: () => ({ execute: mocks.listUnit }),
+  resolveJabatanKabagUmumStore: () => ({ findUnitKerjaAktif: mocks.findUnitKabag }),
 }));
 vi.mock("@/application/composition/pegawai", () => ({
   resolveListPegawaiUseCase: () => ({ execute: mocks.listPegawai }),
@@ -63,6 +65,11 @@ vi.mock("../src/app/(dashboard)/(kepegawaian)/unit-kerja/[id]/kepala-unit-panel"
     alasanDrift: string[];
   }) =>
     `[panel-kepala:${unitNama}|${namaKepala}|${namaJabatanKepala ?? "-"}|${opsiJabatanKepala.length}|${calonKepala.length}|${alasanDrift.length}]`,
+}));
+
+vi.mock("../src/app/(dashboard)/(kepegawaian)/unit-kerja/[id]/jabatan-kabag-umum-panel", () => ({
+  JabatanKabagUmumPanel: ({ namaJabatan, opsi }: { namaJabatan: string | null; opsi: unknown[] }) =>
+    `[panel-kabag:${namaJabatan ?? "-"}|${opsi.length}]`,
 }));
 
 import UnitKerjaDetailPage from "../src/app/(dashboard)/(kepegawaian)/unit-kerja/[id]/page";
@@ -143,6 +150,7 @@ beforeEach(() => {
       ],
     ]),
   );
+  mocks.findUnitKabag.mockResolvedValue({ id: "s-1", jenisSatker: "PROVINSI", jabatanKabagUmumId: null });
   mocks.rekapSelisih.mockResolvedValue(
     okv({ baris: [], tren: [], tahunTersedia: [2026], tahunDipilih: 2026, tanggalAcuan: "2026-01-01", total: rekapTotal() }),
   );
@@ -175,6 +183,16 @@ describe("UnitKerjaDetailPage", () => {
     expect(mocks.ringkasKepemimpinan).toHaveBeenCalledWith([
       { id: "s-1", kepalaId: "pg-kepala", jabatanKepalaId: "jk-1" },
     ]);
+  });
+
+  it("panel jabatan Kabag Umum hanya pada satker provinsi", async () => {
+    mocks.findUnitKabag.mockResolvedValue({ id: "s-1", jenisSatker: "PROVINSI", jabatanKabagUmumId: "jk-2" });
+    const prov = await renderPage(UnitKerjaDetailPage, props());
+    expect(prov).toContain("[panel-kabag:Kepala BPS Kota|3]");
+    mocks.getUnit.mockResolvedValue(okv(unitFixture({ jenisSatker: "KABUPATEN" })));
+    const kab = await renderPage(UnitKerjaDetailPage, props());
+    expect(kab).not.toContain("[panel-kabag:");
+    expect(mocks.findUnitKabag).toHaveBeenCalledTimes(1);
   });
 
   it("unit tidak ada → 404", async () => {

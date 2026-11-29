@@ -4,8 +4,8 @@ import type { NavItem } from "./nav-config";
 const SEGMENT_LABELS: Record<string, string> = {
   pegawai: "Pegawai",
   "unit-kerja": "Unit Kerja",
-  "tim-kerja": "Tim Kerja",
-  "jabatan-penugasan": "Jabatan Penugasan",
+  "petugas-layanan": "Petugas Layanan",
+  "sinkronisasi-tim": "Sinkronisasi Tim",
   usulan: "Usulan",
   periode: "Periode",
   formasi: "Formasi",

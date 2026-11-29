@@ -15,6 +15,7 @@ interface PenggunaUji {
   jenisSatker?: Jenis;
   satkerDihapus?: boolean;
   jabatanKepalaSatkerId?: string | null;
+  jabatanKabagUmumId?: string | null;
   pegawaiDihapus?: boolean;
 }
 
@@ -35,6 +36,7 @@ function baris(id: string, p: PenggunaUji = {}) {
             jenisSatker: p.jenisSatker === undefined ? "KABUPATEN" : p.jenisSatker,
             deletedAt: p.satkerDihapus ? new Date() : null,
             jabatanKepalaId: p.jabatanKepalaSatkerId ?? null,
+            jabatanKabagUmumId: p.jabatanKabagUmumId ?? null,
           },
         }
       : null,
@@ -45,29 +47,21 @@ function bangun(opsi: {
   user?: ReturnType<typeof baris> | null;
   users?: Array<ReturnType<typeof baris>>;
   kepalaIds?: string[];
-  jabatanKetuaBagianUmum?: string | null;
 }) {
   const userFindFirst = vi.fn(async () => opsi.user ?? null);
   const userFindMany = vi.fn(async () => opsi.users ?? []);
   const unitKerjaFindMany = vi.fn(async () =>
     (opsi.kepalaIds ?? []).map((kepalaId) => ({ kepalaId })),
   );
-  const timKerjaFindFirst = vi.fn(async () =>
-    opsi.jabatanKetuaBagianUmum === undefined
-      ? null
-      : { jabatanKetuaId: opsi.jabatanKetuaBagianUmum },
-  );
   const prisma = {
     user: { findFirst: userFindFirst, findMany: userFindMany },
     unitKerja: { findMany: unitKerjaFindMany },
-    timKerja: { findFirst: timKerjaFindFirst },
   } as unknown as PrismaClient;
   return {
     query: new PrismaPembacaTiketQuery(prisma),
     userFindFirst,
     userFindMany,
     unitKerjaFindMany,
-    timKerjaFindFirst,
   };
 }
 
@@ -75,7 +69,7 @@ describe("PrismaPembacaTiketQuery.muatPembaca", () => {
   it("select tidak memuat password, nip, atau email dan tidak memakai include", async () => {
     const w = bangun({ user: baris("u1") });
     await w.query.muatPembaca("u1");
-    for (const panggilan of [w.userFindFirst, w.unitKerjaFindMany, w.timKerjaFindFirst]) {
+    for (const panggilan of [w.userFindFirst, w.unitKerjaFindMany]) {
       for (const [arg] of panggilan.mock.calls as unknown as unknown[][]) {
         const teks = JSON.stringify(arg);
         assert.doesNotMatch(teks, /password|"nip"|email|"include"/);
@@ -145,22 +139,24 @@ describe("PrismaPembacaTiketQuery.muatPembaca", () => {
     assert.equal(bukan.kepalaSatker, false);
   });
 
-  it("kepalaBagianUmum: jabatan sama dengan ketua tim 92100 dan satker PROVINSI", async () => {
-    const prov = await bangun({
-      user: baris("u", { jabatanId: "jab-kabag", jenisSatker: "PROVINSI" }),
-      jabatanKetuaBagianUmum: "jab-kabag",
+  it("kepalaBagianUmum: jabatan sama dengan pilihan satker PROVINSI; bukan di kabupaten", async () => {
+    const q = (p: PenggunaUji) => bangun({ user: baris("u", p) }).query.muatPembaca("u");
+    assert.equal((await q({ jabatanId: "jab-kabag", jenisSatker: "PROVINSI", jabatanKabagUmumId: "jab-kabag" })).kepalaBagianUmum, true);
+    assert.equal((await q({ jabatanId: "jab-kabag", jenisSatker: "KABUPATEN", jabatanKabagUmumId: "jab-kabag" })).kepalaBagianUmum, false);
+    assert.equal((await q({ jabatanId: "jab-lain", jenisSatker: "PROVINSI", jabatanKabagUmumId: "jab-kabag" })).kepalaBagianUmum, false);
+  });
+
+  it("kepalaBagianUmum: belum dipilih berarti tidak ada yang dikenali dan tidak galat", async () => {
+    const hasil = await bangun({
+      user: baris("u", { jabatanId: "jab-kabag", jenisSatker: "PROVINSI", jabatanKabagUmumId: null }),
     }).query.muatPembaca("u");
-    assert.equal(prov.kepalaBagianUmum, true);
-    const kab = await bangun({
-      user: baris("u", { jabatanId: "jab-kabag", jenisSatker: "KABUPATEN" }),
-      jabatanKetuaBagianUmum: "jab-kabag",
-    }).query.muatPembaca("u");
-    assert.equal(kab.kepalaBagianUmum, false);
-    const tanpaJabatanKetua = await bangun({
-      user: baris("u", { jabatanId: "jab-kabag", jenisSatker: "PROVINSI" }),
-      jabatanKetuaBagianUmum: null,
-    }).query.muatPembaca("u");
-    assert.equal(tanpaJabatanKetua.kepalaBagianUmum, false);
+    assert.equal(hasil.kepalaBagianUmum, false);
+  });
+
+  it("tidak membaca tabel tim untuk penanda ini", async () => {
+    const w = bangun({ user: baris("u", { jabatanId: "j", jenisSatker: "PROVINSI", jabatanKabagUmumId: "j" }) });
+    // prisma tiruan tidak punya tabel tim: pembacaan tim akan melempar.
+    assert.equal((await w.query.muatPembaca("u")).kepalaBagianUmum, true);
   });
 });
 

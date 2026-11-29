@@ -246,6 +246,12 @@ jobs:
           NODE_ENV: test
           SEED_DEMO_DATA: "true"
 
+      # Riwayat tim sintetis untuk spec matriks-peran (siapkan-db tidak jalan di CI).
+      - name: Seed riwayat tim
+        run: bun e2e/tanam-riwayat-tim.ts
+        env:
+          DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+
       - name: Install Chromium and its missing libraries without sudo
         run: |
           bunx playwright install chromium

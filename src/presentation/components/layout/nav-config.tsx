@@ -1,7 +1,6 @@
 import {
   LayoutDashboard,
   Users,
-  UsersRound,
   ClipboardList,
   TrendingUp,
   ArrowLeftRight,
@@ -52,7 +51,6 @@ export type NavIconKey =
   | "persetujuan"
   | "kandidat"
   | "abk"
-  | "timKerja"
   | "pengguna"
   | "apiClient"
   | "audit"
@@ -77,7 +75,6 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   persetujuan: CheckSquare,
   kandidat: Award,
   abk: Network,
-  timKerja: UsersRound,
   pengguna: ShieldCheck,
   apiClient: KeyRound,
   audit: ScrollText,
@@ -106,7 +103,6 @@ const NAV_DEFS: NavDef[] = [
   // dicapai lewat strip tab di (kepegawaian)/layout.tsx, sama seperti
   // sub-halaman Perencanaan.
   { href: "/pegawai", label: "Pegawai", icon: "pegawai", group: "kepegawaian", roles: HR_ROLES },
-  { href: "/tim-kerja", label: "Tim Kerja", icon: "timKerja", group: "kepegawaian", roles: DASHBOARD_ROLES },
   { href: "/perencanaan", label: "Perencanaan", icon: "perencanaan", group: "proses", roles: HR_ROLES },
   { href: "/kenaikan-pangkat", label: "Kenaikan Pangkat", icon: "pak", group: "proses", roles: HR_ROLES },
   { href: "/mutasi", label: "Mutasi & Tugas Belajar", icon: "mutasi", group: "proses", roles: HR_ROLES },
@@ -116,6 +112,7 @@ const NAV_DEFS: NavDef[] = [
   { href: "/kepala/abk", label: "Kondisi ABK", icon: "abk", group: "proses", roles: KEPALA_ONLY },
   { href: "/saya", label: "Data Saya", icon: "saya", group: "kepegawaian", roles: [AppRole.PEGAWAI] },
   { href: "/layanan", label: "Layanan Kepegawaian", icon: "layanan", group: "kepegawaian", roles: null },
+  { href: "/sistem/sinkronisasi-tim", label: "Sinkronisasi Tim", icon: "sistem", group: "sistem", roles: HR_ROLES },
   { href: "/sistem/pengguna", label: "Kelola Pengguna", icon: "pengguna", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/api-client", label: "API Client", icon: "apiClient", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/audit", label: "Log Audit", icon: "audit", group: "sistem", roles: SUPERADMIN_ONLY },

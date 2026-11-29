@@ -1,53 +1,44 @@
 /**
  * Modul: Infrastructure: PrismaGerbangLayananQuery.ts
- * Tanggung jawab: Memuat konteks gerbang layanan satu satuan kerja.
- * Jabatan Kepala Subbagian Umum diambil dari `jabatanKetuaId` tim organik
- * Subbagian Umum (ADR 0014), bukan dari string nama.
+ * Tanggung jawab: Memuat konteks gerbang layanan satu satuan kerja dari tabel
+ * `petugas_layanan` (ADR 0018). Aturan yang sama untuk provinsi dan kabupaten/kota.
  */
 
 import type { IGerbangLayananQuery } from "@/core/repositories/IGerbangLayananQuery";
-import {
-  KODE_EKSTERNAL_SUBBAGIAN_UMUM,
-  KODE_EKSTERNAL_TIM_SDM,
-  KODE_FUNGSI_TIM_SDM,
-  type KonteksGerbang,
-} from "@/core/services/gerbang-layanan";
-import { effectiveOnDate } from "@/core/use-cases/abk/workforce-snapshot";
+import type { KonteksGerbang } from "@/core/services/gerbang-layanan";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { JenisSatker, StatusPegawai } from "@/generated/prisma/enums";
 
-type Periode = { tglMulai: Date | null; tglSelesai: Date | null };
-
 export interface BarisKonteksGerbang {
   jenisSatker: JenisSatker;
-  jabatanKepalaSubbagianId: string | null;
-  pemangku: Array<{ id: string; status: StatusPegawai }>;
-  keanggotaanTimSdm: Array<{
+  petugas: Array<{
     pegawaiId: string;
-    tglMulai: Date;
-    tglSelesai: Date | null;
-    tim: Periode;
+    tanggalMulai: Date;
+    /** Eksklusif: petugas kehilangan peran pada tanggal ini. */
+    tanggalSelesai: Date | null;
     pegawai: { status: StatusPegawai; unitKerjaId: string };
   }>;
 }
+
+// Kolom @db.Date tersimpan 00:00 UTC; bandingkan sebagai YYYY-MM-DD.
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+// Hari ini menurut kalender WITA (server bisa berjalan di UTC); sama dengan halaman petugas-layanan.
+const hariWita = (d: Date) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Makassar" }).format(d);
 
 export function petakanKonteksGerbang(
   baris: BarisKonteksGerbang,
   satkerId: string,
   pada: Date,
 ): KonteksGerbang {
+  const hariIni = hariWita(pada);
   return {
     jenisSatker: baris.jenisSatker,
-    jabatanKepalaSubbagianTerdata: baris.jabatanKepalaSubbagianId !== null,
-    pemangkuSubbagian: baris.pemangku.map((p) => ({
-      pegawaiId: p.id,
-      aktif: p.status === "AKTIF",
-    })),
-    anggotaTimSdm: baris.keanggotaanTimSdm.map((k) => ({
+    petugasLayanan: baris.petugas.map((k) => ({
       pegawaiId: k.pegawaiId,
       berlaku:
-        effectiveOnDate(k, pada) &&
-        effectiveOnDate(k.tim, pada) &&
+        ymd(k.tanggalMulai) <= hariIni &&
+        (k.tanggalSelesai === null || ymd(k.tanggalSelesai) > hariIni) &&
         k.pegawai.status === "AKTIF" &&
         k.pegawai.unitKerjaId === satkerId,
     })),
@@ -63,61 +54,18 @@ export class PrismaGerbangLayananQuery implements IGerbangLayananQuery {
       select: { jenisSatker: true },
     });
     if (!satker?.jenisSatker) return null;
-    const provinsi = satker.jenisSatker === "PROVINSI";
-
-    const subbagian = provinsi
-      ? null
-      : await this.prisma.timKerja.findFirst({
-          where: {
-            kodeEksternal: KODE_EKSTERNAL_SUBBAGIAN_UMUM,
-            deletedAt: null,
-          },
-          select: { jabatanKetuaId: true },
-        });
-    const jabatanKepalaSubbagianId = subbagian?.jabatanKetuaId ?? null;
-
-    const [pemangku, keanggotaanTimSdm] = await Promise.all([
-      jabatanKepalaSubbagianId
-        ? this.prisma.pegawai.findMany({
-            where: {
-              unitKerjaId: satkerId,
-              jabatanId: jabatanKepalaSubbagianId,
-              deletedAt: null,
-            },
-            select: { id: true, status: true },
-          })
-        : [],
-      provinsi
-        ? this.prisma.keanggotaanTim.findMany({
-            where: {
-              unitKerjaId: satkerId,
-              pegawai: { deletedAt: null },
-              tim: {
-                kodeEksternal: KODE_EKSTERNAL_TIM_SDM,
-                deletedAt: null,
-                fungsi: {
-                  is: { kode: KODE_FUNGSI_TIM_SDM, deletedAt: null },
-                },
-              },
-            },
-            select: {
-              pegawaiId: true,
-              tglMulai: true,
-              tglSelesai: true,
-              tim: { select: { tglMulai: true, tglSelesai: true } },
-              pegawai: { select: { status: true, unitKerjaId: true } },
-            },
-          })
-        : [],
-    ]);
+    const petugas = await this.prisma.petugasLayanan.findMany({
+      where: { satkerId, pegawai: { deletedAt: null } },
+      select: {
+        pegawaiId: true,
+        tanggalMulai: true,
+        tanggalSelesai: true,
+        pegawai: { select: { status: true, unitKerjaId: true } },
+      },
+    });
 
     return petakanKonteksGerbang(
-      {
-        jenisSatker: satker.jenisSatker,
-        jabatanKepalaSubbagianId,
-        pemangku,
-        keanggotaanTimSdm,
-      },
+      { jenisSatker: satker.jenisSatker, petugas },
       satkerId,
       new Date(),
     );
