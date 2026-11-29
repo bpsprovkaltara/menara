@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { resolveListPegawaiUseCase, resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
@@ -21,7 +20,7 @@ import {
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { parsePageParam } from "@/shared/utils/pagination";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
-import { AppTablePagination } from "@/presentation/lib/ds-link";
+import { AppLinkButton, AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
 
@@ -96,12 +95,9 @@ export default async function KepalaPegawaiPage({
             {rows.map((p) => (
               <TableRow key={p.id}>
                 <TableCell>
-                  <Link
-                    href={`/kepala/pegawai/${p.id}`}
-                    className="font-medium text-primary hover:underline"
-                  >
+                  <AppLinkButton variant="link" href={`/kepala/pegawai/${p.id}`} className="font-medium">
                     {p.namaLengkap}
-                  </Link>
+                  </AppLinkButton>
                   <div className="text-xs text-muted-foreground">{p.nip}</div>
                 </TableCell>
                 <TableCell>{p.jabatan}</TableCell>
