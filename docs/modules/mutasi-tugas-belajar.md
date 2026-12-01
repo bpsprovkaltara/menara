@@ -1,34 +1,34 @@
-# Modul: Mutasi dan tugas belajar
+# Module: transfers and study assignments
 
-Skor membantu analisis dan urutan pertimbangan pimpinan, tidak menggantikan izin/SK. Sumber worksheet Database Pegawai BPS Se-Kaltara Revisi.xlsx (Mutasi,Tugas Belajar,Database,Keterangan Mutasi/TBIB). Tabel poin adalah parameter_poin dan berstatus **tidak diatur**; Peraturan BPS4/2022 bukan bukti tabel skor ini. [Keputusan layanan](../layanan-kepegawaian.md) menjaga batas tersebut.
+Scores inform analysis and the order of leadership consideration; they do not replace approval or an appointment decree. The source worksheet is `Database Pegawai BPS Se-Kaltara Revisi.xlsx` (Mutasi, Tugas Belajar, Database, Keterangan Mutasi/TBIB). Point tables are `parameter_poin` and are **unregulated**; BPS Regulation 4/2022 is not evidence for these scores. The [service decision](../layanan-kepegawaian.md) maintains this distinction.
 
-## Cakupan dan model
+## Scope and model
 
-Skor mutasi dari masa kerja dan keluarga; tugas belajar dari pengalaman/pengembangan. penilaian_mutasi/penilaian_tugas_belajar menyimpan total/hasil per pegawai/periode; profil_pengembangan dan parameter_poin menyimpan input/aturan. Rincian dihitung, bukan disimpan; masa kerja Kaltara yang diharapkan produk belum memiliki anchor baru terpisah dalam keputusan fondasi.
+Transfer scores use length of service and family; study-assignment scores use experience and development. `penilaian_mutasi`/`penilaian_tugas_belajar` store totals/results per employee and period; `profil_pengembangan` and `parameter_poin` hold inputs and rules. Details are calculated rather than stored. The product's desired Kaltara service duration has no separate new anchor in the foundation decision.
 
-## Parameter skor
+## Scoring parameters
 
-Nilai di bawah mencatat baseline worksheet/seed, bukan konstanta kode atau pengesahan hukum. Baca parameter_poin aktual sebelum menyimpulkan nilai aktif.
+These are worksheet/seed baseline values, not code constants or legal endorsement. Read the current `parameter_poin` table before stating active values.
 
-| Mutasi | Nilai → poin |
+| Transfer | Value → points |
 |---|---|
-| Masa kerja Kaltara |0–23bulan→0;24–95→5;96–500→10|
-| Pasangan |Bersama→0;Lajang→5;Terpisah→10|
-| Orang tua/keluarga |Bersama→0;Lajang→5;Terpisah→10|
+| Kaltara service | 0–23 months → 0; 24–95 → 5; 96–500 → 10 |
+| Spouse | Together → 0; single → 5; separated → 10 |
+| Parents/family | Together → 0; single → 5; separated → 10 |
 
-| Tugas belajar | Nilai → poin |
+| Study assignment | Value → points |
 |---|---|
-| Pengalaman ketua tim |Ya→5;Tidak→0|
-| Pengelola anggaran |Ya→5;Tidak→0|
-| Agen perubahan |CC→10;CA→5;Tidak→0|
-| Seleksi internal IST |Lulus→10;Nominasi→5;Tidak→0|
+| Team lead experience | Yes → 5; no → 0 |
+| Budget manager | Yes → 5; no → 0 |
+| Change agent | CC → 10; CA → 5; no → 0 |
+| Internal IST selection | Passed → 10; nominated → 5; no → 0 |
 
-Bobot/rentang dapat berubah melalui tabel, tidak hardcode. PenilaianMutasi.periode merupakan string mentah seperti2026-S1, bukan periode perencanaan.
+Weights and ranges can change through the table; do not hardcode them. `PenilaianMutasi.periode` is a raw string such as `2026-S1`, not a planning period.
 
-## Alur, API dan UI
+## Flow, API and UI
 
-Use case HitungSkorMutasi/HitungSkorTugasBelajar menggabungkan profil,masa kerja,parameter dan menyimpan total. Modul ranking membantu prioritas; bukan persetujuan otomatis. GET/POST /api/v1/penilaian-mutasi dan /api/v1/penilaian-tugas-belajar, route bulk-rescore dan /api/v1/ranking sesuai [API](../api.md). UI /mutasi termasuk tugas belajar. Role/scope harus diperiksa saat memilih pegawai; data keluarga sensitif tidak dilog.
+The `HitungSkorMutasi`/`HitungSkorTugasBelajar` use cases combine profile, service length and parameters and persist totals. Ranking supports prioritization; it is not automatic approval. GET/POST `/api/v1/penilaian-mutasi` and `/api/v1/penilaian-tugas-belajar`, bulk-rescore routes and `/api/v1/ranking` are covered by the [API](../api.md). `/mutasi` includes study assignments. Enforce role and scope when selecting an employee; do not log sensitive family data.
 
-## Hubungan modul
+## Module relationships
 
-Gap dari [ABK](perencanaan-abk.md) membantu menentukan kebutuhan mutasi. Penempatan nyata adalah aksi manusia tercatat, bukan hasil otomatis ranking. Permintaan layanan fase awal tidak mencakup pengajuan mutasi/tugas belajar/KP/cuti. [Profil SDM](profil-sdm.md), [database](../database.md), [fondasi](../fondasi-kepegawaian.md).
+[ABK](perencanaan-abk.md) gaps inform transfer needs. Actual placement is a recorded human action, not an automatic ranking result. The early service-request phase does not include transfer, study assignment, promotion or leave applications. See [HR profile](profil-sdm.md), [database](../database.md) and [foundation](../fondasi-kepegawaian.md).

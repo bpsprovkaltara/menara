@@ -1,56 +1,42 @@
-# Modul: Proyeksi PAK
+# Module: PAK projection
 
-Menghitung akumulasi Angka Kredit fungsional dan bulan perkiraan mencapai ambang kenaikan pangkat. Sumber analisis historis Proyeksi PAK.xlsx: Data Pegawai,Nilai PAK,AK2024,PAK2025/2026 dan sheet referensi. Mesin murni di src/shared/utils/pak.ts; anchor dan AK aktual disimpan, hasil proyeksi dihitung.
+This module calculates accumulated functional credit points (Angka Kredit, AK) and the estimated month when a promotion threshold is reached. Historical analysis came from `Proyeksi PAK.xlsx` (Data Pegawai, Nilai PAK, AK2024, PAK2025/2026 and reference sheets). The pure engine is `src/shared/utils/pak.ts`; anchors and actual AK are stored while projections are calculated.
 
-## Model dan cakupan
+## Model and scope
 
-PenetapanPak menyimpan anchor/konvensional/integrasi dan tanggal. AkBulanan menyimpan input/final AK serta sumber MANUAL/SKP per bulan; skp_tahunan sudah dihapus. Referensi golongan,jenjang_jabatan,predikat_skp,ak_fungsional. SkenarioProyeksi/DetailSkenarioProyeksi menyimpan asumsi, bukan mengganti anchor historis. PNS/PPPK dibedakan; tidak menganggap PPPK memiliki ambang kenaikan pangkat PNS.
+`PenetapanPak` stores anchor, conventional/integration values and dates. `AkBulanan` stores monthly input/final AK and source `MANUAL`/`SKP`; `skp_tahunan` has been removed. References include `golongan`, `jenjang_jabatan`, `predikat_skp` and `ak_fungsional`. `SkenarioProyeksi`/`DetailSkenarioProyeksi` record assumptions without replacing historical anchors. PNS and PPPK are distinct; do not assume PPPK has PNS promotion thresholds.
 
-## Rumus dan batas
+## Formula and boundaries
 
 ```text
-AK tahunan = koefisienTahunan × pengali
-AK bulanan = AK tahunan / 12
-PAK bulan n = nilaiPakAwal + AK bulanan × n
+annual AK = koefisienTahunan × pengali
+monthly AK = annual AK / 12
+PAK month n = nilaiPakAwal + monthly AK × n
 nilaiPakAwal = nilaiPakLama + nilaiAkIntegrasi
 ```
 
-Contoh Ahli Madya37.5 × Sangat Baik1.5 =56.25/tahun,4.6875/bulan. hitungProyeksiPak membulatkan4desimal dan memberi12bulan,PAK akhir tahun,bulan pertama mencapai batasAtas. Ambang null atau belum tercapai menghasilkan bulanKenaikanPangkat null. hitungProyeksiBulanan mengakumulasi AK aktual per bulan; input manual mengalahkan turunan SKP melalui hitungAkFinal.
+For example, Ahli Madya 37.5 × Sangat Baik 1.5 = 56.25/year or 4.6875/month. `hitungProyeksiPak` rounds to four decimal places and returns twelve months, end-of-year PAK and the first month reaching `batasAtas`. A null or unreached threshold produces null `bulanKenaikanPangkat`. `hitungProyeksiBulanan` accumulates actual monthly AK; manual input overrides SKP-derived input through `hitungAkFinal`.
 
-Mode skenario: FIXED_PREDIKAT,CUSTOM_BULANAN,MANUAL_AK,AKTUAL_PLUS_PROYEKSI. Proyeksi multi-tahun memakai callback AK per bulan dan batas horizon; asumsi masa depan harus terlihat sebagai proyeksi, bukan kepastian promosi. Pemilihan anchor/tanggal dan kelayakan lain ada pada use case/contract test.
+Scenario modes are `FIXED_PREDIKAT`, `CUSTOM_BULANAN`, `MANUAL_AK`, and `AKTUAL_PLUS_PROYEKSI`. Multi-year projections use a monthly AK callback and horizon limit. Present future assumptions as projections, never guaranteed promotion. Anchor/date selection and other eligibility are covered by use cases and contract tests.
 
-## Mengapa dihitung
+## Why calculate results
 
-Sheet AK2024 historis memiliki #REF!; formula dalam sel rentan drift. Menyimpan anchor dan input aktual serta menghitung hasil lewat fungsi yang diuji menjaga keterlacakan. [ADR0004](../adr/0004-computed-projections.md) menjelaskan keputusan awal; evolusi input ada pada migration/schema.
+The historical AK2024 sheet contains `#REF!`; spreadsheet formulas are susceptible to drift. Storing anchors and actual input while calculating results with tested functions supports traceability. [ADR 0004](../adr/0004-computed-projections.md) records the original decision; schema and migrations show later input changes.
 
-## API dan layar
+## API and screens
 
-CRUD /api/v1/penetapan-pak, /api/v1/ak-bulanan; GET /api/v1/pegawai/:id/proyeksi-pak, route skenario-proyeksi dan usulan/rekomendasi sesuai [inventaris API](../api.md). /api/v1/skp-tahunan bukan endpoint aktif. UI berada di /kenaikan-pangkat dan detail pegawainya, bukan rancangan lama /pak. Input invalid/actor/scope dan anchor boundary ditest pada pak-engine,pak-anchor,pak-projection-use-cases.
+Use CRUD `/api/v1/penetapan-pak`, `/api/v1/ak-bulanan`, `GET /api/v1/pegawai/:id/proyeksi-pak`, scenario and proposal/recommendation routes in the [API inventory](../api.md). `/api/v1/skp-tahunan` is not active. UI lives at `/kenaikan-pangkat` and employee detail, not the old `/pak` design. Invalid inputs, actor/scope and anchor boundaries are tested by pak-engine, pak-anchor and pak-projection-use-cases tests.
 
-## Impor dan integritas
+## Import and integrity
 
-Workbook .xls/.xlsx20MB, ADMIN/SUPER_ADMIN, preview sebelum apply. Blocker anchor/referensi/golongan/jabatan/canonical drift harus selesai. SHA-256 identitas batch; APPLIED mengembalikan alreadyApplied. Referensi,anchor,audit,status batch atomik; preview/laporan mask NIP/PII. [Database](../database.md), [API](../api.md), [operations](../operations.md).
+ADMIN/SUPER_ADMIN import `.xls`/`.xlsx` workbooks up to 20 MB with preview before apply. Anchor, reference, rank, position and canonical-drift blockers must be resolved. SHA-256 is the batch identity; an `APPLIED` batch returns `alreadyApplied`. Reference, anchor, audit and batch status writes are atomic; preview and reports mask NIP/PII. See [database](../database.md), [API](../api.md), and [operations](../operations.md).
 
-Nama berkas pada deskripsi anchor bukan identitas bisnis: mengganti nama
-berkas dengan isi/hash yang sama tetap merupakan replay. Nilai kanonis,
-tanggal, pegawai, dan provenance sheet/baris tetap diperiksa terhadap drift.
+A filename in anchor description is not business identity: renaming a file with identical content/hash is still a replay. Canonical value, date, employee and sheet/row provenance remain subject to drift checks.
 
-## Pembuktian tanpa workbook private
+## Verification without private workbooks
 
-`tests/fixtures/pak-sintetis.xlsx` adalah workbook deterministik enam sheet:
-`Bulan`, `Jafung`, `Nilai SKP`, `AK_Fungsional`, `Daftar Pegawai (New)`,
-dan `PAK 2026`. Semua identitas sintetis. Dua anchor 2025 bernilai 50 dan
-90; proyeksi dibalik urutannya dan memuat cache 888/999 yang tidak boleh
-menggantikan anchor. Pembuat dan varian anomali berada di
-`tests/helpers/pak-workbook.ts`.
+`tests/fixtures/pak-sintetis.xlsx` is a deterministic six-sheet workbook: `Bulan`, `Jafung`, `Nilai SKP`, `AK_Fungsional`, `Daftar Pegawai (New)` and `PAK 2026`. All identities are synthetic. Two 2025 anchors have values 50 and 90; the projection reverses their order and includes cached 888/999 values that must not replace anchors. Generator and anomaly variants live in `tests/helpers/pak-workbook.ts`.
 
 - Parser/buffer: `bun run test:unit tests/pak-workbook-import.test.ts tests/import-buffer-parsers.test.ts tests/pak-database-import.test.ts`.
-- DB disposable: `bun run test:integration tests/pak-workbook.integration.test.ts`.
-  Membuktikan masking penolakan, referensi wajib, rollback setelah anchor
-  pertama, audit/status batch, dan replay SHA-256 sesudah nama file berubah.
-- UI aktual: `bun run test:e2e e2e/pak-import.spec.ts --project chromium`.
-  Chromium headless masuk sebagai ADMIN, mengunggah fixture di dialog
-  Import PAK, meninjau preview, apply, lalu mengulang tanpa duplikasi.
-  Hasil tampilan dan anchor/audit tersimpan diperiksa bersama. Harness
-  menyiapkan akun serta referensi pada DB `*_test` disposable; tidak
-  membutuhkan data produksi, workbook private, atau sesi browser pengguna.
+- Disposable DB: `bun run test:integration tests/pak-workbook.integration.test.ts`. This checks masking, required references, rollback after the first anchor, audit/batch status and SHA-256 replay after renaming.
+- UI: `bun run test:e2e e2e/pak-import.spec.ts --project chromium`. Headless Chromium logs in as ADMIN, uploads the fixture, previews, applies, and repeats without duplication; displayed results and persisted anchors/audit are checked together. The harness uses a disposable `*_test` DB and synthetic accounts/references; no production data, private workbook or user browser session is needed.

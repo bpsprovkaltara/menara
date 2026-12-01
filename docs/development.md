@@ -1,16 +1,16 @@
-# Pengembangan Menara
+# Developing Menara
 
-## Prasyarat
+## Prerequisites
 
-Bun 1.3.14 mengikuti packageManager (Docker dan CI memakai versi sama), PostgreSQL 16 host-local untuk DB dev `menara` dan DB uji per worktree. Docker dipakai deployment. PostgreSQL 16 dipakai native, Compose, dan CI. Verifikasi dengan `bun --version`, `psql --version`. Install tidak butuh token GitHub; komponen DS sudah ada di repo sebagai salinan registry. Prasyarat ini cukup: layout folder atau dokumen workflow di luar clone tidak diperlukan. Semua perintah di bawah dijalankan dari root repositori.
+Use Bun 1.3.14 (`packageManager`, Docker and CI) and host-local PostgreSQL 16 for the `menara` development database and isolated per-worktree test databases. Docker is used for deployment. Check `bun --version` and `psql --version`. No GitHub token is needed for installation; design-system components are checked-in registry copies. External workspace files are not needed to run this clone. All commands below run from the repository root.
 
-## Setup lokal
+## Local setup
 
 ```bash
 git clone https://github.com/bpsprovkaltara/menara.git
 cd menara
 cp .env.example .env
-# Isi DATABASE_URL lokal, secret, NEXTAUTH_URL=http://localhost:3002
+# Set local DATABASE_URL, secret, NEXTAUTH_URL=http://localhost:3002
 bun install --frozen-lockfile
 createdb menara
 bun run db:generate
@@ -19,23 +19,23 @@ bun run db:seed
 bun run dev
 ```
 
-Development berjalan http://localhost:3002; `bun run start` produksi http://localhost:3001. Setup ini membuat database dan seed; gunakan hanya database lokal milik sendiri. Kredensial default seed dev `admin@menara.dev` / `Admin123!`; environment seed bisa menggantinya. Seed dev juga menanam akun uji seragam `<peran>@test.local` / `Test1234!` ([testing](testing.md)) dan menolak berjalan bila host DB bukan localhost atau nama DB bukan `menara`, `*_dev`, atau `*_test`. Production seed wajib SEED_ADMIN_PASSWORD, tidak memakai kredensial dev.
+Development runs at http://localhost:3002; production `bun run start` uses http://localhost:3001. Setup creates and seeds a database: use only your own local database. The default dev admin is `admin@menara.dev` / `Admin123!`, overridable by seed environment. Development seed also creates shared test accounts `<role>@test.local` / `Test1234!`; see [testing](testing.md). It rejects non-local hosts or names other than `menara`, `*_dev`, and `*_test`. Production seed requires `SEED_ADMIN_PASSWORD` and never uses dev credentials.
 
-## Data pegawai
+### Employee data
 
-Produksi dimulai dari referensi dan akun bootstrap, tanpa pegawai atau ABK contoh. Isi daftar pegawai melalui **Pegawai → Import Excel**, lalu ABK melalui **Perencanaan → Import ABK**. Kedua alur memerlukan preview sebelum apply; template pegawai tersedia di dialog. Gabung aman mempertahankan pegawai di luar berkas. Snapshot penuh hanya untuk SUPER_ADMIN, memerlukan konfirmasi penonaktifan, dan menghasilkan soft delete serta tombstone Sync API.
+Production starts with references and a bootstrap account, without sample employees or ABK. Import employees through **Pegawai → Import Excel**, then ABK through **Perencanaan → Import ABK**. Both require preview before apply; the employee dialog provides a template. Safe merge retains employees absent from the workbook. Full snapshot is SUPER_ADMIN-only, requires deactivation confirmation, and produces soft deletes and sync tombstones.
 
-Fixture workbook sintetis deterministik berada di `tests/fixtures/`: pegawai, ABK konflik/pemetaan, dan PAK. Test parser, matcher, serta buffer tidak memerlukan berkas private. Seed development/test mempunyai data demo sintetis kecil; seed referensi (`SEED_DEMO_DATA=false`) tidak membuat pegawai, formasi, atau kebutuhan ABK. Perencanaan menampilkan **ABK belum diimpor** sampai ada data kebutuhan; itu berbeda dari kebutuhan nol yang sudah diimpor.
+Deterministic synthetic employee, ABK conflict/mapping and PAK workbooks live in `tests/fixtures/`; parser, matcher and buffer tests require no private files. Development/test seed has small synthetic demo data; reference-only seed (`SEED_DEMO_DATA=false`) creates no employee, formation or ABK needs. Planning displays **ABK belum diimpor** until needs exist, which differs from an imported zero need.
 
-Data asli diunggah lewat UI oleh pengelola berwenang, bukan disalin ke container atau di-commit. Sumber ABK dan pemetaan statis lama sudah dikeluarkan dari HEAD; riwayat Git tidak ditulis ulang. Instalasi lama mengikuti [prosedur peralihan privat](operations.md#peralihan-privat-sumber-abk) sebelum menghapus arsip sumber terakhir. Seed ulang bukan prosedur pembaruan produksi.
+Authorized operators upload real data through the UI; do not copy it into containers or commit it. Old ABK sources and static mappings were removed from HEAD without rewriting Git history. Existing installations follow the [private transition](operations.md#peralihan-privat-sumber-abk) before deleting the last source archive. Reseeding is not a production update procedure.
 
 ## Environment
 
-Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_URL dev mengarah database lokal milik sendiri. Buat secret auth/key dengan `openssl rand -base64 32` dan `openssl rand -hex 32`; NEXTAUTH_URL untuk dev memakai port 3002. Integrasi memakai `TEST_DATABASE_URL` di `.env.test`, menunjuk server PostgreSQL lokal; helper membuat nama DB uji per worktree/run ([testing](testing.md)). Lihat [operations](operations.md) untuk environment deployment.
+Use `.env.example`; never copy secrets from another environment. Development `DATABASE_URL` must point to your own local database. Generate auth/key secrets with `openssl rand -base64 32` and `openssl rand -hex 32`; dev `NEXTAUTH_URL` uses port 3002. Integration tests use `TEST_DATABASE_URL` in `.env.test` pointing to local PostgreSQL; the helper creates per-worktree/run test databases. See [testing](testing.md) and [operations](operations.md).
 
 ## Scripts
 
-| Script | Perintah verbatim |
+| Script | Command verbatim |
 |---|---|
 | `bun run dev` | `bun --bun next dev -p 3002` |
 | `bun run build` | `NODE_ENV=production bun --bun next build --webpack` |
@@ -61,70 +61,54 @@ Gunakan .env.example, jangan membaca/menyalin secret lingkungan lain. DATABASE_U
 | `bun run test:e2e` | `playwright test` |
 | `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
 
-dev/build/start menjalankan Next; check = lint + typecheck + unit tanpa service; test:integration memakai database uji nyata; test:coverage menegakkan threshold global, per area, dan gate sync 80%; test:e2e memakai Playwright headless ([testing](testing.md)). generate membentuk client; migrate/push, seed, backfill, impor PAK CLI, migrasi SKP, dan penerbitan API client memerlukan target DB serta izin operator yang sesuai. db:bundle-scripts hanya membentuk bundel seed referensi untuk deployment. Impor pegawai dan ABK operasional hanya melalui UI.
+`dev/build/start` run Next. `check` runs lint, typecheck and service-free unit tests. Integration uses a real isolated test database; coverage enforces the measured global/area and 80% sync gates; E2E uses headless Playwright. Generate builds the client. Migrate/push, seed, backfills, PAK CLI import, SKP migration and API-client issuance require the correct target DB and appropriate operator authorization. `db:bundle-scripts` only builds the deployment reference-seed bundle. Operational employee and ABK imports use the UI.
 
-## Branching dan commit
+## Branching and commits
 
-Gunakan Conventional Commits: `type(scope): subject`, type feat/fix/refactor/chore/docs/test/perf/ci. Scope domain pegawai, unit-kerja, riwayat, dokumen, auth, db, infra. Strategi develop/main/proteksi dan target PR belum dipelihara — diisi operator; dokumen kontribusi lama mengusulkan develop, bukan bukti pengaturan branch aktif. Agent tidak commit/push/merge tanpa perintah eksplisit.
+Use Conventional Commits `type(scope): subject`, with types feat/fix/refactor/chore/docs/test/perf/ci and domain scopes such as pegawai, unit-kerja, riwayat, dokumen, auth, db and infra. The operator has not maintained current branch protection or PR targets; an old contribution document's `develop` suggestion is not evidence of active settings. Agents do not commit, push or merge without an explicit request.
 
-## Alur menambah fitur
+## Adding a feature
 
-1. Baca working tree, schema/route/test dan invariant; klasifikasikan risiko.
-2. Bila perlu domain baru: entity immutable dan port, lalu test gagal use case/helper.
-3. Adapter Prisma + mapper; perubahan schema memiliki SQL migration dan tinjauan integritas.
-4. Schema Zod di shared/validations untuk input eksternal.
-5. Resolver composition memasangkan use case dan adapter.
-6. Route API: guard → parse/validate → execute → unwrap → response helper.
-7. UI dari DS/presentation; pilih kolom dan scope di server sebelum Client Component.
-8. Perbarui seed bila referensi baru, API/database bila kontrak berubah, ADR baru bila keputusan berubah.
+1. Inspect working tree, schema, routes, tests and invariants; classify risk.
+2. For a new domain, add an immutable entity and port, then a failing use-case/helper test.
+3. Add Prisma adapter and mapper; schema changes require reviewed SQL migration and integrity checks.
+4. Validate external inputs with shared Zod schemas.
+5. Wire use case and adapter through a composition resolver.
+6. Implement API route: guard → parse/validate → execute → unwrap → response helper.
+7. Build UI from the design system and presentation layer; select fields and scope on the server before Client Components.
+8. Update reference seed, API/database docs, or a new ADR when applicable.
 
-### TDD dan delegasi
+### TDD and delegation
 
-Kontrak delegasi menyebut seam perilaku, command test terarah, checkout/DB uji
-terisolasi, dan siapa yang menjalankan test. Bila tool melarang subagent
-menjalankan test, koordinator menjalankan kasus tersebut hingga gagal karena
-perilaku yang belum ada sebelum mendelegasikan implementasi minimum, lalu
-menjalankan kasus yang sama setelah integrasi. Ulangi per irisan perilaku;
-suite menyeluruh dijalankan setelah seluruh irisan terintegrasi.
+Delegation specifies behavioral seam, focused test command, isolated checkout/test DB, and who runs tests. If workers cannot execute tests, the coordinator runs the test to establish failure before delegating the minimal implementation, then reruns it after integration. Repeat per behavior slice and run the full suite after integration.
 
-Laporan membedakan test yang hanya ditulis dari command yang benar-benar
-dijalankan beserta hasilnya. Klaim red-green memerlukan bukti kedua run;
-larangan eksekusi pada subagent bukan alasan untuk menyebut penulisan test
-sebagai TDD yang sudah dijalankan.
+Distinguish tests merely written from commands actually executed with their results. A red-green claim requires evidence of both runs; a worker execution restriction does not make test writing equivalent to executed TDD.
 
-## Konvensi kode
+## Code conventions
 
-Domain memakai istilah Indonesia; teknis boleh Inggris. Alias @/* ke src/*. Entity bebas framework; repository port di core/repositories, implementasi di infrastructure/database/repositories. Error bisnis memakai Result/DomainError, boundary Zod; tidak menelan error. Model deletedAt wajib soft delete. Form dan route memakai schema bersama bila kontraknya sama. Composite UI/nav mengikuti [DESIGN](../DESIGN.md), chart selalu wrapper presentation/components/charts/echart.tsx.
+Domain terms are Indonesian; technical identifiers may be English. `@/*` aliases `src/*`. Keep entities framework-free, repository ports in core and implementations in infrastructure. Use Result/DomainError and Zod boundaries; do not swallow errors. Models with `deletedAt` use soft delete. Share schemas between forms and routes when their contracts match. Follow [DESIGN](../DESIGN.md) for composites/navigation and use `presentation/components/charts/echart.tsx` for charts.
 
 ## Testing
 
 ```bash
 bun run check
 bun run test:coverage
-```
-
-Untuk test DB isi `TEST_DATABASE_URL` di `.env.test` sekali; `scripts/test.ts`
-membacanya sendiri dan menyiapkan DB uji worktree ([testing](testing.md)):
-
-```bash
-cp .env.test.example .env.test   # ganti <user>
+cp .env.test.example .env.test   # replace <user>
 bun run test:integration
 ```
 
-Test juga harus fail closed jika host bukan localhost/127.0.0.1 atau nama DB tidak cocok `^[a-z0-9_]+_test$` ([testing](testing.md)). Jangan truncation/migration ke menara_dev/shared/staging/production. Matriks [AGENTS](../AGENTS.md) menentukan minimum per risiko; threshold global = baseline terukur ([testing](testing.md)). CI memakai Postgres 16 dan menjalankan generate, lint, typecheck, test:coverage (scripts/test.ts project integration memigrasikan templat menara_main_tmpl_test), build.
+For database tests, set `TEST_DATABASE_URL` in `.env.test`; `scripts/test.ts` reads it and prepares the worktree test DB. Tests must fail closed unless the host is localhost/127.0.0.1 and DB name matches `^[a-z0-9_]+_test$`. Never truncate or migrate shared development, staging or production DBs. See [testing](testing.md) for isolation and measured global baseline, and [AGENTS](../AGENTS.md) for the risk matrix. CI uses PostgreSQL 16 and runs generate, lint, typecheck, coverage and build; integration setup migrates template `menara_main_tmpl_test`.
 
 ## Debugging
 
-- DB tidak terhubung: pg_isready, periksa host/nama DATABASE_URL secara privat, pastikan DB dev `menara` tersedia.
-- Client generated hilang/drift: bun run db:generate; restart dev setelah perubahan generated.
-- Port dev 3002 sibuk: identifikasi proses dengan lsof -i :3002; hentikan proses milik sendiri secara tertib.
-- Login/session: secret konsisten, URL sesuai port/domain; reverse proxy produksi memerlukan AUTH_TRUST_HOST=true. Akun nonaktif/soft-deleted dan role tidak diizinkan tetap ditolak.
-- Validasi API: periksa error/code/details; gunakan data sintetis. Logging SQL/auth dapat memuat PII; jangan mengaktifkan dump payload atau secret pada lingkungan berdata asli.
+- Database connection: use `pg_isready`, privately check `DATABASE_URL` host/name and confirm local `menara` exists.
+- Missing/drifted generated client: run `bun run db:generate` and restart dev after generated changes.
+- Busy dev port 3002: identify the process with `lsof -i :3002` and stop only your own process safely.
+- Login/session: check consistent secrets and URL/port/domain; production reverse proxies need `AUTH_TRUST_HOST=true`. Inactive/deleted accounts and forbidden roles remain denied.
+- API validation: inspect error/code/details with synthetic data. SQL/auth logging may contain PII; do not dump payloads or secrets in real-data environments.
 
-## Kontribusi
+## Contributing
 
-PR menjelaskan masalah/perilaku, scope, risiko data, dan hasil command yang benar-benar dijalankan. Checklist: typecheck/lint dan test proporsional; schema create/update/list; actor/object scope; domain/port tetap murni; migration/seed bila relevan; env example/dokumentasi; preview/apply, atomisitas, masking bila impor/sync. Minta review anggota tim, tangani request_changes, verifikasi ulang lalu pengelola mengintegrasikan sesuai aturan branch yang ditetapkan. Screenshot UI hanya memakai data sintetis. Perubahan minimum.
+Describe problem, behavior, scope, data risk and actual command results in the PR. Review typecheck/lint and proportional tests; schema create/update/list; actor/object scope; domain/port purity; migrations/seeds; environment/docs; and import/sync preview/apply, atomicity and masking when relevant. Obtain team review, resolve requested changes, reverify, and let the maintainer integrate according to branch rules. UI screenshots use synthetic data. Keep the change minimal.
 
-Untuk perubahan preview/apply atau riwayat turunan, reviewer mengikuti
-[checklist konkurensi impor](testing.md#checklist-review-impor-dan-riwayat)
-dan memeriksa bukti DB nyata, bukan hanya hasil unit test.
+For preview/apply or derived-history changes, review the [import concurrency checklist](testing.md#checklist-review-impor-dan-riwayat) and real database evidence, not unit results alone.

@@ -1,92 +1,57 @@
-# Modul: Perencanaan ABK
+# Module: ABK staffing planning
 
-Membandingkan kebutuhan dan ketersediaan per jabatan/satker, termasuk proyeksi multi-tahun. Sumber alokasi awal: `Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx`, sheet satker6500–6571 dan Rekap.
+This module compares position/unit staffing needs with availability, including multi-year projections. The initial allocation source is `Alokasi Pegawai Menurut ABK Kepka 182 Tahun 2024.xlsx`, satker 6500–6571 and Rekap sheets.
 
-## Pengisian awal
+## Initial population
 
-Instalasi produksi baru memakai seed referensi tanpa pegawai, formasi, atau kebutuhan ABK contoh. Pengisian operasional:
+A new production installation seeds reference data without sample employees, positions or ABK needs. Operational population proceeds as follows:
 
-1. ADMIN/SUPER_ADMIN mengunggah daftar pegawai melalui **Pegawai → Import Excel**, meninjau preview, lalu menerapkan Gabung aman. Snapshot penuh hanya untuk SUPER_ADMIN dengan konfirmasi; lihat [Sync API](../sync-api.md) untuk tombstone.
-2. Bila perlu, kelola ejaan sumber per satker di **Perencanaan → Pemetaan Nama ABK**. Pegawai tujuan harus aktif pada satker yang sama, alasan wajib, dan mutasi tercatat audit.
-3. Pilih **Import ABK**, unggah `.xls`/`.xlsx` maksimal 20 MB, tinjau preview, lalu apply tanpa blocker. Perubahan pemetaan/data setelah preview memerlukan preview baru.
-4. Periksa formasi, kebutuhan tahunan, dan penugasan pada Peta Jabatan. **ABK belum diimpor** berbeda dari kebutuhan nol yang sudah diimpor.
+1. ADMIN/SUPER_ADMIN uploads an employee roster through **Pegawai → Import Excel**, reviews the preview and applies safe merge. A full snapshot is SUPER_ADMIN-only and requires confirmation; see [Sync API](../sync-api.md) for tombstones.
+2. If needed, manage per-unit source spellings under **Perencanaan → Pemetaan Nama ABK**. The target employee must be active in the same unit; a reason is required and the mutation is audited.
+3. Select **Import ABK**, upload `.xls`/`.xlsx` up to 20 MB, review the preview, and apply only without blockers. Changed mappings or data require a new preview.
+4. Inspect formation, yearly needs and assignments in Peta Jabatan. **ABK not yet imported** differs from an imported zero need.
 
-Katalog berasal dari referensi jabatan tanpa data pegawai. Jabatan workbook yang belum cocok katalog/alias menjadi blocker; selesaikan alias lewat `/perencanaan/jabatan`, bukan membuat katalog otomatis. Nama pegawai harus cocok unik pada satker sama atau memakai pemetaan eksplisit. Fuzzy tidak menulis; konflik satker tetap peringatan. Tugas Belajar tampil di luar formasi.
+The catalog comes from position references without employee data. A workbook position missing from catalog/aliases is a blocker; add an alias at `/perencanaan/jabatan` rather than automatically creating a catalog entry. Employee names must uniquely match in the same unit or have an explicit mapping. Fuzzy matching does not write; unit conflicts remain warnings. Study assignments appear outside the formation.
 
-Runtime, seed, dan test tidak lagi membaca JSON ABK asli. Instalasi lama menjaga data dan arsip sumber melalui [peralihan privat](../operations.md#peralihan-privat-sumber-abk), bukan seed ulang. Fixture sintetis di `tests/fixtures/` membuktikan parser dan matcher tanpa berkas private.
+Runtime, seed and tests no longer read the original ABK JSON. Existing installations preserve data and source archives through the [private transition](../operations.md#peralihan-privat-sumber-abk), not reseeding. Synthetic `tests/fixtures/` files verify parsers and matching without private source files.
 
-## Cakupan
+## Scope
 
-Formasi per satker, kebutuhan tahunan/detail jenjang, dan penugasan pengisi. Dua selisih: selisihRiil = kebutuhan − pegawaiTersedia (satker), selisihAktual = kebutuhan − terpetakanFormasi (audit kursi), dapat difilter satker/jabatan/jenjang/tahun.
+The model covers formation positions per unit, yearly needs and level details, and assigned occupants. Two gaps are `selisihRiil = kebutuhan − pegawaiTersedia` (unit) and `selisihAktual = kebutuhan − terpetakanFormasi` (seat audit), filterable by unit, position, level and year.
 
-## Model dan aturan
+## Model and rules
 
-Model: formasi_jabatan, kebutuhan_pegawai, kebutuhan_pegawai_detail, penugasan_jabatan; referensi unit_kerja/jabatan/jenjang_jabatan/pegawai. Katalog jabatan kanonis menyediakan nama/jenis/jenjang kursi. Source wide2025/2026/2027 disimpan long format per (formasi,tahun).
+Models: `formasi_jabatan`, `kebutuhan_pegawai`, `kebutuhan_pegawai_detail`, `penugasan_jabatan`; references: `unit_kerja`, `jabatan`, `jenjang_jabatan`, `pegawai`. The canonical position catalog supplies seat name/type/level. Source wide 2025/2026/2027 is stored as long format per formation/year.
 
-existingAktual/selisihAktual dihitung dari penugasan valid, tidak disimpan; existing manual sudah dicabut. pegawaiTersedia adalah snapshot PNS/CPNS/PPPK aktif pada satker otoritatif; PNS_TB dikecualikan/dilaporkan terpisah. Pegawai belum terpetakan/konflik tetap dihitung pada satker, tidak mengisi kursi. Pemilihan tahun kebutuhan tidak membuat snapshot SDM historis/futuristik; response mengekspos tanggalAcuan. Kolom nama Definitif/Penugasan workbook diterjemahkan ke status_pengisian.
+`existingAktual`/`selisihAktual` are calculated from valid assignments, not stored; manual existing was retired. `pegawaiTersedia` is the snapshot of active PNS/CPNS/PPPK in the authoritative unit; PNS_TB is excluded and reported separately. Unmapped/conflicting employees still count in the unit but do not fill a seat. Selecting a need year does not produce a historical/future HR snapshot; the response exposes `tanggalAcuan`. Workbook Definitif/Penugasan columns map to `status_pengisian`.
 
-Observasi konflik disimpan pada `abk_conflict_observation` bersama formasi, kebutuhan/detail dan penugasan dalam satu transaksi apply. Kunci pegawai × satker sumber × jabatan sumber mencegah duplikasi saat impor ulang; unggahan parsial tidak menghapus observasi sumber lain. Asalnya memuat workbook, regulasi, baris sumber, satker sumber dan unit pegawai saat diamati. Rekap, Peta Jabatan dan proyeksi membaca observasi database, bukan daftar NIP statis.
+`abk_conflict_observation` is stored with formation, needs/details and assignments in one apply transaction. An employee × source unit × source position key prevents duplicate imports; partial uploads do not erase other source observations. Provenance includes workbook, regulation, source row/unit and employee unit at observation. Recap, Peta Jabatan and projection read database observations rather than a static NIP list.
 
-Observasi adalah riwayat, bukan label permanen. Peringatan hilang ketika satker pegawai sudah sama dengan sumber atau terdapat tepat satu penugasan efektif yang sah di satkernya. Angka terisi tetap berasal dari penugasan aktual; menyamakan satker saja tidak mengisi kursi. Trigger migrasi `20261110010000_abk_conflict` mencatat perubahan keadaan pada `abk_conflict_transition` bersama mutasi pegawai/penugasan/formasi, termasuk pembukaan kembali bila koreksi dibatalkan. Pembaca tetap menghitung keadaan terkini dari satker dan penugasan efektif karena tanggal efektif dapat berlalu tanpa penulisan. Tidak ada penghapusan bukti asal ketika peringatan selesai.
+Observations are history, not permanent labels. A warning resolves when the employee's unit matches the source, or there is exactly one valid effective assignment in that unit. Occupancy still comes from actual assignments; matching units alone does not fill a seat. Migration trigger `20261110010000_abk_conflict` records transitions in `abk_conflict_transition` with employee/assignment/formation changes, including reopening when a correction is reversed. Readers still calculate current state from unit and effective assignment because effective dates can pass without a write. Resolution does not erase source evidence.
 
-Use case aktual mencakup CRUD formasi, SetKebutuhanTahunan, RekapSelisih, PetaJabatan, ProyeksiAbk, dan alur RencanaPenugasan. RekomendasiPenugasan memilih kandidat aktif belum terisi pada satker sama; kemiripan membantu saran, keputusan admin tetap eksplisit. Impor workbook ABK membentuk pengisian awal dari sumber, sedangkan saran rekomendasi tidak auto-apply.
+Use cases cover formation CRUD, `SetKebutuhanTahunan`, `RekapSelisih`, `PetaJabatan`, `ProyeksiAbk`, and `RencanaPenugasan`. `RekomendasiPenugasan` suggests active unfilled candidates in the same unit; similarity assists suggestions but an administrator decides explicitly. ABK workbook import creates initial assignments; recommendations are not automatically applied.
 
-## API dan antarmuka
+## API and interface
 
 - `GET/POST /api/v1/formasi-jabatan`, `GET/PATCH/DELETE /api/v1/formasi-jabatan/:id`.
 - `GET/POST /api/v1/kebutuhan-pegawai`.
 - `GET /api/v1/dashboard/rekap-abk`.
-- `/(dashboard)/perencanaan` — ringkasan se-provinsi: satu `InsightBand` hero
-  (persen pemenuhan, kalimat takeaway `ringkasHeadlineAbk` dengan arah + satker
-  gap terbesar, satu deret chip yang menyambung komposisi statis
-  non-nol dengan chip kebocoran non-nol yang bisa diklik —
-  `KebocoranChips`, tautan ke `peta-jabatan?status=…&tahun=…` — lewat slot
-  `chipsExtra`), lalu satu kartu tabel flat tanpa judul (`TabelKonsolidasiSatker`):
-  satu baris per satker dengan agregat kebutuhan/tersedia/terpetakan/selisih
-  dan tautan drill ke Peta Jabatan. Tidak ada lagi expand per-jabatan atau
-  badge "N perlu validasi" di halaman ini — breakdown per jabatan cuma ada di
-  Peta Jabatan. Matriks multi-tahun per satker × tahun ada di
-  `/perencanaan/proyeksi`, bukan di sini.
-- `/(dashboard)/perencanaan/peta-jabatan` — **permukaan tunggal formasi**: peta
-  slot↔pengisi per satker per tahun plus aksi CRUD formasi (tambah/ubah/hapus,
-  set kebutuhan) langsung dari barisnya. Daftar `/perencanaan/formasi` lama
-  dilebur ke sini (redirect permanen); `/perencanaan/formasi/:id` tetap hidup
-  sebagai halaman detail multi-tahun. Tampilan default satu satker; pencarian
-  tanpa `satkerId` eksplisit menjangkau seluruh satker (`lintasSatker`).
-- `/(dashboard)/perencanaan/proyeksi` — dashboard proyeksi multi-tahun
-  (read-only), kebutuhan-vs-proyeksi per satker, overlay seluruh rencana
-  (termasuk yang masih draft).
-- `/(dashboard)/perencanaan/rencana` — redirect ke periode perencanaan aktif.
-  `/perencanaan/rencana/:periodeId` adalah halaman kerja sesungguhnya:
-  pegawai-sentris (cari pegawai, tombol "Buat Rencana" per baris dengan
-  pegawai terkunci), rencana pengadaan (slot pegawai baru, tanpa pegawai) di
-  bagian terpisah, dan aksi **Finalisasi** di level periode. Periode
-  semesteran, global untuk seluruh instansi, dibuat otomatis (lazy, tanpa
-  cron) lewat `EnsurePeriodePerencanaanAktifDanBerikutnya` — sistem selalu
-  menjaga periode aktif + satu periode berikutnya tetap ada. Periode
-  berikutnya baru terbuka untuk rencana baru setelah periode aktif
-  difinalisasi. **Finalisasi bukan realisasi**: finalisasi hanya mengunci
-  rencana periode itu (tidak bisa diedit/dihapus lagi) sebagai baseline
-  urutan kronologis untuk periode berikutnya; data pegawai nyata
-  (`PenugasanJabatan`) tidak tersentuh. Realisasi (`RealisasiRencanaPenugasan`)
-  tetap aksi terpisah, per-baris, tersedia kapan saja terlepas dari status
-  finalisasi periode.
+- `/(dashboard)/perencanaan` is the province summary: one `InsightBand` hero (fulfillment, `ringkasHeadlineAbk` direction and largest unit gap, non-zero static composition chips and clickable non-zero `KebocoranChips` linking to `peta-jabatan?status=…&tahun=…` through `chipsExtra`) followed by one untitled flat `TabelKonsolidasiSatker`. Each row aggregates needs/available/mapped/gap with a Peta Jabatan drill-down. Position breakdown lives in Peta Jabatan; the unit/year matrix lives in `/perencanaan/proyeksi`.
+- `/(dashboard)/perencanaan/peta-jabatan` is the single formation surface: unit/year seat-to-occupant map and inline formation CRUD/set-needs actions. The old `/perencanaan/formasi` list permanently redirects here; `/perencanaan/formasi/:id` remains the multi-year detail. Default view is one unit; search without explicit `satkerId` spans all units (`lintasSatker`).
+- `/(dashboard)/perencanaan/proyeksi` is a read-only multi-year needs-versus-projection dashboard with all plans overlaid, including drafts.
+- `/(dashboard)/perencanaan/rencana` redirects to the active planning period. `/perencanaan/rencana/:periodeId` is the employee-centric workspace with a per-row **Buat Rencana** action and locked employee, separate procurement plans for new seats without employees, and period-level **Finalisasi**. Global semester periods are lazily created by `EnsurePeriodePerencanaanAktifDanBerikutnya`, maintaining the active and next period without cron. The next period opens for new plans only after the active one is finalized. Finalization locks the period's plans as the chronological baseline and does not mutate actual `PenugasanJabatan`; realization (`RealisasiRencanaPenugasan`) remains a separate per-row action available regardless of finalization status.
 
+## Periods
 
-## Periode
+Four concepts are distinct; semesters are not the measurement axis, and needs/projections remain annual. See [ADR 0007](../adr/0007-dua-sumbu-periode.md).
 
-Repo ini punya empat konsep periode berbeda, bukan satu sumbu dengan
-granularitas berbeda. Jangan menyimpulkan semester sebagai sumbu ukur — angka
-kebutuhan/proyeksi tetap tahunan (lihat ADR
-[ADR 0007](../adr/0007-dua-sumbu-periode.md)):
-
-| Konsep | Grain | Peran |
+| Concept | Grain | Role |
 |---|---|---|
-| `KebutuhanPegawai.tahun` → Proyeksi, Peta Jabatan, RekapSelisih | Tahunan | **Sumbu ukur** — snapshot 31 Des |
-| `PeriodePerencanaan` | Semester, global | **Batch kerja** — mengunci rencana sebagai baseline kronologis |
-| `PeriodeKenaikanPangkat` | 4×/tahun, tanggal bebas | **Jendela setor usulan** |
-| `PenilaianMutasi.periode` = `"2026-S1"` | Semester, string mentah | **Jendela penilaian** — tak pernah di-parse |
+| `KebutuhanPegawai.tahun` → Proyeksi, Peta Jabatan, RekapSelisih | Annual | Measurement axis; 31 December snapshot |
+| `PeriodePerencanaan` | Semester, global | Work batch; locks plans as chronological baseline |
+| `PeriodeKenaikanPangkat` | Four times/year, flexible date | Proposal submission window |
+| `PenilaianMutasi.periode` = `"2026-S1"` | Semester, raw string | Assessment window; never parsed |
 
-## Hubungan modul
+## Module relationships
 
-Sheet Rencana Alokasi/Akhir/final menunjukkan mutasi dapat menutup gap ABK; daftar gap membantu analisis mutasi/tugas belajar, bukan memutuskan SK. [Mutasi/TB](mutasi-tugas-belajar.md), [database](../database.md), [ADR katalog](../adr/0010-katalog-jabatan-kanonis.md), [retire existing](../adr/0012-retire-existing-manual.md), [dua sumbu periode](../adr/0007-dua-sumbu-periode.md).
+Rencana Alokasi/Akhir/final sheets indicate transfers can close ABK gaps; gap lists inform transfer/study-assignment analysis, not appointment decisions. See [transfer/study assignments](mutasi-tugas-belajar.md), [database](../database.md), [catalog ADR](../adr/0010-katalog-jabatan-kanonis.md), [retire manual existing](../adr/0012-retire-existing-manual.md), and [two period axes](../adr/0007-dua-sumbu-periode.md).

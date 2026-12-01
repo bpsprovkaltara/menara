@@ -1,124 +1,120 @@
-# Arsitektur Menara
+# Menara architecture
 
-Kontrak arsitektur merujuk source saat ini, termasuk WIP; ADR menyimpan keputusan historis tanpa mengubah isinya.
+This document describes the current source; ADRs preserve historical decisions without modifying their bodies.
 
-## Prinsip
+## Principles
 
-- Domain bebas framework; port repository menghadap domain, adapter mengimplementasikan port.
-- Composition root memasangkan use case dan adapter; delivery meminta hasil, bukan membuat repository.
-- Kegagalan bisnis memakai `Result<T, DomainError>`; typed error dibuka di boundary HTTP.
-- Entity immutable: factory `create/reconstitute`, perubahan menghasilkan instance baru.
-- Query scope dilakukan sebelum data masuk Client Component; PII tidak dibawa mentah.
+- Domain code is framework-free; repository ports face the domain and adapters implement them.
+- The composition root pairs use cases and adapters; delivery requests results rather than constructing repositories.
+- Business failures use `Result<T, DomainError>`; typed errors are unwrapped at the HTTP boundary.
+- Entities are immutable: factories `create/reconstitute` and changes return new instances.
+- Scope queries before data reaches Client Components; do not pass raw PII.
 
 ## Tech stack
 
-| Teknologi | Versi terkunci / sumber |
+| Technology | Locked version / source |
 |---|---|
 | Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
+| Design system | BPS shadcn registry copies (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
-| Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
-| Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 17; CI Bun 1.3.14 / Postgres 16 |
+| Bun | 1.3.14 (`packageManager`; preinstall rejects pnpm/npm) |
+| Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / PostgreSQL 17; CI Bun 1.3.14 / PostgreSQL 16 |
 
-Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
+Versions come from `bun.lock`; manifest ranges are not resolved versions. Alias `@/*` points to `src/*`.
 
 ## System context
 
 ```mermaid
 flowchart LR
-    Pengguna[Admin, Kepala, Pegawai] --> Menara[Menara HR]
+    User[Admin, Head, Employee] --> Menara[Menara HR]
     Menara --> DB[(PostgreSQL)]
-    Workbook[Workbook SIMPEG, ABK, PAK] --> Menara
-    Menara -->|snapshot dan changes pegawai| Kinara[Kinara dan konsumen API]
-    Kinara -->|snapshot dan changes tim, Sync API Kinara| Menara
+    Workbook[SIMPEG, ABK, PAK workbooks] --> Menara
+    Menara -->|employee snapshot and changes| Kinara[Kinara and API consumers]
+    Kinara -->|team snapshot and changes| Menara
 ```
 
-Menara memiliki fakta kepegawaian/organisasi; Kinara memiliki pekerjaan dan kinerja. Login keduanya terpisah. Kinara juga penulis data tim kerja; Menara tidak menulis tim dan hanya memegang salinan baca keanggotaan tim, ditulis layanan sinkronisasi (`SinkronkanTim`: snapshot awal, lalu changes dari cursor; tombol `/sistem/sinkronisasi-tim` dan `POST /api/cron/sinkronisasi-tim` memakai pintu yang sama) lewat `KinaraTimHttpClient` (port `IKinaraTimClient`) dan `PrismaKinaraTimSyncStore` (port `IKinaraTimSyncStore`, penulis tunggal). Arah data berlawanan dengan sync pegawai: Menara memanggil Kinara dengan Bearer `KINARA_SYNC_API_KEY`. Dasar keputusan: [ADR 0018](adr/0018-kinara-penulis-tim-petugas-layanan-berdiri-sendiri.md).
+Menara owns employee and organizational facts; Kinara owns work and performance. Their logins are separate. Kinara also owns team data; Menara does not write teams and holds a read copy of membership maintained only by `SinkronkanTim`. Initial snapshot then cursor changes can be triggered by `/sistem/sinkronisasi-tim` or `POST /api/cron/sinkronisasi-tim`. `KinaraTimHttpClient` implements `IKinaraTimClient`; the sole writer `PrismaKinaraTimSyncStore` implements `IKinaraTimSyncStore`. This direction is opposite employee sync: Menara calls Kinara with Bearer `KINARA_SYNC_API_KEY`. See [ADR 0018](adr/0018-kinara-penulis-tim-petugas-layanan-berdiri-sendiri.md).
 
-## Struktur dan lapisan
+## Structure and layers
 
-| Lapisan | Lokasi | Invariant |
+| Layer | Location | Invariant |
 |---|---|---|
-| Domain | `src/core/` | Entity, use case, port repository, domain error, service domain. Bebas framework: tidak mengimpor Next.js, React, HTTP, maupun Prisma client. |
-| Shared kernel | `src/shared-kernel/` | `Result<T, DomainError>` murni tanpa dependensi. |
-| Application | `src/application/composition/<domain>.ts` | Composition root — satu-satunya tempat use case dipasangkan dengan adapter Prisma. Boleh mengimpor domain + infrastruktur; itu tugasnya. |
+| Domain | `src/core/` | Entities, use cases, repository ports, errors and services; no Next.js, React, HTTP or Prisma client imports. |
+| Shared kernel | `src/shared-kernel/` | Pure `Result<T, DomainError>` without dependencies. |
+| Application | `src/application/composition/<domain>.ts` | Composition root; the only place use cases are paired with Prisma adapters. |
 | HTTP adapter | `src/interface-adapters/http/` | `withErrorMapping`, `mapErrorToHttp`, `unwrap`, `ok`/`created`/`noContent`. |
-| Infrastructure | `src/infrastructure/` | Implementasi port (Prisma repository/query), mapper record → entity, auth, pipeline workbook. |
-| Delivery | `src/app/`, `src/presentation/components/`, `src/shared/`, `src/types/` | Route, page, server action, komponen, schema Zod, helper presentasi. **Tidak boleh mengimpor Prisma** — lihat gate di bawah. |
+| Infrastructure | `src/infrastructure/` | Port implementations, record/entity mappers, auth and workbook pipelines. |
+| Delivery | `src/app/`, `src/presentation/components/`, `src/shared/`, `src/types/` | Routes, pages, server actions, components, Zod schemas and presentation helpers; must not import Prisma. |
 
-Arah dependensi selalu ke dalam. Eksekusi boleh melintasi layer keluar
-(route memanggil use case), tetapi impor tidak boleh menembus ke dalam dari
-luar batasnya.
+Dependencies point inward even when execution crosses outward through a port. UI components are under `src/presentation/components/{ui,layout,charts,forms,import}` and hooks/libraries/providers under `src/presentation/`. Shared Zod validation lives in `src/shared/validations`, shared helpers in `src/shared`, and Result in `src/shared-kernel`. The generated Prisma client is in `src/generated/prisma`, imported from `@/generated/prisma/client`.
 
-UI berada di `src/presentation/components/{ui,layout,charts,forms,import}`; hook/lib/provider di `src/presentation/`. Validasi Zod di `src/shared/validations`, helper lintas fitur di `src/shared`, Result di `src/shared-kernel`. Client Prisma generated di `src/generated/prisma`, diimpor `@/generated/prisma/client`.
-
-## Aliran request
+## Request flow
 
 ```mermaid
 sequenceDiagram
-    actor Pemakai
+    actor User
     participant Proxy as proxy.ts
     participant Route as Route handler
-    participant Auth as Guard dan scope
+    participant Auth as Guard and scope
     participant Root as Composition
     participant UseCase as Use case
     participant Repo as Port / Prisma adapter
     participant DB as PostgreSQL
-    Pemakai->>Proxy: Request
+    User->>Proxy: Request
     Proxy->>Route: Coarse gate
-    Route->>Auth: Session aktif, role, izin objek
+    Route->>Auth: Active session, role, object permission
     Route->>Route: Zod safeParse
     Route->>Root: resolveXxxUseCase
     Root->>UseCase: execute(input)
-    UseCase->>Repo: Akses lewat port
-    Repo->>DB: Query / transaksi
+    UseCase->>Repo: Access through port
+    Repo->>DB: Query / transaction
     DB-->>Repo: Record
     Repo-->>UseCase: Entity / DTO
     UseCase-->>Route: Result
-    Route-->>Pemakai: unwrap + ok/created/noContent
+    Route-->>User: unwrap + ok/created/noContent
 ```
 
-Guard `requireSession/requireWrite/requireRole` melempar typed error, bukan `NextResponse`. Page memakai `requirePageRole` untuk redirect. Data berscope KEPALA memakai `requireScoped(roles)` / `requireScopedPage(roles)`; tri-state `scope` (`null` tanpa batas, `[]` kosong sah, `string[]` subtree) hanya ditafsirkan lewat `scopeKepalaKosong`. `scopeUntukSession` khusus halaman dengan guard sendiri (`/dashboard`). `withErrorMapping` memetakan error 400/401/403/404/409 dan exception tak dikenal menjadi 500. Page/server action memakai resolver composition; action melakukan revalidate/redirect sesudah mutasi.
+`requireSession`, `requireWrite` and `requireRole` throw typed errors, not `NextResponse`. Pages use `requirePageRole` for redirects. KEPALA-scoped data uses `requireScoped(roles)` / `requireScopedPage(roles)`; tri-state scope is `null` unrestricted, `[]` valid empty, and `string[]` a subtree. Use `scopeKepalaKosong` to test emptiness. `scopeUntukSession` is for pages with their own guard such as `/dashboard`. `withErrorMapping` maps typed errors to 400/401/403/404/409 and unknown exceptions to 500. Pages and server actions use composition resolvers; actions revalidate/redirect after mutation.
 
-Mutasi pegawai dan PegawaiChangeLog satu transaksi dengan advisory transaction lock. Impor ABK/PAK selalu preview → plan tanpa blocker → apply atomik; PAK memakai SHA-256 batch dan `alreadyApplied`. Konsumen snapshot menyimpan satu snapshotCursor; konsumen changes commit upsert lokal sebelum nextCursor.
+Employee mutation and `PegawaiChangeLog` share one transaction with an advisory transaction lock. ABK/PAK imports always use preview → blocker-free plan → atomic apply; PAK uses SHA-256 batch identity and `alreadyApplied`. Snapshot consumers retain one `snapshotCursor`; changes consumers commit local upserts before advancing `nextCursor`.
 
-## Model keamanan
+## Security model
 
-Role aplikasi: SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI. Session JWT dari NextAuth tetap diverifikasi terhadap akun aktif dan activeRole database. WRITE_ROLES hanya SUPER_ADMIN/ADMIN. KEPALA memakai subtree unit yang dipimpin; `[]` scope sah dan empty state eksplisit, `null` tanpa batas untuk role non-KEPALA yang berizin. Actor dan scope objek harus diperiksa bersama.
+Roles are SUPER_ADMIN, ADMIN, KEPALA and PEGAWAI. NextAuth JWT sessions are still checked against active account and database `activeRole`. Only SUPER_ADMIN/ADMIN are in `WRITE_ROLES`. KEPALA is scoped to the subtree led; `[]` is valid empty scope with an explicit empty state, while `null` is unrestricted only for allowed non-KEPALA roles. Check actor and object scope together.
 
-Proxy matcher: `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; setiap route tetap mengotorisasi sendiri. Sync memakai Bearer API key hash dengan scope pegawai:read. Internal lookup mendukung Bearer serta header legacy X-Internal-Api-Key; payload keduanya memakai minimisasi sync. Tidak mengekspos alamat, tanggal lahir, agama, role, kinaraUserId; nomorHp terbatas. Jangan log payload, NIP utuh, atau credential.
+The proxy matches `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; each route still authorizes independently. Sync uses hashed Bearer API keys scoped `pegawai:read`. Internal lookup supports Bearer and legacy `X-Internal-Api-Key`; both payloads use sync data minimization. Address, birth date, religion, role and kinaraUserId are not exposed; phone is restricted. Do not log payloads, full NIP or credentials.
 
-## Integrasi eksternal
+## External integrations
 
-- Komponen DS adalah salinan shadcn registry BPS (`https://design.kaltarastats.id/r`) yang di-commit di repo (`src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts`, `src/styles/bps-tokens.css`). Install, CI, dan Docker tidak butuh token; registry hanya diakses saat `bunx shadcn@4.22.1 add @bps/<item> --overwrite`.
-- Workbook gagal parsing, referensi tidak dikenal, konflik, atau canonical drift menjadi laporan/blocker sebelum apply.
-- Kinara Sync API tim: konfigurasi `KINARA_BASE_URL`/`KINARA_SYNC_API_KEY` (salah satu kosong = mati tanpa panggilan keluar). Satu penulis sekaligus (lease dengan fencing token); halaman changes ditulis dan cursor dimajukan dalam satu transaksi. Payload dan kunci tidak dicatat. Riwayat tim dibaca `PrismaRiwayatTimQuery` dari salinan; hak baca tiket layanan memakai daftar `petugas_layanan`, bukan tim.
-- Sync memakai snapshot state idempoten dan tombstone, bukan diff atau hard-delete; jangan advance cursor ketika transaksi replika gagal.
-- Database gagal memberi GET /api/health 503 degraded; endpoint publik ini tidak memakai envelope domain.
+- BPS design-system components are committed shadcn registry copies (`https://design.kaltarastats.id/r`) in `src/presentation/components/ui/`, `.../patterns/`, `src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`, `src/presentation/lib/utils.ts` and `src/styles/bps-tokens.css`. Installation, CI and Docker need no token; registry access is needed only for `bunx shadcn@4.22.1 add @bps/<item> --overwrite`.
+- Workbook parse failures, unknown references, conflicts and canonical drift appear as reports/blockers before apply.
+- Team sync uses `KINARA_BASE_URL`/`KINARA_SYNC_API_KEY`; either missing disables outgoing calls. One writer holds a fenced lease; each changes page and cursor advance share one transaction. Payloads and keys are not logged. `PrismaRiwayatTimQuery` reads team history from the copy; service ticket access uses `petugas_layanan`, not teams.
+- Sync uses idempotent state snapshots and tombstones, not diffs or hard deletes; never advance a cursor when the replica transaction fails.
+- A database failure gives public `GET /api/health` a degraded 503 response without the domain envelope.
 
-## Kontrak lint
+## Lint contract
 
-Source: `eslint.config.mjs`, `eslint.legacy-allowlist.mjs`. CORE_LAYER_ALLOWLIST dan APP_LAYER_ALLOWLIST kosong, MAX 0. API_ORCHESTRATION_ALLOWLIST memuat 11 path bernama; SIZE_ALLOWLIST memuat 2 path. List/MAX harus konsisten dan pengecualian legacy hanya menyusut; pengecualian orkestrasi permanen tidak boleh bertambah tanpa keputusan.
+Sources: `eslint.config.mjs` and `eslint.legacy-allowlist.mjs`. `CORE_LAYER_ALLOWLIST` and `APP_LAYER_ALLOWLIST` are empty, maximum 0; `API_ORCHESTRATION_ALLOWLIST` names 11 paths and `SIZE_ALLOWLIST` names 2. Lists and maxima must remain consistent; legacy exceptions only shrink and permanent orchestration exceptions must not increase without a decision.
 
-Pagar memakai no-restricted-imports dan counter. `(group)`/`[param]` harus di-escape untuk minimatch. Edit entri scoped; jangan menghapus SIZE_ALLOWLIST ketika membersihkan pengecualian layer.
+Guards use `no-restricted-imports` and counters. Escape `(group)`/`[param]` for minimatch. Edit scoped entries and do not remove `SIZE_ALLOWLIST` when cleaning layer exceptions.
 
 ## Design decisions
 
-- Clean Architecture menjaga domain SDM dapat diuji tanpa DB/Next.js.
-- Credentials + bcrypt/JWT menyediakan login mandiri; session tetap refresh role/status dari DB.
-- pg adapter memberi koneksi PostgreSQL lewat Prisma 7; client generated tidak ditrack.
-- Referensi numerik/regulasi ditabelkan; proyeksi/selisih dihitung, data tahunan disimpan long format.
-- Kosakata domain Indonesia menjaga kecocokan dengan nomenklatur kantor.
-- Katalog jabatan/alias kanonis membedakan ejaan dari pergantian nomenklatur. Jabatan resmi pegawai dan kursi formasi bisa sah berbeda.
-- Menara tidak menyimpan data tim kerja (dihapus, ADR 0018); alamat organisasi pegawai hanya satker, dan Bagian/Subbagian bukan alamat unit kedua.
+- Clean Architecture keeps the HR domain testable without DB or Next.js.
+- Credentials with bcrypt/JWT provide standalone login; session role/status is refreshed from the database.
+- The pg adapter connects Prisma 7 to PostgreSQL; generated clients are not tracked.
+- Numerical/regulatory references are tabled; projections/gaps are computed and annual data uses long format.
+- Indonesian domain vocabulary follows office nomenclature.
+- Canonical position and alias catalogs distinguish spelling from nomenclature changes. An employee's official position may legitimately differ from the formation seat.
+- Menara does not own work-team data (ADR 0018); an employee's organizational address is the satker, and Bagian/Subbagian is not a second unit address.
 
-Detail historis: [ADR](adr/); keputusan aktif kepala unit: [ADR 0014](adr/0014-kepala-unit-dari-jabatan-resmi.md); arah fondasi berikutnya: [fondasi](fondasi-kepegawaian.md).
+See historical [ADRs](adr/), the active unit-head decision [ADR 0014](adr/0014-kepala-unit-dari-jabatan-resmi.md), and the future [foundation direction](fondasi-kepegawaian.md).
 
-## Pengecualian
+## Exceptions
 
-Pengecualian orkestrasi bernama di lint meliputi health, internal pegawai, sync snapshot/changes, audit, dashboard statistik SDM, pipeline ABK/PAK, dan roster pegawai sync/preview/apply. Ini bukan preseden CRUD baru. `src/core/services/pegawai-change-log.ts` adalah layanan transactional outbox yang harus tetap atomik/advisory-locked. Query gabungan layar dibungkus use case page-data agar filter/scope tidak pindah ke page.
+Named lint orchestration exceptions cover health, internal employees, sync snapshot/changes, audit, HR dashboard statistics, ABK/PAK pipelines and employee roster sync/preview/apply; they are not a precedent for new CRUD. `src/core/services/pegawai-change-log.ts` is an advisory-locked transactional outbox and must remain atomic. Page-data use cases wrap combined screen queries so filters/scope do not move into pages.
 
-Kontrak visual/nav ada di [DESIGN](../DESIGN.md); kontrak API di [api](api.md) dan [sync-api](sync-api.md).
+See [DESIGN](../DESIGN.md) for visual/navigation contracts and [api](api.md) and [sync-api](sync-api.md) for API contracts.

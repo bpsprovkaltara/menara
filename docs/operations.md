@@ -28,7 +28,7 @@ Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL sta
 
 Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kontrak yang dibuktikan source. Source: .env.example, auth config, Dockerfile, Compose, seed.
 
-## Build dan image
+## Build and image
 
 Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
 
@@ -117,13 +117,13 @@ Route berada di luar `proxy.ts` dan tidak menerima sesi login. Tanpa atau salah 
 
 Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
 
-## Health check dan monitoring
+## Health check and monitoring
 
 GET /api/health publik, query SELECT1: 200 {"status":"ok","version":"0.1.0"} dari package.json, atau 503 {"status":"degraded"} bila DB gagal. Ini bukan envelope success/error domain. Dockerfile/Compose memakai endpoint yang sama. curl --fail menangkap503; jangan menganggap /login200 membuktikan DB sehat.
 
 Setelah deploy: /api/health, /login, dashboard dengan akun sah, API terautentikasi, empty-scope KEPALA, dan log startup tanpa PII. Dashboard monitoring, alert dan kanal eskalasi belum dipelihara — diisi operator. Periksa docker compose logs app dengan akses privat dan tanpa menyalin secret/PII.
 
-## Backup dan restore
+## Backup and restore
 
 Dump konsisten memakai pg_dump; pilih nama/user sesuai POSTGRES_* aktual, simpan file berizin terbatas di luar repo:
 
@@ -143,7 +143,7 @@ Dump default tidak membersihkan DB terisi; jangan menganggap restore menimpa/und
 
 Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas schema dan health. Jangan reset/revert working tree pihak lain. Prisma tidak menyediakan rollback otomatis migration: pilih forward-fix atau restore backup/PITR dengan operator. Jangan SQL korektif ad hoc tanpa tinjauan integrity/audit. Downgrade image tidak memulihkan data. Uji migrasi pada DB `*_test` memakai restore disposable dari snapshot, bukan down. Tulisan setelah snapshot tidak kembali, dan menghapus kolom baru tidak memulihkan data yang migrasi buang.
 
-## Playbook insiden
+## Incident playbook
 
 | Gejala | Diagnosis dan tindakan |
 |---|---|

@@ -1,106 +1,103 @@
-# Menara — Sistem Informasi Kepegawaian
+# Menara — Human Resources Information System
 
-Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara. Ia
-mengelola data pegawai, ABK dan formasi jabatan, kenaikan pangkat beserta PAK,
-mutasi, tugas belajar, dokumen kepegawaian, dan dashboard pimpinan.
+Menara is the human resources information system for BPS Provinsi Kalimantan Utara.
+It manages employee data, ABK and job formation, rank promotion including PAK,
+mutation, study leave, HR documents, and leadership dashboards.
 
-Menara adalah **source of truth data pegawai**. Aplikasi lain — terutama
-[Kinara](https://github.com/bpsprovkaltara/kinara-app) — mengonsumsi datanya
-lewat Sync API, bukan menyalin database. Kinara adalah repositori terpisah
-dan bukan dependensi build.
+Menara is the **source of truth for employee data**. Other applications — chiefly
+[Kinara](https://github.com/bpsprovkaltara/kinara-app) — consume its data through
+the Sync API, not by copying the database. Kinara is a separate repository and is
+not a build dependency.
 
-## Fitur
+## Features
 
-- **Data pegawai** dengan riwayat jabatan, unit kerja berjenjang, dan dokumen
-  kepegawaian.
-- **ABK dan formasi**: kebutuhan pegawai per jenjang, penugasan jabatan, dan
-  rekap ABK.
-- **Kenaikan pangkat dan PAK**: penetapan PAK, AK bulanan, periode kenaikan
-  pangkat, usulan, rekomendasi, dan proyeksi PAK.
-- **Penilaian mutasi dan tugas belajar** dengan skor terhitung serta rescore
-  batch.
-- **Impor Excel ABK dan PAK** dua tahap — `preview` lalu `apply` — dengan
-  deteksi konflik, blocker, dan idempotensi berbasis SHA-256 berkas.
-- **Dashboard pimpinan**: statistik SDM, rekap ABK, dan proyeksi kenaikan
-  pangkat.
-- **Sync API** untuk konsumen eksternal: snapshot berpaginasi keyset ditambah
-  aliran perubahan berbasis cursor, dengan transactional outbox dan tombstone.
-- **RBAC empat peran** dengan pembatasan subtree unit kerja untuk peran KEPALA.
+- **Employee data** with job history, hierarchical work units, and HR documents.
+- **ABK and formation**: staffing needs per echelon, job assignment, and ABK summaries.
+- **Rank promotion and PAK**: PAK determination, monthly AK, promotion periods,
+  proposals, recommendations, and PAK projection.
+- **Mutation and study-leave assessment** with computed scores and batch rescore.
+- **Two-stage Excel import for ABK and PAK** — `preview` then `apply` — with conflict
+  detection, blockers, and file SHA-256 idempotency.
+- **Leadership dashboard**: HR statistics, ABK recap, and rank-promotion projection.
+- **Sync API** for external consumers: keyset-paginated snapshot plus cursor-based
+  change stream, with transactional outbox and tombstones.
+- **Four-role RBAC** with work-unit subtree restrictions for the KEPALA role.
 
-### Peran dan akses
+### Roles and access
 
-| Peran | Akses |
+| Role | Access |
 |---|---|
-| `SUPER_ADMIN` | Administrasi dan tulis penuh, termasuk aksi khusus superadmin |
-| `ADMIN` | Baca/tulis HR; dapat mengelola peran KEPALA dan PEGAWAI |
-| `KEPALA` | Dashboard dan alur kerja pimpinan yang eksplisit. **Bukan** peran tulis umum |
-| `PEGAWAI` | Area employee-facing, terutama `/saya` |
+| `SUPER_ADMIN` | Full administration and write access, including superadmin-only actions |
+| `ADMIN` | HR read/write; can manage KEPALA and PEGAWAI roles |
+| `KEPALA` | Explicit leadership dashboard and workflows. **Not** a general write role |
+| `PEGAWAI` | Employee-facing areas, mainly `/saya` |
 
-Untuk KEPALA, cakupan unit dibaca lewat `requireScoped()` / `requireScopedPage()`
-(`{ session, scope }`). Nilai
-`[]` berarti cakupan kosong dan harus menghasilkan empty state eksplisit — jangan
-pernah diubah menjadi query tanpa batas. Guard membaca ulang `activeRole` dari
-database dan menolak pengguna nonaktif atau ter-soft-delete.
+For KEPALA, unit scope is resolved via `requireScoped()` / `requireScopedPage()`
+(`{ session, scope }`). A value of `[]` means empty scope and must produce an
+explicit empty state — never widen into an unbounded query. Guards re-read `activeRole`
+from the database and reject inactive or soft-deleted users.
 
-## Teknologi
+## Technology
 
-| Teknologi | Versi terkunci / sumber |
+| Technology | Pinned version / source |
 |---|---|
 | Next.js / React | 16.4.4 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
-| Design System | Salinan shadcn registry BPS (`components.json`, shadcn 4.22.1) |
+| Design System | BPS shadcn registry mirror (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
 | NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
-| Bun | 1.3.14 (packageManager; pnpm/npm ditolak `preinstall`) |
+| Bun | 1.3.14 (packageManager; pnpm/npm rejected by `preinstall`) |
 | Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
 
-Versi dependency di atas berasal dari `bun.lock`; rentang manifest bukan versi resolved. Alias `@/*` menunjuk `src/*`.
+Versions above come from `bun.lock`; manifest ranges are not resolved versions. The
+`@/*` alias maps to `src/*`.
 
-### Arsitektur
+### Architecture
 
-Clean Architecture. Domain adalah lapisan terdalam dan tidak mengetahui Next.js,
-UI, HTTP, maupun repository Prisma konkret.
+Clean Architecture. Domain is the innermost layer and knows nothing of Next.js, UI,
+HTTP, or concrete Prisma repositories.
 
-| Lapisan | Lokasi |
+| Layer | Location |
 |---|---|
-| Domain | `src/core/` — entities, repositories (port), use-cases, errors, services |
-| Result | `src/shared-kernel/result.ts` — use case mengembalikan `Promise<Result<T, DomainError>>` |
+| Domain | `src/core/` — entities, repositories (ports), use-cases, errors, services |
+| Result | `src/shared-kernel/result.ts` — use cases return `Promise<Result<T, DomainError>>` |
 | Application | `src/application/composition/<domain>.ts` — composition root |
-| Adapter HTTP | `src/interface-adapters/http/` — error mapping, `unwrap`, response helper |
-| Infrastructure | `src/infrastructure/` — implementasi Prisma, auth, pipeline impor |
+| HTTP adapter | `src/interface-adapters/http/` — error mapping, `unwrap`, response helpers |
+| Infrastructure | `src/infrastructure/` — Prisma implementations, auth, import pipeline |
 | Delivery/UI | `src/app/`, `src/presentation/components/`, `src/shared/` |
 
-Alur request:
+Request flow:
 
 ```text
 proxy.ts → route → guard → Zod → composition resolver → use case
         → repository port → Prisma adapter → unwrap → response helper
 ```
 
-> Konvensi `middleware.ts` **sudah tidak dipakai**; gate kasar ada di `proxy.ts`
-> di root. Proxy hanya gate kasar — otorisasi tingkat objek tetap wajib di setiap
-> route dan Server Function.
+> The `middleware.ts` convention is **no longer used**; coarse gating lives in root
+> `proxy.ts`. Proxy is coarse gating only — object-level authorization remains
+> mandatory on every route and Server Function.
 
-Kegagalan bisnis yang terduga dikembalikan sebagai `Result`, bukan exception.
-Route handler tidak mengimpor `NextResponse`; ia memakai `ok()`, `created()`,
-atau `noContent()` di dalam `withErrorMapping()`.
+Expected business failures return `Result`, not exceptions. Route handlers do not
+import `NextResponse`; they use `ok()`, `created()`, or `noContent()` inside
+`withErrorMapping()`.
 
-## Mulai cepat
+## Quick start
 
-### Prasyarat
+### Prerequisites
 
-- Bun 1.3.14 (versi pasti di `packageManager`, `package.json`).
-- PostgreSQL di host, dengan database pengembangan dan pengujian terpisah.
+- Bun 1.3.14 (exact version in `packageManager`, `package.json`).
+- PostgreSQL on the host, with separate development and test databases.
 
-Prasyarat di atas cukup untuk mengembangkan repo dari clone di direktori mana pun. Workflow atau layout folder di luar repo ini tidak diperlukan.
+That is enough to develop this repo from a clone in any directory. No workflow or
+folder layout outside this repo is required.
 
-`docker-compose.yml` hanya untuk staging dan produksi.
+`docker-compose.yml` is for staging and production only.
 
 ```bash
 cp .env.example .env
-# Isi DATABASE_URL=postgresql://localhost:5432/menara?schema=public
-# Isi NEXTAUTH_SECRET, INTERNAL_API_KEY, NEXTAUTH_URL=http://localhost:3002
+# Set DATABASE_URL=postgresql://localhost:5432/menara?schema=public
+# Set NEXTAUTH_SECRET, INTERNAL_API_KEY, NEXTAUTH_URL=http://localhost:3002
 bun install --frozen-lockfile
 createdb menara
 bun run db:generate
@@ -109,221 +106,232 @@ bun run db:seed
 bun run dev
 ```
 
-Dev server berjalan **http://localhost:3002**; `bun run start` produksi port **3001**. Buat secret melalui `openssl rand -base64 32` / `openssl rand -hex 32`. Setup/seed ini hanya ke DB lokal milik sendiri. Login awal seed dev `admin@menara.dev` / `Admin123!` (ganti melalui SEED_ADMIN_EMAIL/PASSWORD, wajib pada production), plus akun uji seragam `<peran>@test.local` / `Test1234!` — lihat [testing](docs/testing.md). Detail setup dan script lengkap: [development](docs/development.md).
+The dev server runs at **http://localhost:3002**; `bun run start` production uses port
+**3001**. Generate secrets with `openssl rand -base64 32` / `openssl rand -hex 32`.
+This setup/seed targets only your local database. Initial dev seed login
+`admin@menara.dev` / `Admin123!` (override via SEED_ADMIN_EMAIL/PASSWORD, required in
+production), plus uniform test accounts `<role>@test.local` / `Test1234!` — see
+[testing](docs/testing.md). Full setup and scripts: [development](docs/development.md).
 
-### Variabel lingkungan
+### Environment variables
 
-| Variabel | Wajib | Default | Keterangan |
+| Variable | Required | Default | Notes |
 |---|---|---|---|
-| `DATABASE_URL` | ya | — | Koneksi PostgreSQL |
-| `NEXTAUTH_SECRET` | ya | — | Kunci penandatangan JWT (`openssl rand -base64 32`) |
-| `NEXTAUTH_URL` | ya | — | URL kanonis. Untuk `bun run dev` isi `http://localhost:3002`. `.env.example` memakai `http://localhost:3001` karena itu port `bun run start` dan image |
-| `INTERNAL_API_KEY` | ya | — | Secret bersama untuk panggilan service-to-service |
-| `NODE_ENV` | tidak | `development` | `development` / `production` |
-| `PORT` | tidak | `3001` | Port server produksi |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | tidak | — | Dipakai deployment container |
+| `DATABASE_URL` | yes | — | PostgreSQL connection |
+| `NEXTAUTH_SECRET` | yes | — | JWT signing key (`openssl rand -base64 32`) |
+| `NEXTAUTH_URL` | yes | — | Canonical URL. For `bun run dev` use `http://localhost:3002`. `.env.example` uses `http://localhost:3001` because that is the `bun run start` and image port |
+| `INTERNAL_API_KEY` | yes | — | Shared secret for service-to-service calls |
+| `NODE_ENV` | no | `development` | `development` / `production` |
+| `PORT` | no | `3001` | Production server port |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | no | — | Used by container deployment |
 
-Database pengembangan dan pengujian harus host-local dan terpisah. Untuk
-pengujian, salin `.env.test.example` menjadi `.env.test` yang di-ignore dan
-isi `TEST_DATABASE_URL` (server saja); nama DB uji diturunkan dari worktree.
+Development and test databases must be host-local and separate. For testing, copy
+`.env.test.example` to ignored `.env.test` and set `TEST_DATABASE_URL` (server only);
+the test DB name is derived from the worktree.
 
-Secret hanya boleh datang dari environment — jangan di-hardcode, ditampilkan,
-di-log, atau di-commit.
+Secrets must come only from the environment — do not hardcode, display, log, or commit
+them.
 
-### Perintah
+### Commands
 
-| Perintah | Kegunaan |
+| Command | Purpose |
 |---|---|
-| `bun run dev` | Dev server pada port 3002 |
-| `bun run build` / `bun run start` | Build dan jalankan produksi (port 3001) |
+| `bun run dev` | Dev server on port 3002 |
+| `bun run build` / `bun run start` | Build and run production (port 3001) |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run check` | Lint + typecheck + unit test, tanpa service |
-| `bun run test:unit` / `bun run test:integration` | lane `unit` / `integration` (`bun test --isolate`, DB uji) |
-| `bun run test` / `bun run test:watch` | `bun test`, kedua lane |
-| `bun run test:coverage` | Kedua lane dengan gate coverage (dijalankan CI) |
-| `bun run test:e2e` | Playwright E2E headless (smoke matriks peran + axe) |
+| `bun run check` | Lint + typecheck + unit tests, no services |
+| `bun run test:unit` / `bun run test:integration` | `unit` / `integration` lanes (`bun test --isolate`, test DB) |
+| `bun run test` / `bun run test:watch` | `bun test`, both lanes |
+| `bun run test:coverage` | Both lanes with coverage gate (CI) |
+| `bun run test:e2e` | Playwright E2E headless (role matrix smoke + axe) |
 | `bun run db:generate` | Generate Prisma client |
-| `bun run db:push` / `bun run db:migrate` | Terapkan skema |
-| `bun run db:seed` | Referensi/bootstrap; data demo hanya untuk dev/test |
+| `bun run db:push` / `bun run db:migrate` | Apply schema |
+| `bun run db:seed` | Reference/bootstrap; demo data dev/test only |
 | `bun run db:studio` | Prisma Studio |
-| UI Pegawai / Perencanaan | Preview/apply daftar pegawai dan ABK |
-| `bun run db:import-pak` | Skrip PAK; impor PAK juga tersedia di UI |
+| UI Pegawai / Perencanaan | Preview/apply employee list and ABK |
+| `bun run db:import-pak` | PAK script; PAK import also in UI |
 | `bun run db:backfill-changelog` | Backfill `PegawaiChangeLog` |
-| `bun run db:migrate-skp` | Migrasi SKP ke AK bulanan |
-| `bun run api-client:create` | Buat API client beserta kuncinya |
+| `bun run db:migrate-skp` | Migrate SKP to monthly AK |
+| `bun run api-client:create` | Create API client and key |
 
-> Perintah database dan `api-client:create` **mengubah state**. Verifikasi target
-> database sebelum menjalankannya.
+> Database commands and `api-client:create` **change state**. Verify the target
+> database before running them.
 
-### Struktur direktori
+### Directory structure
 
 ```text
 menara/
-├── proxy.ts                   # Gate kasar /dashboard, /api/v1, /api/internal
-├── prisma/                    # schema.prisma, migrasi, seed, skrip impor
+├── proxy.ts                   # Coarse gate /dashboard, /api/v1, /api/internal
+├── prisma/                    # schema.prisma, migrations, seed, import scripts
 ├── src/
 │   ├── app/
-│   │   ├── (dashboard)/       # Halaman terautentikasi
+│   │   ├── (dashboard)/       # Authenticated pages
 │   │   ├── login/
 │   │   └── api/
-│   │       ├── auth/          # Handler NextAuth
+│   │       ├── auth/          # NextAuth handlers
 │   │       ├── health/
-│   │       ├── v1/            # REST API admin (dilindungi session)
-│   │       ├── internal/      # Service-to-service (dilindungi API key)
-│   │       └── sync/v1/       # Sync API pegawai (Bearer key + scope)
+│   │       ├── v1/            # Admin REST API (session-protected)
+│   │       ├── internal/      # Service-to-service (API key)
+│   │       └── sync/v1/       # Employee Sync API (Bearer key + scope)
 │   ├── core/                  # entities/, repositories/, use-cases/, errors/, services/
-│   ├── application/           # composition/ — perangkaian use case ke adapter
-│   ├── interface-adapters/    # http/ — error mapping, unwrap, response helper
-│   ├── infrastructure/        # database/ (Prisma), auth/, pipeline impor
+│   ├── application/           # composition/ — wire use cases to adapters
+│   ├── interface-adapters/    # http/ — error mapping, unwrap, response helpers
+│   ├── infrastructure/        # database/ (Prisma), auth/, import pipeline
 │   ├── presentation/          # components/{ui,layout,charts,forms,import}, hooks/, lib/, providers/
 │   ├── shared/                # constants/, lib/, utils/, validations/ (Zod)
 │   ├── shared-kernel/         # result.ts
-│   ├── types/                 # Augmentasi tipe NextAuth
+│   ├── types/                 # NextAuth type augmentation
 │   └── generated/prisma/      # Prisma client (gitignored)
 ├── tests/                     # bun test
-├── docs/                      # Dokumentasi + decisions/ (ADR) + modules/
+├── docs/                      # Documentation + decisions/ (ADR) + modules/
 ├── scripts/                   # import-pak, backfill, migrate-skp
-└── bunfig.toml                # bun test: isolate; gate coverage di scripts/
+└── bunfig.toml                # bun test: isolate; coverage gate in scripts/
 ```
 
 ### API
 
-Tiga permukaan dengan trust boundary berbeda:
+Three surfaces with different trust boundaries:
 
-| Permukaan | Base path | Autentikasi |
+| Surface | Base path | Authentication |
 |---|---|---|
-| Admin | `/api/v1/` | Session NextAuth + policy per route |
+| Admin | `/api/v1/` | NextAuth session + per-route policy |
 | Internal | `/api/internal/` | `INTERNAL_API_KEY` |
-| Sync | `/api/sync/v1/` | Bearer key per client, hash tersimpan di database, butuh scope `pegawai:read` |
+| Sync | `/api/sync/v1/` | Per-client Bearer key, hash stored in DB, requires `pegawai:read` scope |
 
-Domain `/api/v1/`: `pegawai`, `unit-kerja`, `riwayat-jabatan`,
+`/api/v1/` domains: `pegawai`, `unit-kerja`, `riwayat-jabatan`,
 `dokumen-kepegawaian`, `formasi-jabatan`, `kebutuhan-pegawai`,
 `penugasan-jabatan`, `penetapan-pak`, `ak-bulanan`, `periode-kenaikan-pangkat`,
 `usulan-kenaikan-pangkat`, `rekomendasi`, `penilaian-mutasi`,
 `penilaian-tugas-belajar`, `profil-pengembangan`, `skenario-proyeksi`,
-`ranking`, `notifikasi`, `audit`, `import/{abk,pak}`, dan
+`ranking`, `notifikasi`, `audit`, `import/{abk,pak}`, and
 `dashboard/{statistik-sdm,rekap-abk,kenaikan-pangkat}`.
 
-Kontrak lengkap ada di [docs/api.md](docs/api.md); kontrak konsumen Sync API di
+Full contract: [docs/api.md](docs/api.md); Sync API consumer contract:
 [docs/sync-api.md](docs/sync-api.md).
 
 #### Sync API
 
-- Snapshot awal lewat `/api/sync/v1/pegawai/snapshot` dengan keyset pagination.
-  `snapshotCursor` dari halaman pertama harus dipertahankan sampai selesai.
-- Perubahan lewat `/api/sync/v1/pegawai/changes?since=<cursor>`. Cursor bersifat
-  monotonik; cursor melewati high-water mark ditolak sebagai validation error.
-- Payload berupa full state snapshot. Konsumen harus melakukan upsert idempoten,
-  commit transaksi lokal, **baru** menyimpan `nextCursor`.
-- Setiap mutasi pegawai menulis `PegawaiChangeLog` dalam transaksi yang sama —
-  ini transactional outbox, jangan dipisah.
-- Soft delete keluar sebagai tombstone `DELETE` / `deleted: true`. Replika tidak
-  boleh melakukan hard delete karena ada relasi historis.
-- Minimisasi data wajib: alamat, tanggal lahir, agama, peran internal, dan
-  identifier internal yang tidak dibutuhkan tidak ikut dikirim. `nomorHp`
-  tergolong data terbatas.
+- Initial snapshot via `/api/sync/v1/pegawai/snapshot` with keyset pagination. The
+  first page `snapshotCursor` must be retained until completion.
+- Changes via `/api/sync/v1/pegawai/changes?since=<cursor>`. Cursors are monotonic;
+  a cursor past the high-water mark is rejected as a validation error.
+- Payload is full state snapshot. Consumers must idempotently upsert, commit the local
+  transaction, **then** persist `nextCursor`.
+- Every employee mutation writes `PegawaiChangeLog` in the same transaction — this is
+  transactional outbox; do not split it.
+- Soft delete appears as tombstone `DELETE` / `deleted: true`. Replicas must not hard
+  delete because historical relations exist.
+- Required data minimization: address, date of birth, religion, internal roles, and
+  unneeded internal identifiers are not sent. `nomorHp` is restricted data.
 
-### Impor ABK dan PAK
+### ABK and PAK import
 
-Unggahan memakai multipart field `file`, ekstensi `.xls`/`.xlsx`, batas 20 MB,
-runtime Node, dan hanya untuk `SUPER_ADMIN`/`ADMIN`. Alurnya selalu `preview`
-lalu `apply`; tahap apply membangun ulang rencana dan menolak bila ada blocker.
+Uploads use multipart field `file`, `.xls`/`.xlsx` extension, 20 MB limit, Node runtime,
+and only `SUPER_ADMIN`/`ADMIN`. Flow is always `preview` then `apply`; apply rebuilds
+the plan and rejects when blockers exist.
 
-- **ABK** — mencocokkan pegawai secara exact atau override, melaporkan konflik
-  satker dan baris tak terpetakan, lalu menerapkan formasi, kebutuhan per
-  jenjang, dan penugasan dalam satu transaksi.
-- **PAK** — memvalidasi anchor, referensi jabatan/golongan/AK, baris ditolak,
-  konflik, dan canonical drift. SHA-256 berkas mengidentifikasi batch; batch
-  berstatus `APPLIED` yang diunggah ulang kembali sebagai `alreadyApplied`.
+- **ABK** — match employees exactly or via override, report satker conflicts and
+  unmapped rows, then apply formation, per-echelon needs, and assignments in one
+  transaction.
+- **PAK** — validate anchors, job/rank/AK references, rejected rows, conflicts, and
+  canonical drift. File SHA-256 identifies a batch; re-uploading an `APPLIED` batch
+  returns `alreadyApplied`.
 
-NIP dan PII dimasking pada preview maupun laporan tersimpan.
+NIP and PII are masked in preview and stored reports.
 
-### Pengujian
+### Testing
 
 ```bash
 bun run check
 bun run test:coverage
 ```
 
-| Jenis perubahan | Verifikasi |
+| Change type | Verification |
 |---|---|
-| Entity / helper / use case | Unit test terarah termasuk input invalid dan boundary; `bun run check` |
-| Route / validasi / auth | Test route dan guard: status, envelope, typed error; `bun run check` |
-| Prisma / skema / migrasi | Test mapper dan integritas; generate bila skema berubah; integrasi hanya pada DB uji worktree; review SQL |
-| Sync / outbox | Contract dan route test; `bun run test:coverage` (gate sync 80%); `bun run test:integration` bila lock atau transaksi berubah |
-| ABK / PAK | Parser, plan, boundary, impor database; preview/apply, blocker, idempotensi, atomisitas, masking PII |
-| KEPALA | Authz, peran, transisi actor, cakupan subtree, dan uji empty-scope eksplisit |
-| UI / chart / form | Test presenter dan helper; `bun run check`; cek manual responsif, keyboard, loading, empty, error |
-| Lintas fitur | Uji terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
+| Entity / helper / use case | Focused unit tests including invalid input and boundaries; `bun run check` |
+| Route / validation / auth | Route and guard tests: status, envelope, typed errors; `bun run check` |
+| Prisma / schema / migration | Mapper and integrity tests; generate when schema changes; integration on worktree test DB only; review SQL |
+| Sync / outbox | Contract and route tests; `bun run test:coverage` (80% sync gate); `bun run test:integration` when locks or transactions change |
+| ABK / PAK | Parser, plan, boundary, DB import; preview/apply, blockers, idempotency, atomicity, PII masking |
+| KEPALA | Authz, roles, actor transitions, subtree scope, explicit empty-scope tests |
+| UI / chart / form | Presenter and helper tests; `bun run check`; manual check responsive, keyboard, loading, empty, error |
+| Cross-feature | Focused tests first, then `bun run check` and `bun run test:coverage` |
 
-`scripts/coverage-gate.ts` menegakkan threshold global dan per area sebesar baseline terukur
-(`scripts/coverage-thresholds.json`, `docs/testing.md`; promosi sampai 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka) dan threshold 80%
-(lines/functions) khusus `pegawai-change-log.ts` serta route sync snapshot/changes;
-branches dan statements tidak dilaporkan `bun test` (ADR 0003). Global 80% belum tercapai.
+`scripts/coverage-gate.ts` enforces global and per-area thresholds at measured baselines
+(`scripts/coverage-thresholds.json`, `docs/testing.md`; promotion toward 80% via reviewed
+edits, CI does not rewrite numbers) and 80% (lines/functions) for `pegawai-change-log.ts`
+and sync snapshot/changes routes; branches and statements are not reported by `bun test`
+(ADR 0003). Global 80% is not yet met.
 
-Uji integrasi hanya boleh menunjuk database di `localhost`/`127.0.0.1` bernama
-`menara_<slug>_test` (lihat [testing](docs/testing.md)).
+Integration tests may only target databases on `localhost`/`127.0.0.1` named
+`menara_<slug>_test` (see [testing](docs/testing.md)).
 
 ## Deployment
 
-Dockerfile standalone menjalankan Bun (`oven/bun:1.3.14-slim`) di port 3001; Compose menyediakan PostgreSQL 16. Production yang tercatat memakai Coolify dan domain `https://menara.kaltarastats.id`. Rincian, migrasi saat startup, health, backup, dan rollback: [operations](docs/operations.md).
+Standalone Dockerfile runs Bun (`oven/bun:1.3.14-slim`) on port 3001; Compose provides
+PostgreSQL 16. Documented production uses Coolify and `https://menara.kaltarastats.id`.
+Startup migrations, health, backup, and rollback: [operations](docs/operations.md).
 
-## Kontribusi
+## Contributing
 
-Baca [docs/development.md](docs/development.md). Ringkasnya:
+See [docs/development.md](docs/development.md). In short:
 
-- Terapkan perubahan minimum; jangan refactor, rename, atau reformat bagian yang
-  tidak diperlukan.
-- Untuk bug dan logika baru, mulai dari uji gagal yang membuktikan kebutuhan.
-- Bangun UI dari design system; semua chart lewat wrapper
-  `src/presentation/components/charts/echart.tsx`, jangan mengimpor `echarts` langsung.
-- Perbarui dokumentasi atau ADR bila kontrak dan keputusan berubah.
+- Apply minimal changes; do not refactor, rename, or reformat unrelated areas.
+- For bugs and new logic, start from a failing test that proves the need.
+- Build UI from the design system; all charts via
+  `src/presentation/components/charts/echart.tsx`, do not import `echarts` directly.
+- Update documentation or ADRs when contracts and decisions change.
 
-## Keamanan
+## Security
 
-- Secret hanya dari environment. Jangan hardcode, tampilkan, log, atau commit
-  `.env`.
-- Gunakan Prisma atau query berparameter; raw SQL wajib parameterized.
-- Validasi autentikasi, peran aktif, cakupan tingkat objek, dan status soft
-  delete di setiap route.
-- Jangan melemahkan proxy, guard, scope API client, validasi unggahan, atau
-  masking demi meloloskan test.
-- Mutasi terkait PAK/ABK, audit, outbox, dan status harus atomik.
-- Error publik tidak boleh membocorkan stack, SQL, kredensial, atau PII. Jangan
-  me-log API key, payload PII, atau NIP utuh.
+- Secrets only from the environment. Do not hardcode, display, log, or commit `.env`.
+- Use Prisma or parameterized queries; raw SQL must be parameterized.
+- Validate authentication, active role, object-level scope, and soft-delete status on
+  every route.
+- Do not weaken proxy, guards, API client scope, upload validation, or masking to pass
+  tests.
+- PAK/ABK-related mutations, audit, outbox, and status changes must be atomic.
+- Public errors must not leak stack traces, SQL, credentials, or PII. Do not log API
+  keys, PII payloads, or full NIP.
 
-Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi belum dipelihara — diisi operator. Sertakan reproduksi dengan data sintetis, dampak, dan environment tanpa secret. Jangan membuka issue publik untuk kerentanan.
+Report vulnerabilities through the maintainer private channel; official contact not
+maintained yet — operator fills this in. Include reproduction with synthetic data,
+impact, and environment without secrets. Do not open public issues for vulnerabilities.
 
-## Dokumentasi
+## Documentation
 
-| Dokumen | Isi |
+| Document | Contents |
 |---|---|
-| [AGENTS](AGENTS.md), [CLAUDE](CLAUDE.md) | Invariant dan workflow agent; CLAUDE adalah symlink |
-| [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md) | Fakta produk dan bahasa visual/token |
-| [Arsitektur](docs/architecture.md) | Lapisan, request, integrasi, kontrak lint |
-| [API](docs/api.md), [Sync API](docs/sync-api.md) | Endpoint dan protokol konsumen |
-| [Database](docs/database.md) | Model, relasi, indeks, migrasi, akses data |
-| [Development](docs/development.md), [Testing](docs/testing.md), [Operations](docs/operations.md) | Setup/kontribusi, DB uji/akun uji, dan deploy/insiden |
-| [Glosarium](docs/glossary.md) | Istilah domain |
-| [Profil SDM](docs/modules/profil-sdm.md) | Model dan alur profil/statistik |
-| [Perencanaan ABK](docs/modules/perencanaan-abk.md) | Formasi, kebutuhan, pengisian, periode |
-| [Proyeksi PAK](docs/modules/proyeksi-pak.md) | Anchor, angka kredit, kelayakan |
-| [Mutasi/tugas belajar](docs/modules/mutasi-tugas-belajar.md) | Input dan skor analisis |
-| [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) | Kepemilikan fakta dan keputusan produk; status implementasi dipisahkan |
-| [Layanan kepegawaian](docs/layanan-kepegawaian.md) | Kontrak produk antrean/konsultasi/permintaan/pustaka |
-| [Keputusan arsitektur](docs/adr/) | ADR 0001–0015; isi immutable |
+| [AGENTS](AGENTS.md), [CLAUDE](CLAUDE.md) | Agent invariants and workflow; CLAUDE is a symlink |
+| [PRODUCT](PRODUCT.md), [DESIGN](DESIGN.md) | Product facts and visual/token language |
+| [Architecture](docs/architecture.md) | Layers, request flow, integrations, lint contract |
+| [API](docs/api.md), [Sync API](docs/sync-api.md) | Endpoints and consumer protocol |
+| [Database](docs/database.md) | Models, relations, indexes, migrations, data access |
+| [Development](docs/development.md), [Testing](docs/testing.md), [Operations](docs/operations.md) | Setup/contribution, test DB/accounts, deploy/incidents |
+| [Glossary](docs/glossary.md) | Domain terms |
+| [Profil SDM](docs/modules/profil-sdm.md) | Profile/statistics model and flows |
+| [Perencanaan ABK](docs/modules/perencanaan-abk.md) | Formation, needs, filling, periods |
+| [Proyeksi PAK](docs/modules/proyeksi-pak.md) | Anchors, credit figures, eligibility |
+| [Mutasi/tugas belajar](docs/modules/mutasi-tugas-belajar.md) | Inputs and analysis scores |
+| [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) | Fact ownership and product decisions; implementation status separated |
+| [Layanan kepegawaian](docs/layanan-kepegawaian.md) | Queue/consultation/request/library product contracts |
+| [Architecture decisions](docs/adr/) | ADR 0001–0015; bodies immutable |
 
-Artefak sesi tidak di-commit. Tidak ada roadmap tersendiri; keputusan produk durabel ada di dua dokumen fondasi/layanan di atas.
+Session artifacts are not committed. There is no separate roadmap; durable product
+decisions live in the two fondasi/layanan documents above.
 
-### Proyek terkait
+### Related projects
 
-Repositori terpisah. Clone Menara tidak membutuhkan checkout di folder sebelah.
+Separate repositories. Cloning Menara does not require a checkout in a sibling folder.
 
-- [Kinara](https://github.com/bpsprovkaltara/kinara-app) — aplikasi kinerja pegawai yang mengonsumsi Sync API Menara.
-- [Design system BPS](https://github.com/bpsprovkaltara/design-system) — sumber komponen UI. Menara memegang salinan shadcn registry-nya (`https://design.kaltarastats.id/r`); perbaiki di repo itu, lalu tarik dengan `bunx shadcn@4.22.1 add @bps/<item> --overwrite` (lihat AGENTS.md).
+- [Kinara](https://github.com/bpsprovkaltara/kinara-app) — employee performance app
+  that consumes Menara Sync API.
+- [BPS design system](https://github.com/bpsprovkaltara/design-system) — UI component
+  source. Menara holds a mirror of its shadcn registry (`https://design.kaltarastats.id/r`);
+  fix upstream, then pull with `bunx shadcn@4.22.1 add @bps/<item> --overwrite` (see
+  AGENTS.md).
 
-### Lisensi
+### License
 
-Privat — penggunaan internal BPS Provinsi Kalimantan Utara. Tidak ada lisensi
-publik yang diberikan.
+Private — internal use by BPS Provinsi Kalimantan Utara. No public license granted.

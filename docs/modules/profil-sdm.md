@@ -1,29 +1,29 @@
-# Modul: Profil SDM dan dashboard
+# Module: HR profile and dashboard
 
-Profil pegawai menjadi dasar ABK, PAK dan analisis mutasi/TB. Sumber awal Profile SDM Kaltara.xlsx (all kaltara, sheet satker, Rangkuman1/2) dan Daftar Pegawai*.xls; roster SIMPEG adalah sumber resmi, workbook analisis tidak otomatis otoritatif.
+Employee profiles support ABK, PAK and transfer/study-assignment analysis. Initial sources include `Profile SDM Kaltara.xlsx` (all kaltara, satker sheets, Rangkuman1/2) and `Daftar Pegawai*.xls`; the SIMPEG roster is official, while analytical workbooks are not automatically authoritative.
 
-## Cakupan
+## Scope
 
-Daftar pegawai dengan pencarian/filter satker,status,jenis/jenjang jabatan,status kepegawaian,jenis kelamin. Detail menampilkan identitas,jabatan,golongan,pendidikan,masa kerja,riwayat dan dokumen. Dashboard agregasi menggantikan ringkasan workbook. Model pegawai/unit_kerja/riwayat_jabatan/golongan/jabatan/jenjang_jabatan; profil_pengembangan menyediakan input analisis.
+The employee list supports search and filters for satker, status, job type/level, employment status and gender. Detail includes identity, position, rank, education, service duration, history and documents. Dashboard aggregates replace workbook summaries. Models include `pegawai`, `unit_kerja`, `riwayat_jabatan`, `golongan`, `jabatan` and `jenjang_jabatan`; `profil_pengembangan` supplies analytical inputs.
 
-## Aturan bisnis
+## Business rules
 
-CreatePegawai/UpdatePegawai memakai Zod schema bersama boundary. Validasi aktif nip panjang1–30; target NIP18digit di dokumen lama belum ditegakkan universal. Masa kerja dari tmtCpns dan usia dari tanggalLahir dihitung, tidak disimpan. Agregasi dashboard dari query statistik SDM; kategori satker,jenis kelamin,umur,pendidikan,masa kerja,status kepegawaian. Kolom supervisor tidak ada di roster awal; atasan diatur dari aplikasi. Jabatan resmi dan formasi tidak selalu sama.
+`CreatePegawai`/`UpdatePegawai` use a shared Zod boundary schema. Current NIP validation permits 1–30 characters; the 18-digit target in old documents is not universally enforced. Service duration from `tmtCpns` and age from `tanggalLahir` are calculated, not stored. HR statistics aggregate satker, gender, age, education, service duration and employment status. The initial roster has no supervisor column; supervisors are managed in the application. Official position and formation position do not always match.
 
-## API dan layar
+## API and screens
 
-GET/POST /api/v1/pegawai, GET/PATCH/DELETE /api/v1/pegawai/:id, GET /api/v1/dashboard/statistik-sdm. Izin method mengikuti [API](../api.md), CRUD HR tidak otomatis tersedia KEPALA/PEGAWAI. Layar /pegawai,/pegawai/:id,/dashboard; route group (dashboard) bukan segmen URL. Akun employee-facing di /saya dan informasi sensitif disaring sebelum client.
+`GET`/`POST /api/v1/pegawai`, `GET`/`PATCH`/`DELETE /api/v1/pegawai/:id`, and `GET /api/v1/dashboard/statistik-sdm` are described in the [API](../api.md). HR CRUD is not automatically available to KEPALA/PEGAWAI. Screens are `/pegawai`, `/pegawai/:id`, and `/dashboard`; the `(dashboard)` route group is not a URL segment. Employee-facing accounts use `/saya`; filter sensitive data before passing it to clients.
 
-## Status data, sinkronisasi, dan akun
+## Data status, sync and accounts
 
-- Menu admin **Status Data Kepegawaian** (`/pegawai/status-data`) menunjukkan kesiapan Master, ABK, PAK, Mutasi/TB, dan Akun. URL lama `/pegawai/kesehatan-data` dialihkan permanen agar bookmark lama tetap bekerja.
-- Import Excel memakai dua tahap: preview lalu apply. Mode baku **Gabung aman** tidak menonaktifkan pegawai yang tidak ada dalam file; **Snapshot penuh** harus dipilih dan dikonfirmasi secara eksplisit.
-- Template dapat diunduh dari dialog import. Sheet `Petunjuk` menjelaskan kolom wajib dan format tanggal; data contoh bersifat fiktif.
-- Blank pada kolom opsional tidak menghapus data lama. Email, nomor HP, atasan, alamat, foto, dan tautan akun tetap dikelola dari aplikasi.
-- Akun login dibuat per pegawai dari bagian **Akses Akun** pada halaman detail. Default role adalah `PEGAWAI`; admin dapat mengatur role serta mengaktifkan atau menonaktifkan akun. Semua perubahan akun dicatat dalam audit log.
+- The **Status Data Kepegawaian** admin page (`/pegawai/status-data`) reports Master, ABK, PAK, transfer/study-assignment and account readiness. The former `/pegawai/kesehatan-data` URL permanently redirects for existing bookmarks.
+- Excel import has preview and apply stages. Default **Gabung aman** (safe merge) retains employees absent from the file; **Snapshot penuh** (full snapshot) must be explicitly chosen and confirmed.
+- The import dialog offers a template. The `Petunjuk` sheet describes required columns and date formats; examples are fictional.
+- Blank optional fields do not erase existing values. Email, phone, supervisor, address, photo and account links remain managed in the application.
+- A login account is created per employee from **Akses Akun** on the detail page. Default role is `PEGAWAI`; administrators can change roles and activate or deactivate accounts. All account changes are audited.
 
-Kontrak preview/digest/serializable dan SAFE_MERGE/FULL_SNAPSHOT di [API](../api.md). Mutasi pegawai dan outbox satu transaksi. Keputusan fondasi membatasi kepemilikan data roster di masa berikutnya; jangan menganggap seluruh arah itu sudah diterapkan: [fondasi](../fondasi-kepegawaian.md).
+See the [API](../api.md) for preview/digest/serializable and SAFE_MERGE/FULL_SNAPSHOT contracts. Employee mutation and outbox share a transaction. The [foundation decision](../fondasi-kepegawaian.md) constrains future roster ownership; do not assume every part of that direction is already implemented.
 
-## Rujukan
+## References
 
-[Database](../database.md), [glosarium](../glossary.md), [PAK](proyeksi-pak.md), [ABK](perencanaan-abk.md).
+[Database](../database.md), [glossary](../glossary.md), [PAK](proyeksi-pak.md), [ABK](perencanaan-abk.md).
