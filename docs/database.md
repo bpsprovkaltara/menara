@@ -441,7 +441,7 @@ migrate dev untuk membuat perubahan lokal; deploy menerapkan migration yang suda
 
 `bun run db:seed` mengisi referensi/bootstrap; produksi baru tidak menanam pegawai, formasi, atau kebutuhan ABK contoh. Pengisian pegawai dan ABK melalui UI preview/apply; kebutuhan nol yang diimpor dibedakan dari ABK belum diimpor. Produksi memerlukan `SEED_ADMIN_PASSWORD`; image hanya membawa bundel `seed.mjs`, bukan CLI impor pegawai lama atau data private. Data instalasi lama dipertahankan; pemetaan/conflict dipindahkan secara privat sebelum arsip sumber terakhir dipensiunkan. Backfill katalog tetap memerlukan peninjauan plan. Lihat [development](development.md) dan [operations](operations.md#peralihan-privat-sumber-abk).
 
-## Aturan akses data
+## Data access rules
 
 - Model deletedAt dibaca dengan filter deletedAt:null dan dihapus lunak. Riwayat tanpa deletedAt tidak otomatis boleh dihapus; akhir tanggal bukan delete.
 - Actor, activeRole dan scope objek diverifikasi. [] scope KEPALA tidak pernah diubah menjadi tanpa batas.

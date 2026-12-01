@@ -1,6 +1,6 @@
 # API Menara
 
-## Ringkasan
+## Summary
 
 Development http://localhost:3002; start/image port3001; production tercatat https://menara.kaltarastats.id. Resource domain di /api/v1, sync konsumen di /api/sync/v1. Tidak ada jaminan semua endpoint memiliki auth/shape identik; source route dan contract test adalah sumber kebenaran.
 
@@ -12,15 +12,15 @@ Contoh list tanpa data:
 ```
 Data domain contoh memakai identifier/nama sintetis; serialisasi entity toJSON dan metadata lewat argumen kedua ok.
 
-## Autentikasi
+## Authentication
 
 /api/v1 memakai cookie session NextAuth, refresh akun aktif/activeRole DB. requireWrite = SUPER_ADMIN/ADMIN; requireRole daftar eksplisit. KEPALA mendapat permukaan pimpinan yang berizin, PEGAWAI area /saya; keduanya bukan izin CRUD HR implisit. GET /api/v1/pegawai hanya SUPER_ADMIN/ADMIN.
 
 Sync memakai Authorization: Bearer key client aktif dengan scope pegawai:read. Internal lookup memilih Bearer bila header Authorization ada; tanpa itu mendukung X-Internal-Api-Key legacy. Key mentah tidak dilog/disimpan; ApiClient menggunakan hash. Proxy coarse gate tidak mengganti route/object authorization. Actor dan scope sumber daya harus diperiksa bersama.
 
-## Health dan observability
+## Health and observability
 
-GET /api/health publik, dynamic, query SELECT1. DB sehat200 `{"status":"ok","version":"0.1.0"}`; DB gagal503 `{"status":"degraded"}`. Endpoint infra ini di luar envelope domain. Docker/Compose health menggunakan r.ok; tidak ada /livez,/readyz,/metrics yang terdefinisi di repo. Audit/notifikasi domain tercantum di inventory; dashboard/alert operator di [operations](operations.md).
+GET /api/health publik, dynamic, query SELECT1. DB sehat200 `{"status":"ok","version":"0.1.0"}` (versi dibaca dari `package.json`); DB gagal503 `{"status":"degraded"}`. Endpoint infra ini di luar envelope domain. Docker/Compose health menggunakan r.ok; tidak ada /livez,/readyz,/metrics yang terdefinisi di repo. Audit/notifikasi domain tercantum di inventory; dashboard/alert operator di [operations](operations.md).
 
 ## Pegawai dan sinkronisasi roster
 
@@ -162,6 +162,6 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireScoped`, `requireWrite` |
 | GET, POST | `/api/v1/usulan-kenaikan-pangkat` | `requireHrRead`, `requireWrite` |
 
-## Referensi
+## References
 
 [Database](database.md), [arsitektur](architecture.md), [development](development.md), [operations](operations.md), [glosarium](glossary.md). Source: `src/app/api/`, `src/shared/validations/`, `src/shared/lib/authz.ts`, `src/interface-adapters/http/`; test `tests/pegawai-routes.test.ts`, `tests/pegawai-sync-routes.test.ts`, `tests/pegawai-sync-contract.test.ts`, `tests/internal-pegawai-route.test.ts`, dan test domain terkait.

@@ -1,44 +1,24 @@
-# Sync API — Data Pegawai Menara
+# Menara employee sync API
 
-Menara adalah **source of truth** data pegawai. Aplikasi eksternal (mis. capaian
-kinerja) menyimpan **replika lokal** di database masing-masing dan
-menyinkronkannya secara berkala lewat API ini. Mekanismenya **pull-based
-incremental sync** dengan cursor monotonik: setiap mutasi pegawai di Menara
-tercatat sebagai satu entri changelog (snapshot penuh), dan konsumen menarik
-entri yang belum pernah dilihatnya.
+Menara is the source of truth for employee records. Consumer applications maintain local replicas and pull changes incrementally using a monotonically increasing cursor. Each employee mutation produces one changelog entry containing a full state snapshot.
 
-## Autentikasi
+## Authentication
 
-Setiap aplikasi konsumen mendapat API key sendiri (tabel `api_clients`).
-Sertakan di setiap request:
+Each consumer has an API key in `api_clients`. Send it on every request:
 
 ```
 Authorization: Bearer mnr_xxxxxxxxxxxxxxxx
 ```
 
-Pembuatan, rotasi, dan pencabutan key kini lewat halaman `/sistem/api-client`
-(SUPER_ADMIN) di Menara, bukan SQL manual. Katalog scope yang boleh diberikan
-ada di `API_SCOPES` (`src/core/use-cases/api-client/CreateApiClient.ts`).
-Pencabutan mempertahankan baris untuk jejak audit (`revokedAt` terisi, bukan
-dihapus); rotasi mengganti materi key tanpa membatalkan pencabutan.
+A `SUPER_ADMIN` creates, rotates and revokes keys at `/sistem/api-client`. Permitted scopes are defined by `API_SCOPES` in `src/core/use-cases/api-client/CreateApiClient.ts`. Revocation keeps the row for audit with `revokedAt` set; rotation changes key material without undoing revocation.
 
-Script `bun run api-client:create <nama> [scope ...]` tetap ada sebagai jalur
-darurat bila UI atau login SUPER_ADMIN tak bisa dipakai, tetapi sengaja
-create-only — menjalankannya dengan nama yang sudah terdaftar akan gagal
-(unique constraint), bukan menimpa key yang ada. Untuk mengganti key client
-yang sudah ada, pakai fitur rotate di UI.
+`bun run api-client:create <nama> [scope ...]` is a create-only emergency alternative when the UI or SUPER_ADMIN login is unavailable. An existing name fails the unique constraint; rotate existing keys through the UI. The key is displayed once and its hash is stored. Missing, incorrect, revoked or expired keys return 401; missing scope returns 403.
 
-Key hanya ditampilkan sekali; database menyimpan hash-nya. Kesalahan auth:
-`401` (key hilang/salah/dicabut/kedaluwarsa), `403` (scope tidak dimiliki).
-
-## Endpoint
+## Endpoints
 
 ### `GET /api/sync/v1/pegawai/snapshot?afterId=&snapshotCursor=&limit=500`
 
-Full snapshot untuk initial load atau recovery. Konsumen baru wajib memakai
-keyset pagination: kirim `afterId=` pada halaman pertama, lalu teruskan
-`nextAfterId` dan `snapshotCursor` dari respons. Parameter `page` lama tetap
-tersedia untuk kompatibilitas konsumen existing.
+Use this full snapshot for initial loading or recovery. New consumers use keyset pagination: send `afterId=` on the first page, then pass the response's `nextAfterId` and unchanged `snapshotCursor` on subsequent pages. Legacy `page` remains for existing consumers.
 
 ```json
 {
@@ -54,16 +34,11 @@ tersedia untuk kompatibilitas konsumen existing.
 }
 ```
 
-`snapshotCursor` diambil pada halaman pertama dan wajib diteruskan tanpa
-perubahan ke seluruh halaman berikutnya. Simpan setelah seluruh halaman selesai
-dimuat, lalu lanjutkan dengan endpoint changes. Perubahan yang terjadi selama
-snapshot akan terkirim ulang lewat changes (aman, upsert idempoten).
+Capture `snapshotCursor` from the first page and keep it unchanged until every page is loaded. Then save it and start the changes endpoint. Changes during the snapshot are sent again through changes; idempotent upserts make this safe.
 
 ### `GET /api/sync/v1/pegawai/changes?since=<cursor>&limit=500`
 
-Perubahan setelah cursor `since`, terurut menaik. `limit` maksimum 1000.
-Cursor harus berupa digit desimal non-negatif. Cursor di depan high-water mark
-ditolak dengan `VALIDATION_ERROR`, bukan dianggap sebagai respons kosong.
+Returns changes after `since` in ascending order. Maximum `limit` is 1000. A cursor must contain non-negative decimal digits; a cursor ahead of the high-water mark returns `VALIDATION_ERROR`, not an empty response.
 
 ```json
 {
@@ -82,103 +57,60 @@ ditolak dengan `VALIDATION_ERROR`, bukan dianggap sebagai respons kosong.
 }
 ```
 
-- `action: "UPSERT"` — buat/perbarui record lokal (termasuk perubahan status
-  ke `NON_AKTIF`).
-- `action: "DELETE"` — pegawai di-soft-delete di Menara; payload berisi
-  `deleted: true`.
+`UPSERT` creates or updates the local record, including a transition to `NON_AKTIF`. `DELETE` means the employee was soft-deleted in Menara; the payload has `deleted: true`.
 
-## Payload pegawai
+## Employee payload
 
-Snapshot penuh field publik (state-based, bukan diff):
+The payload contains public full state, not a diff:
 
-| Field | Tipe | Keterangan |
+| Field | Type | Meaning |
 |---|---|---|
-| `id` | string (UUID) | ID pegawai di Menara — stabil, pakai sebagai foreign key |
-| `nip` | string | NIP 18 digit, unik |
-| `nipBps`, `namaLengkap`, `email`, `username` | string/null | Identitas |
-| `nomorHp`, `foto` | string/null | Kontak terbatas dan URL HTTPS foto |
-| `unitKerjaId` | string | ID unit kerja di Menara |
-| `unitKerja` | object | Descriptor `{ id, code, kodeBps, name }` untuk crosswalk |
-| `atasanId` | string/null | Merujuk `id` pegawai lain (resolvable dari replika sendiri) |
-| `jabatan`, `jabatanPenugasan`, `jenisJabatan`, `jenjangJabatanId` | — | Posisi |
-| `golongan`, `golonganId`, `eselon` | — | Kepangkatan |
-| `status` | enum | `AKTIF` `CUTI` `PENSIUN` `PINDAH` `NON_AKTIF` |
-| `statusKepegawaian` | enum/null | `PNS` `CPNS` `PPPK` `PNS_TB` |
-| `tmtCpns`, `tmtGolongan`, `tmtJabatan`, `tanggalMasuk` | ISO date/null | |
-| `updatedAt` | ISO datetime | |
-| `deleted` | boolean | `true` = soft-deleted, perlakukan sebagai tombstone |
+| `id` | UUID string | Stable Menara employee ID; use as a foreign key |
+| `nip` | string | Unique 18-digit NIP |
+| `nipBps`, `namaLengkap`, `email`, `username` | string/null | Identity |
+| `nomorHp`, `foto` | string/null | Restricted contact and HTTPS photo URL |
+| `unitKerjaId` | string | Menara organizational unit ID |
+| `unitKerja` | object | `{ id, code, kodeBps, name }` descriptor for crosswalks |
+| `atasanId` | string/null | Another employee ID, resolvable in the replica |
+| `jabatan`, `jabatanPenugasan`, `jenisJabatan`, `jenjangJabatanId` | — | Position |
+| `golongan`, `golonganId`, `eselon` | — | Rank |
+| `status` | enum | `AKTIF`, `CUTI`, `PENSIUN`, `PINDAH`, `NON_AKTIF` |
+| `statusKepegawaian` | enum/null | `PNS`, `CPNS`, `PPPK`, `PNS_TB` |
+| `tmtCpns`, `tmtGolongan`, `tmtJabatan`, `tanggalMasuk` | ISO date/null | Effective dates |
+| `updatedAt` | ISO datetime | Last update |
+| `deleted` | boolean | `true` is a soft-deleted tombstone |
 
-`nomorHp` adalah data terbatas dan hanya tersedia melalui API client yang
-memiliki scope `pegawai:read`. Data pribadi lain (alamat, tanggal lahir, agama)
-tidak diekspos. Changelog lama dapat tidak memiliki field baru; field absent
-berarti konsumen mempertahankan nilai lokal, sedangkan `null` mengosongkannya.
+`nomorHp` is restricted and requires `pegawai:read`. Address, birth date and religion are not exposed. Older changelog entries may omit newer fields: an absent field retains the consumer's local value, while `null` clears it.
 
-## Pola konsumen yang direkomendasikan
+## Recommended consumer pattern
 
-1. **Initial load**: panggil `snapshot` per halaman sampai `hasMore=false`,
-   upsert semua ke tabel replika lokal, simpan `cursor` sebagai `lastCursor`.
-2. **Sync berkala** (cron tiap 5–15 menit, atau tombol manual):
-   - `GET changes?since=<lastCursor>`, loop sampai `hasMore=false`.
-   - Upsert idempoten by `id` (atau `nip`).
-   - Simpan `nextCursor` **setelah** commit transaksi lokal — kalau proses
-     gagal di tengah, sync berikutnya mengulang batch yang sama tanpa efek
-     samping.
-3. **Tombstone**: record `NON_AKTIF` / `deleted: true` → tandai nonaktif di
-   lokal, **jangan hard delete** (jaga foreign key ke data kinerja historis).
-4. **Recovery**: cursor hilang/korup → ulangi langkah 1 (snapshot).
+1. **Initial load:** request snapshot pages until `hasMore=false`, upsert each page into the local replica and store the snapshot cursor as `lastCursor` only after completion.
+2. **Periodic sync:** request changes with `since=<lastCursor>` until `hasMore=false`. Upsert idempotently by `id` or `nip`; save `nextCursor` only after the local transaction commits, so an interrupted batch can be safely repeated.
+3. **Tombstones:** mark `NON_AKTIF` or `deleted: true` locally inactive; do not hard-delete records needed by historical performance foreign keys.
+4. **Recovery:** if the cursor is lost or corrupt, perform another full snapshot.
 
-## Catatan operasional Menara
+## Menara operations
 
-- Changelog ditulis **dalam transaksi yang sama** dengan mutasi data
-  (transactional outbox) — tidak ada perubahan yang lolos tanpa tercatat.
-  Penulisan diserialkan dengan advisory transaction lock sehingga urutan cursor
-  juga merupakan urutan commit.
-  Helper: `src/core/services/pegawai-change-log.ts`.
-- Setelah deploy pertama, jalankan sekali: `bun run db:backfill-changelog`.
-- Endpoint legacy `GET /api/internal/pegawai` (lookup by nip/ids) kini juga
-  menerima Bearer key; header `X-Internal-Api-Key` deprecated.
+- Employee mutation and changelog writes share one transaction (transactional outbox). An advisory transaction lock serializes writes so cursor order follows commit order. The helper is `src/core/services/pegawai-change-log.ts`.
+- After the first deployment, run `bun run db:backfill-changelog` once against the verified target.
+- Legacy `GET /api/internal/pegawai` lookup by NIP/IDs also accepts Bearer keys; `X-Internal-Api-Key` is deprecated.
 
-### Impor roster melalui UI
+### Roster import through the UI
 
-Pada `/pegawai`, ADMIN dan SUPER_ADMIN mengunggah field multipart `file`
-berformat `.xls`/`.xlsx` maksimal 20 MB melalui dialog **Import Excel** yang
-sudah ada. Workbook tetap dibatasi 10 sheet, 10.000 baris, dan 100 kolom.
-Gabung aman mempertahankan pegawai di luar berkas. Snapshot penuh hanya
-tersedia bagi SUPER_ADMIN dan memerlukan konfirmasi bila ada penonaktifan.
+At `/pegawai`, ADMIN and SUPER_ADMIN upload multipart field `file` in `.xls`/`.xlsx` format up to 20 MB through the Import Excel dialog. Workbooks are limited to 10 sheets, 10,000 rows and 100 columns. Safe merge retains employees absent from the file. Only SUPER_ADMIN can select full snapshot; deactivation requires confirmation.
 
-Snapshot penuh mengubah pegawai aktif/cuti yang hilang menjadi `NON_AKTIF`,
-mengisi `deletedAt`, serta menonaktifkan akun aktif terkait tanpa menghapus
-relasi historis. Data, audit akun/impor, dan tombstone `DELETE`/`deleted: true`
-ditulis dalam satu transaksi serializable memakai outbox bersama. Snapshot
-publik tidak lagi memuat identitas tersebut. Impor menolak NIP yang sudah
-soft-deleted; tidak ada pemulihan diam-diam.
+A full snapshot marks absent active/on-leave employees `NON_AKTIF`, sets `deletedAt`, and deactivates associated active accounts without removing historical relations. Data, account/import audit and `DELETE`/`deleted: true` tombstones share one serializable transaction and outbox. Public snapshots omit those identities. Previously soft-deleted NIPs are rejected, never silently restored.
 
-Apply memeriksa ulang berkas, mode, versi pegawai, dan akun terhadap digest
-preview. Bila berubah, buat preview baru. Pengulangan dengan preview baru
-tidak menggandakan pegawai atau tombstone. Jabatan roster memakai nama kanonis
-atau alias katalog aktif; nama yang belum cocok dilaporkan tanpa membuat
-katalog baru.
+Apply rechecks file, mode, employee versions and accounts against the preview digest; create a fresh preview if any changed. Repeating with a fresh preview does not duplicate employees or tombstones. Roster positions use canonical names or active catalog aliases; unmatched names are reported without creating catalog entries.
 
-Tanggal roster menerima sel tanggal Excel maupun teks `DD-MM-YYYY` atau
-`YYYY-MM-DD`. Header `Nama`/`Nama Lengkap` diterima; pesan validasi menunjuk
-nomor baris worksheet asli, termasuk jika terdapat judul atau baris kosong.
-Preview dan report menyamarkan NIP; peringatan tidak memuat username/email
-pegawai.
+Dates accept Excel date cells or `DD-MM-YYYY` and `YYYY-MM-DD` text. `Nama`/`Nama Lengkap` headers are accepted; validation reports original worksheet row numbers, including titles and blank rows. Preview and reports mask NIP; warnings omit usernames and emails.
 
-Regresi perilaku: `tests/pegawai-import-fixture.test.ts` dan
-`tests/pegawai-import.integration.test.ts` (DB disposable tersendiri untuk
-snapshot global, termasuk rollback kegagalan audit dan pembacaan Sync API).
-Perjalanan browser: `pegawai-import` pada runner `verify-menara`, menggunakan
-`tests/fixtures/pegawai-impor.xlsx` sintetis.
+Regression tests are `tests/pegawai-import-fixture.test.ts` and `tests/pegawai-import.integration.test.ts`. The `pegawai-import` browser journey in `verify-menara` uses the synthetic `tests/fixtures/pegawai-impor.xlsx` fixture.
 
+### Outbox concurrency verification
 
-### Verifikasi konkurensi outbox
-
-`tests/pegawai-outbox-concurrency.integration.test.ts` memakai dua koneksi
-PostgreSQL nyata untuk membuktikan transaksi kedua menunggu commit transaksi
-pertama sebelum mengalokasikan cursor. Test fail-closed dan hanya aktif untuk
-host `localhost`/`127.0.0.1` pada DB uji worktree yang disiapkan `scripts/test.ts` ([testing](testing.md)):
+`tests/pegawai-outbox-concurrency.integration.test.ts` uses two real PostgreSQL connections to prove that the second transaction waits for the first commit before allocating a cursor. It fails closed and only runs against localhost/127.0.0.1 test databases prepared by `scripts/test.ts`; see [testing](testing.md).
 
 ```bash
-bun run test:integration   # termasuk konkurensi outbox; TEST_DATABASE_URL dari env atau .env.test
+bun run test:integration   # includes outbox concurrency; TEST_DATABASE_URL from env or .env.test
 ```

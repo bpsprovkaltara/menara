@@ -1,372 +1,72 @@
-# Panduan Agent — Menara
+# Agent guide — Menara
 
-Sistem Informasi Kepegawaian BPS Provinsi Kalimantan Utara: data pegawai,
-ABK/formasi, kenaikan pangkat dan PAK, mutasi, tugas belajar, dokumen
-kepegawaian, dan dashboard pimpinan. Berlaku untuk seluruh repositori, agent
-mana pun. Perubahan sekecil mungkin, keamanan data diutamakan, Clean
-Architecture dijaga.
+## Project identity
 
-## Identitas proyek
-
-Menara adalah sistem informasi kepegawaian BPS Provinsi Kalimantan Utara dengan Next.js App Router, domain TypeScript, Prisma/PostgreSQL, dan Design System BPS. Panduan ini berlaku untuk agent mana pun.
+Menara manages employee, organizational, staffing and PAK records and provides a read-only employee synchronization contract. It uses Next.js, TypeScript, Prisma and PostgreSQL; see [architecture](docs/architecture.md).
 
 ## Stack
 
-Versi dan tech stack: lihat `docs/architecture.md` (bagian Tech stack) dan `README.md`.
+See [architecture](docs/architecture.md) and the package manifest for actual versions.
 
-## Perintah
+## Commands
 
-| Script | Perintah verbatim |
+See `package.json`, [development](docs/development.md), and [testing](docs/testing.md) for scripts and prerequisites. Common checks are `bun run check`, `bun run test:coverage`, and `bun run test:integration`; use the isolated test database described in testing. Only perform migrations, destructive database commands, commits or pushes when explicitly requested.
+
+## Source of truth
+
+User instructions and nearest scoped instructions come first, followed by executable source, tests, Prisma schema/migrations, configuration, and documented decisions. Preserve other agents' changes. Do not infer contracts from old docs when source disagrees.
+
+## Structure / Layers
+
+See [architecture](docs/architecture.md). Dependency flows inward; core has no Next.js, Prisma or infrastructure imports. Keep domain logic in use cases and authorization policies, and resolve dependencies through application composition.
+
+## Invariants and flows
+
+- `proxy.ts` is a coarse gate, not authorization. Every route and Server Function enforces actor and object permissions. New API routes use guard → parse/validate → use case → unwrap → response helpers. Typed guards throw; use `withErrorMapping` and `ok`/`created`/`noContent` rather than importing `NextResponse` in routes. `requirePageRole()` redirects and must not replace HTTP guard semantics.
+- Roles are `SUPER_ADMIN`, `ADMIN`, `KEPALA`, and `PEGAWAI`. Guards reload active role and reject inactive/deleted users. `KEPALA` is not a general write role. Scoped KEPALA access uses `requireScoped` or `requireScopedPage`: `[]` means a valid empty scope, never unrestricted access; `null` is unrestricted only for allowed non-KEPALA roles. Check both actor and object scope for recommendations and promotion proposals.
+- `unit_kerja.kepala_id` changes only through audited `TetapkanKepalaUnit`; the candidate must be active, registered in the unit and hold `UnitKerja.jabatanKepalaId`. Drift is a warning, not automatic revocation. See ADR 0014.
+- Menara owns employee facts. Sync API keys are per-client, stored hashed, scoped `pegawai:read`. Preserve the first `snapshotCursor` across snapshot pages; changes use monotonic cursors and contain full state, not diffs. Consumers commit their idempotent upserts before advancing `nextCursor`; ahead-of-high-water cursors fail validation.
+- Employee changes and `PegawaiChangeLog` are written in the same database transaction with the advisory transaction lock, preserving cursor/commit order. Soft deletes produce tombstones; consumers retain historical relations. Do not log sync payloads or credentials; internal and PII fields require explicit contract and threat review.
+- Kinara owns team records. Only `SinkronkanTim` and `PrismaKinaraTimSyncStore` write Menara's team read copies; never log its payload, raw cursor or API key. Service ticket access depends on `petugas_layanan`, not team membership. See ADR 0018.
+- ABK and PAK imports accept `.xls`/`.xlsx` up to 20 MB in Node, for `SUPER_ADMIN`/`ADMIN`, with preview before apply and a rebuilt plan. Blockers prevent apply. ABK matching is exact or approved override, and apply is atomic. PAK batch identity is file SHA-256, duplicate applied batches return `alreadyApplied`, and reference, anchor, audit and status writes are atomic. Mask NIP/PII in reports and preview.
+- `Jabatan` and normalized `JabatanAlias` are canonical role names; resolve unknown names via the catalog, never create them implicitly during imports. `FormasiJabatan` reads role details through `jabatan`; `Pegawai.jabatanId` is nullable. `UnitKerja.jabatanKepalaId` identifies the official head position. Bagian/Subbagian Umum is not a unit row; its head uses `jabatanKabagUmumId` and remains assigned to the satker. `src/shared/utils/jabatan.ts` owns normalization and derivation; do not infer placement from free text. See ADR 0010.
+- BPS registry UI copies must be changed in the design-system repo and synchronized here with `bunx shadcn@4.22.1 add @bps/<item> --overwrite`. Put app-specific components outside vendored `ui/`. Use `src/presentation/lib/ds-link.tsx` navigation adapters, `ConfirmDialog` for destructive confirmation, `SectionTabs` for sibling routes, and the chart wrapper in `src/presentation/components/charts/echart.tsx`. Use shared Zod schemas for matching form and route contracts; preserve semantic HTML, labels, keyboard focus, contrast, loading/empty/error, responsive and reduced-motion states; filter scoped data server-side before passing to clients.
+
+## Security
+
+Never commit, print or log secrets or `.env`. Parameterize SQL and enforce authentication, actor/object scope and soft-delete rules. Keep upload validation, masking, API-key scope and guards intact. Return no stack, SQL, credentials or PII in public errors. Use only localhost isolated test databases named `menara_<slug>_test` as guarded by `tests/helpers/menara-test-db.ts`; never use production or shared development databases. Report vulnerabilities privately without sensitive data in public issues.
+
+## How to work
+
+Inspect source, relevant callers and tests first; preserve other work. Reproduce bugs before fixing and validate boundaries. Follow existing architecture and current installed framework docs. Keep changes focused, use an independent review where available, and report checks skipped or blocked.
+
+If `../../WORKFLOW.md` exists, this repo lives in the owner's workspace: read and follow the relevant workspace rules as an addition. If it does not exist, the instructions in this repo are enough; the absence of workspace docs or tools is not a blocker to developing the project.
+
+## Verification
+
+| Change | Minimum check |
 |---|---|
-| `bun run dev` | `next dev -p 3002` |
-| `bun run build` | `next build` |
-| `bun run start` | `next start -p 3001` |
-| `bun run lint` | `eslint` |
-| `bun run typecheck` | `tsc --noEmit` |
-| `bun run db:generate` | `prisma generate` |
-| `bun run db:push` | `prisma db push` |
-| `bun run db:migrate` | `prisma migrate dev` |
-| `bun run db:seed` | `tsx prisma/seed.ts` |
-| `bun run db:import` | `tsx prisma/import-pegawai.ts` |
-| `bun run db:bundle-scripts` | `node scripts/bundle-db-scripts.mjs` |
-| `bun run db:import-abk` | `tsx scripts/import-abk.ts` |
-| `bun run db:backfill-katalog-jabatan` | `tsx scripts/backfill-katalog-jabatan.ts` |
-| `bun run db:import-pak` | `tsx scripts/import-pak.ts` |
-| `bun run db:backfill-changelog` | `tsx prisma/backfill-pegawai-changelog.ts` |
-| `bun run db:migrate-skp` | `tsx scripts/migrate-skp-to-ak-bulanan.ts` |
-| `bun run api-client:create` | `tsx prisma/create-api-client.ts` |
-| `bun run db:studio` | `prisma studio` |
-| `bun run test` | `bun --bun vitest run` (project `unit` + `integration`) |
-| `bun run test:unit` | `bun --bun vitest run --project unit` |
-| `bun run test:integration` | `bun --bun vitest run --project integration` |
-| `bun run test:coverage` | `bun --bun vitest run --coverage` (gate yang dijalankan CI) |
-| `bun run test:watch` | `bun --bun vitest` |
-| `bun run test:e2e` | `playwright test` |
-| `bun run check` | `bun run lint && bun run typecheck && bun run test:unit` |
+| Documentation | Check changed paths, links, headings and commands; `git diff --check` |
+| Domain, routes or auth | Relevant unit/route/authorization tests and `bun run check` |
+| Schema or repository | Mapping/integrity tests, generated client where needed, reviewed migration and isolated `bun run test:integration` |
+| Sync, ABK or PAK | Contract and boundary tests, atomicity and idempotency tests; sync changes run `bun run test:coverage` |
+| UI or cross-feature | Relevant tests and `bun run check`; role/navigation changes need headless `bun run test:e2e` |
 
-Semua perintah dijalankan dari root repositori. Prasyarat: Bun 1.3.14, PostgreSQL di host (database pengembangan `menara` dan DB uji per worktree terpisah). Install tidak butuh token GitHub. Langkah salin environment ada di `README.md` dan `docs/development.md`.
-
-`db:migrate`, `db:push`, seed/import/backfill, dan pembuatan API client
-**mengubah state eksternal**. Terdaftar di sini bukan berarti boleh dijalankan;
-butuh permintaan eksplisit dan verifikasi `DATABASE_URL` lebih dulu.
-
-## Sumber kebenaran
-
-Urutan saat sumber berbeda: (1) permintaan pengguna saat ini dan invariant
-keamanan di dokumen ini; (2) `package.json`, `bun.lock`, `next.config.ts`,
-`tsconfig.json`, `prisma.config.ts`, `prisma/schema.prisma`, migrasi,
-`vitest*.config.ts`; (3) implementasi dan test aktual di `src/` dan `tests/`;
-(4) `README.md` dan ADR.
-
-Dokumen lama bisa tertinggal. Contoh nyata: rujukan `middleware.ts` atau guard
-yang mengembalikan `NextResponse` **bukan** pola aplikasi saat ini. Ikuti
-kode/config aktif dan laporkan dokumen yang perlu diperbarui. Jangan mengarang
-fitur, command, endpoint, gate CI, atau jaminan coverage.
-
-## Struktur / Lapisan
-
-Lapisan Clean Architecture, arah dependensi, alur request, dan kontrak lint: lihat `docs/architecture.md`.
-
-## Invariant dan alur
-
-### Navigasi Design System
-
-Navigasi in-app memakai adapter `src/presentation/lib/ds-link.tsx`
-(`renderNavLink`, `AppLinkButton`, `RowDetail`, `AppTablePagination`). Jangan
-`href` mentah pada `RowDetailLink` / `LinkButton` / `FilterChips` /
-`TablePagination` dari design system — itu menjadi `<a>` dan me-reload dokumen.
-Konfirmasi destruktif memakai `ConfirmDialog`. Tab sibling route memakai
-`SectionTabs`. Jangan fork pola yang sudah ada di design system
-(`SectionCard`, overlay, pagination). Kontrak chrome ada di repositori design-system, `docs/consumer-chrome.md` (https://github.com/bpsprovkaltara/design-system). Berkas itu tidak ikut salinan registry; bila tidak tersedia, ikuti `src/presentation/lib/ds-link.tsx` dan `DESIGN.md`.
-
-### Route API
-
-`proxy.ts` di root adalah coarse gate — **bukan** `middleware.ts`. Matcher saat
-ini `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`. Proxy bukan
-pengganti authorization: setiap route dan Server Function tetap memeriksa izin
-sendiri, termasuk object-level.
-
-Route baru di `src/app/api/v1/` mengikuti urutan
-`guard → parse/validate → resolve/execute → unwrap → response helper`:
-
-- `requireSession`, `requireWrite`, `requireRole` melempar
-  `AuthenticationError`/`AuthorizationError` terketik; guard tidak mengembalikan
-  response.
-- Route tidak mengimpor `NextResponse`. Sukses lewat `ok`/`created`/`noContent`,
-  error dipetakan `withErrorMapping`. `NextResponse` hanya detail di response
-  adapter dan proxy.
-- Query: `schema.safeParse(Object.fromEntries(req.nextUrl.searchParams))`.
-- Entity diserialisasi `toJSON()`; metadata list jadi argumen kedua `ok(data, meta)`.
-- Error code stabil → 400/401/403/404/409; throw tak dikenal → 500.
-- Server Component memakai `requirePageRole()` yang melakukan redirect. Route
-  HTTP memakai typed error guard. **Jangan menukar semantik keduanya.**
-
-### Auth, role, dan scope KEPALA
-
-Role aktif `SUPER_ADMIN`, `ADMIN`, `KEPALA`, `PEGAWAI`. Guard membaca ulang
-`activeRole` dari database dan menolak user nonaktif/soft-deleted.
-`SUPER_ADMIN` write penuh termasuk aksi superadmin-only · `ADMIN` HR read/write
-dan mengelola role KEPALA/PEGAWAI · `KEPALA` dashboard dan workflow pimpinan
-yang eksplisit, **bukan anggota `WRITE_ROLES`** · `PEGAWAI` area
-employee-facing, terutama `/saya`, tanpa akses dashboard administratif implisit.
-
-Untuk KEPALA, data yang harus dibatasi diambil lewat gerbang
-`requireScoped(roles)` (route/Server Function) atau `requireScopedPage(roles)`
-(Server Component), yang mengembalikan `{ session, scope }`; cek scope kosong
-hanya dengan `scopeKepalaKosong(scope)`. `string[]` = subtree unit yang dipimpin. `[]` adalah **scope kosong
-yang sah** — tampilkan `scope-empty-state` eksplisit; jangan pernah mengubahnya
-jadi query tak terbatas dan jangan menampilkan tabel kosong tanpa penjelasan.
-`null` berarti tanpa pembatasan dan hanya relevan untuk role non-KEPALA yang
-diizinkan. Untuk rekomendasi dan usulan kenaikan pangkat, izin actor dan scope
-objek diperiksa **bersama**.
-
-`unit_kerja.kepala_id` hanya ditulis lewat `TetapkanKepalaUnit` (aksi admin tercatat audit). Calon harus aktif, terdaftar di unit itu, dan `Pegawai.jabatanId === UnitKerja.jabatanKepalaId`. Flag `Jabatan.pimpinanUnit` adalah atribut katalog; flag lama `kepalaSatker` sudah dicabut. Syarat definitif masih keputusan bagian fondasi berikutnya, bukan gate aktif. Drift kepala diperingatkan, bukan pencabutan akses otomatis. Lihat [ADR 0014](docs/adr/0014-kepala-unit-dari-jabatan-resmi.md).
-
-### Sync API, transactional outbox, tombstone, dan PII
-
-Menara adalah source of truth data pegawai. Konsumen memakai Bearer API key per
-client yang disimpan sebagai hash, dengan scope `pegawai:read`.
-
-- Initial load `GET /api/sync/v1/pegawai/snapshot`, keyset pagination —
-  `snapshotCursor` dari halaman pertama **dipertahankan sama** sampai semua
-  halaman selesai.
-- Incremental `GET /api/sync/v1/pegawai/changes?since=<cursor>`. Cursor desimal
-  monotonik; cursor di depan high-water mark adalah validation error.
-- Payload changes adalah **snapshot state, bukan diff**. Konsumen upsert
-  idempoten → commit transaksi lokal → baru menyimpan `nextCursor`.
-- Mutasi pegawai dan entry `PegawaiChangeLog` **wajib ditulis dalam transaksi
-  database yang sama** lewat `src/core/services/pegawai-change-log.ts`.
-  Advisory transaction lock menjaga urutan cursor sesuai urutan commit. Ini pola
-  transactional outbox — jangan memisahkan write data dan changelog, dan jangan
-  menulis mutasi pegawai di luar pola ini.
-- Soft delete dikirim sebagai **tombstone** `action: "DELETE"` / `deleted: true`.
-  Konsumen menandai nonaktif, **tidak** hard delete, karena relasi historis
-  harus tetap valid.
-- Data minimization: alamat, tanggal lahir, dan agama tidak diekspos; `nomorHp`
-  data terbatas. Menambah field internal atau PII butuh kebutuhan nyata, threat
-  review, scope, dan perubahan kontrak. Jangan log payload sync atau credential.
-
-### Tim kerja dari Kinara (ADR 0018)
-
-Kinara adalah penulis data tim; **Menara tidak menulis tim** dan tidak punya
-modul tim. Salinan baca `kinara_tim_keanggotaan` dan `kinara_tim_sync_state`
-**hanya ditulis layanan sinkronisasi** (`PrismaKinaraTimSyncStore`, lewat
-`SinkronkanTim`: tombol admin dan route cron `CRON_SECRET`). Jangan menambah
-penulis lain; `tests/kinara-tim-penjaga.test.ts` gagal bila ada. **Payload,
-kunci API Kinara (`KINARA_SYNC_API_KEY`), dan cursor mentah tidak dicatat** di
-log, audit, atau pesan galat. Hak baca tiket ditentukan daftar `petugas_layanan`,
-bukan tim. Riwayat tim hanya dibaca dari salinan; KEPALA belum punya halaman
-yang menampilkannya (aturan scope baru ada di use case).
-
-### Impor ABK dan PAK
-
-Multipart field `file`, hanya `.xls`/`.xlsx`, maksimal 20 MB, runtime Node,
-hanya `SUPER_ADMIN`/`ADMIN`. Alurnya selalu `preview` sebelum `apply`; `apply`
-membangun ulang plan dari file dan gagal bila masih ada blocker.
-
-- **ABK** — parser di `src/infrastructure/abk/`; pencocokan pegawai exact match
-  atau override yang disetujui, dengan deteksi konflik satker dan unmatched.
-  Plan mencakup formasi, kebutuhan beserta detail jenjang, dan penugasan. Apply
-  hanya tanpa blocker, seluruhnya dalam satu transaksi Prisma.
-- **PAK** — validasi anchor, referensi jabatan/golongan/AK, konflik, rejected
-  rows, dan drift kanonis. **SHA-256 file adalah identitas batch**: batch
-  `APPLIED` yang sama menghasilkan `alreadyApplied`, bukan duplikasi. Update
-  reference, pembuatan anchor `PenetapanPak`, audit log, dan status batch berada
-  dalam satu transaksi.
-- Report tersimpan dan response preview **wajib masking NIP/PII**.
-
-### Katalog jabatan
-
-Nama jabatan adalah **referensi**, bukan teks. `Jabatan` (nama kanonis unik,
-rumpun, jenis, jenjang) plus `JabatanAlias` (ejaan alternatif yang sudah
-dinormalkan) adalah satu-satunya sumber. `rumpun` adalah nama tanpa jenjang —
-tiga jenjang Statistisi berbagi rumpun "Statistisi" — dan dipakai untuk
-mengelompokkan struktur pegawai per bidang keahlian. `FormasiJabatan.jabatanId` wajib dan tabel itu
-**tidak lagi menyimpan** `namaJabatan`/`jenisJabatan`/`jenjangJabatanId` —
-ketiganya dibaca lewat relasi, jadi setiap query yang menampilkan nama kursi
-wajib menyertakan `jabatan`. `Pegawai.jabatanId` nullable permanen karena
-sebagian roster hanya menuliskan "Staf ...".
-
-`UnitKerja.jabatanKepalaId` menunjuk jabatan resmi kepala unit dengan flag `Jabatan.pimpinanUnit`. Bagian/Subbagian Umum bukan baris unit; Kepala Bagian Umum dikenali lewat `UnitKerja.jabatanKabagUmumId` dan pegawai tetap beralamat pada satker melalui `unitKerjaId`. Menara tidak punya modul tim kerja (ADR 0018).
-
-Seluruh penurunan jenis/jenjang dan normalisasi ejaan ada di
-`src/shared/utils/jabatan.ts` — jangan membuat tabel ejaan baru di tempat lain.
-Nama sumber yang belum dikenal saat impor adalah **blocker**, bukan baris
-katalog baru; selesaikan dengan menambah alias lewat `/perencanaan/jabatan`.
-Penempatan pegawai **tidak pernah** diturunkan dari teks `Pegawai.jabatan`.
-Lihat `docs/adr/0010-katalog-jabatan-kanonis.md`.
-
-## Keamanan
-
-Secret hanya dari environment — jangan hardcode, cetak, log, atau memasukkan
-`.env` ke diff. Query lewat Prisma/parameterized; raw SQL wajib parameterized.
-Verifikasi authentication, authorization actor, object-level scope, dan status
-soft delete. **Jangan melemahkan `proxy.ts`, guard route, API-client scope,
-validasi upload, atau masking hanya supaya test lewat.** Mutasi PAK/ABK, audit
-log, outbox, dan perubahan status yang saling terkait harus atomik. Error publik
-tidak boleh membocorkan stack, SQL, credential, atau PII; detail diagnostik
-hanya di server dan tetap tanpa PII.
-
-Integration test database hanya di localhost/127.0.0.1, bernama
-`menara_<slug>_test` yang diturunkan globalSetup dari worktree
-(`tests/helpers/menara-test-db.ts`, guard `^[a-z0-9_]+_test$`) — bukan
-development bersama, bukan production. Lihat `docs/testing.md`.
-
-UI: bangun dari design system BPS, composite lokal di
-`src/presentation/components/app/`, chrome layout di
-`src/presentation/components/layout/`. Semua chart
-lewat wrapper `src/presentation/components/charts/echart.tsx` — jangan mengimpor `echarts`
-langsung di page/feature. Satu schema Zod dari `src/shared/validations/` dipakai
-bersama form dan route bila kontraknya sama. Jaga semantic HTML, label,
-keyboard/focus, kontras, loading/empty/error state, responsif, dan
-reduced-motion. Side toolbar atau tombol tepi kanan harus flush ke batas kanan
-viewport dengan efek seolah sebagian terpotong. Jangan membawa data tanpa scope
-ke Client Component — filter di server/use case dulu.
-
-Komponen design system adalah **salinan shadcn registry BPS**
-(`https://design.kaltarastats.id/r`, ADR 0003 di repo design-system), bukan
-paket npm: `src/presentation/components/ui/`, `src/presentation/components/patterns/`,
-`src/presentation/hooks/use-toast.ts`, `src/presentation/hooks/use-persisted-collapsed.ts`,
-`src/presentation/lib/utils.ts`, dan `src/styles/bps-tokens.css`. Salinan itu
-diabaikan ESLint dan coverage, dan **jangan diedit di sini**: perbaiki di repo
-design-system, lalu tarik dengan
-`bunx shadcn@4.22.1 add @bps/<item> --overwrite` dan tinjau diff-nya. Impor per
-modul, misalnya `import { Button } from "@/presentation/components/ui/button";`.
-Komponen khusus Menara ditulis di `src/presentation/components/app/` atau folder
-fitur lain, bukan di `ui/`.
-
-Pelaporan kerentanan melalui kanal privat pengelola; kontak resmi dan SLA belum dipelihara — diisi operator. Jangan membuka issue publik berisi detail eksploitasi, credential, NIP, atau data pegawai. Laporan privat mencakup komponen, langkah reproduksi dengan data sintetis, dampak, dan environment tanpa secret. Jangan mengklaim rate limit, CORS, atau kontak pelaporan yang belum dikonfigurasi.
-
-## Cara kerja
-
-Alur minimum: pahami konteks, lakukan perubahan terarah, verifikasi sesuai
-dampak, reviu, lalu laporkan hasil dan batasnya. Tool atau skill yang kebetulan
-terpasang boleh membantu; kolega menyelesaikan pekerjaan lewat perintah dan
-proses di repo ini.
-
-- Pahami konteks dari kode, test, package script, dan diff. Cari dulu; baca
-  file besar utuh hanya bila perlu.
-- Nyatakan asumsi yang bisa mengubah hasil. Bila ketidakjelasan menyentuh
-  kontrak, data, izin, atau arsitektur: berhenti dan minta keputusan.
-- Periksa working tree sebelum mengedit; jangan timpa perubahan orang lain.
-- TDD untuk bug dan logika baru: reproduksi gagal → implementasi minimum →
-  refactor tanpa mengubah perilaku.
-- Urutan implementasi: entity/port domain (bila perlu) → test use case/helper →
-  adapter Prisma + mapper → schema Zod → wiring `application/composition/` →
-  Route API → UI.
-- **Jangan menjawab dari ingatan API Next.js versi lama.** Versi terpasang
-  `16.4.4`. Baca `node_modules/next/dist/docs/` lalu cek `src/app/api/`,
-  `proxy.ts`, dan test. Bila `node_modules` absen, nyatakan keterbatasan dan
-  minta izin memakai dokumentasi resmi versi yang tepat.
-- Validasi di boundary, objek domain immutable, typed error; jangan menelan error.
-- Ikuti heading dokumen yang ada. Artefak sesi tidak di-commit.
-- Jalankan test paling sempit dulu, lalu pemeriksaan proporsional
-  ([Verifikasi](#verifikasi)). Laporkan perintah yang dijalankan, skip, dan
-  blocker — jangan mengklaim pemeriksaan yang tidak dijalankan.
-
-### Workflow lintas-agent
-
-Jika `../../WORKFLOW.md` ada, repo ini berada di workspace pemilik: baca dan ikuti aturan workspace yang relevan sebagai tambahan. Jika tidak ada, instruksi dalam repo ini sudah cukup; ketiadaan dokumen atau tool workspace bukan penghalang untuk mengembangkan proyek.
-
-Invariant, keamanan, dan verifikasi di file ini tetap berlaku di kedua
-lingkungan. Jika aturan tambahan bertentangan dengan aturan repo, jelaskan
-konfliknya. Jangan melemahkan invariant, keamanan, atau verifikasi.
-
-Reviu independen sebelum serah terima. Jika sesi berjalan di herdr, reviu
-lewat annotator dan tangani `request_changes` atau `reject` sebelum
-melanjutkan.
-
-## Verifikasi
-
-| Perubahan | Verifikasi minimum |
-|---|---|
-| Pure helper/entity/use case | test unit terarah + invalid/boundary case; `bun run check` |
-| Route, validation, authz | test route/guard, status dan envelope error/success; `bun run check` |
-| Prisma repository/schema/migrasi | test mapping/integritas; `db:generate` bila schema berubah; `bun run test:integration` hanya ke DB uji worktree; review SQL migrasi |
-| Sync payload/route/outbox | contract/route test + `bun run test:coverage` (gate sync 80%); bila locking/transaksi berubah, `bun run test:integration` |
-| ABK/PAK import | parser, plan, boundary, database-import test; verifikasi preview/apply, blocker, idempotensi, transaksi, masking PII |
-| Role/scope KEPALA | `tests/authz.test.ts`, `tests/roles.test.ts`, actor/scope test, dan empty-scope behavior |
-| UI/chart/form | test presenter/helper relevan, `bun run check`, pemeriksaan manual responsif/keyboard/loading/empty/error; perubahan peran/navigasi: `bun run test:e2e` (smoke matriks peran) |
-| Lintas fitur | pemeriksaan terarah dulu, lalu `bun run check` dan `bun run test:coverage` |
-
-`vitest.config.ts` menegakkan dua gate coverage lewat `bun run test:coverage`:
-threshold global untuk seluruh `src/` dan `proxy.ts` sebesar baseline terukur
-(lihat `docs/testing.md`; promosi sampai target 80% lewat suntingan yang ditinjau, CI tidak menulis ulang angka), dan threshold 80%
-lines/functions/statements/branches khusus
-`src/core/services/pegawai-change-log.ts` dan
-`src/app/api/sync/v1/pegawai/{changes,snapshot}/route.ts`. Target >=80%
-berlaku untuk kode baru/berubah; global 80% belum tercapai.
-
-Untuk dokumentasi saja: `git diff --check`, urutan heading, tautan di dalam repo, dan kecocokan perintah dengan manifest serta CI. Tidak perlu build atau test aplikasi.
+See [testing](docs/testing.md) for the measured global floor, dedicated 80% sync gate, and test database. New/changed code targets 80%; do not claim an unmeasured global gate.
 
 ## Definition of Done
 
-Requirement dan acceptance criteria terpenuhi tanpa perubahan di luar lingkup ·
-boundary input, authorization, object scope, typed error, transaksi, dan data
-sensitif ditangani sesuai risiko · test baru/berubah mencakup happy path,
-invalid input, dan edge case relevan · target >=80% kode baru/berubah dinilai,
-dan gate sync 80% tetap hijau bila permukaan sync disentuh · test terarah lulus,
-typecheck/lint/full test dijalankan sesuai matriks atau setiap skip dijelaskan ·
-diff bebas whitespace error, secret, PII, generated noise, dan perubahan pihak
-lain · dokumentasi/ADR diperbarui bila kontrak atau keputusan arsitektur berubah ·
-tidak ada commit, push, merge, operasi destruktif, atau mutasi database oleh
-agent · laporan akhir menyebut file yang berubah dan bukti verifikasi aktual.
+Requirements are satisfied with focused changes; auth, scope, transactions, sensitive data and contracts remain correct; relevant tests pass or skips are explained; documentation tracks changed contracts; the reviewed diff has no secrets, unrelated edits or whitespace errors.
 
-## Rujukan
+## References
 
-- `README.md` — peta dokumentasi
-- `PRODUCT.md` — fakta produk
-- `DESIGN.md` — bahasa visual dan chrome
-- `docs/architecture.md` — lapisan, dependensi, lint
-- `docs/api.md` — endpoint `/api/v1` dan `/api/sync/v1`
-- `docs/sync-api.md` — kontrak snapshot/changes pegawai
-- `docs/database.md` — skema dan akses data
-- `docs/development.md` — setup dan skrip
-- `docs/testing.md` — DB uji, coverage, E2E
-- `docs/operations.md` — deploy dan runbook
-- `docs/glossary.md` — istilah domain
-- `docs/fondasi-kepegawaian.md` — kepemilikan fakta pegawai/jabatan
-- `docs/layanan-kepegawaian.md` — kontrak produk layanan
-- `docs/modules/` — spec per modul (`*-plan.md` = rencana, bukan kontrak)
-- `docs/adr/` — keputusan arsitektur (riwayat tetap disimpan)
-- `docs/agents/` — issue tracker, triage, domain docs
+`README.md`, `PRODUCT.md`, `DESIGN.md`, `docs/architecture.md`, `docs/api.md`, `docs/sync-api.md`, `docs/database.md`, `docs/development.md`, `docs/testing.md`, `docs/operations.md`, `docs/glossary.md`, `docs/fondasi-kepegawaian.md`, `docs/layanan-kepegawaian.md`, `docs/modules/`, `docs/adr/`, `docs/agents/`.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
 
-`.claude/skills/` tidak ikut clone, kecuali `verify-menara` yang dilacak git.
-Blok ini dirawat manual. Pakai skill hanya jika terpasang. Pekerjaan di kolom kanan tetap dilakukan tanpa skill itu.
-Perubahan visual mengikuti [DESIGN.md](DESIGN.md) dan design system BPS
-(salinan registry di `src/presentation/components/ui/`).
-
-| Skill | Pekerjaan |
+| Skill | When to use |
 |---|---|
-| `prisma-cli` | Migrasi, seed, `db push`, dan generate memakai skrip `bun run db:*` serta `docs/development.md`. Mutasi database tetap butuh permintaan eksplisit dan pemeriksaan `DATABASE_URL`. |
-| `prisma-client-api` | Query yang menyentuh relasi, `$transaction`, atau tipe hasil mengikuti adapter serta mapper yang ada dan `docs/database.md`. Jangan menyusunnya dari ingatan versi lain. |
-| `vercel-composition-patterns` | API komponen yang dipakai ulang lintas modul mengikuti komponen di `src/presentation/` dan `DESIGN.md`. |
-| `verify-menara` | Membuktikan fitur seperti dipakai pengguna: launch di port bebas dengan DB uji `_verify`, Playwright headless, bukti di `test-results/verify/<feature-id>/`. Wajib untuk tier complex/high-risk. Bukti drive hanya boleh dipakai ulang bila revisi sumber (termasuk diff lokal), cakupan, dan environment sama serta artefak asli tersedia. Peta fitur di `.claude/skills/verify-menara/features/`. |
-| `vercel-react-best-practices` | Performa Server/Client Component: hindari waterfall fetch, re-render yang tidak perlu, dan bundle klien yang memuat kerja server. Ukur dari pola yang sudah ada di `src/app` dan `src/presentation`. |
+| `verify-menara` | Verify user-facing flows with an isolated database and headless browser, using the skill's feature map. |
 
 <!-- SKILL-ROUTING:END -->
-
-## Agent skills
-
-Konfigurasi untuk skill engineering Matt Pocock (`to-tickets`, `to-spec`,
-`triage`, `grill-with-docs`, `improve-codebase-architecture`, `wayfinder`).
-Invariant repo di atas tetap berlaku; file di bawah hanya menyatakan di mana
-issue, label, dan dokumen domain berada.
-
-### Issue tracker
-
-GitHub Issues di `bpsprovkaltara/menara` lewat `gh`. Lihat `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Lima label default: `needs-triage`, `needs-info`, `ready-for-agent`,
-`ready-for-human`, `wontfix`. Lihat `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` di root (belum ada, dibuat lazily oleh
-`domain-modeling`), glosarium di `docs/glossary.md`, ADR di `docs/adr/`.
-Lihat `docs/agents/domain.md`.
