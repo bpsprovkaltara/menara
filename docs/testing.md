@@ -419,9 +419,9 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   kompatibel; ESLint 10 tertahan peer range `eslint-config-next`),
   `js-yaml` 4.3.2 (ESLint), `sharp` 0.35.5 (Next), `source-map-js` 1.2.2
   (PostCSS/Prisma), serta `zod` 4.6.7
-  (eslint-plugin-react-hooks). Bun 1.4+ menulis format `bun.lock`
-  (`lockfileVersion` 2/3) yang tidak terbaca runtime ter-pin 1.3.14;
-  regenerasi lockfile selalu dengan `bunx bun@1.3.14 install`.
+  (eslint-plugin-react-hooks). Regenerasi `bun.lock` selalu dengan Bun
+  ter-pin (`packageManager`, 1.4.5); format lockfile Bun 1.4+ tidak terbaca
+  Bun 1.3.x.
 - `.gitleaksignore` memuat fingerprint nilai fiktif di fixture test. Tambah
   entri hanya untuk nilai yang terbukti bukan secret, dengan komentar alasan.
 
