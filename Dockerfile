@@ -23,12 +23,15 @@ RUN DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public" b
 FROM base AS runner
 ENV NODE_ENV=production
 
+# CLI dan engine Prisma dari lockfile; output standalone hanya memuat runtime aplikasi.
+# First layer of the stage: it depends only on package.json and bun.lock, so it stays cached
+# when source changes (copying it after the builder layers took ~3 min per CI run).
+COPY --from=deps /app/node_modules /opt/prisma/node_modules
+
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=bun:bun /app/.next/standalone ./
 COPY --from=builder --chown=bun:bun /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-# CLI dan engine Prisma dari lockfile; output standalone hanya memuat runtime aplikasi.
-COPY --from=deps /app/node_modules /opt/prisma/node_modules
 COPY prisma.config.docker.mjs ./prisma.config.mjs
 COPY --from=builder /app/src/generated ./src/generated
 

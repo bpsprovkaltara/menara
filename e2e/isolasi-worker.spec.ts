@@ -38,6 +38,13 @@ async function peran(email: string) {
   return hasil.rows[0]?.active_role as string | undefined;
 }
 
+// The clicked profile button turns disabled once switchRoleAction has saved the
+// role and the page re-rendered. A /dashboard URL check alone passes at once,
+// because halaman() already starts there.
+async function tungguAktif(page: Page, label: "Kepala" | "Pegawai") {
+  await expect(page.getByRole("button", { name: label, exact: true })).toBeDisabled();
+}
+
 async function halaman(browser: Browser, email: string): Promise<{ page: Page; tutup: () => Promise<void> }> {
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => localStorage.setItem("menara.sidebarCollapsed.v1", "false"));
@@ -70,6 +77,7 @@ test.describe("isolasi worker lewat UI", () => {
         b.page.getByRole("button", { name: "Kepala", exact: true }).click(),
       ]);
       await expect(a.page).toHaveURL(/\/saya$/);
+      await tungguAktif(b.page, "Kepala");
       await expect(b.page).toHaveURL(/\/dashboard$/);
       expect(await peran(workerA.email)).toBe("PEGAWAI");
       expect(await peran(workerB.email)).toBe("KEPALA");
@@ -85,6 +93,7 @@ test.describe("isolasi worker lewat UI", () => {
         a.page.getByRole("button", { name: "Kepala", exact: true }).click(),
         b.page.getByRole("button", { name: "Pegawai", exact: true }).click(),
       ]);
+      await tungguAktif(a.page, "Kepala");
       await expect(a.page).toHaveURL(/\/dashboard$/);
       await expect(b.page).toHaveURL(/\/saya$/);
       expect(await peran(workerA.email)).toBe("KEPALA");
