@@ -2,8 +2,9 @@
 # advisories in between. See docs/testing.md "Dependabot".
 version: 2
 updates:
-  # `bun` (not `npm`) is the ecosystem that updates bun.lock. Dependabot's Bun
-  # currently supports lockfileVersion 1 only, the format pinned Bun 1.3.14 uses.
+  # `bun` (not `npm`) is the ecosystem that updates bun.lock. Dependabot runs
+  # Bun 1.4.x and may write lockfileVersion 2/3, which Bun 1.3.x cannot read;
+  # see docs/testing.md "Dependabot" for the fix while the repo pins 1.3.14.
   - package-ecosystem: bun
     directory: /
     schedule:

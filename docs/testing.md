@@ -442,11 +442,13 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   Minor and patch npm updates arrive as one grouped PR; majors arrive one per
   PR; all actions updates are grouped. A 7-day `cooldown` skips releases
   younger than a week, because PRs install packages on the persistent
-  self-hosted runner. Dependabot's Bun currently supports `bun.lock`
-  lockfileVersion 1 only, the format the pinned 1.3.14 uses; that can change
-  when Dependabot upgrades its Bun. If a Dependabot PR fails
-  `bun install --frozen-lockfile`, regenerate its lockfile with
-  `bunx bun@1.3.14 install` on the PR branch. Dependabot security updates
+  self-hosted runner. Dependabot's updater runs Bun 1.4.x and reads and writes
+  `bun.lock` lockfileVersion 1–3 (dependabot-core#16485). While the repo pins
+  Bun 1.3.14, which reads only version 1, a Dependabot PR may rewrite the
+  lockfile into a format CI cannot read. If its `bun install --frozen-lockfile`
+  fails, restore `bun.lock` from `main` on the PR branch and run
+  `bunx bun@1.3.14 install` (Bun pinned in `packageManager`) to re-apply only
+  that PR's `package.json` change. Dependabot security updates
   (alerts) are a separate repository setting.
 - **`e2e` timeout 30 min.** On `bps6500` a cold image build takes 10–14 min
   (3 min on the earlier `ubuntu-latest` runner) and the tests about 4 min, so
