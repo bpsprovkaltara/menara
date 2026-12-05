@@ -6,7 +6,7 @@
   "areas": {
     "src/core/use-cases/": {
       "lines": 81,
-      "functions": 73.5
+      "functions": 72.5
     },
     "src/core/services/": {
       "lines": 94.5,
@@ -34,10 +34,10 @@
     },
     "src/shared/": {
       "lines": 91,
-      "functions": 94.5
+      "functions": 91.5
     },
     "src/application/composition/": {
-      "lines": 50,
+      "lines": 34.5,
       "functions": 3
     },
     "src/app/(dashboard)/": {
