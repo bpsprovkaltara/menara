@@ -5,12 +5,15 @@
 
 import type { AlasanGerbangTertutup } from "@/core/use-cases/layanan/KapasitasLayanan";
 import type { PeranSaya } from "@/core/use-cases/layanan/muat-tiket-berizin";
-import type {
-  JenisPermintaan,
-  KategoriPerubahanData,
-  LaciTiket,
-  StatusTiket,
+import {
+  STATUS_AKTIF,
+  type JenisPermintaan,
+  type KategoriPerubahanData,
+  type LaciTiket,
+  type StatusTiket,
 } from "@/core/services/tiket-transisi";
+
+export { STATUS_AKTIF };
 
 export const LACI_LABEL: Record<LaciTiket, string> = {
   KONSULTASI: "Konsultasi",
@@ -46,9 +49,13 @@ export function labelJenisTiket(t: {
 
 const STATUS_TIKET: Record<
   StatusTiket,
-  { label: string; variant: "pending" | "approved" | "destructive" | "secondary" | "outline" }
+  {
+    label: string;
+    variant: "pending" | "revised" | "approved" | "destructive" | "secondary" | "outline";
+  }
 > = {
   TERBUKA: { label: "Terbuka", variant: "pending" },
+  DIPROSES: { label: "Diproses", variant: "revised" },
   SELESAI: { label: "Selesai", variant: "approved" },
   DIKABULKAN: { label: "Dikabulkan", variant: "approved" },
   DITOLAK: { label: "Ditolak", variant: "destructive" },
@@ -70,10 +77,12 @@ export function labelMenunggu(
   t: { status: StatusTiket; menungguPetugasSejak: Date | null },
   peranSaya: PeranSaya,
 ): string {
-  if (t.status !== "TERBUKA") return "Ditutup";
+  if (!STATUS_AKTIF.includes(t.status)) return "Ditutup";
   if (t.menungguPetugasSejak) {
     return peranSaya === "PENJAWAB" ? "Menunggu Anda" : "Menunggu petugas";
   }
+  // Petugas sedang bekerja; pemilik tidak perlu berbuat apa pun.
+  if (t.status === "DIPROSES") return "Diproses petugas";
   return peranSaya === "PEMILIK" ? "Menunggu Anda" : "Menunggu pemilik";
 }
 

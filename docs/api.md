@@ -64,7 +64,7 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 |---|---|---|
 | `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` (tanpa kategori); `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
-| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1) | 200 `{ status }` |
+| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `DIPROSES`/`SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1; `DIPROSES` tanpa catatan, lihat spec surat tugas §4) | 200 `{ status }` |
 | `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Hanya penjawab konsultasi TERBUKA | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/dibaca` | – | 204 |
 | `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | – | 200 biner, `Content-Disposition: attachment`, `nosniff`, `Cache-Control: private, no-store` |

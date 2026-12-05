@@ -308,7 +308,7 @@ Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_p
 
 PK/unique field: `id                       String      @id @default(uuid())`.
 
-Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; `@@index([asalTiketId])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text = 'TERBUKA') = (ditutup_pada IS NULL)`. CHECK R2 (migrasi `layanan_r2_permintaan`): `tiket_jenis_sesuai_laci` (jenis terisi tepat bila laci `PERMINTAAN`), `tiket_kategori_sesuai_jenis` (kategori terisi tepat bila `PERUBAHAN_DATA`), `tiket_status_sesuai_laci` (konsultasi hanya `TERBUKA`/`SELESAI`; permintaan `TERBUKA`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`), `tiket_diteruskan_hanya_perubahan_data`, `tiket_asal_hanya_permintaan`.
+Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; `@@index([asalTiketId])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text IN ('TERBUKA','DIPROSES')) = (ditutup_pada IS NULL)` (migrasi `layanan_diproses_check`). CHECK R2 (migrasi `layanan_r2_permintaan`): `tiket_jenis_sesuai_laci` (jenis terisi tepat bila laci `PERMINTAAN`), `tiket_kategori_sesuai_jenis` (kategori terisi tepat bila `PERUBAHAN_DATA`), `tiket_status_sesuai_laci` (konsultasi hanya `TERBUKA`/`SELESAI`; permintaan `TERBUKA`/`DIPROSES`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`), `tiket_diteruskan_hanya_perubahan_data`, `tiket_asal_hanya_permintaan`.
 
 ### `tiket_entri` — `TiketEntri`
 
@@ -370,7 +370,7 @@ PK/unique field: `id String @id`.
 
 ## Enums
 
-Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN, JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema.
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/DIPROSES/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN (TERBUKA dan DIPROSES terbuka: `STATUS_AKTIF`), JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema.
 
 ## Indexing strategy
 

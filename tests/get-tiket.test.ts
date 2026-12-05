@@ -154,6 +154,7 @@ describe("GetTiket (R2)", () => {
     const ptg = await uc.execute({ userId: "ptg-kab", tiketId: "minta" });
     assert.ok(ptg.ok);
     assert.deepEqual(ptg.value.transisi, [
+      { ke: "DIPROSES", catatanWajib: false },
       { ke: "DIKABULKAN", catatanWajib: true },
       { ke: "DITERUSKAN", catatanWajib: true },
       { ke: "DITOLAK", catatanWajib: true },

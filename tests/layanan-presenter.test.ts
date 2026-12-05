@@ -56,6 +56,14 @@ describe("presenter layanan", () => {
     expect(labelMenunggu({ status: "SELESAI", menungguPetugasSejak: null }, "PEMILIK")).toBe("Ditutup");
   });
 
+  it("DIPROSES: badge info dan label menunggu tetap terbuka", () => {
+    expect(statusTiketLabel("DIPROSES")).toBe("Diproses");
+    const v: VariantKey = statusTiketVariant("DIPROSES");
+    expect(v).toBe("revised");
+    expect(labelMenunggu({ status: "DIPROSES", menungguPetugasSejak: null }, "PEMILIK")).toBe("Diproses petugas");
+    expect(labelMenunggu({ status: "DIPROSES", menungguPetugasSejak: new Date() }, "PENJAWAB")).toBe("Menunggu Anda");
+  });
+
   it("kodePendek mengambil delapan karakter pertama", () => {
     expect(kodePendek("3f2a9c1e-1111-4111-8111-111111111111")).toBe("#3f2a9c1e");
   });

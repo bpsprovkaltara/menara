@@ -103,7 +103,7 @@ export interface AuditTiket {
 
 export type StempelWaktu = "now" | "coalesce-now" | null;
 
-/** TERBUKA = status TERBUKA; DITUTUP = status lainnya. */
+/** TERBUKA = status dalam `STATUS_AKTIF`; DITUTUP = status lainnya. */
 export type KelompokTiket = "TERBUKA" | "DITUTUP";
 export type ModeDaftarTiket = "SAYA" | "ANTREAN";
 
@@ -133,6 +133,7 @@ export interface TulisPadaTiketTerbuka {
   entri: {
     jenis: "PESAN" | "PERUBAHAN_STATUS";
     isi: string | null;
+    /** Bila diisi, CAS mensyaratkan status tepat ini (status yang divalidasi use case). */
     statusLama?: StatusTiket;
     statusBaru?: StatusTiket;
   };
@@ -155,7 +156,7 @@ export interface ITiketStore {
   muatUtas(tiketId: string): Promise<EntriRow[]>;
   /**
    * `ANTREAN`: `menungguPetugasSejak ASC NULLS LAST, createdAt ASC`. `SAYA`: `updatedAt DESC`.
-   * `kelompok`: TERBUKA = status TERBUKA; DITUTUP = status lainnya.
+   * `kelompok`: TERBUKA = status dalam `STATUS_AKTIF`; DITUTUP = status lainnya.
    */
   daftarTiket(
     kriteria: KriteriaAksesTiket,
@@ -169,7 +170,8 @@ export interface ITiketStore {
   /** Satu transaksi: tiket + entri PESAN pertama + lampiran + bacaan pembuat + audit. */
   buatTiket(input: BuatTiketData): Promise<{ id: string }>;
   /**
-   * Satu transaksi dengan CAS `WHERE id AND status = 'TERBUKA'` lebih dulu (spec §7.4).
+   * Satu transaksi dengan CAS lebih dulu (spec §7.4): `WHERE id AND status = entri.statusLama`
+   * untuk perubahan status, selain itu `status IN STATUS_AKTIF`.
    * Nol baris berubah: `null` dan tidak ada yang ditulis. Lampiran ikut transaksi yang sama.
    */
   tulisPadaTiketTerbuka(

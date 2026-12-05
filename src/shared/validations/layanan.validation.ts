@@ -50,7 +50,7 @@ export type BalasTiketInput = z.infer<typeof balasTiketSchema>;
 
 export const ubahStatusTiketSchema = z
   .object({
-    ke: z.enum(["SELESAI", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]),
+    ke: z.enum(["DIPROSES", "SELESAI", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]),
     catatan: catatan.optional(),
   })
   .strict();
