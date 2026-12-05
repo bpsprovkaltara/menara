@@ -130,13 +130,10 @@ export interface BuatTiketData {
 export interface TulisPadaTiketTerbuka {
   tiketId: string;
   penulisPegawaiId: string;
-  entri: {
-    jenis: "PESAN" | "PERUBAHAN_STATUS";
-    isi: string | null;
-    /** Bila diisi, CAS mensyaratkan status tepat ini (status yang divalidasi use case). */
-    statusLama?: StatusTiket;
-    statusBaru?: StatusTiket;
-  };
+  /** PERUBAHAN_STATUS wajib membawa `statusLama`: CAS mensyaratkan status tepat itu. */
+  entri:
+    | { jenis: "PESAN"; isi: string | null }
+    | { jenis: "PERUBAHAN_STATUS"; isi: string | null; statusLama: StatusTiket; statusBaru: StatusTiket };
   /** Hanya untuk entri PESAN. */
   lampiran?: readonly LampiranBaru[];
   set: {

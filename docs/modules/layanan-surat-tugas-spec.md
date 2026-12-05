@@ -63,8 +63,8 @@ The stage is derived from the data, so nothing stores it separately. The ticket 
   - `DIPROSES → TERBUKA` is not allowed.
 - `SURAT_TUGAS → DIKABULKAN` is **not** reachable through the generic status route. Only the final-upload action (§8.5) can grant it. Mark the row the way `lampiranPetugasWajib` marks SALINAN_SK, for example `naskahFinalWajib: true`, so the generic route rejects it.
 
-**"Open" is no longer only `TERBUKA`.** `src/shared/constants/layanan.ts` gets one shared constant: `STATUS_AKTIF = ["TERBUKA", "DIPROSES"]`. Replace every `=== "TERBUKA"` check that means "open". There are 31 of them in 11 files, including:
-- `PrismaTiketStore`: the guarded status update (`WHERE status = 'TERBUKA'` becomes `status IN (…)`), the open/closed list filter, and the raw SQL for the waiting count;
+**"Open" is no longer only `TERBUKA`.** One shared constant `STATUS_AKTIF = ["TERBUKA", "DIPROSES"]`, defined in `src/core/services/tiket-transisi.ts` (core cannot import `src/shared`) and re-exported from `src/shared/constants/layanan.ts`. Replace every `=== "TERBUKA"` check that means "open". There are 31 of them in 11 files, including:
+- `PrismaTiketStore`: the guarded update (`WHERE status = 'TERBUKA'` becomes `status = statusLama` for status changes, so a stale cancel cannot pass after Diproses, and `status IN (…)` for replies), the open/closed list filter, and the raw SQL for the waiting count;
 - `KelompokTiket`;
 - whether a reply is allowed on `/layanan/[id]`;
 - the Terbuka/Ditutup tabs on `/layanan` and `/layanan/antrean`;

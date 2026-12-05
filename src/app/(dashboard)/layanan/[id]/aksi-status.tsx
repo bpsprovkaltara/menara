@@ -67,7 +67,7 @@ function AksiSatu({
   const teks = JUDUL_AKSI[ke];
   return (
     <ConfirmDialog
-      showReason={teks.catatan !== null}
+      showReason={catatanWajib || teks.catatan !== null}
       reasonRequired={catatanWajib}
       reasonLabel={teks.catatan ?? undefined}
       reasonPlaceholder=""

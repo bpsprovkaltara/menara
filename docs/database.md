@@ -370,7 +370,7 @@ PK/unique field: `id String @id`.
 
 ## Enums
 
-Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/DIPROSES/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN (TERBUKA dan DIPROSES terbuka: `STATUS_AKTIF`), JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` karena nilai enum ditambah di migrasi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema.
+Role aplikasi AppRole = SUPER_ADMIN, ADMIN, KEPALA, PEGAWAI; AdminRole/OrganizationRole adalah kompatibilitas terpisah dan tidak menjadi sumber izin modern. StatusPegawai = AKTIF/CUTI/PENSIUN/PINDAH/NON_AKTIF. JenisSatker = PROVINSI/KABUPATEN/KOTA. JenisGolongan membedakan PNS/PPPK. StatusPengisian = DEFINITIF/PENUGASAN/PLT. Tiket: LaciTiket = KONSULTASI/PERMINTAAN, StatusTiket = TERBUKA/DIPROSES/SELESAI/DIKABULKAN/DITOLAK/DITERUSKAN/DIBATALKAN (TERBUKA dan DIPROSES terbuka: `STATUS_AKTIF`), JenisPermintaan = PERUBAHAN_DATA/SALINAN_SK (R3 menambah NOMOR_SK), KategoriPerubahanData = PRESENSI/DATA_KEPEGAWAIAN, JalurTiket = SATKER/PROVINSI, JenisEntriTiket = PESAN/PERUBAHAN_STATUS; CHECK membandingkan enum lewat `::text` agar tidak bergantung pada nilai enum yang baru ditambah di transaksi yang sama. Enum PAK/usulan dan seluruh nilai tepat berada di schema.
 
 ## Indexing strategy
 
@@ -428,6 +428,8 @@ Direktori kronologis di `prisma/migrations/`:
 - `20261128020000_hapus_modul_tim`
 - `20261129010000_kinara_tim_salinan`
 - `20261129020000_kinara_tim_changes`
+- `20261205090000_layanan_status_diproses`
+- `20261205090100_layanan_diproses_check`
 
 ```bash
 bun run db:migrate

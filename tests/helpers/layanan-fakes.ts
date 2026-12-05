@@ -167,9 +167,10 @@ export function buatFakeTiketStore(
     },
     async tulisPadaTiketTerbuka(input) {
       const t = tiket.get(input.tiketId);
-      const statusCocok = input.entri.statusLama
-        ? t?.status === input.entri.statusLama
-        : t && STATUS_AKTIF.includes(t.status);
+      const statusCocok =
+        input.entri.jenis === "PERUBAHAN_STATUS"
+          ? t?.status === input.entri.statusLama
+          : t && STATUS_AKTIF.includes(t.status);
       if (!t || !statusCocok) return null;
       tulis.push(input);
       if (input.set.status) t.status = input.set.status;

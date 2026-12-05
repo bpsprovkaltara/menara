@@ -39,31 +39,30 @@ interface BarisTransisi {
   lampiranPetugasWajib?: true;
 }
 
-const T: ReadonlyArray<StatusTiket> = ["TERBUKA"];
-const AKTIF = STATUS_AKTIF;
+const DARI_TERBUKA: ReadonlyArray<StatusTiket> = ["TERBUKA"];
 
 /** Spec §9.1 dan surat tugas §4. Status akhir tidak punya transisi keluar; tidak ada jalan kembali ke TERBUKA. */
 export const TRANSISI_TIKET: ReadonlyArray<BarisTransisi> = [
-  { laci: "KONSULTASI", jenis: null, dari: T, ke: "SELESAI", aktor: "PENJAWAB", catatanWajib: false },
-  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: T, ke: "DIPROSES", aktor: "PENJAWAB", catatanWajib: false },
+  { laci: "KONSULTASI", jenis: null, dari: DARI_TERBUKA, ke: "SELESAI", aktor: "PENJAWAB", catatanWajib: false },
+  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: DARI_TERBUKA, ke: "DIPROSES", aktor: "PENJAWAB", catatanWajib: false },
   // D27: catatan = di mana perubahan dilakukan. D26: catatan = ke siapa dan bagaimana.
-  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: AKTIF, ke: "DIKABULKAN", aktor: "PENJAWAB", catatanWajib: true },
-  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: AKTIF, ke: "DITERUSKAN", aktor: "PENJAWAB", catatanWajib: true },
-  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
+  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: STATUS_AKTIF, ke: "DIKABULKAN", aktor: "PENJAWAB", catatanWajib: true },
+  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: STATUS_AKTIF, ke: "DITERUSKAN", aktor: "PENJAWAB", catatanWajib: true },
+  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: STATUS_AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
   // Kontrak §6: pemilik membatalkan hanya selagi menunggu, sebelum diproses.
-  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: T, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
-  { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: T, ke: "DIPROSES", aktor: "PENJAWAB", catatanWajib: false },
+  { laci: "PERMINTAAN", jenis: "PERUBAHAN_DATA", dari: DARI_TERBUKA, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
+  { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: DARI_TERBUKA, ke: "DIPROSES", aktor: "PENJAWAB", catatanWajib: false },
   {
     laci: "PERMINTAAN",
     jenis: "SALINAN_SK",
-    dari: AKTIF,
+    dari: STATUS_AKTIF,
     ke: "DIKABULKAN",
     aktor: "PENJAWAB",
     catatanWajib: false,
     lampiranPetugasWajib: true,
   },
-  { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
-  { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: T, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
+  { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: STATUS_AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
+  { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: DARI_TERBUKA, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
 ];
 
 function cariBaris(laci: LaciTiket, jenis: JenisPermintaan | null, ke: StatusTiket) {

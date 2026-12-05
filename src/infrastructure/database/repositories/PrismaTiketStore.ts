@@ -288,14 +288,15 @@ export class PrismaTiketStore implements ITiketStore {
     input: TulisPadaTiketTerbuka,
   ): Promise<{ entriId: string } | null> {
     return this.prisma.$transaction(async (tx) => {
-      const { set, pada } = input;
+      const { set, pada, entri: e } = input;
+      const ubahStatus = e.jenis === "PERUBAHAN_STATUS" ? e : null;
       // CAS: baris dikunci sampai transaksi selesai, sehingga tulisan lain menunggu.
       // Perubahan status memakai status tepat yang divalidasi: batal dari bacaan TERBUKA
       // yang basi tidak boleh lolos setelah tiket DIPROSES.
       const cas = await tx.tiket.updateMany({
         where: {
           id: input.tiketId,
-          status: input.entri.statusLama ?? { in: [...STATUS_AKTIF] },
+          status: ubahStatus?.statusLama ?? { in: [...STATUS_AKTIF] },
         },
         data: {
           ...(set.menungguPetugasSejak === null ? { menungguPetugasSejak: null } : {}),
@@ -322,10 +323,10 @@ export class PrismaTiketStore implements ITiketStore {
         data: {
           tiketId: input.tiketId,
           pengirimPegawaiId: input.penulisPegawaiId,
-          jenis: input.entri.jenis,
-          isi: input.entri.isi,
-          statusLama: input.entri.statusLama ?? null,
-          statusBaru: input.entri.statusBaru ?? null,
+          jenis: e.jenis,
+          isi: e.isi,
+          statusLama: ubahStatus?.statusLama ?? null,
+          statusBaru: ubahStatus?.statusBaru ?? null,
           createdAt: new Date(),
         },
         select: { id: true },
@@ -347,7 +348,7 @@ export class PrismaTiketStore implements ITiketStore {
 
   /**
    * Satu query berparameter (spec §12). `tanggapan`: tiket milik sendiri yang
-   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket TERBUKA yang dapat
+   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket `STATUS_AKTIF` yang dapat
    * dijawab pembaca dan dibalas pemilik setelah terakhir dibaca.
    */
   async hitungPemberitahuan(

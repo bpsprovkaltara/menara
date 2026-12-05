@@ -246,7 +246,12 @@ describe("UbahStatusTiket (DIPROSES)", () => {
     fake.tiket.get("tiket-1")!.status = "DIPROSES";
     const hasil = await useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DITOLAK", catatan: "Bukan wewenang" });
     assert.deepEqual(hasil.ok && hasil.value, { status: "DITOLAK" });
-    assert.equal(fake.tulis[0].entri.statusLama, "DIPROSES");
+    assert.deepEqual(fake.tulis[0].entri, {
+      jenis: "PERUBAHAN_STATUS",
+      isi: "Bukan wewenang",
+      statusLama: "DIPROSES",
+      statusBaru: "DITOLAK",
+    });
     assert.equal(fake.tulis[0].set.ditutupPada, "now");
   });
 
