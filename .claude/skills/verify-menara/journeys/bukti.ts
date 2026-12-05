@@ -39,11 +39,24 @@ export class Bukti {
    * `rahasia`: nilai yang disamarkan di kedua berkas (mis. API key).
    */
   async layar(page: Page, langkah: string, wilayah?: Locator, rahasia: { nilai: string; lokasi: Locator }[] = []): Promise<void> {
-    await page.screenshot({
-      path: path.join(this.dir, `${langkah}.png`),
-      fullPage: true,
-      mask: rahasia.map((r) => r.lokasi),
+    // AppShell menggulir di dalam <main> (h-dvh + overflow-y-auto), jadi `fullPage` saja memotong
+    // isi di bawah viewport. Tinggikan viewport sampai <main> tidak lagi menggulir, lalu kembalikan.
+    const asal = page.viewportSize();
+    const tinggi = await page.evaluate(() => {
+      const main = document.querySelector("main");
+      if (!main) return 0;
+      return Math.ceil(main.getBoundingClientRect().top + main.scrollHeight + (window.innerHeight - main.getBoundingClientRect().bottom));
     });
+    if (asal && tinggi > asal.height) await page.setViewportSize({ width: asal.width, height: tinggi });
+    try {
+      await page.screenshot({
+        path: path.join(this.dir, `${langkah}.png`),
+        fullPage: true,
+        mask: rahasia.map((r) => r.lokasi),
+      });
+    } finally {
+      if (asal && tinggi > asal.height) await page.setViewportSize(asal);
+    }
     let aria = await (wilayah ?? page.locator("main")).ariaSnapshot();
     for (const { nilai } of rahasia) aria = aria.replaceAll(nilai, "<disamarkan>");
     this.tulis(`${langkah}.aria.yml`, aria);
