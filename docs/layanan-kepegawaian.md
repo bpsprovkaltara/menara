@@ -174,11 +174,27 @@ Hubungan dengan Suaraku, aplikasi tiket layanan BPS Provinsi yang sudah dipakai 
 
 **Basis pengetahuan.** Artikel kepegawaian di Suaraku ikut tersembunyi bersama kategorinya. Isinya dipindahkan manual ke Pustaka saat laci itu dibangun.
 
+## 13. Decisions of 4 December 2026: Surat Tugas
+
+Product owner decisions from the 4 December 2026 design interview. They change §6, §11 (the buku nomor SK item about naskah without a number) and the section "Batas pembuatan konsep SK", but only for surat tugas. Spec: [layanan-surat-tugas-spec](modules/layanan-surat-tugas-spec.md).
+
+**New jenis: Surat Tugas.** It covers any surat tugas signed by a satker head, for pegawai and for mitra. A surat tugas that needs an SPD or a travel budget stays in Selindo. This replaces the 30 September 2026 limit to kepegawaian matters. Granted means the petugas uploaded the signed letter.
+
+**Menara drafts the letter.** Menara builds the surat tugas as a DOCX from a fixed template. The petugas types the nomor from the buku surat dinas kept by Kearsipan. The number is stored on the ticket only; Menara does not allocate or count numbers. Signing (TTE in SRIKANDI, or a wet signature) and the PDF conversion happen outside Menara. For Surat Keputusan, §6 still holds: Menara does not produce SK naskah.
+
+**New status: Diproses.** It applies to every Permintaan. The petugas sets it when work starts. The pegawai can cancel and edit only before that, which keeps the §6 rule "cancel only while waiting". A ticket in Diproses is still open: replies are allowed.
+
+**Who sees what.** The requester sees the stage and the final signed letter, not drafts. Only the petugas downloads the DOCX. The people named in the letter get no access and no notification.
+
+**Mitra data.** An uploaded mitra export is read and discarded. Only name, position, and SOBAT ID are kept, for rows with selection status "Diterima".
+
 
 ## Batas pembuatan konsep SK
 
 Riset29September2026 menemukan opsi Menara menyusun konsep naskah, dengan nomor, tanda tangan elektronik, dan registrasi di luar Menara. Ini masih opsi, belum keputusan fitur atau implementasi; SK KP berada di SIASN. Data identitas Menara belum mencakup seluruh gaji/masa kerja/nomor SK sebelumnya/nama pangkat yang diperlukan konsep. Pemilik produk bersama Kepegawaian/Bagian Umum harus menentukan jenis naskah dan kewenangan sebelum implementasi. Kajian peraturan, halaman sumber, alternatif, dan pertanyaan terbuka tidak ikut repositori — artefak sesi tidak di-commit. Jangan memperlakukan temuan bertanggal itu sebagai hukum terkini.
 
+For surat tugas, §13 replaces this section. For Surat Keputusan it still applies.
+
 ## Rujukan aktif
 
-[Fondasi](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glosarium](glossary.md).
+[Fondasi](fondasi-kepegawaian.md), [database](database.md), [API](api.md), [glosarium](glossary.md), [spec surat tugas](modules/layanan-surat-tugas-spec.md).
