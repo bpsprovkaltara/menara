@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Use Bun 1.3.14 (`packageManager`, Docker and CI) and host-local PostgreSQL 16 for the `menara` development database and isolated per-worktree test databases. Docker is used for deployment. Check `bun --version` and `psql --version`. No GitHub token is needed for installation; design-system components are checked-in registry copies. External workspace files are not needed to run this clone. All commands below run from the repository root.
+Use Bun 1.4.5 (`packageManager`, Docker and CI) and host-local PostgreSQL 16 for the `menara` development database and isolated per-worktree test databases. Docker is used for deployment. Check `bun --version` and `psql --version`. No GitHub token is needed for installation; design-system components are checked-in registry copies. External workspace files are not needed to run this clone. All commands below run from the repository root.
 
 ## Local setup
 

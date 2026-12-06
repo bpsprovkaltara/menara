@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Semua stage memakai Bun; tidak ada Node di image.
-FROM oven/bun:1.3.14-slim AS base
+FROM oven/bun:1.4.5-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 

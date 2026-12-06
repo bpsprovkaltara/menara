@@ -41,14 +41,14 @@ from the database and reject inactive or soft-deleted users.
 
 | Technology | Pinned version / source |
 |---|---|
-| Next.js / React | 16.4.4 / 19.2.8 |
+| Next.js / React | 16.5.0 / 19.2.8 |
 | Prisma / adapter-pg | 7.8.0 / 7.8.0 |
 | Design System | BPS shadcn registry mirror (`components.json`, shadcn 4.22.1) |
 | Tailwind / TypeScript | 4.3.0 / 5.9.3 |
-| NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.3.14) |
+| NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.4.5) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
-| Bun | 1.3.14 (packageManager; pnpm/npm rejected by `preinstall`) |
-| Runtime / PostgreSQL | Docker `oven/bun:1.3.14-slim` / Postgres 16; CI Bun 1.3.14 / Postgres 16 |
+| Bun | 1.4.5 (packageManager; pnpm/npm rejected by `preinstall`) |
+| Runtime / PostgreSQL | Docker `oven/bun:1.4.5-slim` / Postgres 16; CI Bun 1.4.5 / Postgres 16 |
 
 Versions above come from `bun.lock`; manifest ranges are not resolved versions. The
 `@/*` alias maps to `src/*`.
@@ -86,7 +86,7 @@ import `NextResponse`; they use `ok()`, `created()`, or `noContent()` inside
 
 ### Prerequisites
 
-- Bun 1.3.14 (exact version in `packageManager`, `package.json`).
+- Bun 1.4.5 (exact version in `packageManager`, `package.json`).
 - PostgreSQL on the host, with separate development and test databases.
 
 That is enough to develop this repo from a clone in any directory. No workflow or
@@ -269,7 +269,7 @@ Integration tests may only target databases on `localhost`/`127.0.0.1` named
 
 ## Deployment
 
-Standalone Dockerfile runs Bun (`oven/bun:1.3.14-slim`) on port 3001; Compose provides
+Standalone Dockerfile runs Bun (`oven/bun:1.4.5-slim`) on port 3001; Compose provides
 PostgreSQL 16. Documented production uses Coolify and `https://menara.kaltarastats.id`.
 Startup migrations, health, backup, and rollback: [operations](docs/operations.md).
 
