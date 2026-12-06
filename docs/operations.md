@@ -5,8 +5,8 @@
 | Lingkungan | URL / port | Database / runtime |
 |---|---|---|
 | Lokal | http://localhost:3002 | PostgreSQL host-local menara |
-| Test CI | tanpa deployment publik | Bun 1.3.14, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (`scripts/test.ts`), E2E image `menara_ci_e2e_test` |
-| Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.3.14-slim`, PostgreSQL16, service db |
+| Test CI | tanpa deployment publik | Bun 1.4.5, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (`scripts/test.ts`), E2E image `menara_ci_e2e_test` |
+| Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.4.5-slim`, PostgreSQL16, service db |
 | Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
 
 Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL staging, pemilik host, dan SLA belum dipelihara — diisi operator. Compose adalah surface staging/production, bukan DB lokal/test. Host mapping DB Compose 127.0.0.1:5434 → db:5432, volume db-data persisten.
@@ -30,7 +30,7 @@ Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kon
 
 ## Build and image
 
-Dockerfile tahap deps → builder → runner, `oven/bun:1.3.14-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
+Dockerfile tahap deps → builder → runner, `oven/bun:1.4.5-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
 
 ## Deploy procedure
 

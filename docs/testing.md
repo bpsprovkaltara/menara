@@ -69,6 +69,20 @@ hanya untuk mencatat daftar barisnya; hit dari run itu tidak dipakai. Berkas yan
 gagal dimuat di luar Next (`src/app/layout.tsx`, impor `next/font`) tidak
 terhitung dan dicetak oleh gate.
 
+### Rebaseline Bun 1.4.5 (2026-12-05)
+
+Bun 1.4.5 menghitung lcov berbeda dari 1.3.14 untuk kode dan test yang sama
+(mis. `coverage-impor-semua` saja: `src/application/composition/` 402/646 baris
+di 1.3.14, 265/679 di 1.4.5). Pengukuran 1.4.5: global lines 72,59% (26595/36637),
+functions 71,77% (1459/2033). Hanya tiga floor yang jatuh di bawah terukur dan
+diturunkan ke sekitar 0,5 di bawahnya; floor lain tetap:
+
+| Area | Metrik | Terukur 1.4.5 | Floor lama -> baru |
+|---|---|---|---|
+| `src/core/use-cases/` | functions | 73,27% (307/419) | 73,5 -> 72,5 |
+| `src/shared/` | functions | 92,00% (92/100) | 94,5 -> 91,5 |
+| `src/application/composition/` | lines | 35,20% (239/679) | 50 -> 34,5 |
+
 Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
 
 | Metrik | Terukur (covered/total) | Threshold (`scripts/coverage-thresholds.json`) |
@@ -419,9 +433,9 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   kompatibel; ESLint 10 tertahan peer range `eslint-config-next`),
   `js-yaml` 4.3.2 (ESLint), `sharp` 0.35.5 (Next), `source-map-js` 1.2.2
   (PostCSS/Prisma), serta `zod` 4.6.7
-  (eslint-plugin-react-hooks). Bun 1.4+ menulis format `bun.lock`
-  (`lockfileVersion` 2/3) yang tidak terbaca runtime ter-pin 1.3.14;
-  regenerasi lockfile selalu dengan `bunx bun@1.3.14 install`.
+  (eslint-plugin-react-hooks). Regenerasi `bun.lock` selalu dengan Bun
+  ter-pin (`packageManager`, 1.4.5); format lockfile Bun 1.4+ tidak terbaca
+  Bun 1.3.x.
 - `.gitleaksignore` memuat fingerprint nilai fiktif di fixture test. Tambah
   entri hanya untuk nilai yang terbukti bukan secret, dengan komentar alasan.
 
