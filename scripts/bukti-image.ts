@@ -40,7 +40,8 @@ export type KeputusanPromosi = { boleh: true } | { boleh: false; alasan: AlasanP
 const REVISI = /^[0-9a-f]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
 const PLATFORM = /^linux\/(amd64|arm64)$/;
-const TUJUAN = /^http:\/\/127\.0\.0\.1:5000\/v2\/menara\/manifests\/uji-([1-9][0-9]*)$/;
+// Port registry sekali pakai dipilih Docker per invocation, jadi hanya loopback + nama repo yang dipaku.
+const TUJUAN = /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/v2\/menara\/manifests\/uji-([1-9][0-9]*)$/;
 const RUN = /^[1-9][0-9]*$/;
 
 function tolak(alasan: AlasanPromosi): KeputusanPromosi {
@@ -149,7 +150,8 @@ function nilaiBuktiCli(argv: string[]): never {
       revisiSumber: harap.revisi,
       digest: bukti.digest,
       platform: harap.platform,
-      tujuan: `http://127.0.0.1:5000/v2/menara/manifests/uji-${harap.run}`,
+      // Pra-cek sebelum registry ada: port belum diketahui, hanya bentuk tujuan yang diperiksa.
+      tujuan: `http://127.0.0.1:1/v2/menara/manifests/uji-${harap.run}`,
       bukti: bukti as BuktiImage,
     }),
   );

@@ -399,9 +399,11 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   identitas invocation — revisi, run id, dan platform dari environment CI,
   bukan dari isi bukti — dan menolak sebelum mutasi Docker apa pun bila bukti
   hilang, rusak, tidak lulus, atau milik revisi/run/platform lain. Registry
-  uji hanya loopback HTTP (`127.0.0.1:5000`), container bernama unik per
-  invocation, tanpa sudo dan tanpa menulis trust global Docker; cleanup hanya
-  menghapus container yang benar-benar dibuat invocation itu. Promosi menyalin
+  uji hanya loopback HTTP (`127.0.0.1:<port>`, port dipilih Docker per
+  invocation agar beberapa job di runner yang sama tidak berebut port),
+  container bernama unik per invocation, tanpa sudo dan tanpa menulis trust
+  global Docker; cleanup hanya menghapus container dan tag kandidat yang
+  benar-benar dibuat invocation itu. Promosi menyalin
   manifest di sisi registry dan membaca digest tag kandidat maupun tujuan
   langsung dari registry; tag dibuat hanya bila digest sama dengan bukti.
   Tag `menara:ci` bukan identitas. Registry ikut mati dengan runner. Job ini
