@@ -1,0 +1,39 @@
+# Weekly grouped updates; the daily `security` audit (ci.yml schedule) catches
+# advisories in between. See docs/testing.md "Dependabot".
+version: 2
+updates:
+  # `bun` (not `npm`) is the ecosystem that updates bun.lock. Dependabot runs
+  # Bun 1.4.x, matching the Bun pinned in packageManager;
+  # see docs/testing.md "Dependabot" if its lockfile fails the frozen install.
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Makassar
+    # PRs run `bun install` on the persistent self-hosted runner; skip
+    # releases younger than a week.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Makassar
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
