@@ -42,7 +42,9 @@ Keputusan turunan (nomor D dari spec §6):
   + 8 karakter heksadesimal pertama dihitung di presenter. Tampilan itu tidak
   berurutan dan tidak membocorkan jumlah tiket.
 - **D13: CAS lebih dulu.** Setiap tulisan ke tiket berjalan dalam satu transaksi yang
-  diawali compare-and-set pada baris tiket (`WHERE status = 'TERBUKA'`). Balasan yang
+  diawali compare-and-set pada baris tiket: perubahan status memakai status lama yang
+  divalidasi (`WHERE status = statusLama`), tulisan lain `status IN STATUS_AKTIF`
+  (`TERBUKA`/`DIPROSES`, spec surat tugas §4). Balasan yang
   bersamaan dengan penutupan tidak pernah tersimpan sesudah entri status akhir. Bila
   CAS mengenai 0 baris, balasan mendapat `TIKET_DITUTUP` dan ubah status mendapat
   `STATUS_SUDAH_BERUBAH`.

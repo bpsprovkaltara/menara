@@ -361,6 +361,73 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
     expect(hasil.filter((h) => h !== null)).toHaveLength(1);
   });
 
+  it("DIPROSES: tetap terbuka, dapat dibalas, CAS status tepat, lalu ditutup", async () => {
+    const { id } = await store.buatTiket({
+      laci: "PERMINTAAN",
+      jenisPermintaan: "SALINAN_SK",
+      judul: `${uji} diproses`,
+      uraian: "Minta salinan SK",
+      pemilikPegawaiId: peg.pemilikKab,
+      dibuatOlehPegawaiId: peg.pemilikKab,
+      satkerId: satkerKab,
+      jalur: "SATKER",
+      dikecualikanPegawaiIds: [],
+      lampiran: [],
+      pada: new Date(),
+      audit: { actorUserId: "uji", action: "CREATE", before: null, after: null },
+    });
+    tiketUji.push(id);
+    const ubah = (penulis: string, statusLama: "TERBUKA" | "DIPROSES", statusBaru: "DIPROSES" | "DIBATALKAN" | "DITOLAK") =>
+      store.tulisPadaTiketTerbuka({
+        tiketId: id,
+        penulisPegawaiId: penulis,
+        entri: { jenis: "PERUBAHAN_STATUS", isi: statusBaru === "DITOLAK" ? "Bukan wewenang" : null, statusLama, statusBaru },
+        set: {
+          menungguPetugasSejak: null,
+          status: statusBaru,
+          ...(statusBaru === "DIPROSES" ? {} : { ditutupPada: "now" as const }),
+        },
+        pada: new Date(),
+      });
+
+    expect(await ubah(peg.kasub, "TERBUKA", "DIPROSES")).not.toBeNull();
+    expect(await prisma.tiket.findUnique({ where: { id }, select: { status: true, ditutupPada: true } })).toEqual({
+      status: "DIPROSES",
+      ditutupPada: null,
+    });
+
+    const balasan = await store.tulisPadaTiketTerbuka({
+      tiketId: id,
+      penulisPegawaiId: peg.pemilikKab,
+      entri: { jenis: "PESAN", isi: "Terima kasih" },
+      set: { menungguPetugasSejak: "coalesce-now", aktivitasPemilikTerakhir: "now" },
+      pada: new Date(),
+    });
+    expect(balasan).not.toBeNull();
+
+    // Pemilik membatalkan dari bacaan TERBUKA yang basi: kalah CAS.
+    expect(await ubah(peg.pemilikKab, "TERBUKA", "DIBATALKAN")).toBeNull();
+
+    expect(await ubah(peg.kasub, "DIPROSES", "DITOLAK")).not.toBeNull();
+    const akhir = await prisma.tiket.findUnique({ where: { id }, select: { status: true, ditutupPada: true } });
+    expect(akhir?.status).toBe("DITOLAK");
+    expect(akhir?.ditutupPada).not.toBeNull();
+    expect((await store.muatUtas(id)).map((e) => e.statusBaru ?? e.jenis)).toEqual([
+      "PESAN",
+      "DIPROSES",
+      "PESAN",
+      "DITOLAK",
+    ]);
+  });
+
+  it("CHECK menolak DIPROSES pada konsultasi", async () => {
+    const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+    const hasil = await prisma.tiket
+      .update({ where: { id }, data: { status: "DIPROSES" } })
+      .then(() => "lolos", (e: Error) => e.message);
+    expect(hasil).toContain("tiket_status_sesuai_laci");
+  });
+
   describe("lampiran R4", () => {
     const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
     const lampiran = (sebagian: Record<string, unknown> = {}) => ({

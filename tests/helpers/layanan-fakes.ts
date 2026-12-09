@@ -13,6 +13,7 @@ import type {
   TulisPadaTiketTerbuka,
 } from "@/core/repositories/ITiketStore";
 import { evaluasiKriteria } from "@/core/services/akses-tiket";
+import { STATUS_AKTIF } from "@/core/services/tiket-transisi";
 import type { KonteksGerbang, PembacaTiket } from "@/core/services/gerbang-layanan";
 
 export const PROV = "satker-prov";
@@ -95,7 +96,7 @@ export function tiketFake(sebagian: Partial<TiketRow> = {}): TiketRow {
   };
 }
 
-/** Store in-memory. `tulis` merekam setiap tulisan; CAS meniru `WHERE status = 'TERBUKA'`. */
+/** Store in-memory. `tulis` merekam setiap tulisan; CAS meniru PrismaTiketStore (statusLama tepat, atau STATUS_AKTIF). */
 export function buatFakeTiketStore(
   awal: TiketRow[] = [],
   utas: Record<string, EntriRow[]> = {},
@@ -127,8 +128,8 @@ export function buatFakeTiketStore(
         const milik = t.pemilikPegawaiId === kriteria.pegawaiId;
         if (mode === "SAYA" ? !milik : milik || !terlihat) return false;
         return filter.kelompok === "TERBUKA"
-          ? t.status === "TERBUKA"
-          : t.status !== "TERBUKA";
+          ? STATUS_AKTIF.includes(t.status)
+          : !STATUS_AKTIF.includes(t.status);
       });
       const rows: DaftarTiketItem[] = cocok
         .slice(filter.skip, filter.skip + filter.take)
@@ -166,7 +167,11 @@ export function buatFakeTiketStore(
     },
     async tulisPadaTiketTerbuka(input) {
       const t = tiket.get(input.tiketId);
-      if (!t || t.status !== "TERBUKA") return null;
+      const statusCocok =
+        input.entri.jenis === "PERUBAHAN_STATUS"
+          ? t?.status === input.entri.statusLama
+          : t && STATUS_AKTIF.includes(t.status);
+      if (!t || !statusCocok) return null;
       tulis.push(input);
       if (input.set.status) t.status = input.set.status;
       urut += 1;

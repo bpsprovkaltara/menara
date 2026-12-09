@@ -52,6 +52,7 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `sync-api` | [Sync API baca pegawai](./sync-api.md) | `journeys/sync-api.spec.ts` | SUPER_ADMIN + konsumen API |
 | `sinkronisasi-tim` | [Sinkronisasi tim Kinara, riwayat tim, cron](./sinkronisasi-tim.md) | `journeys/sinkronisasi-tim.spec.ts` | ADMIN + route cron |
 | `petugas-layanan` | [Petugas layanan](./petugas-layanan.md) | `journeys/petugas-layanan.spec.ts` | ADMIN |
+| `layanan-diproses` | [Layanan: status Diproses](./layanan-diproses.md) | `journeys/layanan-diproses.spec.ts` | KEPALA (pemohon), PEGAWAI (petugas) |
 | `jabatan-kabag-umum` | [Jabatan Kepala Bagian Umum](./jabatan-kabag-umum.md) | `journeys/jabatan-kabag-umum.spec.ts` | ADMIN |
 | `pegawai-import` | [Impor daftar pegawai](./pegawai-import.md) | `journeys/pegawai-import.spec.ts` | ADMIN + SUPER_ADMIN |
 

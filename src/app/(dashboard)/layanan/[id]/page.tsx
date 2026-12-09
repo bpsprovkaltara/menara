@@ -20,6 +20,7 @@ import {
   kodePendek,
   labelJenisTiket,
   labelMenunggu,
+  STATUS_AKTIF,
   statusTiketLabel,
   statusTiketVariant,
 } from "@/shared/constants/layanan";
@@ -41,7 +42,7 @@ export default async function DetailTiketPage({ params }: Params) {
     ...(tautan.asal ? [{ ...tautan.asal, peran: "Konsultasi asal" }] : []),
     ...tautan.turunan.map((t) => ({ ...t, peran: "Permintaan dari konsultasi ini" })),
   ];
-  const terbuka = tiket.status === "TERBUKA";
+  const terbuka = STATUS_AKTIF.includes(tiket.status);
 
   return (
     <div className="space-y-6">
