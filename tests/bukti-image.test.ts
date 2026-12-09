@@ -108,6 +108,20 @@ describe("nilaiBukti", () => {
       ),
     ).toEqual({ boleh: false, alasan: "bukan-tujuan-sekali-pakai" });
   });
+
+  it("menerima port loopback dinamis tetapi menolak host lain, port tak sah, atau repo lain", () => {
+    const tujuan = (t: string) => nilaiBukti(permintaan({ tujuan: t }));
+    expect(tujuan("http://127.0.0.1:41873/v2/menara/manifests/uji-42")).toEqual({ boleh: true });
+    for (const salah of [
+      "http://10.0.0.5:41873/v2/menara/manifests/uji-42",
+      "http://127.0.0.1:0/v2/menara/manifests/uji-42",
+      "http://127.0.0.1:123456/v2/menara/manifests/uji-42",
+      "http://127.0.0.1/v2/menara/manifests/uji-42",
+      "http://127.0.0.1:41873/v2/lain/manifests/uji-42",
+    ]) {
+      expect(tujuan(salah)).toEqual({ boleh: false, alasan: "bukan-tujuan-sekali-pakai" });
+    }
+  });
 });
 
 describe("putuskanPromosi", () => {
@@ -226,7 +240,8 @@ describe("batas rilis CI", () => {
     expect(skrip).not.toMatch(/sudo\s/);
     expect(skrip).not.toContain("/etc/docker");
     expect(skrip).not.toContain("imagetools");
-    expect(skrip).toContain("-p 127.0.0.1:5000:5000");
+    expect(skrip).toContain("-p 127.0.0.1::5000");
+    expect(skrip).not.toContain("127.0.0.1:5000:5000");
     expect(nilai).toBeGreaterThan(-1);
     expect(dockerRun).toBeGreaterThan(nilai);
     expect(putuskan).toBeGreaterThan(dockerRun);

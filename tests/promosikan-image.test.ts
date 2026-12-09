@@ -59,6 +59,7 @@ printf '%s\\n' "$*" >> "$FAKE_LOG/docker.log"
 if [[ -f "$FAKE_LOG/docker.fail" ]] && grep -qx "$1" "$FAKE_LOG/docker.fail"; then exit 1; fi
 case "$1" in
   run) echo "cid-uji" ;;
+  port) echo "\${FAKE_REGISTRY_PORT-127.0.0.1:41873}" ;;
   push)
     tag="\${2##*:}"
     cp "$FAKE_MANIFEST" "$FAKE_STATE/manifest-$tag"
@@ -242,9 +243,10 @@ describe("promosikan-image.sh — alur promosi", () => {
       expect(hasil.status).toBe(0);
 
       const dockerLog = h.logDocker().trim().split("\n");
-      expect(dockerLog[0]).toMatch(/^run -d --name registry-uji-\S+ -p 127\.0\.0\.1:5000:5000 registry:2$/);
+      expect(dockerLog[0]).toMatch(/^run -d --name registry-uji-\S+ -p 127\.0\.0\.1::5000 registry:2$/);
       expect(dockerLog.filter((l) => l.startsWith("rm -f "))).toHaveLength(1);
       expect(dockerLog.filter((l) => l.startsWith("rm -f "))[0]).toMatch(/^rm -f registry-uji-\S+$/);
+      expect(dockerLog).toContain(`image rm --no-prune 127.0.0.1:41873/menara:kandidat-${RUN}`);
       expect(existsSync(join(h.log, "sudo.log"))).toBe(false);
 
       const curlLog = readFileSync(join(h.log, "curl.log"), "utf8");
@@ -253,7 +255,7 @@ describe("promosikan-image.sh — alur promosi", () => {
       const buktiPromosi = JSON.parse(readFileSync(join(h.dir, "bukti-promosi.json"), "utf8"));
       expect(buktiPromosi.digest).toBe(h.digest);
       expect(buktiPromosi.digestTujuan).toBe(h.digest);
-      expect(buktiPromosi.tujuan).toBe(`http://127.0.0.1:5000/v2/menara/manifests/uji-${RUN}`);
+      expect(buktiPromosi.tujuan).toBe(`http://127.0.0.1:41873/v2/menara/manifests/uji-${RUN}`);
     } finally {
       rmSync(h.dir, { recursive: true, force: true });
     }
@@ -284,6 +286,20 @@ describe("promosikan-image.sh — alur promosi", () => {
       const dockerLog = h.logDocker().trim().split("\n");
       expect(dockerLog[0]).toMatch(/^run -d /);
       expect(dockerLog.filter((l) => l.startsWith("rm -f "))).toHaveLength(1);
+      expect(existsSync(join(h.dir, "bukti-promosi.json"))).toBe(false);
+    } finally {
+      rmSync(h.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("gagal bersih saat port registry tidak terbaca, tanpa bukti promosi", () => {
+    const h = siapkanHarness();
+    try {
+      const hasil = h.jalankan(h.bukti("port-rusak.json"), { FAKE_REGISTRY_PORT: "" });
+      expect(hasil.status).not.toBe(0);
+      const dockerLog = h.logDocker().trim().split("\n");
+      expect(dockerLog.filter((l) => l.startsWith("rm -f "))).toHaveLength(1);
+      expect(dockerLog.some((l) => l.startsWith("push "))).toBe(false);
       expect(existsSync(join(h.dir, "bukti-promosi.json"))).toBe(false);
     } finally {
       rmSync(h.dir, { recursive: true, force: true });

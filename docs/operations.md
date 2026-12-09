@@ -32,6 +32,8 @@ Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kon
 
 Dockerfile tahap deps → builder → runner, `oven/bun:1.4.5-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
 
+CI runner capacity, the `CI_RUNNER` emergency switch and host steps are in [ci-runners](ci-runners.md).
+
 ## Deploy procedure
 
 ```mermaid
