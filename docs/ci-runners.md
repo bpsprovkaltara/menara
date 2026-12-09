@@ -31,34 +31,40 @@ registration token into a file, commit or chat.
    Note how the existing runner is started (user unit or login session) and which environment it needs (for example the
    rootless Docker socket). New instances must start the same way.
 
-2. **Raise the cap first.** Current values: `CPUQuota=200%`, `MemoryHigh=5G`, `MemoryMax=6G`. Counters on 2026-12-07 showed
-   the cap already throttling a single runner (`memory.events` `high` in the millions, about 5% of CPU periods throttled).
-   For 3 slots, start around `CPUQuota=300%`, `MemoryHigh=8G`, `MemoryMax=10G`, then check production headroom
-   (`free -h`, Coolify dashboards) before settling. Apply with `sudo systemctl daemon-reload`.
-   Keep CI at lower priority than production (for example a low `CPUWeight=` in the same drop-in).
+2. **Keep the cap in step with the slot count.** Applied and live: `CPUQuota=300%`, `MemoryHigh=7G`, `MemoryMax=8G`,
+   `TasksMax=4096` (apply later edits with `sudo systemctl daemon-reload`). Before that the cap was `200%` / `5G` / `6G`, and
+   counters on 2026-12-07 showed it already throttling a single runner (`memory.events` `high` in the millions, about 5% of
+   CPU periods throttled).
 
-3. **Register 2 more instances (3 total; a 4th only if production headroom allows).** Create the registration token yourself in
-   GitHub: organization Settings > Actions > Runners > New self-hosted runner. Then, as `ghrunner`, for each instance
-   (`actions-runner-2`, `actions-runner-3`): extract the runner package into its own directory, run
+   The CPU quota is what protects production. A low `CPUWeight=` in the `user-2500.slice` drop-in has no effect against
+   production: containers run under `system.slice` and the runner under `user.slice`, and weights only compete between
+   siblings. Only if production slows down during CI, optionally run `sudo systemctl set-property user.slice CPUWeight=50`;
+   this also lowers the priority of admins' own SSH sessions.
+
+3. **Register one more instance (2 in total).** The second instance is not registered yet. Create the registration token
+   yourself in GitHub: organization Settings > Actions > Runners > New self-hosted runner. Then, as `ghrunner`, extract the
+   runner package into its own directory (`actions-runner-2`, with its own `_work`), run
    `./config.sh --url https://github.com/bpsprovkaltara --token <TOKEN> --labels bps6500 --name bps6500-2 --unattended`
-   (the `self-hosted` label is added automatically), and let the token expire unused afterwards. Each instance needs its own
-   directory and `_work`.
+   (the `self-hosted` label is added automatically), and let the token expire unused afterwards.
 
-4. **Start them like the first runner, inside `ghrunner`'s user session.** Do not use `./svc.sh install`: it creates a
+   Add a third instance only if jobs still queue after a week or two with two, and the `available` column of `free -h`
+   stays above about 4 GiB while CI runs.
+
+4. **Start it like the first runner, inside `ghrunner`'s user session.** Do not use `./svc.sh install`: it creates a
    system-wide unit outside `user-2500.slice`, so the cap would not apply to the host-side `bun`, `vitest` and `next build`
-   processes. Use a `systemctl --user` unit per instance (`ExecStart=%h/actions-runner-N/run.sh`, `Restart=always`,
+   processes. Use a `systemctl --user` unit (`ExecStart=%h/actions-runner-N/run.sh`, `Restart=always`,
    `KillSignal=SIGTERM`, a long `TimeoutStopSec`) and `loginctl enable-linger ghrunner` (already enabled).
 
-5. **Check.** In organization Settings > Actions > Runners all instances show Idle, then run the verification below.
+5. **Check.** In organization Settings > Actions > Runners both instances show Idle, then run the verification below.
 
-Other repositories get the new slots too (same label). `sigura`'s `deploy.yml` uses `runs-on: self-hosted` without the
+Other repositories get the new slot too (same label). `sigura`'s `deploy.yml` uses `runs-on: self-hosted` without the
 `bps6500` label and runs `docker compose build --no-cache` and a daemon-wide `docker image prune -f`, so it can also land on
 a new instance; tell its owner.
 
 ## Verify queue times
 
-Open a PR (or re-run one) and compare when each job was created and when it started. Jobs of one run should start within
-seconds of each other when slots are free:
+Open a PR (or re-run one) and compare when each job was created and when it started. With two idle instances, two jobs
+should start within seconds and the rest as slots free up:
 
 ```bash
 gh api repos/bpsprovkaltara/menara/actions/runs/<run-id>/jobs \
@@ -69,14 +75,11 @@ Reference before the change (2026-11-19 to 2026-12-06): median wait 33 min, p90 
 
 ## Emergency switch: GitHub-hosted runners
 
-A repository variable `CI_RUNNER` lets one setting move all Menara jobs between runners. The workflows take their runner from
+Every Menara job takes its runner from the repository variable `CI_RUNNER` and falls back to `bps6500` when it is unset:
 
 ```yaml
 runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
 ```
-
-so the default stays `bps6500`. This `runs-on` change is applied separately, after the CI reliability PR (#102) merges,
-because both edit the same lines of `ci.yml`. Until it lands, the variable has no effect.
 
 - To switch: repository Settings > Secrets and variables > Actions > Variables > New repository variable `CI_RUNNER` with a
   JSON value, for example `"ubuntu-latest"` (with the quotes). Delete the variable to go back to `bps6500`.
