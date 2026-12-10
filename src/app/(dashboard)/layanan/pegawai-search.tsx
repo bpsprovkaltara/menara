@@ -31,14 +31,16 @@ export function PegawaiSearch({
       shouldFilter={false}
       variant="inline"
       label="Cari pegawai"
-      className="overflow-hidden rounded-md border border-border bg-background"
+      // Satu penanda fokus di kotak luar. `:focus-visible` global (bps-tokens.css) unlayered, jadi
+      // outline input hanya kalah oleh `!`; ring wrapper terpotong overflow-hidden, jadi dimatikan.
+      className="overflow-hidden rounded-md border border-border bg-background has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
     >
       <CommandInput
         value={query}
         onValueChange={setQuery}
         placeholder="Cari nama atau satuan kerja…"
-        wrapperClassName="h-9 border-b-0"
-        className="h-9 py-0"
+        wrapperClassName="h-9 border-b-0 has-[:focus-visible]:ring-0"
+        className="h-9 py-0 focus-visible:outline-none!"
       />
       <CommandList className="max-h-52">
         <CommandEmpty>Tidak ada pegawai yang cocok.</CommandEmpty>
