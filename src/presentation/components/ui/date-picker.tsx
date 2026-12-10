@@ -66,7 +66,7 @@ export function DatePicker({
             mode="single"
             selected={actualDate}
             onSelect={handleSelect}
-            initialFocus
+            autoFocus
             className="bg-background rounded-md"
           />
         </PopoverContent>
