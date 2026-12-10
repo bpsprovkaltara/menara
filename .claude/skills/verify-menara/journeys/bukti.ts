@@ -75,3 +75,18 @@ export class Bukti {
     }
   }
 }
+
+/**
+ * Query tulis tanpa bukti, untuk memulihkan residu fixture di akhir journey supaya
+ * journey lain pada instance yang sama (mis. `petugas-layanan` yang menuntut nol petugas,
+ * `pegawai` yang menghitung pegawai per satker) tidak terpengaruh urutan.
+ */
+export async function pulihkan(sql: string, params: unknown[] = []): Promise<void> {
+  const client = new Client({ connectionString: state().databaseUrl });
+  await client.connect();
+  try {
+    await client.query(sql, params);
+  } finally {
+    await client.end();
+  }
+}

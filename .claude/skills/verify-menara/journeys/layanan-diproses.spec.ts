@@ -4,11 +4,16 @@
  * dapat lagi membatalkan, lalu petugas menolaknya dari DIPROSES.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { Bukti } from "./bukti";
+import { Bukti, pulihkan } from "./bukti";
 
 // Pemohon = Aulia (kepala@test.local), petugas = Nadya (pegawai@test.local), keduanya BPS Provinsi.
 // Kepala satker tidak boleh menjawab tiket orang lain (`tertutupBagi`, spec §3), jadi bukan petugas.
 const NADYA = "10000000-0000-0000-0000-000000000002";
+
+// Penugasan petugas hanya prasyarat; `petugas-layanan` menuntut nol petugas pada instance yang sama.
+test.afterEach(async () => {
+  await pulihkan("DELETE FROM petugas_layanan WHERE pegawai_id = $1", [NADYA]);
+});
 
 test("layanan-diproses: proses, balas, tanpa batal, lalu tolak", async ({ browser }) => {
   const bukti = new Bukti("layanan-diproses");
@@ -29,7 +34,7 @@ test("layanan-diproses: proses, balas, tanpa batal, lalu tolak", async ({ browse
 
   // 1. Pegawai mengajukan permintaan salinan SK.
   await pegawai.goto("/layanan/baru");
-  await pegawai.getByRole("radio", { name: /Permintaan salinan SK/ }).check();
+  await pegawai.getByRole("radio", { name: /Permintaan Salinan SK/ }).check();
   await pegawai.getByLabel("Judul").fill(judul);
   await pegawai.getByLabel("Uraian").fill("SK kenaikan pangkat terakhir.");
   await pegawai.getByRole("button", { name: "Kirim" }).click();
@@ -67,7 +72,9 @@ test("layanan-diproses: proses, balas, tanpa batal, lalu tolak", async ({ browse
   // 3. Pegawai: tidak dapat membatalkan, masih dapat membalas, tiket di tab Terbuka.
   await pegawai.reload();
   await expect(pegawai.getByText("Diproses", { exact: true }).first()).toBeVisible();
-  await expect(pegawai.getByText("Diproses petugas")).toBeVisible();
+  // Redesain layanan: label tunggu "Diproses petugas" disembunyikan karena mengulang badge.
+  await expect(pegawai.getByText("menandai tiket diproses")).toBeVisible();
+  await expect(pegawai.getByText("Diproses petugas")).toHaveCount(0);
   await expect(pegawai.getByRole("button", { name: "Batalkan permintaan" })).toHaveCount(0);
   await pegawai.getByLabel("Balasan").fill("Terima kasih, saya tunggu.");
   await pegawai.getByRole("button", { name: "Kirim balasan" }).click();
