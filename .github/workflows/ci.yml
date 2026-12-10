@@ -5,17 +5,24 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # New advisories land against unchanged deps; catch them on main daily
+  # instead of failing whichever PR runs next. Runs only the dependency audit.
+  schedule:
+    - cron: "17 22 * * *" # 06:17 WITA
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# event_name keeps the scheduled audit from cancelling a push-to-main run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # lint, typecheck, unit + integration dengan gate coverage, build (TESTING.md §8).
   ci:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
     runs-on: [self-hosted, bps6500]
     timeout-minutes: 20
     permissions:
@@ -115,8 +122,11 @@ jobs:
   # promosinya digest, bukan tag (ADR 0003 workspace). Playwright menyerang
   # container produksi, bukan `next start` dari source.
   e2e:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
     runs-on: [self-hosted, bps6500]
-    timeout-minutes: 20
+    # Cold image builds on bps6500 take 10-14 min (3 min on ubuntu-latest);
+    # tests take ~4 min. 20 min cut off runs that were already promoting.
+    timeout-minutes: 30
     permissions:
       contents: read
 
@@ -387,7 +397,7 @@ jobs:
             fi
           done
 
-  # Audit dependency  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
+  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
   security:
     runs-on: [self-hosted, bps6500]
     timeout-minutes: 20
@@ -428,13 +438,14 @@ jobs:
           bun-version-file: package.json
 
       # High menolak dependency rentan; semua pengecualian resolusi didokumentasikan.
+      # The only step that runs on schedule/workflow_dispatch.
       - name: Dependency audit
         run: bun audit --audit-level=high
 
       # Binary resmi dipin versi dan checksum; gitleaks-action butuh lisensi org.
       # Scanner berikut tetap jalan walau audit gagal, agar semua temuan terlihat.
       - name: Install gitleaks
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
         env:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -461,13 +472,13 @@ jobs:
         run: gitleaks git --no-banner --redact --log-opts="HEAD" .
 
       - name: Set up Python for zizmor
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
 
       - name: zizmor
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
         uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
         with:
           # Tanpa GitHub Advanced Security: hasil sebagai anotasi, bukan SARIF.

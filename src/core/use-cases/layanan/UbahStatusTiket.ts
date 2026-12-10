@@ -5,6 +5,7 @@ import {
   type DomainError,
 } from "@/core/errors/domain-error";
 import {
+  STATUS_AKHIR,
   periksaTransisiTiket,
   wajibLampiranPetugas,
   type AlasanTransisiDitolak,
@@ -77,7 +78,8 @@ export class UbahStatusTiket {
           ? { aktivitasPemilikTerakhir: "now" as const }
           : { aktivitasPetugasTerakhir: "now" as const }),
         status: input.ke,
-        ditutupPada: "now",
+        // DIPROSES masih terbuka (surat tugas spec §4).
+        ...(STATUS_AKHIR.has(input.ke) ? { ditutupPada: "now" as const } : {}),
       },
       pada: jamSekarang(this.deps),
       audit: {

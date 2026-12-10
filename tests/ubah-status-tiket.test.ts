@@ -220,3 +220,58 @@ describe("UbahStatusTiket (R2 permintaan)", () => {
     assert.deepEqual(hasil.ok && hasil.value, { status: "DIKABULKAN" });
   });
 });
+
+describe("UbahStatusTiket (DIPROSES)", () => {
+  const proses = (userId = "ptg-kab") => ({ userId, tiketId: "tiket-1", ke: "DIPROSES" as const });
+
+  it("penjawab memproses: tiket tetap terbuka, entri status, stempel petugas", async () => {
+    const { useCase, fake } = bangunPermintaan("SALINAN_SK");
+    const hasil = await useCase.execute(proses());
+    assert.deepEqual(hasil.ok && hasil.value, { status: "DIPROSES" });
+    assert.deepEqual(fake.tulis[0].entri, {
+      jenis: "PERUBAHAN_STATUS",
+      isi: null,
+      statusLama: "TERBUKA",
+      statusBaru: "DIPROSES",
+    });
+    assert.deepEqual(fake.tulis[0].set, {
+      menungguPetugasSejak: null,
+      aktivitasPetugasTerakhir: "now",
+      status: "DIPROSES",
+    });
+  });
+
+  it("status akhir dari DIPROSES menutup tiket", async () => {
+    const { useCase, fake } = bangunPermintaan("PERUBAHAN_DATA");
+    fake.tiket.get("tiket-1")!.status = "DIPROSES";
+    const hasil = await useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DITOLAK", catatan: "Bukan wewenang" });
+    assert.deepEqual(hasil.ok && hasil.value, { status: "DITOLAK" });
+    assert.deepEqual(fake.tulis[0].entri, {
+      jenis: "PERUBAHAN_STATUS",
+      isi: "Bukan wewenang",
+      statusLama: "DIPROSES",
+      statusBaru: "DITOLAK",
+    });
+    assert.equal(fake.tulis[0].set.ditutupPada, "now");
+  });
+
+  it("pemilik tidak dapat membatalkan setelah diproses", async () => {
+    const { useCase, fake } = bangunPermintaan("PERUBAHAN_DATA");
+    fake.tiket.get("tiket-1")!.status = "DIPROSES";
+    const hasil = await useCase.execute({ userId: "pemilik", tiketId: "tiket-1", ke: "DIBATALKAN" });
+    assert.ok(!hasil.ok && hasil.error instanceof ValidationError);
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "TIDAK_TERDAFTAR" });
+    assert.equal(fake.tulis.length, 0);
+  });
+
+  it("batal dari bacaan TERBUKA yang basi kalah CAS bila tiket sudah DIPROSES", async () => {
+    const { useCase, fake } = bangunPermintaan("PERUBAHAN_DATA");
+    const asli = fake.tiket.get("tiket-1")!;
+    fake.store.cariTiket = async () => ({ ...asli, status: "TERBUKA" });
+    asli.status = "DIPROSES";
+    const hasil = await useCase.execute({ userId: "pemilik", tiketId: "tiket-1", ke: "DIBATALKAN" });
+    assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
+    assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "STATUS_SUDAH_BERUBAH" });
+    assert.equal(asli.status, "DIPROSES");
+  });
+});

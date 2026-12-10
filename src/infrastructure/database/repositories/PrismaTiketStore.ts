@@ -1,7 +1,7 @@
 /**
  * Modul: Infrastructure: PrismaTiketStore.ts
  * Tanggung jawab: Persistensi tiket layanan (spec §7). Setiap tulisan pada tiket
- * yang ada berjalan dalam satu transaksi dengan CAS `WHERE status = 'TERBUKA'`
+ * yang ada berjalan dalam satu transaksi dengan CAS status (lihat `tulisPadaTiketTerbuka`)
  * lebih dulu; baru setelah lolos entri, bacaan, dan audit ditulis (spec §7.4).
  * Tidak ada tulis ke Pegawai, tidak ada update/hapus entri (append-only).
  * Lampiran (ADR 0015): `isi` hanya dibaca oleh `ambilLampiran`; query lain
@@ -24,6 +24,7 @@ import type {
 } from "@/core/repositories/ITiketStore";
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import { recordAuditLog } from "@/core/services/audit-log";
+import { STATUS_AKTIF } from "@/core/services/tiket-transisi";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 
 const SELECT_TIKET = {
@@ -190,7 +191,7 @@ export class PrismaTiketStore implements ITiketStore {
     if (!akses) return { rows: [], total: 0 };
     const where: Prisma.TiketWhereInput = {
       ...akses,
-      status: filter.kelompok === "TERBUKA" ? "TERBUKA" : { not: "TERBUKA" },
+      status: filter.kelompok === "TERBUKA" ? { in: [...STATUS_AKTIF] } : { notIn: [...STATUS_AKTIF] },
     };
     const [rows, total] = await Promise.all([
       this.prisma.tiket.findMany({
@@ -287,10 +288,16 @@ export class PrismaTiketStore implements ITiketStore {
     input: TulisPadaTiketTerbuka,
   ): Promise<{ entriId: string } | null> {
     return this.prisma.$transaction(async (tx) => {
-      const { set, pada } = input;
+      const { set, pada, entri: e } = input;
+      const ubahStatus = e.jenis === "PERUBAHAN_STATUS" ? e : null;
       // CAS: baris dikunci sampai transaksi selesai, sehingga tulisan lain menunggu.
+      // Perubahan status memakai status tepat yang divalidasi: batal dari bacaan TERBUKA
+      // yang basi tidak boleh lolos setelah tiket DIPROSES.
       const cas = await tx.tiket.updateMany({
-        where: { id: input.tiketId, status: "TERBUKA" },
+        where: {
+          id: input.tiketId,
+          status: ubahStatus?.statusLama ?? { in: [...STATUS_AKTIF] },
+        },
         data: {
           ...(set.menungguPetugasSejak === null ? { menungguPetugasSejak: null } : {}),
           ...(set.menungguPetugasSejak === "now" ? { menungguPetugasSejak: pada } : {}),
@@ -316,10 +323,10 @@ export class PrismaTiketStore implements ITiketStore {
         data: {
           tiketId: input.tiketId,
           pengirimPegawaiId: input.penulisPegawaiId,
-          jenis: input.entri.jenis,
-          isi: input.entri.isi,
-          statusLama: input.entri.statusLama ?? null,
-          statusBaru: input.entri.statusBaru ?? null,
+          jenis: e.jenis,
+          isi: e.isi,
+          statusLama: ubahStatus?.statusLama ?? null,
+          statusBaru: ubahStatus?.statusBaru ?? null,
           createdAt: new Date(),
         },
         select: { id: true },
@@ -341,7 +348,7 @@ export class PrismaTiketStore implements ITiketStore {
 
   /**
    * Satu query berparameter (spec §12). `tanggapan`: tiket milik sendiri yang
-   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket TERBUKA yang dapat
+   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket `STATUS_AKTIF` yang dapat
    * dijawab pembaca dan dibalas pemilik setelah terakhir dibaca.
    */
   async hitungPemberitahuan(
@@ -375,7 +382,7 @@ export class PrismaTiketStore implements ITiketStore {
       k.tertutup || cabang.length === 0
         ? Prisma.sql`FALSE`
         : Prisma.sql`t.pemilik_pegawai_id <> ${k.pegawaiId}
-            AND t.status::text = 'TERBUKA'
+            AND t.status::text IN (${Prisma.join(STATUS_AKTIF)})
             AND t.menunggu_petugas_sejak IS NOT NULL
             AND ${belumDibaca(Prisma.sql`t.aktivitas_pemilik_terakhir`)}
             AND (${Prisma.join(cabang, " OR ")})`;

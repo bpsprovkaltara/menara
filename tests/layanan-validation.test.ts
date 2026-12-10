@@ -82,8 +82,8 @@ describe("balasTiketSchema", () => {
 });
 
 describe("ubahStatusTiketSchema", () => {
-  it("menerima lima status akhir, menolak TERBUKA", () => {
-    for (const ke of ["SELESAI", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]) {
+  it("menerima DIPROSES dan lima status akhir, menolak TERBUKA", () => {
+    for (const ke of ["DIPROSES", "SELESAI", "DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"]) {
       assert.equal(ubahStatusTiketSchema.safeParse({ ke }).success, true, ke);
     }
     assert.equal(ubahStatusTiketSchema.safeParse({ ke: "TERBUKA" }).success, false);

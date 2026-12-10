@@ -92,7 +92,7 @@ Tiap journey menulis ke `test-results/verify/<feature-id>/` lewat
 `journeys/bukti.ts`:
 
 - `run.json`: fitur, commit, BUILD_ID, URL, waktu.
-- `<langkah>.png` (halaman penuh) dan `<langkah>.aria.yml` (ARIA snapshot)
+- `<langkah>.png` (halaman penuh; viewport ditinggikan sementara karena AppShell menggulir di dalam `<main>`) dan `<langkah>.aria.yml` (ARIA snapshot)
   untuk setiap aksi dan state hasilnya, bukan hanya layar akhir.
 - `<langkah>.db.json`: query baca-saja ke DB verify untuk efek samping
   (baris tertulis, kolom berubah) atau pembanding angka di layar.

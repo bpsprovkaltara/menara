@@ -69,6 +69,20 @@ hanya untuk mencatat daftar barisnya; hit dari run itu tidak dipakai. Berkas yan
 gagal dimuat di luar Next (`src/app/layout.tsx`, impor `next/font`) tidak
 terhitung dan dicetak oleh gate.
 
+### Rebaseline Bun 1.4.5 (2026-12-05)
+
+Bun 1.4.5 menghitung lcov berbeda dari 1.3.14 untuk kode dan test yang sama
+(mis. `coverage-impor-semua` saja: `src/application/composition/` 402/646 baris
+di 1.3.14, 265/679 di 1.4.5). Pengukuran 1.4.5: global lines 72,59% (26595/36637),
+functions 71,77% (1459/2033). Hanya tiga floor yang jatuh di bawah terukur dan
+diturunkan ke sekitar 0,5 di bawahnya; floor lain tetap:
+
+| Area | Metrik | Terukur 1.4.5 | Floor lama -> baru |
+|---|---|---|---|
+| `src/core/use-cases/` | functions | 73,27% (307/419) | 73,5 -> 72,5 |
+| `src/shared/` | functions | 92,00% (92/100) | 94,5 -> 91,5 |
+| `src/application/composition/` | lines | 35,20% (239/679) | 50 -> 34,5 |
+
 Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
 
 | Metrik | Terukur (covered/total) | Threshold (`scripts/coverage-thresholds.json`) |
@@ -368,6 +382,10 @@ E2E menanam worker `a` dan `b` dari akun admin untuk `e2e/isolasi-worker.spec.ts
   saat issue-nya selesai.
 - Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1
   hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
+- Before reading the DB after a UI action, wait for a UI state that only the
+  finished action produces. A `toHaveURL` for the page the test is already on
+  passes at once: `isolasi-worker.spec.ts` waits for the new profile button to
+  become disabled before checking `active_role`.
 - `E2E_BASE_URL` mengganti webServer lokal dengan server luar (mis. image
   produksi di CI); tanpa webServer dan tanpa DB lokal. Akun uji harus sudah
   di-seed di server itu.
@@ -386,9 +404,9 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
 
 | Job | Isi |
 |---|---|
-| `quality` | lint tanpa warning (`--max-warnings 0`), typecheck, `test:coverage` terhadap service Postgres, build |
+| `ci` | lint tanpa warning (`--max-warnings 0`), typecheck, `test:coverage` terhadap service Postgres, build |
 | `e2e` | build image produksi dari `Dockerfile`, jalankan container (`--network host`, entrypoint menjalankan migrasi), seed akun uji dari checkout, lalu Playwright dengan `E2E_BASE_URL` ke container |
-| `security` | `bun audit --audit-level=high`, gitleaks CLI (rentang PR; seluruh riwayat saat push ke main), zizmor |
+| `security` | `bun audit --audit-level=high`, gitleaks CLI (rentang PR; seluruh riwayat saat push ke main), zizmor. On `schedule`/`workflow_dispatch` only the audit runs |
 
 - Env produksi (`NODE_ENV=production`, secret fiktif per run) hanya ada di
   `docker run -e`. Seed berjalan di host dengan `NODE_ENV=test`, karena seed
@@ -399,9 +417,11 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   identitas invocation — revisi, run id, dan platform dari environment CI,
   bukan dari isi bukti — dan menolak sebelum mutasi Docker apa pun bila bukti
   hilang, rusak, tidak lulus, atau milik revisi/run/platform lain. Registry
-  uji hanya loopback HTTP (`127.0.0.1:5000`), container bernama unik per
-  invocation, tanpa sudo dan tanpa menulis trust global Docker; cleanup hanya
-  menghapus container yang benar-benar dibuat invocation itu. Promosi menyalin
+  uji hanya loopback HTTP (`127.0.0.1:<port>`, port dipilih Docker per
+  invocation agar beberapa job di runner yang sama tidak berebut port),
+  container bernama unik per invocation, tanpa sudo dan tanpa menulis trust
+  global Docker; cleanup hanya menghapus container dan tag kandidat yang
+  benar-benar dibuat invocation itu. Promosi menyalin
   manifest di sisi registry dan membaca digest tag kandidat maupun tujuan
   langsung dari registry; tag dibuat hanya bila digest sama dengan bukti.
   Tag `menara:ci` bukan identitas. Registry ikut mati dengan runner. Job ini
@@ -419,9 +439,41 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   kompatibel; ESLint 10 tertahan peer range `eslint-config-next`),
   `js-yaml` 4.3.2 (ESLint), `sharp` 0.35.5 (Next), `source-map-js` 1.2.2
   (PostCSS/Prisma), serta `zod` 4.6.7
-  (eslint-plugin-react-hooks). Bun 1.4+ menulis format `bun.lock`
-  (`lockfileVersion` 2/3) yang tidak terbaca runtime ter-pin 1.3.14;
-  regenerasi lockfile selalu dengan `bunx bun@1.3.14 install`.
+  (eslint-plugin-react-hooks). Regenerasi `bun.lock` selalu dengan Bun
+  ter-pin (`packageManager`, 1.4.5); format lockfile Bun 1.4+ tidak terbaca
+  Bun 1.3.x.
+- **Scheduled audit.** The workflow also runs daily (`schedule`, 22:17 UTC =
+  06:17 WITA) and on `workflow_dispatch`. Those events run only the
+  `security` job's `bun audit --audit-level=high` on `main`; `ci`, `e2e`,
+  gitleaks and zizmor are skipped. The concurrency group includes the event
+  name, so a scheduled run never cancels a push-to-main run. A red scheduled
+  run means a new advisory against unchanged dependencies. The PR-time audit
+  stays blocking, so fix it on `main` in its own PR before it fails
+  unrelated PRs; the schedule only gives the earlier warning. Prefer an in-range lockfile
+  bump (`bunx bun@1.4.5 update <pkg>` or `bunx bun@1.4.5 install` after
+  editing the range); add a root `overrides` entry only when a parent still
+  pins the vulnerable range, and list it in the bullet above.
+- **Dependabot** (`.github/dependabot.yml`): weekly (Monday 06:00 WITA)
+  version updates for the `bun` ecosystem (`bun.lock`) and `github-actions`.
+  Minor and patch npm updates arrive as one grouped PR; majors arrive one per
+  PR; all actions updates are grouped. A 7-day `cooldown` skips releases
+  younger than a week, because PRs install packages on the persistent
+  self-hosted runner. Dependabot's updater runs Bun 1.4.x and reads and writes
+  `bun.lock` lockfileVersion 1–3 (dependabot-core#16485); the repo pins Bun
+  1.4.5, so its lockfile normally installs in CI unchanged. If a Dependabot
+  PR's `bun install --frozen-lockfile` fails anyway, restore `bun.lock` from
+  `main` on the PR branch and run `bunx bun@1.4.5 install` (Bun pinned in
+  `packageManager`) to re-apply only that PR's `package.json` change.
+  Dependabot security updates
+  (alerts) are a separate repository setting.
+- **`e2e` timeout 30 min.** On `bps6500` a cold image build takes 10–14 min
+  (3 min on the earlier `ubuntu-latest` runner) and the tests about 4 min, so
+  the old 20-min limit cut off runs that were already promoting. In the
+  Dockerfile `runner` stage, `COPY --from=deps .../node_modules
+  /opt/prisma/node_modules` is the first layer. It depends only on
+  `package.json` and `bun.lock`, so the runner's BuildKit cache reuses it when only source
+  changes. Earlier it came after the builder layers and was recopied on every
+  run (about 3 min).
 - `.gitleaksignore` memuat fingerprint nilai fiktif di fixture test. Tambah
   entri hanya untuk nilai yang terbukti bukan secret, dengan komentar alasan.
 

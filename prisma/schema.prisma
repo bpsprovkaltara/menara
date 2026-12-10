@@ -1073,6 +1073,7 @@ enum LaciTiket {
 
 enum StatusTiket {
   TERBUKA
+  DIPROSES
   SELESAI
   DIKABULKAN
   DITOLAK
