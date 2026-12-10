@@ -23,6 +23,7 @@ export const LACI_LABEL: Record<LaciTiket, string> = {
 export const JENIS_PERMINTAAN_LABEL: Record<JenisPermintaan, string> = {
   PERUBAHAN_DATA: "Perubahan data",
   SALINAN_SK: "Salinan SK",
+  PERMINTAAN_SK: "Penerbitan SK",
 };
 
 export const KATEGORI_PERUBAHAN_DATA_LABEL: Record<KategoriPerubahanData, string> = {
@@ -115,6 +116,8 @@ export const TEKS_PRESENSI =
 export const TEKS_SALINAN_SK =
   "Petugas akan melampirkan salinan SK pada tiket ini. Sebutkan nomor, tanggal, atau perihal SK bila Anda tahu.";
 
+export const TEKS_PERMINTAAN_SK =
+  "SDM menerbitkan SK baru untuk Anda dan melampirkannya pada tiket ini. Jelaskan SK apa yang dibutuhkan dan dasarnya (mis. kenaikan pangkat, mutasi, pengangkatan).";
 export const TEKS_CUTI =
   "Cuti diajukan di SIPECUT; ajukan konsultasi bila butuh bantuan memakai SIPECUT.";
 
@@ -155,7 +158,8 @@ export function pathTabLayanan(pathname: string, dari: string | null): string {
     : pathname;
 }
 
-export const TEKS_BATAS_LAMPIRAN = "PDF, JPEG, atau PNG; maks. 5 MB per berkas; paling banyak 3 berkas.";
+export const TEKS_BATAS_LAMPIRAN =
+  "PDF, JPEG, PNG, atau DOCX tanpa makro; maks. 5 MB per berkas; paling banyak 3 berkas.";
 export const TEKS_LAMPIRAN_ORANG_LAIN =
   "Jangan melampirkan dokumen pegawai lain kecuali memang diperlukan. Berkas tidak dapat dihapus setelah terkirim.";
 

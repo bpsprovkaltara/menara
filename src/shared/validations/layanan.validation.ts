@@ -38,10 +38,14 @@ const salinanSk = z
   .object({ laci: z.literal("PERMINTAAN"), jenisPermintaan: z.literal("SALINAN_SK"), ...umum })
   .strict();
 
+// PERMINTAAN_SK (permintaan penerbitan SK baru ke SDM): judul dan uraian saja, seperti SALINAN_SK.
+const permintaanSk = z
+  .object({ laci: z.literal("PERMINTAAN"), jenisPermintaan: z.literal("PERMINTAAN_SK"), ...umum })
+  .strict();
 // R3 menambah nomorSk (spec §10.3).
 export const buatTiketSchema = z.union([
   konsultasi,
-  z.discriminatedUnion("jenisPermintaan", [perubahanData, salinanSk]),
+  z.discriminatedUnion("jenisPermintaan", [perubahanData, salinanSk, permintaanSk]),
 ]);
 export type BuatTiketInput = z.infer<typeof buatTiketSchema>;
 

@@ -80,7 +80,7 @@ describe("transisiTersedia dan bolehMembalasTiket", () => {
   });
 });
 
-const permintaan = (jenis: "PERUBAHAN_DATA" | "SALINAN_SK") =>
+const permintaan = (jenis: "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK") =>
   ({ laci: "PERMINTAAN", jenis, dari: "TERBUKA" }) as const;
 
 describe("periksaTransisiTiket (R2 permintaan)", () => {
@@ -149,6 +149,18 @@ describe("periksaTransisiTiket (R2 permintaan)", () => {
     assert.equal(periksaTransisiTiket(dasarSk), "LAMPIRAN_PETUGAS_WAJIB");
   });
 
+  it("PERMINTAAN_SK mengikuti aturan SALINAN_SK: DIKABULKAN wajib lampiran petugas, tanpa catatan", () => {
+    const dasar = { ...permintaan("PERMINTAAN_SK"), ke: "DIKABULKAN", aktor: "PENJAWAB" } as const;
+    assert.equal(periksaTransisiTiket({ ...dasar, adaLampiranPetugas: true }), null);
+    assert.equal(periksaTransisiTiket({ ...dasar, adaLampiranPetugas: false }), "LAMPIRAN_PETUGAS_WAJIB");
+    assert.equal(
+      periksaTransisiTiket({ ...permintaan("PERMINTAAN_SK"), ke: "DITERUSKAN", aktor: "PENJAWAB", catatan: "x" }),
+      "TIDAK_TERDAFTAR",
+    );
+    assert.deepEqual(transisiTersedia("PERMINTAAN", "PERMINTAAN_SK", "TERBUKA", "PENJAWAB"), ["DIPROSES", "DIKABULKAN", "DITOLAK"]);
+    assert.deepEqual(transisiTersedia("PERMINTAAN", "PERMINTAAN_SK", "TERBUKA", "PEMILIK"), ["DIBATALKAN"]);
+    assert.equal(catatanWajib("PERMINTAAN", "PERMINTAAN_SK", "DITOLAK"), true);
+  });
   it("status akhir permintaan tidak punya transisi keluar", () => {
     for (const dari of ["DIKABULKAN", "DITOLAK", "DITERUSKAN", "DIBATALKAN"] as const) {
       assert.equal(
@@ -184,7 +196,7 @@ describe("transisiTersedia (R2)", () => {
 });
 
 describe("DIPROSES (surat tugas spec §4)", () => {
-  const jenisSemua = ["PERUBAHAN_DATA", "SALINAN_SK"] as const;
+  const jenisSemua = ["PERUBAHAN_DATA", "SALINAN_SK", "PERMINTAAN_SK"] as const;
 
   it("penjawab memindahkan TERBUKA ke DIPROSES tanpa catatan", () => {
     for (const jenis of jenisSemua) {

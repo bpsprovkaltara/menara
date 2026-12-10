@@ -257,7 +257,7 @@ describe("AntreanLayananPage (/layanan/antrean)", () => {
     );
   });
 
-  it("baris antrean: pemilik + satker ringkas, peran Menjawab/Membaca, menunggu sejak, tautan dari=antrean", async () => {
+  it("baris antrean: pemilik + satker ringkas, hanya baris baca-saja ditandai Membaca, menunggu sejak, tautan dari=antrean", async () => {
     mocks.listAntrean.mockResolvedValue(
       okv({
         rows: [
@@ -273,8 +273,8 @@ describe("AntreanLayananPage (/layanan/antrean)", () => {
     const html = await renderPage(AntreanLayananPage, { searchParams: searchParamsOf() });
     expect(html).toContain("Rina Pegawai");
     expect(html).toContain("Malinau"); // labelSingkatSatker
-    expect(html).toContain("Menjawab");
-    expect(html).toContain("Membaca");
+    expect(html).not.toContain("Menjawab");
+    expect(html.match(/>Membaca</g)).toHaveLength(1);
     expect(html).toContain("Menunggu Anda"); // PENJAWAB, menunggu sejak terisi
     expect(html).toContain("Menunggu pemilik"); // PEMBACA, menunggu sejak null
     expect(html).not.toContain("BPS Kabupaten Malinau"); // hanya label ringkas
@@ -344,6 +344,10 @@ describe("DetailTiketPage (/layanan/[id])", () => {
     expect(html).toContain("[balas:tiket-abc12345]");
     expect(html).toContain("[tandai-dibaca:tiket-abc12345]");
     expect(html).toContain("[breadcrumb:Cara mengajukan cuti?]");
+    // Status: "Terbuka" polos tidak dibadge; giliran penjawab yang ditonjolkan.
+    expect(html).not.toContain(">Terbuka<");
+    expect(html).toContain("Menunggu Anda");
+    expect(html).toContain('aria-labelledby="judul-tindak-lanjut"');
   });
 
   it("jalur provinsi ditandai di subjudul", async () => {
@@ -430,6 +434,8 @@ describe("DetailTiketPage (/layanan/[id])", () => {
     expect(html).toContain("menandai tiket diteruskan");
     expect(html).toContain("Diteruskan ke provinsi");
     expect(html).toContain("menandai tiket terbuka"); // statusBaru null → status tiket
+    expect(html).toContain(">Pemohon<"); // pg-1 pemilik, dibaca penjawab
+    expect(html).not.toContain(">Petugas<");
   });
 
   it("tiket tertaut: asal + turunan dengan perannya; tanpa tautan bagian tidak muncul", async () => {

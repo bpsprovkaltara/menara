@@ -15,7 +15,7 @@ Di luar lingkup R4: jenis `SALINAN_SK` (butuh laci Permintaan dari R2, lihat §8
 
 | Aturan | Nilai |
 |---|---|
-| Tipe | PDF, JPEG, PNG. Tipe ditentukan dari magic bytes; ekstensi dan `Content-Type` klien tidak dipercaya |
+| Tipe | PDF, JPEG, PNG, DOCX *(DOCX ditambah 2026-12-10, ADR 0015 amandemen)*. Tipe ditentukan dari magic bytes; DOCX juga lolos pemeriksaan struktur ZIP tanpa makro (`infrastructure/layanan/docx.ts`). Ekstensi dan `Content-Type` klien tidak dipercaya |
 | Ukuran | Paling besar 5 MB per berkas; tidak boleh kosong |
 | Jumlah | Paling banyak 3 berkas per pesan |
 | Hapus | Tidak ada. Berkas tidak dapat dihapus setelah terkirim; salah kirim dikabulkan lewat balasan |
@@ -33,7 +33,7 @@ model TiketLampiran {
   entriId     String   @map("entri_id")
   tiketId     String   @map("tiket_id")
   namaTampil  String   @map("nama_tampil") @db.VarChar(120)
-  mimeType    String   @map("mime_type") @db.VarChar(40)
+  mimeType    String   @map("mime_type") @db.VarChar(100) // 40 sebelum amandemen DOCX (tipe DOCX 71 karakter)
   ukuran      Int
   sha256      String   @db.VarChar(64)
   isi         Bytes
@@ -50,7 +50,7 @@ model TiketLampiran {
 
 - `tiketId` disimpan ganda (selain lewat entri) supaya pemeriksaan izin unduhan tidak perlu join.
 - `namaTampil` adalah nama berkas yang sudah dibersihkan (buang path, karakter kontrol, NFKC, batas 120). Nama asli tidak dipakai sebagai nama penyimpanan maupun pada header unduhan tanpa dibersihkan.
-- CHECK di migrasi: `ukuran` antara 1 dan 5242880, `mime_type` dalam tiga nilai, `octet_length(isi) = ukuran`.
+- CHECK di migrasi: `ukuran` antara 1 dan 5242880, `mime_type` dalam empat nilai (tiga sebelum DOCX), `octet_length(isi) = ukuran`.
 - Tidak ada `deletedAt`. Pembatasan jumlah (3 per pesan) ditegakkan di use case dalam transaksi yang sama dengan pembuatan entri.
 - Pesan saja dengan `TiketEntri.isi = null` sah untuk jenis `PESAN` bila ada lampiran (validasi di use case). *(Koreksi saat implementasi 2026-10-21: CHECK R1 `tiket_entri_bentuk` mewajibkan `isi IS NOT NULL` untuk `PESAN`, jadi migrasi R4 mengganti CHECK itu tanpa syarat `isi`. Keberadaan lampiran tidak bisa diperiksa CHECK karena barisnya ditulis sesudah entri.)*
 
@@ -66,7 +66,7 @@ model TiketLampiran {
 | Route | Perubahan |
 |---|---|
 | `POST /api/v1/layanan/tiket` dan `POST /api/v1/layanan/tiket/[id]/balasan` | Menerima `multipart/form-data`: bidang teks seperti sebelumnya, bidang `lampiran` berulang (paling banyak 3). Runtime Node. Batas total badan permintaan 16 MB agar 3 × 5 MB muat; tolak lebih awal bila `Content-Length` melebihi |
-| `GET /api/v1/layanan/tiket/[id]/lampiran/[lampiranId]` | Baru. `requireSession`, `AmbilLampiran`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`. Tipe respons dari kolom `mimeType`, bukan dari klien |
+| `GET /api/v1/layanan/tiket/[id]/lampiran/[lampiranId]` | Baru. `requireSession`, `AmbilLampiran`, `Content-Disposition: attachment` (inline bila `?disposisi=inline` dan tipe PDF/JPEG/PNG; DOCX tidak pernah inline), `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`. Tipe respons dari kolom `mimeType`, bukan dari klien |
 
 Pola validasi unggahan mengikuti `src/app/api/v1/pegawai/sync/preview/route.ts` (`req.formData().catch(() => null)`, pemeriksaan `File`, batas ukuran, `ValidationError`), ditambah magic bytes untuk tiga tipe. Route tidak mengimpor `NextResponse` kecuali pada unduhan biner; bentuknya mengikuti pengecualian response adapter di AGENTS.md. `src/interface-adapters/http/api-response.ts` hanya punya `ok`, `created`, dan `noContent`, jadi unduhan biner butuh helper baru `binary(body, { mimeType, namaTampil })` di berkas itu, supaya route tetap tidak mengimpor `NextResponse`.
 
@@ -74,8 +74,8 @@ Galat: berkas terlalu besar → 400 `LAMPIRAN_TERLALU_BESAR`; tipe tidak diizink
 
 ## 6. UI
 
-- Form buat tiket dan balasan: pemilih berkas (`<input type="file" multiple accept="application/pdf,image/jpeg,image/png">`), daftar berkas terpilih dengan ukuran dan tombol buang sebelum kirim, teks batas ("PDF/JPEG/PNG, maks. 5 MB, 3 berkas"). Peringatan agar tidak melampirkan berkas orang lain tanpa keperluan.
-- Utas: setiap entri menampilkan lampirannya sebagai tautan unduh dengan nama dan ukuran. Tidak ada pratinjau.
+- Form buat tiket dan balasan: `LampiranField` (`<input type="file" multiple>` dengan `accept` PDF/JPEG/PNG/DOCX), seret-dan-lepas, pilihan berikutnya menambah (tidak menimpa), daftar berkas terpilih dengan ikon tipe, nama, ukuran, dan tombol hapus sebelum kirim, teks batas. Peringatan agar tidak melampirkan berkas orang lain tanpa keperluan.
+- Utas: setiap lampiran tampil sebagai baris (ikon tipe, nama, tipe · ukuran) dengan aksi "Lihat" (tab baru, hanya PDF/JPEG/PNG) dan "Unduh". *(Pratinjau ditambah 2026-12-10; sebelumnya tidak ada.)*
 - Tiket yang sudah `SELESAI`: kolom balasan dan pemilih berkas tidak tampil.
 - Mengikuti `DESIGN.md` dan komponen design system BPS (salinan registry di `src/presentation/components/ui/`); keadaan memuat, galat per berkas, dan keyboard/focus diuji manual.
 
@@ -89,9 +89,9 @@ Test terarah (Vitest), TDD:
 - Integrasi hanya ke `menara_test`; migrasi diperiksa SQL-nya (CHECK, indeks).
 - Gerbang akhir: `bun run typecheck`, `bun run lint`, `bun run test`.
 
-## 8. Hubungan dengan `SALINAN_SK`
+## 8. Hubungan dengan `SALINAN_SK` dan `PERMINTAAN_SK`
 
-`SALINAN_SK` adalah jenis laci Permintaan, yang baru ada di R2. Karena R4 dikerjakan sebelum R2, R4 hanya menyediakan lampiran pada Konsultasi. Jenis `SALINAN_SK` dibuka di R2 (lampiran sudah tersedia saat itu), dengan aturan: `DIKABULKAN` untuk `SALINAN_SK` mensyaratkan paling sedikit satu lampiran dari petugas pada tiket itu. Disepakati pemilik 2026-10-13; kontrak §6 dan §11 serta spec induk sudah disesuaikan.
+`SALINAN_SK` adalah jenis laci Permintaan, yang baru ada di R2. Karena R4 dikerjakan sebelum R2, R4 hanya menyediakan lampiran pada Konsultasi. Jenis `SALINAN_SK` dibuka di R2 (lampiran sudah tersedia saat itu), dengan aturan: `DIKABULKAN` untuk `SALINAN_SK` mensyaratkan paling sedikit satu lampiran dari petugas pada tiket itu. Disepakati pemilik 2026-10-13; kontrak §6 dan §11 serta spec induk sudah disesuaikan. `PERMINTAAN_SK` (2026-12-10) memakai aturan yang sama: `DIKABULKAN` mensyaratkan lampiran petugas (`lampiranPetugasWajib` pada `TRANSISI_TIKET`).
 
 ## 9. Risiko
 

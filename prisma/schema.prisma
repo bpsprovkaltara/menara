@@ -1084,6 +1084,7 @@ enum StatusTiket {
 enum JenisPermintaan {
   PERUBAHAN_DATA
   SALINAN_SK
+  PERMINTAAN_SK
 }
 
 enum KategoriPerubahanData {
@@ -1168,7 +1169,7 @@ model TiketLampiran {
   entriId    String   @map("entri_id")
   tiketId    String   @map("tiket_id")
   namaTampil String   @map("nama_tampil") @db.VarChar(120)
-  mimeType   String   @map("mime_type") @db.VarChar(40)
+  mimeType   String   @map("mime_type") @db.VarChar(100)
   ukuran     Int
   sha256     String   @db.VarChar(64)
   isi        Bytes

@@ -26,7 +26,7 @@ function petakanAlasan(alasan: AlasanTransisiDitolak): DomainError {
     case "CATATAN_WAJIB":
       return new ValidationError("Perubahan status tidak valid", details);
     case "LAMPIRAN_PETUGAS_WAJIB":
-      return new ValidationError("Lampirkan salinan SK lebih dulu", details);
+      return new ValidationError("Lampirkan berkas SK lebih dulu", details);
   }
 }
 

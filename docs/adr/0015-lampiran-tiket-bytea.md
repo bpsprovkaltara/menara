@@ -40,3 +40,30 @@ menahan keduanya. Query metadata tiket tidak boleh memuat kolom `bytea`.
 
 **Jalur keluar:** bila volume atau ukuran berkas tumbuh, pindah ke object storage
 dengan memigrasikan isi tabel lampiran; kontrak produk tidak berubah.
+
+## Amandemen 2026-12-10: DOCX diizinkan
+
+Pemilik memutuskan mengizinkan DOCX sebagai lampiran, karena permintaan SK baru dan
+surat tugas memerlukan dokumen yang masih dapat disunting. Penyimpanan, batas ukuran
+(5 MB), jumlah (3 per pesan), dan tidak adanya penghapusan tidak berubah.
+
+- **Tipe diizinkan:** PDF, JPEG, PNG, dan DOCX
+  (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`).
+- **Pemeriksaan DOCX** (`src/infrastructure/layanan/docx.ts`, server saja): tanda ZIP
+  saja tidak cukup. Central directory dibaca dari EOCD; berkas harus memuat
+  `[Content_Types].xml` dan `word/document.xml`, dan tipe bagian utama harus
+  `...wordprocessingml.document.main+xml`. Ditolak: `.docm`/`.dotx` dan tipe berisi
+  `macroEnabled`, `vbaProject.bin`/`vbaData`, bagian `activeX/`, `embeddings/`, dan
+  `customUI`, ZIP64, entri terenkripsi atau ganda, jalur `..`/mutlak, metode kompresi
+  selain simpan/deflate, data setelah EOCD, dan xlsx/pptx/ZIP biasa. Hanya
+  `[Content_Types].xml` yang dikembangkan (maks. 1 MB), sehingga bom dekompresi tidak
+  terjadi. Tanpa pemeriksa, `validasiLampiran` menolak DOCX (gagal tertutup).
+- **Skema:** `tiket_lampiran.mime_type` dilebarkan dari `VARCHAR(40)` ke `VARCHAR(100)`
+  (tipe DOCX 71 karakter) dan CHECK `tiket_lampiran_mime_type` memuat empat nilai.
+  Hanya menambah; baris lama tidak diubah (migrasi `20261210090100_layanan_lampiran_docx`).
+- **Penyajian:** DOCX selalu `Content-Disposition: attachment`. `?disposisi=inline`
+  hanya berlaku untuk PDF/JPEG/PNG (nilai lain jatuh ke attachment, tanpa galat baru);
+  gambar inline diberi `Content-Security-Policy: sandbox`. Pratinjau dibuka di tab baru,
+  tidak di iframe. Otorisasi dan 404 seragam tidak berubah.
+- **Batas yang tetap:** berkas final surat tugas yang ditandatangani hanya PDF (dimiliki
+  #98); aturan itu tidak melonggar karena DOCX kini boleh sebagai lampiran umum.
