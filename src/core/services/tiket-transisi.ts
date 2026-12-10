@@ -1,5 +1,5 @@
 export type LaciTiket = "KONSULTASI" | "PERMINTAAN";
-export type JenisPermintaan = "PERUBAHAN_DATA" | "SALINAN_SK"; // R3: | "NOMOR_SK"
+export type JenisPermintaan = "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK"; // R3: | "NOMOR_SK"
 export type KategoriPerubahanData = "PRESENSI" | "DATA_KEPEGAWAIAN";
 export type StatusTiket =
   | "TERBUKA"
@@ -35,7 +35,7 @@ interface BarisTransisi {
   ke: StatusTiket;
   aktor: AktorTiket;
   catatanWajib: boolean;
-  /** SALINAN_SK: dikabulkan bila petugas sudah melampirkan salinan (spec lampiran §8). */
+  /** SALINAN_SK dan PERMINTAAN_SK: dikabulkan bila petugas sudah melampirkan berkasnya (spec lampiran §8). */
   lampiranPetugasWajib?: true;
 }
 
@@ -63,6 +63,18 @@ export const TRANSISI_TIKET: ReadonlyArray<BarisTransisi> = [
   },
   { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: STATUS_AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
   { laci: "PERMINTAAN", jenis: "SALINAN_SK", dari: DARI_TERBUKA, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
+  { laci: "PERMINTAAN", jenis: "PERMINTAAN_SK", dari: DARI_TERBUKA, ke: "DIPROSES", aktor: "PENJAWAB", catatanWajib: false },
+  {
+    laci: "PERMINTAAN",
+    jenis: "PERMINTAAN_SK",
+    dari: STATUS_AKTIF,
+    ke: "DIKABULKAN",
+    aktor: "PENJAWAB",
+    catatanWajib: false,
+    lampiranPetugasWajib: true,
+  },
+  { laci: "PERMINTAAN", jenis: "PERMINTAAN_SK", dari: STATUS_AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
+  { laci: "PERMINTAAN", jenis: "PERMINTAAN_SK", dari: DARI_TERBUKA, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
 ];
 
 function cariBaris(laci: LaciTiket, jenis: JenisPermintaan | null, ke: StatusTiket) {

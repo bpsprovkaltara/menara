@@ -124,6 +124,12 @@ describe("buatTiketSchema (R2 permintaan)", () => {
     );
   });
 
+  it("PERMINTAAN_SK: judul dan uraian saja; menolak kategori dan bidang asing", () => {
+    const sk = { ...tanpaKategori(permintaan), jenisPermintaan: "PERMINTAAN_SK" };
+    assert.equal(buatTiketSchema.safeParse(sk).success, true);
+    assert.equal(buatTiketSchema.safeParse({ ...sk, kategoriPerubahanData: "PRESENSI" }).success, false);
+    assert.equal(buatTiketSchema.safeParse({ ...sk, nomorSk: "1" }).success, false);
+  });
   it("PERUBAHAN_DATA wajib kategori; SALINAN_SK menolak kategori", () => {
     assert.equal(buatTiketSchema.safeParse(tanpaKategori(permintaan)).success, false);
     assert.equal(
@@ -158,6 +164,7 @@ describe("bukaPermintaanSchema", () => {
 
   it("menolak SALINAN_SK, field tambahan, dan kategori kosong", () => {
     assert.equal(bukaPermintaanSchema.safeParse({ ...sahBuka, jenisPermintaan: "SALINAN_SK" }).success, false);
+    assert.equal(bukaPermintaanSchema.safeParse({ ...sahBuka, jenisPermintaan: "PERMINTAAN_SK" }).success, false);
     assert.equal(bukaPermintaanSchema.safeParse({ ...sahBuka, pemilikPegawaiId: "x" }).success, false);
     assert.equal(bukaPermintaanSchema.safeParse(tanpaKategori(sahBuka)).success, false);
   });

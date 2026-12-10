@@ -43,6 +43,9 @@ describe("presenter layanan", () => {
     expect(labelJenisTiket({ laci: "PERMINTAAN", jenisPermintaan: "SALINAN_SK" })).toBe(
       "Permintaan · Salinan SK",
     );
+    expect(labelJenisTiket({ laci: "PERMINTAAN", jenisPermintaan: "PERMINTAAN_SK" })).toBe(
+      "Permintaan · Penerbitan SK",
+    );
   });
 
   it("labelMenunggu menurut status, stempel, dan peran", () => {

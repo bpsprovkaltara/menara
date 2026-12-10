@@ -184,6 +184,17 @@ describe("BuatTiket (R2 permintaan)", () => {
     assert.deepEqual(dibuat.audit.after, { laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA" });
   });
 
+  it("PERMINTAAN_SK: tersimpan tanpa kategori", async () => {
+    const { useCase, fake } = bangun();
+    await useCase.execute({
+      userId: "pemilik",
+      ...masukan,
+      laci: "PERMINTAAN",
+      jenisPermintaan: "PERMINTAAN_SK",
+    });
+    assert.equal(fake.dibuat[0].jenisPermintaan, "PERMINTAAN_SK");
+    assert.equal(fake.dibuat[0].kategoriPerubahanData, null);
+  });
   it("SALINAN_SK: tanpa kategori", async () => {
     const { useCase, fake } = bangun();
     await useCase.execute({

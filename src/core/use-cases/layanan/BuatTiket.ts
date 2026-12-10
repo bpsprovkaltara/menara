@@ -21,7 +21,7 @@ export type JenisTiketBaru =
       jenisPermintaan: "PERUBAHAN_DATA";
       kategoriPerubahanData: KategoriPerubahanData;
     }
-  | { laci: "PERMINTAAN"; jenisPermintaan: "SALINAN_SK" };
+  | { laci: "PERMINTAAN"; jenisPermintaan: "SALINAN_SK" | "PERMINTAAN_SK" };
 
 export function uraikanJenis(jenis: JenisTiketBaru) {
   return {

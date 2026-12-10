@@ -124,7 +124,7 @@ describe("UbahStatusTiket (R1)", () => {
 });
 
 function bangunPermintaan(
-  jenis: "PERUBAHAN_DATA" | "SALINAN_SK",
+  jenis: "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK",
   utas: EntriRow[] = [],
 ) {
   const fake = buatFakeTiketStore(
@@ -221,6 +221,17 @@ describe("UbahStatusTiket (R2 permintaan)", () => {
   });
 });
 
+describe("UbahStatusTiket (PERMINTAAN_SK)", () => {
+  it("dikabulkan tanpa lampiran petugas: 400; dengan lampiran petugas: lolos", async () => {
+    const tanpa = bangunPermintaan("PERMINTAAN_SK", [entriBerlampiran("pemilik")]);
+    const gagal = await tanpa.useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DIKABULKAN" });
+    assert.ok(!gagal.ok && gagal.error instanceof ValidationError);
+    assert.deepEqual(!gagal.ok && gagal.error.details, { alasan: "LAMPIRAN_PETUGAS_WAJIB" });
+    const dengan = bangunPermintaan("PERMINTAAN_SK", [entriBerlampiran("ptg-kab")]);
+    const lolos = await dengan.useCase.execute({ userId: "ptg-kab", tiketId: "tiket-1", ke: "DIKABULKAN" });
+    assert.deepEqual(lolos.ok && lolos.value, { status: "DIKABULKAN" });
+  });
+});
 describe("UbahStatusTiket (DIPROSES)", () => {
   const proses = (userId = "ptg-kab") => ({ userId, tiketId: "tiket-1", ke: "DIPROSES" as const });
 

@@ -85,11 +85,12 @@ Pengaduan pelanggaran yang tetap tertulis di konsultasi dijawab dengan arahan ke
 
 ## 6. Permintaan
 
-Tiga jenis pada babak ini.
+Tiga jenis pada babak ini, ditambah Permintaan SK (2026-12-10).
 
 | Jenis | Arti dikabulkan |
 |---|---|
 | Salinan Surat Keputusan yang sudah terbit | Petugas melampirkan berkas salinan pada permintaan. Bukan penerbitan nomor baru. Dibuka bersama laci Permintaan, setelah lampiran tiket tersedia. Dikabulkan mensyaratkan paling sedikit satu lampiran dari petugas. |
+| Permintaan SK (penerbitan SK baru) | Pegawai meminta SDM menerbitkan SK baru; petugas melampirkan SK yang diterbitkan. Berbeda dari salinan: SK-nya belum ada. Aturan sama dengan salinan: dikabulkan mensyaratkan paling sedikit satu lampiran dari petugas; tanpa kolom tambahan (judul dan uraian). Tidak dibuka dari konsultasi. |
 | Nomor Surat Keputusan | Petugas mencatat nomor SK yang diberikan tim Kepegawaian ke buku nomor SK satuan kerja pemilik buku. Menara mencatat; Menara tidak menghasilkan atau mengalokasikan nomor. |
 | Perubahan data | Petugas mencatat bahwa perubahan sudah dilakukan dan di sistem mana, atau meneruskannya (§11). Perbaikan presensi menjadi kategori jenis ini. Mesin presensi dan data pegawai tidak berubah lewat tiket. Label **tidak diatur**. |
 
@@ -156,7 +157,7 @@ Menyatukan keputusan 6 dan 8 Oktober 2026 dan jawaban pemilik produk 13 Oktober.
 - Tanggal nomor boleh mundur. Register dibaca petugas pemilik buku dan ADMIN provinsi; pemohon melihat nomornya sendiri.
 - Tidak mengubah keputusan 29 September 2026 bahwa naskah yang disusun Menara tidak bernomor.
 
-**Lampiran.** Lampiran tiket dimajukan dan dirilis sebelum gerbang layanan dibuka di produksi; Salinan SK dibuka sesudahnya, bersama laci Permintaan. Pembaca berkas sama dengan pembaca tiket. Batas awal: PDF, JPEG, dan PNG; 5 MB per berkas; paling banyak 3 berkas per pesan; berkas tidak dapat dihapus setelah terkirim. Nama dan isi berkas tidak ditulis ke log maupun pemberitahuan.
+**Lampiran.** Lampiran tiket dimajukan dan dirilis sebelum gerbang layanan dibuka di produksi; Salinan SK dibuka sesudahnya, bersama laci Permintaan. Pembaca berkas sama dengan pembaca tiket. Tipe: PDF, JPEG, PNG, dan DOCX tanpa makro (amandemen [ADR 0015](adr/0015-lampiran-tiket-bytea.md), 2026-12-10); DOCX selalu diunduh, PDF dan gambar boleh dilihat di tab baru; 5 MB per berkas; paling banyak 3 berkas per pesan; berkas tidak dapat dihapus setelah terkirim. Nama dan isi berkas tidak ditulis ke log maupun pemberitahuan.
 
 **SUPER_ADMIN.** Tidak membaca isi tiket. Nama pembuat dan petugas boleh tampil di log audit, tanpa isi.
 
