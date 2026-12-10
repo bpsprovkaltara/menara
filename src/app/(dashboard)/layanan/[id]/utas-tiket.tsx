@@ -1,12 +1,15 @@
-import { Paperclip } from "lucide-react";
+import { Download, Eye } from "lucide-react";
 import type { EntriRow } from "@/core/repositories/ITiketStore";
 import type { StatusTiket } from "@/core/services/tiket-transisi";
 import type { PeranSaya } from "@/core/use-cases/layanan/muat-tiket-berizin";
 import { cn } from "@/presentation/lib/utils";
-import { fmtUkuran, fmtWaktuWita, statusTiketLabel } from "@/shared/constants/layanan";
+import { fmtWaktuWita, statusTiketLabel } from "@/shared/constants/layanan";
+import { BarisBerkas, jenisBerkas } from "../baris-berkas";
 
 const FOKUS = "rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
+const AKSI_BERKAS =
+  "inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 function inisial(nama: string): string {
   return nama
     .split(/[\s,]+/)
@@ -98,21 +101,41 @@ export function UtasTiket({
                 </p>
               )}
               {e.lampiran.length > 0 && (
-                <ul className="mt-3 flex list-none flex-wrap gap-2 p-0" aria-label="Lampiran">
-                  {e.lampiran.map((l) => (
-                    <li key={l.id} className="max-w-full">
-                      {/* Unduhan API biasa: bukan navigasi in-app, jadi tidak lewat ds-link. */}
-                      <a
-                        href={`/api/v1/layanan/tiket/${tiket.id}/lampiran/${l.id}`}
-                        download={l.namaTampil}
-                        className="inline-flex max-w-full items-center gap-2 rounded-md border border-border-subtle bg-card px-2.5 py-1.5 text-sm transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <span className="min-w-0 truncate font-medium text-primary">{l.namaTampil}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">{fmtUkuran(l.ukuran)}</span>
-                      </a>
-                    </li>
-                  ))}
+                <ul className="mt-3 grid list-none gap-2 p-0 sm:max-w-md" aria-label="Lampiran">
+                  {e.lampiran.map((l) => {
+                    const href = `/api/v1/layanan/tiket/${tiket.id}/lampiran/${l.id}`;
+                    return (
+                      <li key={l.id}>
+                        {/* Unduhan API biasa: bukan navigasi in-app, jadi tidak lewat ds-link. */}
+                        <BarisBerkas
+                          nama={l.namaTampil}
+                          mime={l.mimeType}
+                          ukuran={l.ukuran}
+                          aksi={
+                            <>
+                              {jenisBerkas(l.mimeType, l.namaTampil).bisaDilihat && (
+                                <a
+                                  href={`${href}?disposisi=inline`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={AKSI_BERKAS}
+                                >
+                                  <Eye className="size-4" aria-hidden />
+                                  <span className="sr-only">Lihat {l.namaTampil}</span>
+                                  <span aria-hidden className="hidden sm:inline">Lihat</span>
+                                </a>
+                              )}
+                              <a href={href} download={l.namaTampil} className={AKSI_BERKAS}>
+                                <Download className="size-4" aria-hidden />
+                                <span className="sr-only">Unduh {l.namaTampil}</span>
+                                <span aria-hidden className="hidden sm:inline">Unduh</span>
+                              </a>
+                            </>
+                          }
+                        />
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

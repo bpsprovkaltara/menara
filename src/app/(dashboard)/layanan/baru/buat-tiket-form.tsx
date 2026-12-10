@@ -16,34 +16,24 @@ import {
   TEKS_KIRIM_PROVINSI,
   TEKS_PEMBACA_TIKET,
   TEKS_PRESENSI,
+  TEKS_PERMINTAAN_SK,
   TEKS_SALINAN_SK,
 } from "@/shared/constants/layanan";
 import { BATAS_TIKET, buatTiketSchema } from "@/shared/validations/layanan.validation";
 import { LampiranField, formPesan, galatLampiranKlien } from "../lampiran-field";
 import { PilihanRadio } from "../pilihan-radio";
-
-type Jenis = "KONSULTASI" | "PERUBAHAN_DATA" | "SALINAN_SK";
-
-const PILIHAN_JENIS = [
-  { value: "KONSULTASI", label: "Konsultasi", keterangan: "Tanya jawab urusan kepegawaian." },
-  {
-    value: "PERUBAHAN_DATA",
-    label: "Permintaan perubahan data",
-    keterangan: "Perbaikan presensi atau data kepegawaian Anda.",
-  },
-  { value: "SALINAN_SK", label: "Permintaan salinan SK", keterangan: "Salinan SK Anda dikirim petugas lewat tiket." },
-] as const satisfies ReadonlyArray<{ value: Jenis; label: string; keterangan: string }>;
+import { PilihanJenisTiket, type JenisTiketForm } from "./pilihan-jenis-tiket";
 
 /** Bentuk masukan `buatTiketSchema` menurut jenis yang dipilih. */
-function jenisMasukan(jenis: Jenis, kategori: KategoriPerubahanData): Record<string, string> {
+function jenisMasukan(jenis: JenisTiketForm, kategori: KategoriPerubahanData): Record<string, string> {
   if (jenis === "KONSULTASI") return { laci: "KONSULTASI" };
-  if (jenis === "SALINAN_SK") return { laci: "PERMINTAAN", jenisPermintaan: "SALINAN_SK" };
+  if (jenis === "SALINAN_SK" || jenis === "PERMINTAAN_SK") return { laci: "PERMINTAAN", jenisPermintaan: jenis };
   return { laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA", kategoriPerubahanData: kategori };
 }
 
 export function BuatTiketForm() {
   const router = useRouter();
-  const [jenis, setJenis] = useState<Jenis>("KONSULTASI");
+  const [jenis, setJenis] = useState<JenisTiketForm>("KONSULTASI");
   const [kategori, setKategori] = useState<KategoriPerubahanData>("PRESENSI");
   const [judul, setJudul] = useState("");
   const [uraian, setUraian] = useState("");
@@ -94,13 +84,7 @@ export function BuatTiketForm() {
           <StatusBanner status={galatKlien ? "error" : status} error={galatKlien ?? error} successMessage="Tiket terkirim." />
         </div>
         <p className="text-sm text-muted-foreground">{TEKS_CUTI}</p>
-        <PilihanRadio
-          legend="Jenis tiket"
-          value={jenis}
-          onChange={setJenis}
-          pilihan={PILIHAN_JENIS}
-          disabled={status === "loading"}
-        />
+        <PilihanJenisTiket value={jenis} onChange={setJenis} disabled={status === "loading"} />
         {jenis === "PERUBAHAN_DATA" && (
           <div className="space-y-1">
             <PilihanRadio
@@ -117,6 +101,9 @@ export function BuatTiketForm() {
         )}
         {jenis === "SALINAN_SK" && (
           <p className="text-xs text-muted-foreground">{TEKS_SALINAN_SK}</p>
+        )}
+        {jenis === "PERMINTAAN_SK" && (
+          <p className="text-xs text-muted-foreground">{TEKS_PERMINTAAN_SK}</p>
         )}
         <FormField label="Judul" required>
           <TextInput
