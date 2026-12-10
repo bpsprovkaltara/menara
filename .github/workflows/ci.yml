@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # ready_for_review: drafts skip ci and e2e (see the job `if`), so marking a
+    # PR ready is what starts them.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   # New advisories land against unchanged deps; catch them on main daily
@@ -22,7 +25,8 @@ concurrency:
 jobs:
   # lint, typecheck, unit + integration dengan gate coverage, build (TESTING.md §8).
   ci:
-    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    # Draft PRs skip this job; `security` still runs so secrets are caught early.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
     timeout-minutes: 20
     permissions:
@@ -125,7 +129,8 @@ jobs:
   # promosinya digest, bukan tag (ADR 0003 workspace). Playwright menyerang
   # container produksi, bukan `next start` dari source.
   e2e:
-    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    # Draft PRs skip this job; `security` still runs so secrets are caught early.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
     # Cold image builds on bps6500 take 10-14 min (3 min on ubuntu-latest);
     # tests take ~4 min. 20 min cut off runs that were already promoting.

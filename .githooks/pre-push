@@ -1,0 +1,5 @@
+#!/bin/sh
+# Opt-in: git config core.hooksPath .githooks
+# Skip once: SKIP_PREPUSH=1 git push
+[ -n "$SKIP_PREPUSH" ] && exit 0
+exec env -u NODE_ENV bun run check

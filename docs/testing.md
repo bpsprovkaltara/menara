@@ -431,6 +431,15 @@ atau otorisasi masuk ke tier integration, bukan ke E2E.
   Saat gagal, job mencetak `docker logs` dan mengunggah `e2e-trace`.
 - Semua `uses:` dipin SHA dengan komentar versi; `concurrency` membatalkan run
   PR yang tergantikan.
+- Draft PRs skip `ci` and `e2e` (job-level `if`); marking a PR ready starts
+  them (`ready_for_review` trigger). `security` still runs on drafts. Open
+  one PR per ticket, push to the branch freely: a bare branch push triggers
+  nothing. The workspace policy is `TESTING.md` §8 "PR cadence and CI
+  triggers". An opt-in `pre-push` hook runs `bun run check`:
+  `git config core.hooksPath .githooks` (skip once with `SKIP_PREPUSH=1`).
+- Not done: skipping `e2e` for docs-only PRs. A `changes` job would take a
+  slot on the same two self-hosted runners, so it adds queue wait; revisit
+  if the queue clears.
 - Ambang audit `high`. Override akar di `package.json` hanya dipakai ketika
   dependency induk masih membatasi versi rentan; hapus saat induk mendukung
   perbaikan: `browserslist` 4.28.7 (Next/Babel), `fast-uri` 3.1.9
