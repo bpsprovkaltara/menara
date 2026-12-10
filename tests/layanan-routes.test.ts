@@ -23,6 +23,7 @@ const mocks = hoisted(() => ({
   ringkasan: vi.fn(),
   unduh: vi.fn(),
   buka: vi.fn(),
+  ubahSurat: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({ requireSession: mocks.requireSession }));
@@ -34,6 +35,7 @@ vi.mock("@/application/composition/layanan", () => ({
   resolveRingkasanPemberitahuanLayananUseCase: () => ({ execute: mocks.ringkasan }),
   resolveAmbilLampiranUseCase: () => ({ execute: mocks.unduh }),
   resolveBukaPermintaanDariKonsultasiUseCase: () => ({ execute: mocks.buka }),
+  resolveUbahSuratTugasUseCase: () => ({ execute: mocks.ubahSurat }),
 }));
 
 import { POST as POST_TIKET } from "../src/app/api/v1/layanan/tiket/route";
@@ -43,6 +45,9 @@ import { POST as POST_DIBACA } from "../src/app/api/v1/layanan/tiket/[id]/dibaca
 import { GET as GET_PEMBERITAHUAN } from "../src/app/api/v1/layanan/pemberitahuan/route";
 import { POST as POST_PERMINTAAN } from "../src/app/api/v1/layanan/tiket/[id]/permintaan/route";
 import { GET as GET_LAMPIRAN } from "../src/app/api/v1/layanan/tiket/[id]/lampiran/[lampiranId]/route";
+
+import { PATCH as PATCH_SURAT } from "../src/app/api/v1/layanan/tiket/[id]/surat-tugas/route";
+import { isianSurat } from "./helpers/surat-tugas-fixture";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ctx = { params: Promise.resolve({ id: ID }) };
@@ -417,6 +422,67 @@ describe("berkas route layanan", () => {
       );
       expect(isi, f).not.toMatch(/NextResponse/);
       expect(isi, f).not.toMatch(/role\s*:/);
+    }
+  });
+});
+
+describe("surat tugas: POST tiket dan PATCH data", () => {
+  const BUAT_SURAT = { laci: "PERMINTAAN", jenisPermintaan: "SURAT_TUGAS", kirimKeProvinsi: false };
+  const patch = (body: unknown) =>
+    PATCH_SURAT(
+      new NextRequest("http://localhost/api/v1/layanan/x", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: typeof body === "string" ? body : JSON.stringify(body),
+      }),
+      ctx,
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.requireSession.mockResolvedValue({ user: { id: "user-sesi" } });
+    mocks.buat.mockResolvedValue(ok({ id: ID }));
+    mocks.ubahSurat.mockResolvedValue(ok({ id: ID }));
+  });
+
+  it("POST: bidang suratTugas berupa JSON, divalidasi schema yang sama dengan form", async () => {
+    const res = await POST_TIKET(form({ ...BUAT_SURAT, suratTugas: JSON.stringify(isianSurat()) }));
+    expect(res.status).toBe(201);
+    expect(mocks.buat).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "user-sesi", jenisPermintaan: "SURAT_TUGAS", suratTugas: isianSurat() }),
+    );
+  });
+
+  it("POST: JSON rusak, aturan dilanggar, atau suratTugas hilang → 400 tanpa use case", async () => {
+    for (const suratTugas of ["{rusak", JSON.stringify(isianSurat({ penerima: [] })), undefined]) {
+      const res = await POST_TIKET(form(suratTugas === undefined ? BUAT_SURAT : { ...BUAT_SURAT, suratTugas }));
+      expect(res.status).toBe(400);
+    }
+    expect(mocks.buat).not.toHaveBeenCalled();
+  });
+
+  it("PATCH: meneruskan hanya id sesi dan id tiket", async () => {
+    const res = await patch(isianSurat());
+    expect(res.status).toBe(200);
+    expect(mocks.ubahSurat).toHaveBeenCalledWith({ userId: "user-sesi", tiketId: ID, suratTugas: isianSurat() });
+  });
+
+  it("PATCH: tanpa sesi 401; badan tidak sah 400; use case tidak dipanggil", async () => {
+    expect((await patch("{rusak")).status).toBe(400);
+    expect((await patch({ ...isianSurat(), menimbang: "sisipan" })).status).toBe(400);
+    mocks.requireSession.mockRejectedValue(new AuthenticationError("Belum masuk"));
+    expect((await patch(isianSurat())).status).toBe(401);
+    expect(mocks.ubahSurat).not.toHaveBeenCalled();
+  });
+
+  it("PATCH: galat use case dipetakan (403, 404, 409)", async () => {
+    for (const [galat, status] of [
+      [new AuthorizationError("x"), 403],
+      [new NotFoundError("x"), 404],
+      [new ConflictError("x"), 409],
+    ] as const) {
+      mocks.ubahSurat.mockResolvedValue(err(galat));
+      expect((await patch(isianSurat())).status).toBe(status);
     }
   });
 });

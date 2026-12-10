@@ -39,6 +39,7 @@ export interface UpdateUnitKerjaDTO {
   wilayah?: string;
   /** Divalidasi use case: jabatan aktif berflag pimpinanUnit. */
   jabatanKepalaId?: string;
+  kotaPenetapan?: string | null;
 }
 
 export interface UnitKerjaDependents {

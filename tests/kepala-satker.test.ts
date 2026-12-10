@@ -19,7 +19,7 @@ function unitEntity() {
   return UnitKerja.reconstitute({
     id: UNIT, code: "6504", name: "BPS Kabupaten Nunukan", level: 2, parentId: "prov",
     kepalaId: null, sortOrder: 1, kodeBps: "6504", kodeOrg: "92800", wilayah: "Kab. Nunukan",
-    jabatanKepalaId: JABATAN_KEPALA, jenisSatker: "KABUPATEN", createdById: null,
+    jabatanKepalaId: JABATAN_KEPALA, kotaPenetapan: null, jenisSatker: "KABUPATEN", createdById: null,
     createdAt: new Date("2026-01-01"), updatedAt: new Date("2026-01-01"), deletedAt: null,
   });
 }

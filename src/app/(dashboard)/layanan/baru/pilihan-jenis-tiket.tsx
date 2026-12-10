@@ -1,10 +1,10 @@
 "use client";
 
-import { FilePen, FileStack, MessagesSquare, PencilLine, type LucideIcon } from "lucide-react";
+import { ClipboardList, FilePen, FileStack, MessagesSquare, PencilLine, type LucideIcon } from "lucide-react";
 import { Label } from "@/presentation/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/presentation/components/ui/radio-group";
 
-export type JenisTiketForm = "KONSULTASI" | "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK";
+export type JenisTiketForm = "KONSULTASI" | "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK" | "SURAT_TUGAS";
 
 interface Pilihan {
   value: JenisTiketForm;
@@ -55,6 +55,13 @@ export const PILIHAN_JENIS_TIKET: ReadonlyArray<Pilihan> = [
     ringkas: "Minta salinan pindaian SK yang sudah ada.",
     rincian: "SK sudah terbit; petugas melampirkan salinannya.",
     Ikon: FileStack,
+  },
+  {
+    value: "SURAT_TUGAS",
+    kelompok: "AJUKAN",
+    label: "Permintaan surat tugas",
+    ringkas: "Penugasan pegawai atau mitra untuk suatu kegiatan.",
+    Ikon: ClipboardList,
   },
 ];
 

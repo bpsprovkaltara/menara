@@ -29,6 +29,7 @@ function unitEntity(): UnitKerja {
     jenisSatker: "KABUPATEN",
     wilayah: null,
     jabatanKepalaId: null,
+    kotaPenetapan: null,
     createdById: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),

@@ -7,6 +7,7 @@
 
 import type {
   IPembacaTiketQuery,
+  PegawaiPenerima,
   PembacaTiketTermuat,
 } from "@/core/repositories/IPembacaTiketQuery";
 import type { PembacaTiket } from "@/core/services/gerbang-layanan";
@@ -71,6 +72,29 @@ export class PrismaPembacaTiketQuery implements IPembacaTiketQuery {
     if (!pengguna) return KOSONG;
     const [hasil] = await this.turunkan([pengguna], false);
     return hasil ?? { ...KOSONG, superAdmin: punyaRole(pengguna, "SUPER_ADMIN") };
+  }
+
+  async muatPegawaiAktif(ids?: readonly string[]): Promise<PegawaiPenerima[]> {
+    const baris = await this.prisma.pegawai.findMany({
+      where: { status: "AKTIF", deletedAt: null, ...(ids ? { id: { in: [...ids] } } : {}) },
+      orderBy: { namaLengkap: "asc" },
+      select: {
+        id: true,
+        namaLengkap: true,
+        nip: true,
+        golongan: true,
+        jabatan: true,
+        unitKerja: { select: { name: true } },
+      },
+    });
+    return baris.map((p) => ({
+      pegawaiId: p.id,
+      nama: p.namaLengkap,
+      nip: p.nip,
+      golongan: p.golongan,
+      jabatan: p.jabatan,
+      unitKerjaNama: p.unitKerja.name,
+    }));
   }
 
   async muatKandidatPenjawab(

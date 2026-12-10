@@ -21,9 +21,11 @@ import type {
   TiketRingkasTautan,
   TiketRow,
   TulisPadaTiketTerbuka,
+  UbahSuratTugasData,
 } from "@/core/repositories/ITiketStore";
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import { recordAuditLog } from "@/core/services/audit-log";
+import type { SuratTugasDiubah, SuratTugasRow } from "@/core/services/surat-tugas";
 import { STATUS_AKTIF } from "@/core/services/tiket-transisi";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 
@@ -127,6 +129,25 @@ async function simpanLampiran(
     })),
   });
 }
+
+/** Kolom `@db.Date` dibaca/ditulis sebagai tengah malam UTC. */
+const keTanggal = (s: string) => new Date(`${s}T00:00:00Z`);
+const dariTanggal = (d: Date) => d.toISOString().slice(0, 10);
+
+function kolomSuratTugas(d: SuratTugasDiubah) {
+  return {
+    kegiatan: d.kegiatan,
+    lokasi: d.lokasi,
+    tanggalMulai: keTanggal(d.tanggalMulai),
+    tanggalSelesai: keTanggal(d.tanggalSelesai),
+    untuk: d.untuk,
+    rujukanPengirim: d.rujukanPengirim,
+    rujukanNomor: d.rujukanNomor,
+    rujukanTanggal: d.rujukanTanggal ? keTanggal(d.rujukanTanggal) : null,
+  };
+}
+
+const barisPenerima = (d: SuratTugasDiubah) => d.penerima.map((p, urutan) => ({ ...p, urutan }));
 
 /** Audit tanpa isi tiket (spec §13). */
 async function catatAudit(tx: Tx, tiketId: string, audit: AuditTiket) {
@@ -278,9 +299,83 @@ export class PrismaTiketStore implements ITiketStore {
         select: { id: true },
       });
       await simpanLampiran(tx, tiket.id, entri.id, input.lampiran);
+      if (input.suratTugas) {
+        await tx.suratTugas.create({
+          data: {
+            tiketId: tiket.id,
+            ...kolomSuratTugas(input.suratTugas),
+            menimbang: input.suratTugas.menimbang,
+            mengingat: input.suratTugas.mengingat,
+            penerima: { createMany: { data: barisPenerima(input.suratTugas) } },
+          },
+        });
+      }
       await catatBacaan(tx, tiket.id, input.dibuatOlehPegawaiId, input.pada);
       await catatAudit(tx, tiket.id, input.audit);
       return { id: tiket.id };
+    });
+  }
+
+  async muatSuratTugas(tiketId: string): Promise<SuratTugasRow | null> {
+    const baris = await this.prisma.suratTugas.findUnique({
+      where: { tiketId },
+      select: {
+        kegiatan: true,
+        lokasi: true,
+        tanggalMulai: true,
+        tanggalSelesai: true,
+        untuk: true,
+        rujukanPengirim: true,
+        rujukanNomor: true,
+        rujukanTanggal: true,
+        menimbang: true,
+        mengingat: true,
+        penerima: {
+          orderBy: { urutan: "asc" },
+          select: { jenis: true, pegawaiId: true, nama: true, nomorInduk: true, golongan: true, jabatan: true },
+        },
+      },
+    });
+    if (!baris) return null;
+    return {
+      ...baris,
+      tanggalMulai: dariTanggal(baris.tanggalMulai),
+      tanggalSelesai: dariTanggal(baris.tanggalSelesai),
+      rujukanTanggal: baris.rujukanTanggal && dariTanggal(baris.rujukanTanggal),
+    };
+  }
+
+  async ubahSuratTugas(input: UbahSuratTugasData): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { tiketId, pada } = input;
+      // CAS tepat TERBUKA: sunting yang berpacu dengan "Proses" harus kalah.
+      const cas = await tx.tiket.updateMany({
+        where: { id: tiketId, status: "TERBUKA" },
+        data: { judul: input.judul, aktivitasPemilikTerakhir: pada },
+      });
+      if (cas.count === 0) return false;
+      await tx.tiket.updateMany({
+        where: { id: tiketId, menungguPetugasSejak: null },
+        data: { menungguPetugasSejak: pada },
+      });
+
+      await tx.suratTugas.update({ where: { tiketId }, data: kolomSuratTugas(input.data) });
+      await tx.suratTugasPenerima.deleteMany({ where: { tiketId } });
+      await tx.suratTugasPenerima.createMany({
+        data: barisPenerima(input.data).map((p) => ({ ...p, tiketId })),
+      });
+      await tx.tiketEntri.create({
+        data: {
+          tiketId,
+          pengirimPegawaiId: input.penulisPegawaiId,
+          jenis: "PESAN",
+          isi: input.entri,
+          createdAt: new Date(),
+        },
+      });
+      await catatBacaan(tx, tiketId, input.penulisPegawaiId, pada);
+      await catatAudit(tx, tiketId, input.audit);
+      return true;
     });
   }
 

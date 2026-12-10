@@ -24,6 +24,7 @@ import { StatusTiket } from "../status-tiket";
 import { AksiStatus } from "./aksi-status";
 import { BalasForm } from "./balas-form";
 import { BukaPermintaan } from "./buka-permintaan";
+import { DataSuratTugas } from "./data-surat-tugas";
 import { TandaiDibaca } from "./tandai-dibaca";
 import { UtasTiket } from "./utas-tiket";
 
@@ -34,8 +35,9 @@ export default async function DetailTiketPage({ params }: Params) {
   const { id } = await params;
   const hasil = await resolveGetTiketUseCase().execute({ userId: session.user.id, tiketId: id });
   if (isErr(hasil) && hasil.error instanceof NotFoundError) notFound();
+  const detail = unwrap(hasil);
   const { tiket, utas, peranSaya, bolehMembalas, transisi, gerbangKosong, bolehBukaPermintaan, tautan } =
-    unwrap(hasil);
+    detail;
   const tertaut = [
     ...(tautan.asal ? [{ ...tautan.asal, peran: "Konsultasi asal" }] : []),
     ...tautan.turunan.map((t) => ({ ...t, peran: "Permintaan dari konsultasi ini" })),
@@ -76,6 +78,10 @@ export default async function DetailTiketPage({ params }: Params) {
             ))}
           </ul>
         </SectionCard>
+      )}
+
+      {detail.suratTugas && (
+        <DataSuratTugas tiketId={tiket.id} data={detail.suratTugas} bolehUbah={detail.bolehUbahSuratTugas} />
       )}
 
       {/* Penulis balasan menempel di ujung utas: aksi paling sering, tepat di bawah pesan terakhir. */}

@@ -1,6 +1,7 @@
 import type { IGerbangLayananQuery } from "@/core/repositories/IGerbangLayananQuery";
 import type {
   IPembacaTiketQuery,
+  PegawaiPenerima,
   PembacaTiketTermuat,
 } from "@/core/repositories/IPembacaTiketQuery";
 import type {
@@ -11,8 +12,10 @@ import type {
   LampiranBerisi,
   TiketRow,
   TulisPadaTiketTerbuka,
+  UbahSuratTugasData,
 } from "@/core/repositories/ITiketStore";
 import { evaluasiKriteria } from "@/core/services/akses-tiket";
+import type { SuratTugasRow } from "@/core/services/surat-tugas";
 import { STATUS_AKTIF } from "@/core/services/tiket-transisi";
 import type { KonteksGerbang, PembacaTiket } from "@/core/services/gerbang-layanan";
 
@@ -40,6 +43,7 @@ export function pembaca(
 export function buatFakePembacaQuery(
   peta: Record<string, PembacaTiketTermuat>,
   kandidat: PembacaTiket[] = [],
+  pegawaiAktif: PegawaiPenerima[] = [],
 ): IPembacaTiketQuery & { dipanggilKandidat: string[][] } {
   const dipanggilKandidat: string[][] = [];
   return {
@@ -50,6 +54,9 @@ export function buatFakePembacaQuery(
     async muatKandidatPenjawab(ids) {
       dipanggilKandidat.push([...ids]);
       return kandidat;
+    },
+    async muatPegawaiAktif(ids) {
+      return ids ? pegawaiAktif.filter((p) => ids.includes(p.pegawaiId)) : pegawaiAktif;
     },
   };
 }
@@ -112,6 +119,8 @@ export function buatFakeTiketStore(
   const tulis: TulisPadaTiketTerbuka[] = [];
   const dibuat: Parameters<ITiketStore["buatTiket"]>[0][] = [];
   const dibaca: Array<{ tiketId: string; pegawaiId: string; pada: Date }> = [];
+  const suratTugas = new Map<string, SuratTugasRow>();
+  const diubah: UbahSuratTugasData[] = [];
   let urut = 0;
 
   const store: ITiketStore = {
@@ -163,7 +172,20 @@ export function buatFakeTiketStore(
           dikecualikanPegawaiIds: [...input.dikecualikanPegawaiIds],
         }),
       );
+      if (input.suratTugas) suratTugas.set(id, input.suratTugas);
       return { id };
+    },
+    async muatSuratTugas(tiketId) {
+      return suratTugas.get(tiketId) ?? null;
+    },
+    async ubahSuratTugas(input) {
+      const t = tiket.get(input.tiketId);
+      const lama = suratTugas.get(input.tiketId);
+      if (!t || !lama || t.status !== "TERBUKA") return false;
+      diubah.push(input);
+      t.judul = input.judul;
+      suratTugas.set(input.tiketId, { ...lama, ...input.data });
+      return true;
     },
     async tulisPadaTiketTerbuka(input) {
       const t = tiket.get(input.tiketId);
@@ -187,7 +209,7 @@ export function buatFakeTiketStore(
       return hitung;
     },
   };
-  return { store, tiket, tulis, dibuat, dibaca, daftarArgs };
+  return { store, tiket, tulis, dibuat, dibaca, daftarArgs, suratTugas, diubah };
 }
 
 export function lampiranFake(sebagian: Partial<LampiranBaru> = {}): LampiranBaru {

@@ -24,6 +24,7 @@ export const JENIS_PERMINTAAN_LABEL: Record<JenisPermintaan, string> = {
   PERUBAHAN_DATA: "Perubahan data",
   SALINAN_SK: "Salinan SK",
   PERMINTAAN_SK: "Penerbitan SK",
+  SURAT_TUGAS: "Surat tugas",
 };
 
 export const KATEGORI_PERUBAHAN_DATA_LABEL: Record<KategoriPerubahanData, string> = {
@@ -118,6 +119,10 @@ export const TEKS_SALINAN_SK =
 
 export const TEKS_PERMINTAAN_SK =
   "SDM menerbitkan SK baru untuk Anda dan melampirkannya pada tiket ini. Jelaskan SK apa yang dibutuhkan dan dasarnya (mis. kenaikan pangkat, mutasi, pengangkatan).";
+
+export const TEKS_SURAT_TUGAS =
+  "Untuk surat tugas yang ditandatangani kepala satuan kerja. Penugasan yang memerlukan SPD atau anggaran perjalanan tetap lewat Selindo. Lampirkan undangan bila ada.";
+
 export const TEKS_CUTI =
   "Cuti diajukan di SIPECUT; ajukan konsultasi bila butuh bantuan memakai SIPECUT.";
 

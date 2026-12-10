@@ -1,5 +1,6 @@
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import type { JalurTiket } from "@/core/services/gerbang-layanan";
+import type { SuratTugasDiubah, SuratTugasRow } from "@/core/services/surat-tugas";
 import type {
   JenisPermintaan,
   KategoriPerubahanData,
@@ -96,7 +97,7 @@ export type TiketRingkasTautan = Pick<
 /** Audit tanpa isi: tidak ada judul, uraian, atau catatan (spec §13). */
 export interface AuditTiket {
   actorUserId: string;
-  action: "CREATE" | "STATUS";
+  action: "CREATE" | "STATUS" | "UPDATE";
   before: object | null;
   after: object | null;
 }
@@ -123,6 +124,19 @@ export interface BuatTiketData {
   dikecualikanPegawaiIds: readonly string[];
   /** Dilampirkan pada entri PESAN pembuka. */
   lampiran: readonly LampiranBaru[];
+  /** Hanya `jenisPermintaan` SURAT_TUGAS; ditulis dalam transaksi yang sama. */
+  suratTugas?: SuratTugasRow;
+  pada: Date;
+  audit: AuditTiket;
+}
+
+export interface UbahSuratTugasData {
+  tiketId: string;
+  penulisPegawaiId: string;
+  judul: string;
+  data: SuratTugasDiubah;
+  /** Teks entri PESAN penanda perubahan. */
+  entri: string;
   pada: Date;
   audit: AuditTiket;
 }
@@ -166,6 +180,12 @@ export interface ITiketStore {
   ): Promise<{ asal: TiketRingkasTautan | null; turunan: TiketRingkasTautan[] }>;
   /** Satu transaksi: tiket + entri PESAN pertama + lampiran + bacaan pembuat + audit. */
   buatTiket(input: BuatTiketData): Promise<{ id: string }>;
+  muatSuratTugas(tiketId: string): Promise<SuratTugasRow | null>;
+  /**
+   * Satu transaksi dengan CAS `status = 'TERBUKA'` tepat (bukan STATUS_AKTIF): data,
+   * penerima diganti utuh, entri PESAN, bacaan, audit. `false` = sudah tidak TERBUKA.
+   */
+  ubahSuratTugas(input: UbahSuratTugasData): Promise<boolean>;
   /**
    * Satu transaksi dengan CAS lebih dulu (spec §7.4): `WHERE id AND status = entri.statusLama`
    * untuk perubahan status, selain itu `status IN STATUS_AKTIF`.
