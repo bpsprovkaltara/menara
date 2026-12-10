@@ -485,6 +485,40 @@ describeRunIf(databaseUrl)("layanan tiket (DB uji)", () => {
       expect(await store.muatUtas(id)).toHaveLength(sebelum);
     });
 
+    it("DOCX (tipe 71 karakter) tersimpan utuh dan bisa diambil; tipe lain tetap ditolak CHECK", async () => {
+      const docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const id = await buat(peg.pemilikKab, satkerKab, "SATKER");
+      expect((await balas(id, lampiran({ mimeType: docx, namaTampil: "usulan.docx" }))) !== null).toBe(true);
+      const entri = (await store.muatUtas(id)).at(-1)!;
+      expect(entri.lampiran[0]).toMatchObject({ mimeType: docx, namaTampil: "usulan.docx" });
+      expect((await store.ambilLampiran(id, entri.lampiran[0].id))?.mimeType).toBe(docx);
+      await expect(balas(id, lampiran({ mimeType: `${docx}.macroEnabled` }))).rejects.toThrow();
+    });
+
+    it("PERMINTAAN_SK: tiket dibuat tanpa kategori; CHECK kategori hanya untuk PERUBAHAN_DATA tetap berlaku", async () => {
+      const { id } = await store.buatTiket({
+        laci: "PERMINTAAN",
+        jenisPermintaan: "PERMINTAAN_SK",
+        judul: `${uji} permintaan sk`,
+        uraian: "Mohon SK baru",
+        pemilikPegawaiId: peg.pemilikKab,
+        dibuatOlehPegawaiId: peg.pemilikKab,
+        satkerId: satkerKab,
+        jalur: "SATKER",
+        dikecualikanPegawaiIds: [],
+        lampiran: [],
+        aktivitasPetugasTerakhir: "now",
+        pada: new Date(),
+        audit: { actorUserId: "uji", action: "CREATE", before: null, after: null },
+      });
+      tiketUji.push(id);
+      await expect(
+        Promise.resolve(
+          prisma.$executeRawUnsafe(`UPDATE tiket SET kategori_perubahan_data = 'PRESENSI' WHERE id = $1`, id),
+        ),
+      ).rejects.toThrow();
+    });
+
     it("buatTiket dengan lampiran tidak sah tidak meninggalkan tiket", async () => {
       const judul = `${uji} atomik`;
       await expect(

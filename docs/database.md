@@ -304,7 +304,7 @@ Constraint/index eksplisit: `@@unique([pegawaiId, periode, modul, pengusulId])`;
 
 ### `tiket` — `Tiket`
 
-Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_permintaan` `PERUBAHAN_DATA`/`SALINAN_SK`; `kategori_perubahan_data` hanya untuk perubahan data). `asal_tiket_id` menautkan permintaan ke konsultasi asal, FK RESTRICT ke `tiket` sendiri. Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
+Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_permintaan` `PERUBAHAN_DATA`/`SALINAN_SK`/`PERMINTAAN_SK`; `kategori_perubahan_data` hanya untuk perubahan data). `asal_tiket_id` menautkan permintaan ke konsultasi asal, FK RESTRICT ke `tiket` sendiri. Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
 
 PK/unique field: `id                       String      @id @default(uuid())`.
 
@@ -324,7 +324,7 @@ Lampiran pesan tiket (R4), append-only dan tanpa `deletedAt`. Isi berkas di kolo
 
 PK/unique field: `id         String   @id @default(uuid())`.
 
-Constraint/index eksplisit: `@@unique([entriId, urutan])` (`urutan` = posisi unggah 0-based; `created_at` seri dalam satu transaksi), CHECK `tiket_lampiran_urutan`: `urutan BETWEEN 0 AND 2`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png')`.
+Constraint/index eksplisit: `@@unique([entriId, urutan])` (`urutan` = posisi unggah 0-based; `created_at` seri dalam satu transaksi), CHECK `tiket_lampiran_urutan`: `urutan BETWEEN 0 AND 2`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png', '<tipe DOCX>')` (kolom `mime_type` `VARCHAR(100)`; melebar dari 40 untuk DOCX, ADR 0015 amandemen 2026-12-10).
 
 ### `tiket_bacaan` — `TiketBacaan`
 

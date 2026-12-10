@@ -62,17 +62,17 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 
 | Endpoint | Body | Sukses |
 |---|---|---|
-| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` (tanpa kategori); `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` / `PERMINTAAN_SK` (permintaan penerbitan SK baru; tanpa kategori); `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `DIPROSES`/`SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1; `DIPROSES` tanpa catatan, lihat spec surat tugas §4) | 200 `{ status }` |
 | `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Hanya penjawab konsultasi TERBUKA | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/dibaca` | – | 204 |
-| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | – | 200 biner, `Content-Disposition: attachment`, `nosniff`, `Cache-Control: private, no-store` |
+| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | Query opsional `disposisi=inline` | 200 biner, `Content-Disposition: attachment` (inline hanya bila diminta dan tipenya PDF/JPEG/PNG; DOCX selalu attachment), `nosniff`, `Cache-Control: private, no-store`; gambar inline memakai CSP `sandbox` |
 | `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, label hanya angka |
 
-Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG dari magic bytes, 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
+Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG/DOCX dari magic bytes (DOCX juga diperiksa strukturnya, tanpa makro: ADR 0015 amandemen 2026-12-10), 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
 
-Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `PETUGAS_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
+Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK atau PERMINTAAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `PETUGAS_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
 
 ## Inventaris endpoint
 

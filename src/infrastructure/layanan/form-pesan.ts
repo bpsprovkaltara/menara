@@ -8,6 +8,7 @@
 
 import { createHash } from "node:crypto";
 import { ValidationError } from "@/core/errors/domain-error";
+import { periksaDocx } from "./docx";
 import type { LampiranBaru } from "@/core/repositories/ITiketStore";
 import {
   BATAS_LAMPIRAN,
@@ -51,6 +52,7 @@ export async function bacaFormPesan(
     await Promise.all(
       berkas.map(async (f) => ({ nama: f.name, isi: new Uint8Array(await f.arrayBuffer()) })),
     ),
+    periksaDocx,
   );
   if (!hasil.ok) throw galat(hasil.error);
 

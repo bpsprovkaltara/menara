@@ -11,6 +11,8 @@ import {
   NotFoundError,
 } from "../src/core/errors/domain-error";
 import { err, ok } from "../src/shared-kernel/result";
+import { MIME_DOCX } from "../src/shared/utils/lampiran";
+import { buatDocx } from "./helpers/zip";
 
 const mocks = hoisted(() => ({
   requireSession: vi.fn(),
@@ -249,6 +251,17 @@ describe("lampiran pada POST /tiket dan /balasan (R4)", () => {
     expect(Array.from(lampiran[0].isi)).toEqual(Array.from(PDF));
   });
 
+  it("DOCX sah diterima sebagai MIME DOCX; .docm berekstensi .docx ditolak", async () => {
+    mocks.buat.mockResolvedValueOnce(ok({ id: ID }));
+    const sah = await POST_TIKET(form({ ...BUAT_SAH, uraian: "" }, false, [berkas(buatDocx(), "usulan.docx")]));
+    expect(sah.status).toBe(201);
+    expect(mocks.buat.mock.calls.at(-1)?.[0].lampiran[0].mimeType).toBe(MIME_DOCX);
+    const docm = buatDocx([], "application/vnd.ms-word.document.macroEnabled.main+xml");
+    const res = await POST_TIKET(form({ ...BUAT_SAH, uraian: "" }, false, [berkas(docm, "makro.docx")]));
+    expect(res.status).toBe(400);
+    expect((await res.json()).details).toEqual({ alasan: "LAMPIRAN_TIPE_TIDAK_DIIZINKAN" });
+  });
+
   it("4 berkas: 400 LAMPIRAN_TERLALU_BANYAK tanpa memanggil use case", async () => {
     const empat = Array.from({ length: 4 }, (_, i) => berkas(PDF, `${i}.pdf`));
     const res = await POST_BALASAN(form({ isi: "x" }, false, empat), ctx);
@@ -311,6 +324,38 @@ describe("GET /tiket/[id]/lampiran/[lampiranId]", () => {
     );
     expect(Array.from(new Uint8Array(await res.arrayBuffer()))).toEqual(Array.from(PDF));
     expect(mocks.unduh).toHaveBeenCalledWith({ userId: "user-1", tiketId: ID, lampiranId: "lamp-1" });
+  });
+
+  const getInline = (q: string) =>
+    GET_LAMPIRAN(new NextRequest(`http://localhost/x?disposisi=${q}`), ctxL);
+  const lampiran = (mimeType: string, namaTampil: string) =>
+    ok({ id: "lamp-1", namaTampil, mimeType, ukuran: PDF.length, isi: PDF });
+
+  it("?disposisi=inline: PDF dan gambar tampil inline; gambar diberi CSP sandbox", async () => {
+    mocks.unduh.mockResolvedValueOnce(lampiran("application/pdf", "sk.pdf"));
+    const pdf = await getInline("inline");
+    expect(pdf.headers.get("content-disposition")).toMatch(/^inline; /);
+    expect(pdf.headers.get("x-content-type-options")).toBe("nosniff");
+    mocks.unduh.mockResolvedValueOnce(lampiran("image/png", "scan.png"));
+    const png = await getInline("inline");
+    expect(png.headers.get("content-disposition")).toMatch(/^inline; /);
+    expect(png.headers.get("content-security-policy")).toContain("sandbox");
+  });
+
+  it("DOCX dan nilai tak dikenal tetap attachment, tanpa galat 400", async () => {
+    mocks.unduh.mockResolvedValueOnce(lampiran(MIME_DOCX, "usulan.docx"));
+    const docx = await getInline("inline");
+    expect(docx.status).toBe(200);
+    expect(docx.headers.get("content-disposition")).toMatch(/^attachment; /);
+    mocks.unduh.mockResolvedValueOnce(lampiran("application/pdf", "sk.pdf"));
+    const aneh = await getInline("<script>");
+    expect(aneh.status).toBe(200);
+    expect(aneh.headers.get("content-disposition")).toMatch(/^attachment; /);
+  });
+
+  it("inline tidak melewati 404 seragam bagi yang tidak berhak", async () => {
+    mocks.unduh.mockResolvedValueOnce(err(new NotFoundError("Tiket tidak ditemukan")));
+    expect((await getInline("inline")).status).toBe(404);
   });
 
   it("tanpa sesi 401; tidak berhak 404", async () => {
