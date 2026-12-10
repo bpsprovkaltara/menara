@@ -1,5 +1,5 @@
 export type LaciTiket = "KONSULTASI" | "PERMINTAAN";
-export type JenisPermintaan = "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK"; // R3: | "NOMOR_SK"
+export type JenisPermintaan = "PERUBAHAN_DATA" | "SALINAN_SK" | "PERMINTAAN_SK" | "SURAT_TUGAS"; // R3: | "NOMOR_SK"
 export type KategoriPerubahanData = "PRESENSI" | "DATA_KEPEGAWAIAN";
 export type StatusTiket =
   | "TERBUKA"
@@ -75,6 +75,10 @@ export const TRANSISI_TIKET: ReadonlyArray<BarisTransisi> = [
   },
   { laci: "PERMINTAAN", jenis: "PERMINTAAN_SK", dari: STATUS_AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
   { laci: "PERMINTAAN", jenis: "PERMINTAAN_SK", dari: DARI_TERBUKA, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
+  // Surat tugas §4: tanpa baris DIKABULKAN, hanya unggah naskah final yang boleh mengabulkan.
+  { laci: "PERMINTAAN", jenis: "SURAT_TUGAS", dari: DARI_TERBUKA, ke: "DIPROSES", aktor: "PENJAWAB", catatanWajib: false },
+  { laci: "PERMINTAAN", jenis: "SURAT_TUGAS", dari: STATUS_AKTIF, ke: "DITOLAK", aktor: "PENJAWAB", catatanWajib: true },
+  { laci: "PERMINTAAN", jenis: "SURAT_TUGAS", dari: DARI_TERBUKA, ke: "DIBATALKAN", aktor: "PEMILIK", catatanWajib: false },
 ];
 
 function cariBaris(laci: LaciTiket, jenis: JenisPermintaan | null, ke: StatusTiket) {

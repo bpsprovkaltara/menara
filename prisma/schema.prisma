@@ -204,6 +204,8 @@ model UnitKerja {
   jenisSatker        JenisSatker? @map("jenis_satker")
   /// Teks kolom Wilayah SIMPEG, mis. "Kab. Nunukan". Bersama kodeOrg menjadi kunci impor.
   wilayah            String?      @map("wilayah")
+  /// Kota pada "tempat, tanggal" surat tugas, mis. "Tanjung Selor".
+  kotaPenetapan      String?      @map("kota_penetapan") @db.VarChar(100)
   /// Jabatan resmi kepala unit ini (flag pimpinanUnit). Syarat penetapan kepala.
   jabatanKepalaId    String?      @map("jabatan_kepala_id")
   /// Jabatan yang berperan sebagai Kepala Bagian Umum. Hanya satker provinsi;
@@ -467,6 +469,7 @@ model Pegawai {
   tiketBacaan           TiketBacaan[]            @relation("TiketBacaanPegawai")
   abkNameMappings       AbkNameMapping[]
   abkConflicts          AbkConflictObservation[]
+  suratTugasPenerima    SuratTugasPenerima[]
 
   @@index([unitKerjaId])
   @@index([status])
@@ -1085,6 +1088,7 @@ enum JenisPermintaan {
   PERUBAHAN_DATA
   SALINAN_SK
   PERMINTAAN_SK
+  SURAT_TUGAS
 }
 
 enum KategoriPerubahanData {
@@ -1132,11 +1136,61 @@ model Tiket {
   entri      TiketEntri[]
   bacaan     TiketBacaan[]
   lampiran   TiketLampiran[]
+  suratTugas SuratTugas?
 
   @@index([pemilikPegawaiId, status])
   @@index([satkerId, jalur, status, menungguPetugasSejak])
   @@index([asalTiketId])
   @@map("tiket")
+}
+
+enum JenisPenerimaSuratTugas {
+  PEGAWAI
+  MITRA
+}
+
+/// 1:1 dengan Tiket berjenis SURAT_TUGAS (spec surat tugas §5).
+model SuratTugas {
+  tiketId         String    @id @map("tiket_id")
+  kegiatan        String    @db.VarChar(300)
+  lokasi          String    @db.VarChar(300)
+  tanggalMulai    DateTime  @map("tanggal_mulai") @db.Date
+  tanggalSelesai  DateTime  @map("tanggal_selesai") @db.Date
+  untuk           String    @db.VarChar(2000)
+  rujukanPengirim String?   @map("rujukan_pengirim") @db.VarChar(300)
+  rujukanNomor    String?   @map("rujukan_nomor") @db.VarChar(150)
+  rujukanTanggal  DateTime? @map("rujukan_tanggal") @db.Date
+  /// Disalin dari bawaan saat dibuat; perubahan bawaan tidak mengubah tiket lama.
+  menimbang       String    @db.VarChar(2000)
+  mengingat       String[]
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  tiket    Tiket                @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+  penerima SuratTugasPenerima[]
+
+  @@map("surat_tugas")
+}
+
+/// Orang yang ditugaskan, urut sesuai surat. Baris diganti utuh saat pemohon menyunting.
+model SuratTugasPenerima {
+  id         String                  @id @default(uuid())
+  tiketId    String                  @map("tiket_id")
+  urutan     Int
+  jenis      JenisPenerimaSuratTugas
+  pegawaiId  String?                 @map("pegawai_id")
+  nama       String                  @db.VarChar(200)
+  /// NIP atau SOBAT ID.
+  nomorInduk String?                 @map("nomor_induk") @db.VarChar(30)
+  golongan   String?                 @db.VarChar(10)
+  jabatan    String                  @db.VarChar(300)
+
+  suratTugas SuratTugas @relation(fields: [tiketId], references: [tiketId], onDelete: Cascade)
+  pegawai    Pegawai?   @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+
+  @@unique([tiketId, urutan])
+  @@index([pegawaiId])
+  @@map("surat_tugas_penerima")
 }
 
 /// Append-only: tanpa deletedAt dan tanpa update (docs/database.md "Aturan akses data").

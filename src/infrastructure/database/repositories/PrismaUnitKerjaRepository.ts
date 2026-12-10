@@ -24,6 +24,7 @@ function mapToEntity(raw: {
   jenisSatker: JenisSatker | null;
   wilayah: string | null;
   jabatanKepalaId: string | null;
+  kotaPenetapan: string | null;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -42,6 +43,7 @@ function mapToEntity(raw: {
     jenisSatker: raw.jenisSatker,
     wilayah: raw.wilayah,
     jabatanKepalaId: raw.jabatanKepalaId,
+    kotaPenetapan: raw.kotaPenetapan,
     createdById: raw.createdById,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -138,6 +140,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
         ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
         ...(dto.wilayah !== undefined && { wilayah: dto.wilayah }),
         ...(dto.jabatanKepalaId !== undefined && { jabatanKepalaId: dto.jabatanKepalaId }),
+        ...(dto.kotaPenetapan !== undefined && { kotaPenetapan: dto.kotaPenetapan }),
       },
     });
     return mapToEntity(raw);

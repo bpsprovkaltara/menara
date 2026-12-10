@@ -18,7 +18,8 @@ describe("buatTiketSchema (R1)", () => {
   it("menerima konsultasi yang sah dan memangkas spasi tepi", () => {
     const hasil = buatTiketSchema.safeParse({ ...sah, judul: "  Judul sah  " });
     assert.equal(hasil.success, true);
-    assert.equal(hasil.data?.judul, "Judul sah");
+    assert.ok(hasil.data && "judul" in hasil.data);
+    assert.equal(hasil.data.judul, "Judul sah");
   });
 
   it("menolak laci PERMINTAAN tanpa jenis", () => {

@@ -17,13 +17,23 @@ import { buatTiketSchema } from "@/shared/validations/layanan.validation";
 
 export const runtime = "nodejs";
 
-/** POST — Buat tiket konsultasi. */
+/** Bidang `suratTugas` adalah JSON di dalam multipart; yang rusak dibiarkan agar Zod menolak. */
+function bacaJson(teks: string): unknown {
+  try {
+    return JSON.parse(teks);
+  } catch {
+    return teks;
+  }
+}
+
+/** POST — Buat tiket konsultasi atau permintaan. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
     const session = await requireSession();
     const { bidang, lampiran } = await bacaFormPesan(req);
     const parsed = buatTiketSchema.safeParse({
       ...bidang,
+      ...(bidang.suratTugas !== undefined && { suratTugas: bacaJson(bidang.suratTugas) }),
       kirimKeProvinsi: bidangBoolean(bidang.kirimKeProvinsi),
     });
     if (!parsed.success) {

@@ -4,7 +4,19 @@ export interface PembacaTiketTermuat extends PembacaTiket {
   satkerId: string | null;
 }
 
+/** Fakta pegawai yang dibekukan ke surat tugas. */
+export interface PegawaiPenerima {
+  pegawaiId: string;
+  nama: string;
+  nip: string;
+  golongan: string;
+  jabatan: string;
+  unitKerjaNama: string;
+}
+
 export interface IPembacaTiketQuery {
+  /** Pegawai AKTIF semua satker, urut nama. Tanpa `ids`: semuanya. */
+  muatPegawaiAktif(ids?: readonly string[]): Promise<PegawaiPenerima[]>;
   /**
    * Membaca ulang dari DB pada setiap pemanggilan (spec §7.2). User tidak ada,
    * nonaktif, atau terhapus: `pegawaiId` dan semua flag pembuka akses `null`/`false`.

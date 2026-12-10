@@ -62,7 +62,8 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 
 | Endpoint | Body | Sukses |
 |---|---|---|
-| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` / `PERMINTAAN_SK` (permintaan penerbitan SK baru; tanpa kategori); `judul` 5–150, `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` / `PERMINTAAN_SK` (permintaan penerbitan SK baru; tanpa kategori) atau `SURAT_TUGAS` (lihat bawah); `judul` 5–150 (tidak dipakai untuk `SURAT_TUGAS`), `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
+| `PATCH /api/v1/layanan/tiket/:id/surat-tugas` | JSON. `suratTugasSchema` (lihat bawah). Hanya pemilik tiket `SURAT_TUGAS` selagi `TERBUKA` | 200 `{ id }`; 403 bukan pemilik; 404 tidak terlihat atau bukan surat tugas; 409 `SURAT_TUGAS_TERKUNCI` |
 | `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `DIPROSES`/`SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1; `DIPROSES` tanpa catatan, lihat spec surat tugas §4) | 200 `{ status }` |
 | `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Hanya penjawab konsultasi TERBUKA | 201 `{ id }` |
@@ -71,6 +72,10 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 | `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, label hanya angka |
 
 Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG/DOCX dari magic bytes (DOCX juga diperiksa strukturnya, tanpa makro: ADR 0015 amandemen 2026-12-10), 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
+
+Surat tugas ([spec](modules/layanan-surat-tugas-spec.md) §5–§6): `POST /api/v1/layanan/tiket` juga menerima `jenisPermintaan: "SURAT_TUGAS"` tanpa `judul` (dibuat dari kegiatan), `uraian` opsional, dan bidang `suratTugas` berisi JSON `suratTugasSchema`: `kegiatan`/`lokasi` 1–300, `tanggalMulai`/`tanggalSelesai` `YYYY-MM-DD` (selesai ≥ mulai), `untuk` 1–2000, rujukan (`rujukanPengirim`, `rujukanNomor`, `rujukanTanggal`) ketiganya atau tidak sama sekali, `penerima` 1–100 berurutan: `{ jenis: "PEGAWAI", pegawaiId }` atau `{ jenis: "MITRA", nama, posisi, sobatId? }`, tanpa pegawai atau SOBAT ID ganda. Data pegawai diambil server; pegawai harus `AKTIF` (400 `PEGAWAI_TIDAK_AKTIF`). `SURAT_TUGAS` tidak dapat `DIKABULKAN` lewat route status. Tanpa `uraian` dan lampiran, pesan pembuka diisi teks tetap "Permintaan surat tugas diajukan.". Pemilik tiket tidak menerima NIP pegawai yang ditugaskan; pembaca lain menerimanya. Suntingan hanya JSON: berkas undangan susulan dikirim lewat balasan thread.
+
+`PATCH /api/v1/unit-kerja/:id` menerima `kotaPenetapan` (≤ 100; kosong atau `null` mengosongkan).
 
 Bila error punya alasan, `details` tepat `{ alasan }`: 400 `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK atau PERMINTAAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `PETUGAS_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
 
@@ -119,6 +124,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET | `/api/v1/layanan/tiket/:id/lampiran/:lampiranId` | `requireSession` |
 | POST | `/api/v1/layanan/tiket/:id/status` | `requireSession` |
 | POST | `/api/v1/layanan/tiket` | `requireSession` |
+| PATCH | `/api/v1/layanan/tiket/:id/surat-tugas` | `requireSession` |
 | GET | `/api/v1/notifikasi` | `requireScoped` |
 | GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
 | GET, PATCH, DELETE | `/api/v1/pegawai/:id` | `requireRole`, `requireWrite` |

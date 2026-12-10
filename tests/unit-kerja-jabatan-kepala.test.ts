@@ -18,6 +18,7 @@ function unit() {
     kodeOrg: "92800",
     wilayah: "Kab. Nunukan",
     jabatanKepalaId: "jab-kabkot",
+    kotaPenetapan: null,
     jenisSatker: "KABUPATEN",
     createdById: null,
     createdAt: new Date("2026-01-01"),

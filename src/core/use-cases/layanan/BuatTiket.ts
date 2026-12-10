@@ -1,8 +1,12 @@
 import {
   AuthorizationError,
   ConflictError,
+  ValidationError,
   type DomainError,
 } from "@/core/errors/domain-error";
+import { MENGINGAT_BAWAAN, MENIMBANG_BAWAAN, TEKS_SURAT_TUGAS_DIAJUKAN, type IsianSuratTugas, type SuratTugasRow } from "@/core/services/surat-tugas";
+import { periksaUkuranDanJumlah } from "@/shared/utils/lampiran";
+import { susunSuratTugas } from "./susun-surat-tugas";
 import {
   bolehMenjawabTiket,
   gerbangAntrean,
@@ -23,7 +27,10 @@ export type JenisTiketBaru =
     }
   | { laci: "PERMINTAAN"; jenisPermintaan: "SALINAN_SK" | "PERMINTAAN_SK" };
 
-export function uraikanJenis(jenis: JenisTiketBaru) {
+/** Surat tugas hanya diajukan pemohon sendiri, tidak dibuka dari konsultasi. */
+type JenisSuratTugas = { laci: "PERMINTAAN"; jenisPermintaan: "SURAT_TUGAS" };
+
+export function uraikanJenis(jenis: JenisTiketBaru | JenisSuratTugas) {
   return {
     laci: jenis.laci,
     jenisPermintaan: jenis.laci === "PERMINTAAN" ? jenis.jenisPermintaan : null,
@@ -32,13 +39,12 @@ export function uraikanJenis(jenis: JenisTiketBaru) {
   };
 }
 
-export type BuatTiketInput = JenisTiketBaru & {
+export type BuatTiketInput = {
   userId: string;
-  judul: string;
   uraian: string | null;
   kirimKeProvinsi: boolean;
   lampiran?: readonly LampiranBaru[];
-};
+} & ((JenisTiketBaru & { judul: string }) | (JenisSuratTugas & { suratTugas: IsianSuratTugas }));
 
 function tertutup(alasan: string, pesan: string) {
   return err(new ConflictError(pesan, { alasan }));
@@ -50,7 +56,13 @@ export class BuatTiket {
 
   async execute(input: BuatTiketInput): Promise<Result<{ id: string }, DomainError>> {
     const lampiran = input.lampiran ?? [];
-    const pesanSalah = periksaPesan(input.uraian, lampiran);
+    // Surat tugas boleh tanpa uraian; batas lampiran tetap berlaku.
+    const suratMasuk = "suratTugas" in input ? input.suratTugas : null;
+    const galatLampiran = suratMasuk ? periksaUkuranDanJumlah(lampiran) : null;
+    if (galatLampiran) {
+      return err(new ValidationError(galatLampiran.pesan, { alasan: galatLampiran.alasan }));
+    }
+    const pesanSalah = suratMasuk ? null : periksaPesan(input.uraian, lampiran);
     if (pesanSalah) return err(pesanSalah);
 
     const pembaca = await this.deps.pembaca.muatPembaca(input.userId);
@@ -84,12 +96,26 @@ export class BuatTiket {
       );
     }
 
+    let judul: string;
+    let uraian = input.uraian;
+    let suratTugas: SuratTugasRow | undefined;
+    if ("suratTugas" in input) {
+      const susunan = await susunSuratTugas(this.deps.pembaca, input.suratTugas);
+      if (!susunan.ok) return susunan;
+      judul = susunan.value.judul;
+      suratTugas = { ...susunan.value.data, menimbang: MENIMBANG_BAWAAN, mengingat: [...MENGINGAT_BAWAAN] };
+      if (!uraian && lampiran.length === 0) uraian = TEKS_SURAT_TUGAS_DIAJUKAN;
+    } else {
+      judul = input.judul;
+    }
+
     const jenis = uraikanJenis(input);
     const hasil = await this.deps.tiket.buatTiket({
       ...jenis,
       asalTiketId: null,
-      judul: input.judul,
-      uraian: input.uraian,
+      judul,
+      uraian,
+      suratTugas,
       pemilikPegawaiId: pegawaiId,
       dibuatOlehPegawaiId: pegawaiId,
       satkerId,

@@ -27,6 +27,9 @@ vi.mock("@/shared/lib/authz", () => ({ requirePageRole: mocks.requirePageRole })
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound }));
 vi.mock("@/application/composition/layanan", () => ({
   resolveKapasitasLayananUseCase: () => ({ execute: mocks.kapasitas }),
+  resolveDaftarPegawaiPenerimaUseCase: () => ({
+    execute: async () => ({ ok: true, value: [] }),
+  }),
   resolveListTiketSayaUseCase: () => ({ execute: mocks.listSaya }),
   resolveListAntreanTiketUseCase: () => ({ execute: mocks.listAntrean }),
   resolveGetTiketUseCase: () => ({ execute: mocks.getTiket }),
@@ -121,6 +124,8 @@ const detail = (over: Record<string, unknown> = {}) => ({
   bolehMembalas: true,
   transisi: [{ ke: "SELESAI", catatanWajib: false }],
   bolehBukaPermintaan: true,
+  suratTugas: null,
+  bolehUbahSuratTugas: false,
   gerbangKosong: false,
   tautan: { asal: null, turunan: [] },
   ...over,

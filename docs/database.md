@@ -304,11 +304,13 @@ Constraint/index eksplisit: `@@unique([pegawaiId, periode, modul, pengusulId])`;
 
 ### `tiket` — `Tiket`
 
-Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_permintaan` `PERUBAHAN_DATA`/`SALINAN_SK`/`PERMINTAAN_SK`; `kategori_perubahan_data` hanya untuk perubahan data). `asal_tiket_id` menautkan permintaan ke konsultasi asal, FK RESTRICT ke `tiket` sendiri. Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
+Tiket layanan kepegawaian: laci `KONSULTASI` (R1) dan `PERMINTAAN` (R2, `jenis_permintaan` `PERUBAHAN_DATA`/`SALINAN_SK`/`PERMINTAAN_SK`/`SURAT_TUGAS`; `kategori_perubahan_data` hanya untuk perubahan data). `asal_tiket_id` menautkan permintaan ke konsultasi asal, FK RESTRICT ke `tiket` sendiri. Satker, jalur (`SATKER`/`PROVINSI`), dan snapshot `dikecualikan_pegawai_ids` (`text[]`) ditetapkan saat dibuat dan tidak pernah diubah. Stempel `menunggu_petugas_sejak`, `aktivitas_pemilik_terakhir`, `aktivitas_petugas_terakhir` menjadi dasar antrean dan pemberitahuan. Tanpa relasi ke `User`, tanpa `deletedAt`, tanpa kolom kode. Lihat [ADR 0016](adr/0016-layanan-tiket.md).
 
 PK/unique field: `id                       String      @id @default(uuid())`.
 
 Constraint/index eksplisit: `@@index([pemilikPegawaiId, status])`; `@@index([satkerId, jalur, status, menungguPetugasSejak])`; `@@index([asalTiketId])`; CHECK `tiket_ditutup_sesuai_status`: `(status::text IN ('TERBUKA','DIPROSES')) = (ditutup_pada IS NULL)` (migrasi `layanan_diproses_check`). CHECK R2 (migrasi `layanan_r2_permintaan`): `tiket_jenis_sesuai_laci` (jenis terisi tepat bila laci `PERMINTAAN`), `tiket_kategori_sesuai_jenis` (kategori terisi tepat bila `PERUBAHAN_DATA`), `tiket_status_sesuai_laci` (konsultasi hanya `TERBUKA`/`SELESAI`; permintaan `TERBUKA`/`DIPROSES`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`), `tiket_diteruskan_hanya_perubahan_data`, `tiket_asal_hanya_permintaan`.
+
+Surat tugas: `surat_tugas` 1:1 dengan `tiket` (`onDelete: Restrict`) memuat isian pemohon serta `menimbang`/`mengingat` yang disalin saat dibuat. `surat_tugas_penerima` memuat orang yang ditugaskan, unik `(tiket_id, urutan)`, dengan salinan nama, NIP/SOBAT ID, golongan, dan jabatan; baris diganti utuh saat pemohon menyunting. Keunikan pegawai dan SOBAT ID per tiket ditegakkan use case. `unit_kerja.kota_penetapan` dipakai tempat penetapan surat.
 
 ### `tiket_entri` — `TiketEntri`
 

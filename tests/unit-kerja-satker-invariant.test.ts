@@ -34,6 +34,7 @@ function unit(overrides: Partial<Parameters<typeof UnitKerja.reconstitute>[0]> =
     jenisSatker: "PROVINSI",
     wilayah: "Prov. Kalimantan Utara",
     jabatanKepalaId: "jabatan-kepala-provinsi",
+    kotaPenetapan: null,
     createdById: null,
     createdAt: NOW,
     updatedAt: NOW,
@@ -107,28 +108,37 @@ describe("invariant UnitKerja = satker", () => {
   // layar tetapi tidak pernah bisa berhasil. Payload panel kini disusun satu
   // fungsi murni yang menolak pengosongan lebih dulu, di sisi klien.
   it("panel menolak wilayah kosong sebelum request berangkat", () => {
-    const hasil = susunPayloadJabatanKepala("   ", "jabatan-kepala-provinsi");
+    const hasil = susunPayloadJabatanKepala("   ", "jabatan-kepala-provinsi", "");
     assert.equal(hasil.ok, false);
     assert.match(hasil.ok === false ? hasil.pesan : "", /[Ww]ilayah/);
     assert.equal(hasil.ok === false ? hasil.field : null, "wilayah");
   });
 
   it("panel menolak jabatan kepala yang belum dipilih", () => {
-    const hasil = susunPayloadJabatanKepala("Prov. Kalimantan Utara", JABATAN_KEPALA_KOSONG);
+    const hasil = susunPayloadJabatanKepala("Prov. Kalimantan Utara", JABATAN_KEPALA_KOSONG, "");
     assert.equal(hasil.ok, false);
     assert.match(hasil.ok === false ? hasil.pesan : "", /[Jj]abatan kepala/);
     assert.equal(hasil.ok === false ? hasil.field : null, "jabatanKepala");
   });
 
   it("payload panel yang sah selalu diterima boundary PATCH", () => {
-    const hasil = susunPayloadJabatanKepala("  Kab. Nunukan  ", JABATAN_KASUBBAG);
+    const hasil = susunPayloadJabatanKepala("  Kab. Nunukan  ", JABATAN_KASUBBAG, "  Nunukan  ");
     assert.equal(hasil.ok, true);
     if (!hasil.ok) return;
     assert.deepEqual(hasil.payload, {
       wilayah: "Kab. Nunukan",
       jabatanKepalaId: JABATAN_KASUBBAG,
+      kotaPenetapan: "Nunukan",
     });
     assert.equal(updateUnitKerjaSchema.safeParse(hasil.payload).success, true);
+  });
+
+  it("kota penetapan: dikosongkan menjadi null, tidak dikirim berarti tidak diubah", () => {
+    const parse = (body: object) => updateUnitKerjaSchema.parse(body);
+    assert.equal(parse({ kotaPenetapan: "  " }).kotaPenetapan, null);
+    assert.equal(parse({ kotaPenetapan: null }).kotaPenetapan, null);
+    assert.equal("kotaPenetapan" in parse({ name: "BPS Uji" }), false);
+    assert.equal(updateUnitKerjaSchema.safeParse({ kotaPenetapan: "x".repeat(101) }).success, false);
   });
 
   it("create menyimpan metadata satker lengkap", async () => {

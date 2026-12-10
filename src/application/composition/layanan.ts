@@ -9,6 +9,8 @@ import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
 import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
 import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
 import { BukaPermintaanDariKonsultasi } from "@/core/use-cases/layanan/BukaPermintaanDariKonsultasi";
+import { DaftarPegawaiPenerima } from "@/core/use-cases/layanan/DaftarPegawaiPenerima";
+import { UbahSuratTugas } from "@/core/use-cases/layanan/UbahSuratTugas";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
 import { KapasitasLayanan } from "@/core/use-cases/layanan/KapasitasLayanan";
 import { ListAntreanTiket } from "@/core/use-cases/layanan/ListAntreanTiket";
@@ -40,6 +42,14 @@ export function resolveKapasitasLayananUseCase(): KapasitasLayanan {
 
 export function resolveBuatTiketUseCase(): BuatTiket {
   return new BuatTiket(depsTiket());
+}
+
+export function resolveUbahSuratTugasUseCase(): UbahSuratTugas {
+  return new UbahSuratTugas(depsTiket());
+}
+
+export function resolveDaftarPegawaiPenerimaUseCase(): DaftarPegawaiPenerima {
+  return new DaftarPegawaiPenerima(depsTiket());
 }
 
 export function resolveBalasTiketUseCase(): BalasTiket {
