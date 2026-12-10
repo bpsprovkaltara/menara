@@ -37,7 +37,10 @@ jobs:
           POSTGRES_DB: menara
         ports:
           - 5432/tcp
+        # Data on tmpfs: CREATE/DROP DATABASE force fsync-bound checkpoints that
+        # stall for 15-80 s on the shared runner disk and trip bun's 5 s hook timeout.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U menara"
           --health-interval 10s
           --health-timeout 5s
@@ -140,7 +143,9 @@ jobs:
           POSTGRES_DB: menara_ci_e2e_test
         ports:
           - 5432/tcp
+        # Throwaway data on tmpfs, same reason as the ci job above.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U menara"
           --health-interval 10s
           --health-timeout 5s
