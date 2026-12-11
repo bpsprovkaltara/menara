@@ -11,6 +11,7 @@ import {
   type IsianSuratTugas,
 } from "@/core/services/surat-tugas";
 import { suratTugasSchema } from "@/shared/validations/surat-tugas.validation";
+import { ImporMitra, type MitraImpor } from "./impor-mitra";
 import { PegawaiSearch, type PegawaiSearchOption } from "./pegawai-search";
 
 export type PenerimaForm =
@@ -103,6 +104,13 @@ export function SuratTugasFields({
     setGalatMitra(null);
     ubah({ penerima: [...nilai.penerima, { jenis: "MITRA", ...nilai.drafMitra }], drafMitra: MITRA_KOSONG });
   };
+  const tambahImpor = (baris: MitraImpor[]) =>
+    ubah({
+      penerima: [
+        ...nilai.penerima,
+        ...baris.map((b) => ({ jenis: "MITRA" as const, nama: b.nama, posisi: b.posisi, sobatId: b.sobatId ?? "" })),
+      ],
+    });
   // Enter pada isian mitra menambah mitra, bukan mengirim seluruh form.
   const enterMitra = (e: React.KeyboardEvent) => {
     if (e.key !== "Enter") return;
@@ -217,6 +225,12 @@ export function SuratTugasFields({
                 Tambah mitra
               </Button>
             </div>
+            <ImporMitra
+              sudahAda={new Set(nilai.penerima.flatMap((p) => (p.jenis === "MITRA" && p.sobatId ? [p.sobatId] : [])))}
+              sisa={B.penerimaMaks - nilai.penerima.length}
+              onTambah={tambahImpor}
+              disabled={disabled}
+            />
           </>
         )}
       </fieldset>

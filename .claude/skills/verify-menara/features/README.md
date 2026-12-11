@@ -56,6 +56,7 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `layanan-diproses` | [Layanan: status Diproses](./layanan-diproses.md) | `journeys/layanan-diproses.spec.ts` | KEPALA (pemohon), PEGAWAI (petugas) |
 | `layanan-ui` | [Layanan: tangkapan layar UI tiket](./layanan-ui.md) | `journeys/layanan-ui.spec.ts` | PEGAWAI (pemilik), PEGAWAI (petugas) |
 | `surat-tugas` | [Surat tugas: pemohon](./surat-tugas.md) | `journeys/surat-tugas.spec.ts` | ADMIN, KEPALA (pemohon), PEGAWAI (petugas) |
+| `surat-tugas-mitra` | [Surat tugas: impor mitra](./surat-tugas-mitra.md) | `journeys/surat-tugas-mitra.spec.ts` | KEPALA (pemohon) |
 | `jabatan-kabag-umum` | [Jabatan Kepala Bagian Umum](./jabatan-kabag-umum.md) | `journeys/jabatan-kabag-umum.spec.ts` | ADMIN |
 | `pegawai-import` | [Impor daftar pegawai](./pegawai-import.md) | `journeys/pegawai-import.spec.ts` | ADMIN + SUPER_ADMIN |
 
