@@ -19,7 +19,8 @@ export default async function UbahSuratTugasPage({ params }: Params) {
   const { id } = await params;
   const hasil = await resolveGetTiketUseCase().execute({ userId: session.user.id, tiketId: id });
   if (isErr(hasil) && hasil.error instanceof NotFoundError) notFound();
-  const { tiket, suratTugas, bolehUbahSuratTugas } = unwrap(hasil);
+  const { tiket, suratTugas, bolehUbahSuratTugas, peranSaya } = unwrap(hasil);
+  const sebagaiPetugas = peranSaya === "PENJAWAB";
   if (!suratTugas || !bolehUbahSuratTugas) redirect(`/layanan/${id}`);
 
   const pegawai = unwrap(
@@ -31,12 +32,17 @@ export default async function UbahSuratTugasPage({ params }: Params) {
       <SetBreadcrumbLabel label={tiket.judul} />
       <PageHeader
         title="Ubah data surat tugas"
-        description="Dapat diubah selama belum diproses petugas."
+        description={
+          sebagaiPetugas
+            ? "Petugas dapat mengubah semua isian selama tiket diproses dan naskah belum dikunci."
+            : "Dapat diubah selama belum diproses petugas."
+        }
       />
       <UbahSuratTugasForm
         tiketId={tiket.id}
         awal={suratTugas}
         opsiPegawai={pegawai.map((p) => ({ value: p.pegawaiId, label: `${p.nama} — ${p.unitKerjaNama}` }))}
+        sebagaiPetugas={sebagaiPetugas}
       />
     </div>
   );

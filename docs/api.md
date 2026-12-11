@@ -64,6 +64,10 @@ Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan
 |---|---|---|
 | `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` / `PERMINTAAN_SK` (permintaan penerbitan SK baru; tanpa kategori) atau `SURAT_TUGAS` (lihat bawah); `judul` 5–150 (tidak dipakai untuk `SURAT_TUGAS`), `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `PATCH /api/v1/layanan/tiket/:id/surat-tugas` | JSON. `suratTugasSchema` (lihat bawah). Hanya pemilik tiket `SURAT_TUGAS` selagi `TERBUKA` | 200 `{ id }`; 403 bukan pemilik; 404 tidak terlihat atau bukan surat tugas; 409 `SURAT_TUGAS_TERKUNCI` |
+| `PATCH /api/v1/layanan/tiket/:id/surat-tugas/petugas` | JSON. `suratTugasPetugasSchema` = `suratTugasSchema` ditambah `menimbang` 1–2000, `mengingat` (≤ 20 butir, tiap butir 1–500), `nomor` ≤ 100, `tanggalSurat` (`YYYY-MM-DD` atau kosong), `penandatanganPegawaiId` (kosong = kepala satker tiket), `penandatanganSebutan` (`Plh.`/`Plt.`, hanya bersama penandatangan). Hanya petugas penjawab, selagi `DIPROSES` dan belum dikunci | 200 `{ id }`; 400 `PENANDATANGAN_TIDAK_AKTIF`, `PENANDATANGAN_SEBUTAN_WAJIB`, `PEGAWAI_TIDAK_AKTIF`; 403 bukan penjawab; 404 tidak terlihat; 409 `BUKAN_DIPROSES`, `SURAT_TUGAS_TERKUNCI` |
+| `POST /api/v1/layanan/tiket/:id/surat-tugas/kunci` | Tanpa badan. Siapkan untuk tanda tangan: butuh nomor, tanggal surat, penandatangan, dan `unit_kerja.kota_penetapan` satker. Dalam satu transaksi membaca ulang data pegawai, membekukan nama penandatangan, mengisi `siap_ttd_pada`, dan menambah entri PESAN berisi nomor. Audit tanpa isi | 200 `{ id }`; 400 `NOMOR_WAJIB`, `TANGGAL_SURAT_WAJIB`, `KOTA_PENETAPAN_KOSONG`, `PENANDATANGAN_KOSONG`, `PENANDATANGAN_TIDAK_AKTIF`, `PENANDATANGAN_SEBUTAN_WAJIB`, `PEGAWAI_TIDAK_AKTIF`; 403; 404; 409 `BUKAN_DIPROSES`, `SURAT_TUGAS_TERKUNCI` |
+| `DELETE /api/v1/layanan/tiket/:id/surat-tugas/kunci` | Tanpa badan. Buka kunci: mengosongkan `siap_ttd_pada` dan nama beku, menambah entri PESAN tetap. Audit tanpa isi | 200 `{ id }`; 403; 404; 409 `BUKAN_DIPROSES`, `SURAT_TUGAS_TIDAK_TERKUNCI` |
+| `GET /api/v1/layanan/tiket/:id/surat-tugas/docx` | DOCX dibuat saat diminta dari templat, tidak disimpan, tanpa konversi PDF. Hanya petugas penjawab selagi `DIPROSES` (terkunci atau belum; sebelum dikunci nomor dan tanggal dicetak titik-titik). Nama berkas `surat-tugas-{8 karakter pertama id}.docx`, `Cache-Control: private, no-store` | 200 berkas; 404 seragam "Tiket tidak ditemukan" untuk pemilik, pembaca lain, dan tiket yang tidak terlihat; 409 `BUKAN_DIPROSES` |
 | `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
 | `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `DIPROSES`/`SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1; `DIPROSES` tanpa catatan, lihat spec surat tugas §4) | 200 `{ status }` |
 | `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Hanya penjawab konsultasi TERBUKA | 201 `{ id }` |
@@ -125,6 +129,9 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | POST | `/api/v1/layanan/tiket/:id/status` | `requireSession` |
 | POST | `/api/v1/layanan/tiket` | `requireSession` |
 | PATCH | `/api/v1/layanan/tiket/:id/surat-tugas` | `requireSession` |
+| PATCH | `/api/v1/layanan/tiket/:id/surat-tugas/petugas` | `requireSession` |
+| POST, DELETE | `/api/v1/layanan/tiket/:id/surat-tugas/kunci` | `requireSession` |
+| GET | `/api/v1/layanan/tiket/:id/surat-tugas/docx` | `requireSession` |
 | GET | `/api/v1/notifikasi` | `requireScoped` |
 | GET | `/api/v1/pegawai/:id/proyeksi-pak` | `requireSession` |
 | GET, PATCH, DELETE | `/api/v1/pegawai/:id` | `requireRole`, `requireWrite` |

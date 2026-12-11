@@ -3,19 +3,22 @@ import type {
   IPembacaTiketQuery,
   PegawaiPenerima,
   PembacaTiketTermuat,
+  SatkerNaskahTermuat,
 } from "@/core/repositories/IPembacaTiketQuery";
 import type {
   DaftarTiketItem,
   EntriRow,
   ITiketStore,
+  KunciSuratTugasData,
   LampiranBaru,
   LampiranBerisi,
   TiketRow,
   TulisPadaTiketTerbuka,
   UbahSuratTugasData,
+  UbahSuratTugasPetugasData,
 } from "@/core/repositories/ITiketStore";
 import { evaluasiKriteria } from "@/core/services/akses-tiket";
-import type { SuratTugasRow } from "@/core/services/surat-tugas";
+import type { SuratTugasRow, SuratTugasTermuat } from "@/core/services/surat-tugas";
 import { STATUS_AKTIF } from "@/core/services/tiket-transisi";
 import type { KonteksGerbang, PembacaTiket } from "@/core/services/gerbang-layanan";
 
@@ -44,6 +47,7 @@ export function buatFakePembacaQuery(
   peta: Record<string, PembacaTiketTermuat>,
   kandidat: PembacaTiket[] = [],
   pegawaiAktif: PegawaiPenerima[] = [],
+  satker: Record<string, SatkerNaskahTermuat> = {},
 ): IPembacaTiketQuery & { dipanggilKandidat: string[][] } {
   const dipanggilKandidat: string[][] = [];
   return {
@@ -54,6 +58,9 @@ export function buatFakePembacaQuery(
     async muatKandidatPenjawab(ids) {
       dipanggilKandidat.push([...ids]);
       return kandidat;
+    },
+    async muatSatkerNaskah(satkerId) {
+      return satker[satkerId] ?? null;
     },
     async muatPegawaiAktif(ids) {
       return ids ? pegawaiAktif.filter((p) => ids.includes(p.pegawaiId)) : pegawaiAktif;
@@ -103,6 +110,19 @@ export function tiketFake(sebagian: Partial<TiketRow> = {}): TiketRow {
   };
 }
 
+/** Sisi petugas kosong, seperti baris yang baru dibuat. */
+export function dariRow(row: SuratTugasRow): SuratTugasTermuat {
+  return {
+    ...row,
+    nomor: null,
+    tanggalSurat: null,
+    penandatanganPegawaiId: null,
+    penandatanganSebutan: null,
+    penandatanganNama: null,
+    siapTtdPada: null,
+  };
+}
+
 /** Store in-memory. `tulis` merekam setiap tulisan; CAS meniru PrismaTiketStore (statusLama tepat, atau STATUS_AKTIF). */
 export function buatFakeTiketStore(
   awal: TiketRow[] = [],
@@ -119,8 +139,11 @@ export function buatFakeTiketStore(
   const tulis: TulisPadaTiketTerbuka[] = [];
   const dibuat: Parameters<ITiketStore["buatTiket"]>[0][] = [];
   const dibaca: Array<{ tiketId: string; pegawaiId: string; pada: Date }> = [];
-  const suratTugas = new Map<string, SuratTugasRow>();
+  const suratTugas = new Map<string, SuratTugasTermuat>();
   const diubah: UbahSuratTugasData[] = [];
+  const diubahPetugas: UbahSuratTugasPetugasData[] = [];
+  const dikunci: KunciSuratTugasData[] = [];
+  const dibukaKunci: string[] = [];
   let urut = 0;
 
   const store: ITiketStore = {
@@ -172,7 +195,7 @@ export function buatFakeTiketStore(
           dikecualikanPegawaiIds: [...input.dikecualikanPegawaiIds],
         }),
       );
-      if (input.suratTugas) suratTugas.set(id, input.suratTugas);
+      if (input.suratTugas) suratTugas.set(id, dariRow(input.suratTugas));
       return { id };
     },
     async muatSuratTugas(tiketId) {
@@ -185,6 +208,38 @@ export function buatFakeTiketStore(
       diubah.push(input);
       t.judul = input.judul;
       suratTugas.set(input.tiketId, { ...lama, ...input.data });
+      return true;
+    },
+    async ubahSuratTugasPetugas(input) {
+      const t = tiket.get(input.tiketId);
+      const lama = suratTugas.get(input.tiketId);
+      if (!t || !lama || t.status !== "DIPROSES" || lama.siapTtdPada) return false;
+      diubahPetugas.push(input);
+      suratTugas.set(input.tiketId, { ...lama, ...input.data, ...input.petugas });
+      return true;
+    },
+    async kunciSuratTugas(input) {
+      const t = tiket.get(input.tiketId);
+      const lama = suratTugas.get(input.tiketId);
+      if (!t || !lama || t.status !== "DIPROSES" || lama.siapTtdPada) return false;
+      if (lama.nomor !== input.nomorDibaca || lama.tanggalSurat !== input.tanggalSuratDibaca) return false;
+      dikunci.push(input);
+      suratTugas.set(input.tiketId, {
+        ...lama,
+        penerima: input.penerima,
+        penandatanganPegawaiId: input.penandatanganPegawaiId,
+        penandatanganSebutan: input.penandatanganSebutan,
+        penandatanganNama: input.penandatanganNama,
+        siapTtdPada: input.pada,
+      });
+      return true;
+    },
+    async bukaKunciSuratTugas(input) {
+      const t = tiket.get(input.tiketId);
+      const lama = suratTugas.get(input.tiketId);
+      if (!t || !lama || t.status !== "DIPROSES" || !lama.siapTtdPada) return false;
+      dibukaKunci.push(input.tiketId);
+      suratTugas.set(input.tiketId, { ...lama, siapTtdPada: null, penandatanganNama: null });
       return true;
     },
     async tulisPadaTiketTerbuka(input) {
@@ -209,7 +264,7 @@ export function buatFakeTiketStore(
       return hitung;
     },
   };
-  return { store, tiket, tulis, dibuat, dibaca, daftarArgs, suratTugas, diubah };
+  return { store, tiket, tulis, dibuat, dibaca, daftarArgs, suratTugas, diubah, diubahPetugas, dikunci, dibukaKunci };
 }
 
 export function lampiranFake(sebagian: Partial<LampiranBaru> = {}): LampiranBaru {

@@ -7,9 +7,17 @@ import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { AppLinkButton } from "@/presentation/lib/ds-link";
-import { untukBawaan, type IsianSuratTugas, type SuratTugasRow } from "@/core/services/surat-tugas";
+import {
+  untukBawaan,
+  type IsianPetugas,
+  type IsianSuratTugas,
+  type SuratTugasRow,
+  type SuratTugasTermuat,
+} from "@/core/services/surat-tugas";
+import { suratTugasPetugasSchema } from "@/shared/validations/surat-tugas.validation";
 import { SuratTugasFields, periksaFormSurat, type NilaiFormSurat } from "../../surat-tugas-fields";
 import type { PegawaiSearchOption } from "../../pegawai-search";
+import { PetugasFields, dariNilaiPetugas, keNilaiPetugas } from "./petugas-fields";
 
 function keForm(s: SuratTugasRow): NilaiFormSurat {
   const bawaan = untukBawaan(s.kegiatan, s.lokasi, s.tanggalMulai, s.tanggalSelesai);
@@ -35,16 +43,20 @@ export function UbahSuratTugasForm({
   tiketId,
   awal,
   opsiPegawai,
+  sebagaiPetugas = false,
 }: {
   tiketId: string;
-  awal: SuratTugasRow;
+  awal: SuratTugasRow | SuratTugasTermuat;
   opsiPegawai: PegawaiSearchOption[];
+  /** Petugas penjawab selagi DIPROSES: isian naskah ikut dikirim ke route petugas. */
+  sebagaiPetugas?: boolean;
 }) {
   const router = useRouter();
   const [nilai, setNilai] = useState(() => keForm(awal));
+  const [petugas, setPetugas] = useState(() => keNilaiPetugas(awal as SuratTugasTermuat));
   const [galatKlien, setGalatKlien] = useState<string | null>(null);
-  const { submit, status, error } = useApiSubmit<IsianSuratTugas>({
-    url: `/api/v1/layanan/tiket/${tiketId}/surat-tugas`,
+  const { submit, status, error } = useApiSubmit<IsianSuratTugas | IsianPetugas>({
+    url: `/api/v1/layanan/tiket/${tiketId}/surat-tugas${sebagaiPetugas ? "/petugas" : ""}`,
     method: "PATCH",
     refresh: true,
     onSuccess: () => router.push(`/layanan/${tiketId}`),
@@ -58,8 +70,14 @@ export function UbahSuratTugasForm({
         onSubmit={(e) => {
           e.preventDefault();
           const isian = periksaFormSurat(nilai);
-          setGalatKlien(isian.ok ? null : isian.pesan);
-          if (isian.ok) void submit(isian.data);
+          if (!isian.ok) return setGalatKlien(isian.pesan);
+          if (!sebagaiPetugas) {
+            setGalatKlien(null);
+            return void submit(isian.data);
+          }
+          const lengkap = suratTugasPetugasSchema.safeParse({ ...isian.data, ...dariNilaiPetugas(petugas) });
+          setGalatKlien(lengkap.success ? null : (lengkap.error.issues[0]?.message ?? "Periksa isian naskah."));
+          if (lengkap.success) void submit(lengkap.data);
         }}
       >
         <div aria-live="polite">
@@ -71,6 +89,9 @@ export function UbahSuratTugasForm({
           opsiPegawai={opsiPegawai}
           disabled={status === "loading"}
         />
+        {sebagaiPetugas && (
+          <PetugasFields nilai={petugas} onChange={setPetugas} opsiPegawai={opsiPegawai} disabled={status === "loading"} />
+        )}
         <div className="flex flex-wrap gap-2">
           <SubmitButton isSubmitting={status === "loading"}>Simpan perubahan</SubmitButton>
           <AppLinkButton href={`/layanan/${tiketId}`} variant="outline">
