@@ -16,6 +16,10 @@ export const BATAS_SURAT_TUGAS = {
   nomorIndukMaks: 30,
   golonganMaks: 10,
   judulMaks: 150,
+  menimbangMaks: 2000,
+  mengingatButirMaks: 20,
+  mengingatTeksMaks: 500,
+  nomorMaks: 100,
 } as const;
 
 /**
@@ -32,6 +36,11 @@ export const MENGINGAT_BAWAAN: readonly string[] = [
 
 export const TEKS_SURAT_TUGAS_DIAJUKAN = "Permintaan surat tugas diajukan.";
 export const TEKS_SURAT_TUGAS_DIPERBARUI = "Data surat tugas diperbarui";
+export const TEKS_NASKAH_DIBUKA = "Naskah dibuka kembali untuk perbaikan";
+export const teksNaskahSiap = (nomor: string) => `Naskah siap ditandatangani. Nomor: ${nomor}.`;
+
+export const SEBUTAN_PENANDATANGAN = ["Plh.", "Plt."] as const;
+export type SebutanPenandatangan = (typeof SEBUTAN_PENANDATANGAN)[number];
 
 export type PenerimaMasukan =
   | { jenis: "PEGAWAI"; pegawaiId: string }
@@ -73,6 +82,35 @@ export interface SuratTugasDiubah extends BidangSuratTugas {
 export interface SuratTugasRow extends SuratTugasDiubah {
   menimbang: string;
   mengingat: string[];
+}
+
+/** Yang disunting petugas selagi DIPROSES dan belum dikunci (spec §8.2). */
+export interface IsianPetugas extends IsianSuratTugas {
+  menimbang: string;
+  mengingat: string[];
+  nomor: string | null;
+  tanggalSurat: string | null;
+  /** Null = kepala satker tiket. */
+  penandatanganPegawaiId: string | null;
+  /** Null bila penandatangan kepala satker; "Plh."/"Plt." bila pegawai lain. */
+  penandatanganSebutan: SebutanPenandatangan | null;
+}
+
+export interface BidangPetugas {
+  menimbang: string;
+  mengingat: string[];
+  nomor: string | null;
+  tanggalSurat: string | null;
+  penandatanganPegawaiId: string | null;
+  penandatanganSebutan: SebutanPenandatangan | null;
+}
+
+/** Data surat tugas dengan sisi petugas, sebagaimana dimuat dari penyimpanan. */
+export interface SuratTugasTermuat extends SuratTugasRow, BidangPetugas {
+  /** Nama saat dikunci; null selama belum dikunci. */
+  penandatanganNama: string | null;
+  /** Terisi = Siap ditandatangani. */
+  siapTtdPada: Date | null;
 }
 
 export function judulSuratTugas(kegiatan: string): string {

@@ -90,3 +90,14 @@ export async function pulihkan(sql: string, params: unknown[] = []): Promise<voi
     await client.end();
   }
 }
+
+/** Query baca-saja tanpa bukti, untuk walkthrough yang hanya perlu mencari id fixture. */
+export async function tanya<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const client = new Client({ connectionString: state().databaseUrl });
+  await client.connect();
+  try {
+    return (await client.query(sql, params)).rows as T[];
+  } finally {
+    await client.end();
+  }
+}

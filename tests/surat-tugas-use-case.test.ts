@@ -25,6 +25,7 @@ import {
   buatFakeGerbangQuery,
   buatFakePembacaQuery,
   buatFakeTiketStore,
+  dariRow,
   jam,
   lampiranFake,
   pembaca,
@@ -60,7 +61,7 @@ function bangun(status: "TERBUKA" | "DIPROSES" = "TERBUKA") {
     tiketFake({ id: "st", laci: "PERMINTAAN", jenisPermintaan: "SURAT_TUGAS", status }),
     tiketFake({ id: "kon" }),
   ]);
-  fake.suratTugas.set("st", structuredClone(TERSIMPAN));
+  fake.suratTugas.set("st", dariRow(structuredClone(TERSIMPAN)));
   const deps = {
     tiket: fake.store,
     pembaca: buatFakePembacaQuery(

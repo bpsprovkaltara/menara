@@ -1,22 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AppShell } from "@/presentation/components/ui/app-shell";
-import {
-  usePersistedCollapsed,
-} from "@/presentation/hooks/use-persisted-collapsed";
 import { renderNavLink } from "@/presentation/lib/ds-link";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
 import { GlobalSearch } from "./global-search";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
 import type { NavItem } from "./nav-config";
-import { buildSidebarGroups, findActiveNavId } from "./dashboard-shell-helpers";
+import { buildSidebarGroups, findActiveNavId, serializeCollapsed, SIDEBAR_COOKIE } from "./dashboard-shell-helpers";
 
-const STORAGE_KEY = "menara.sidebarCollapsed.v1";
 
 function MenaraLogo({ compact = false }: { compact?: boolean }) {
   if (compact) {
@@ -47,14 +43,20 @@ function MenaraLogo({ compact = false }: { compact?: boolean }) {
 export function DashboardShell({
   user,
   navItems,
+  initialCollapsed,
   children,
 }: {
   user: SidebarUser;
   navItems: NavItem[];
+  initialCollapsed: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = usePersistedCollapsed(STORAGE_KEY);
+  const [collapsed, setCollapsedState] = useState(initialCollapsed);
+  const setCollapsed = useCallback((next: boolean) => {
+    setCollapsedState(next);
+    document.cookie = `${SIDEBAR_COOKIE}=${serializeCollapsed(next)}; path=/; max-age=31536000; samesite=lax`;
+  }, []);
   const groups = useMemo(() => buildSidebarGroups(navItems), [navItems]);
 
   return (

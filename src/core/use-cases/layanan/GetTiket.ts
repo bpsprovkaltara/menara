@@ -4,7 +4,7 @@ import type {
   TiketRingkasTautan,
   TiketRow,
 } from "@/core/repositories/ITiketStore";
-import type { SuratTugasRow } from "@/core/services/surat-tugas";
+import type { SebutanPenandatangan, SuratTugasTermuat } from "@/core/services/surat-tugas";
 import { bolehMelihatTiket, gerbangAntrean } from "@/core/services/gerbang-layanan";
 import {
   bolehMembalasTiket,
@@ -25,8 +25,13 @@ export interface DetailTiket {
   /** Penjawab konsultasi TERBUKA dapat membuka permintaan darinya (R2). */
   bolehBukaPermintaan: boolean;
   /** NIP pegawai dikosongkan untuk pemilik: ia dapat memilih pegawai mana pun. */
-  suratTugas: SuratTugasRow | null;
+  suratTugas: SuratTugasTermuat | null;
+  /** Pemohon selagi TERBUKA, atau petugas penjawab selagi DIPROSES dan belum dikunci. */
   bolehUbahSuratTugas: boolean;
+  /** Hanya petugas penjawab selagi DIPROSES: kunci, buka kunci, dan unduh DOCX. */
+  bolehSiapkanNaskah: boolean;
+  /** Hanya petugas penjawab: nama beku bila dikunci, selain itu nama saat ini (bawaan = kepala satker). */
+  penandatangan: { nama: string | null; sebutan: SebutanPenandatangan | null } | null;
   /** Hanya tautan yang boleh dilihat pembaca ini. */
   tautan: { asal: TiketRingkasTautan | null; turunan: TiketRingkasTautan[] };
   /** Gerbang satker tiket tanpa petugas: UI menampilkan penjelasan (spec §8.1). */
@@ -66,6 +71,17 @@ export class GetTiket {
     const aktor = peranSaya === "PEMBACA" ? null : peranSaya;
     let suratTugas =
       tiket.jenisPermintaan === "SURAT_TUGAS" ? await this.deps.tiket.muatSuratTugas(tiket.id) : null;
+    if (suratTugas && peranSaya !== "PENJAWAB") {
+      // Pemohon dan pembaca melihat tahap, bukan draf: nomor, tanggal surat, dan penandatangan tersembunyi.
+      suratTugas = {
+        ...suratTugas,
+        nomor: null,
+        tanggalSurat: null,
+        penandatanganPegawaiId: null,
+        penandatanganSebutan: null,
+        penandatanganNama: null,
+      };
+    }
     if (suratTugas && peranSaya === "PEMILIK") {
       suratTugas = {
         ...suratTugas,
@@ -73,6 +89,17 @@ export class GetTiket {
           p.jenis === "PEGAWAI" ? { ...p, nomorInduk: null } : p,
         ),
       };
+    }
+    let penandatangan: DetailTiket["penandatangan"] = null;
+    if (suratTugas && peranSaya === "PENJAWAB") {
+      const { penandatanganPegawaiId: id, penandatanganSebutan: sebutan } = suratTugas;
+      let nama = suratTugas.penandatanganNama;
+      if (!suratTugas.siapTtdPada) {
+        nama = id
+          ? ((await this.deps.pembaca.muatPegawaiAktif([id]))[0]?.nama ?? null)
+          : ((await this.deps.pembaca.muatSatkerNaskah(tiket.satkerId))?.kepalaNama ?? null);
+      }
+      penandatangan = { nama, sebutan };
     }
     return ok({
       tiket,
@@ -86,7 +113,12 @@ export class GetTiket {
         peranSaya === "PENJAWAB" && tiket.laci === "KONSULTASI" && tiket.status === "TERBUKA",
       suratTugas,
       bolehUbahSuratTugas:
-        suratTugas !== null && peranSaya === "PEMILIK" && tiket.status === "TERBUKA",
+        suratTugas !== null &&
+        ((peranSaya === "PEMILIK" && tiket.status === "TERBUKA") ||
+          (peranSaya === "PENJAWAB" && tiket.status === "DIPROSES" && !suratTugas.siapTtdPada)),
+      bolehSiapkanNaskah:
+        suratTugas !== null && peranSaya === "PENJAWAB" && tiket.status === "DIPROSES",
+      penandatangan,
       tautan: { asal, turunan },
       // Gerbang satker hanya menjawab jalur SATKER; jalur PROVINSI tidak terpengaruh (§8.1).
       gerbangKosong: tiket.jalur === "SATKER" && gerbang.petugas.length === 0,

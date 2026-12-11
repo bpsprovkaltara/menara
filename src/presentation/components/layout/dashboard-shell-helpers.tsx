@@ -33,6 +33,9 @@ export function findActiveNavId(
     .sort((left, right) => right.href.length - left.href.length)[0]?.href;
 }
 
+/** Cookie, bukan localStorage: layout membacanya di server sehingga render pertama sudah benar. */
+export const SIDEBAR_COOKIE = "menara.sidebarCollapsed.v1";
+
 export function parseStoredCollapsed(value: string | null): boolean {
   return value === "true";
 }

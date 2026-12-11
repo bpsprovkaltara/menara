@@ -1,5 +1,5 @@
 import { ValidationError, type DomainError } from "@/core/errors/domain-error";
-import type { IPembacaTiketQuery } from "@/core/repositories/IPembacaTiketQuery";
+import type { IPembacaTiketQuery, PegawaiPenerima } from "@/core/repositories/IPembacaTiketQuery";
 import {
   BATAS_SURAT_TUGAS as B,
   judulSuratTugas,
@@ -8,6 +8,16 @@ import {
   type SuratTugasDiubah,
 } from "@/core/services/surat-tugas";
 import { err, ok, type Result } from "@/shared-kernel/result";
+
+/** Fakta pegawai yang dibekukan ke baris penerima, dipotong sesuai lebar kolom (golongan masih teks mentah impor). */
+export function snapshotPegawai(data: PegawaiPenerima) {
+  return {
+    nama: data.nama.slice(0, B.namaMaks),
+    nomorInduk: data.nip.slice(0, B.nomorIndukMaks),
+    golongan: data.golongan.slice(0, B.golonganMaks),
+    jabatan: `${data.jabatan} ${data.unitKerjaNama}`.slice(0, B.jabatanMaks),
+  };
+}
 
 /** Dipakai buat dan ubah: aturan lintas bidang, lalu data pegawai diambil dari server. */
 export async function susunSuratTugas(
@@ -29,20 +39,12 @@ export async function susunSuratTugas(
     );
   }
 
-  // Nilai dari data pegawai dipotong sesuai lebar kolom (golongan masih teks mentah impor).
   const penerima = isian.penerima.map((p) => {
     if (p.jenis === "MITRA") {
       return { jenis: p.jenis, pegawaiId: null, nama: p.nama, nomorInduk: p.sobatId, golongan: null, jabatan: p.posisi };
     }
     const data = pegawai.get(p.pegawaiId)!;
-    return {
-      jenis: p.jenis,
-      pegawaiId: p.pegawaiId,
-      nama: data.nama.slice(0, B.namaMaks),
-      nomorInduk: data.nip.slice(0, B.nomorIndukMaks),
-      golongan: data.golongan.slice(0, B.golonganMaks),
-      jabatan: `${data.jabatan} ${data.unitKerjaNama}`.slice(0, B.jabatanMaks),
-    };
+    return { jenis: p.jenis, pegawaiId: p.pegawaiId, ...snapshotPegawai(data) };
   });
   return ok({ judul: judulSuratTugas(isian.kegiatan), data: { ...isian, penerima } });
 }

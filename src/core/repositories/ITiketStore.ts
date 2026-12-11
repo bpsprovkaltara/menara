@@ -1,6 +1,12 @@
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import type { JalurTiket } from "@/core/services/gerbang-layanan";
-import type { SuratTugasDiubah, SuratTugasRow } from "@/core/services/surat-tugas";
+import type {
+  BidangPetugas,
+  PenerimaSuratTugas,
+  SuratTugasDiubah,
+  SuratTugasRow,
+  SuratTugasTermuat,
+} from "@/core/services/surat-tugas";
 import type {
   JenisPermintaan,
   KategoriPerubahanData,
@@ -141,6 +147,41 @@ export interface UbahSuratTugasData {
   audit: AuditTiket;
 }
 
+/** Sunting petugas (spec §8.2): isian pemohon ditambah sisi petugas; tanpa entri utas. */
+export interface UbahSuratTugasPetugasData {
+  tiketId: string;
+  judul: string;
+  data: SuratTugasDiubah;
+  petugas: BidangPetugas;
+  pada: Date;
+  audit: AuditTiket;
+}
+
+/** Kunci (spec §8.3): baris pegawai dibaca ulang, penandatangan dibekukan. */
+export interface KunciSuratTugasData {
+  tiketId: string;
+  penulisPegawaiId: string;
+  /** Satu per baris penerima, urut `urutan`; mitra tidak berubah. */
+  penerima: PenerimaSuratTugas[];
+  /** Nomor dan tanggal surat yang dibaca use case: CAS menolak bila sunting petugas mengubahnya sejak itu. */
+  nomorDibaca: string | null;
+  tanggalSuratDibaca: string | null;
+  penandatanganPegawaiId: string;
+  penandatanganSebutan: BidangPetugas["penandatanganSebutan"];
+  penandatanganNama: string;
+  entri: string;
+  pada: Date;
+  audit: AuditTiket;
+}
+
+export interface BukaKunciSuratTugasData {
+  tiketId: string;
+  penulisPegawaiId: string;
+  entri: string;
+  pada: Date;
+  audit: AuditTiket;
+}
+
 export interface TulisPadaTiketTerbuka {
   tiketId: string;
   penulisPegawaiId: string;
@@ -180,12 +221,21 @@ export interface ITiketStore {
   ): Promise<{ asal: TiketRingkasTautan | null; turunan: TiketRingkasTautan[] }>;
   /** Satu transaksi: tiket + entri PESAN pertama + lampiran + bacaan pembuat + audit. */
   buatTiket(input: BuatTiketData): Promise<{ id: string }>;
-  muatSuratTugas(tiketId: string): Promise<SuratTugasRow | null>;
+  muatSuratTugas(tiketId: string): Promise<SuratTugasTermuat | null>;
   /**
    * Satu transaksi dengan CAS `status = 'TERBUKA'` tepat (bukan STATUS_AKTIF): data,
    * penerima diganti utuh, entri PESAN, bacaan, audit. `false` = sudah tidak TERBUKA.
    */
   ubahSuratTugas(input: UbahSuratTugasData): Promise<boolean>;
+  /**
+   * Tiga method berikut satu transaksi: CAS `status = 'DIPROSES'` pada tiket lebih dulu
+   * (menserialkan sunting, kunci, buka kunci), lalu CAS pada `surat_tugas.siap_ttd_pada`
+   * (kosong untuk sunting dan kunci, terisi untuk buka kunci). `false` = salah satu gagal;
+   * tidak ada yang ditulis.
+   */
+  ubahSuratTugasPetugas(input: UbahSuratTugasPetugasData): Promise<boolean>;
+  kunciSuratTugas(input: KunciSuratTugasData): Promise<boolean>;
+  bukaKunciSuratTugas(input: BukaKunciSuratTugasData): Promise<boolean>;
   /**
    * Satu transaksi dengan CAS lebih dulu (spec §7.4): `WHERE id AND status = entri.statusLama`
    * untuk perubahan status, selain itu `status IN STATUS_AKTIF`.

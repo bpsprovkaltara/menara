@@ -11,6 +11,10 @@ import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
 import { BukaPermintaanDariKonsultasi } from "@/core/use-cases/layanan/BukaPermintaanDariKonsultasi";
 import { DaftarPegawaiPenerima } from "@/core/use-cases/layanan/DaftarPegawaiPenerima";
 import { UbahSuratTugas } from "@/core/use-cases/layanan/UbahSuratTugas";
+import { SuntingSuratTugasPetugas } from "@/core/use-cases/layanan/SuntingSuratTugasPetugas";
+import { SiapkanSuratTugas } from "@/core/use-cases/layanan/SiapkanSuratTugas";
+import { BukaKunciSuratTugas } from "@/core/use-cases/layanan/BukaKunciSuratTugas";
+import { UnduhNaskahSuratTugas } from "@/core/use-cases/layanan/UnduhNaskahSuratTugas";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
 import { KapasitasLayanan } from "@/core/use-cases/layanan/KapasitasLayanan";
 import { ListAntreanTiket } from "@/core/use-cases/layanan/ListAntreanTiket";
@@ -20,6 +24,7 @@ import { RingkasanPemberitahuanLayanan } from "@/core/use-cases/layanan/Ringkasa
 import { TandaiTiketDibaca } from "@/core/use-cases/layanan/TandaiTiketDibaca";
 import { UbahStatusTiket } from "@/core/use-cases/layanan/UbahStatusTiket";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { DocxtemplaterSuratTugasRenderer } from "@/infrastructure/naskah/DocxtemplaterSuratTugasRenderer";
 import { PrismaGerbangLayananQuery } from "@/infrastructure/database/repositories/PrismaGerbangLayananQuery";
 import { PrismaPembacaTiketQuery } from "@/infrastructure/database/repositories/PrismaPembacaTiketQuery";
 import { PrismaTiketStore } from "@/infrastructure/database/repositories/PrismaTiketStore";
@@ -46,6 +51,22 @@ export function resolveBuatTiketUseCase(): BuatTiket {
 
 export function resolveUbahSuratTugasUseCase(): UbahSuratTugas {
   return new UbahSuratTugas(depsTiket());
+}
+
+export function resolveSuntingSuratTugasPetugasUseCase(): SuntingSuratTugasPetugas {
+  return new SuntingSuratTugasPetugas(depsTiket());
+}
+
+export function resolveSiapkanSuratTugasUseCase(): SiapkanSuratTugas {
+  return new SiapkanSuratTugas(depsTiket());
+}
+
+export function resolveBukaKunciSuratTugasUseCase(): BukaKunciSuratTugas {
+  return new BukaKunciSuratTugas(depsTiket());
+}
+
+export function resolveUnduhNaskahSuratTugasUseCase(): UnduhNaskahSuratTugas {
+  return new UnduhNaskahSuratTugas(depsTiket(), new DocxtemplaterSuratTugasRenderer());
 }
 
 export function resolveDaftarPegawaiPenerimaUseCase(): DaftarPegawaiPenerima {

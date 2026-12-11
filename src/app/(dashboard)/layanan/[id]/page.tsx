@@ -25,6 +25,7 @@ import { AksiStatus } from "./aksi-status";
 import { BalasForm } from "./balas-form";
 import { BukaPermintaan } from "./buka-permintaan";
 import { DataSuratTugas } from "./data-surat-tugas";
+import { PanelNaskah } from "./panel-naskah";
 import { TandaiDibaca } from "./tandai-dibaca";
 import { UtasTiket } from "./utas-tiket";
 
@@ -81,7 +82,22 @@ export default async function DetailTiketPage({ params }: Params) {
       )}
 
       {detail.suratTugas && (
-        <DataSuratTugas tiketId={tiket.id} data={detail.suratTugas} bolehUbah={detail.bolehUbahSuratTugas} />
+        <DataSuratTugas
+          tiketId={tiket.id}
+          data={detail.suratTugas}
+          bolehUbah={detail.bolehUbahSuratTugas && peranSaya === "PEMILIK"}
+        />
+      )}
+
+      {detail.suratTugas && detail.bolehSiapkanNaskah && (
+        <PanelNaskah
+          tiketId={tiket.id}
+          nomor={detail.suratTugas.nomor}
+          tanggalSurat={detail.suratTugas.tanggalSurat}
+          penandatangan={detail.penandatangan}
+          terkunci={detail.suratTugas.siapTtdPada !== null}
+          bolehUbah={detail.bolehUbahSuratTugas}
+        />
       )}
 
       {/* Penulis balasan menempel di ujung utas: aksi paling sering, tepat di bawah pesan terakhir. */}

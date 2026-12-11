@@ -14,7 +14,17 @@ export interface PegawaiPenerima {
   unitKerjaNama: string;
 }
 
+/** Fakta satker tiket untuk naskah: kop, kota penetapan, dan kepala saat ini. */
+export interface SatkerNaskahTermuat {
+  nama: string;
+  kotaPenetapan: string | null;
+  kepalaId: string | null;
+  kepalaNama: string | null;
+}
+
 export interface IPembacaTiketQuery {
+  /** `null` bila satker tidak ada atau sudah dihapus. */
+  muatSatkerNaskah(satkerId: string): Promise<SatkerNaskahTermuat | null>;
   /** Pegawai AKTIF semua satker, urut nama. Tanpa `ids`: semuanya. */
   muatPegawaiAktif(ids?: readonly string[]): Promise<PegawaiPenerima[]>;
   /**
