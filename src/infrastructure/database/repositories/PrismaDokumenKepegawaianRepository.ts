@@ -95,24 +95,28 @@ export class PrismaDokumenKepegawaianRepository implements IDokumenKepegawaianRe
   }
 
   async update(id: string, dto: UpdateDokumenKepegawaianDTO): Promise<DokumenKepegawaian> {
-    const raw = await this.prisma.dokumenKepegawaian.update({
-      where: { id },
-      data: {
-        ...(dto.jenis !== undefined && { jenis: dto.jenis }),
-        ...(dto.nama !== undefined && { nama: dto.nama }),
-        ...(dto.fileUrl !== undefined && { fileUrl: dto.fileUrl }),
-        ...(dto.fileSize !== undefined && { fileSize: dto.fileSize }),
-        ...(dto.mimeType !== undefined && { mimeType: dto.mimeType }),
-        ...(dto.keterangan !== undefined && { keterangan: dto.keterangan }),
-      },
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.dokumenKepegawaian.update({
+        where: { id },
+        data: {
+          ...(dto.jenis !== undefined && { jenis: dto.jenis }),
+          ...(dto.nama !== undefined && { nama: dto.nama }),
+          ...(dto.fileUrl !== undefined && { fileUrl: dto.fileUrl }),
+          ...(dto.fileSize !== undefined && { fileSize: dto.fileSize }),
+          ...(dto.mimeType !== undefined && { mimeType: dto.mimeType }),
+          ...(dto.keterangan !== undefined && { keterangan: dto.keterangan }),
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.dokumenKepegawaian.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    });
+    await withPrismaErrorMapping(() =>
+      this.prisma.dokumenKepegawaian.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      })
+    );
   }
 }

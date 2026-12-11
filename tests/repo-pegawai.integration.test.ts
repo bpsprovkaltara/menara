@@ -244,7 +244,7 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiRepository (DB uji)", () => {
     expect(await prisma.pegawaiChangeLog.findFirst({ where: { pegawaiId: dto.id } })).toBeNull();
   });
 
-  it("create dengan unit kerja tidak dikenal gagal FK P2003 tanpa changelog", async () => {
+  it("create dengan unit kerja tidak dikenal dipetakan menjadi ValidationError (P2003) tanpa changelog", async () => {
     const dto = dtoPegawai({ unitKerjaId: randomUUID() });
     let tertangkap: unknown;
     try {
@@ -252,9 +252,7 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiRepository (DB uji)", () => {
     } catch (error) {
       tertangkap = error;
     }
-    // FK bukan kasus yang dipetakan: error Prisma mentah bocor apa adanya.
-    expect(tertangkap).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-    expect((tertangkap as Prisma.PrismaClientKnownRequestError).code).toBe("P2003");
+    expect(tertangkap).toBeInstanceOf(ValidationError);
     expect(await prisma.pegawaiChangeLog.findFirst({ where: { pegawaiId: dto.id } })).toBeNull();
   });
 });

@@ -87,21 +87,25 @@ export class PrismaRiwayatJabatanRepository implements IRiwayatJabatanRepository
   }
 
   async update(id: string, dto: UpdateRiwayatJabatanDTO): Promise<RiwayatJabatan> {
-    const raw = await this.prisma.riwayatJabatan.update({
-      where: { id },
-      data: {
-        ...(dto.unitKerjaId !== undefined && { unitKerjaId: dto.unitKerjaId }),
-        ...(dto.jabatan !== undefined && { jabatan: dto.jabatan }),
-        ...(dto.golongan !== undefined && { golongan: dto.golongan }),
-        ...(dto.tglMulai !== undefined && { tglMulai: dto.tglMulai }),
-        ...(dto.tglSelesai !== undefined && { tglSelesai: dto.tglSelesai }),
-        ...(dto.keterangan !== undefined && { keterangan: dto.keterangan }),
-      },
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.riwayatJabatan.update({
+        where: { id },
+        data: {
+          ...(dto.unitKerjaId !== undefined && { unitKerjaId: dto.unitKerjaId }),
+          ...(dto.jabatan !== undefined && { jabatan: dto.jabatan }),
+          ...(dto.golongan !== undefined && { golongan: dto.golongan }),
+          ...(dto.tglMulai !== undefined && { tglMulai: dto.tglMulai }),
+          ...(dto.tglSelesai !== undefined && { tglSelesai: dto.tglSelesai }),
+          ...(dto.keterangan !== undefined && { keterangan: dto.keterangan }),
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.riwayatJabatan.delete({ where: { id } });
+    await withPrismaErrorMapping(() =>
+      this.prisma.riwayatJabatan.delete({ where: { id } })
+    );
   }
 }

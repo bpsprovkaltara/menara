@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { ConflictError } from "@/core/errors/domain-error";
+import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
 import type { CreateUnitKerjaDTO } from "@/core/repositories/IUnitKerjaRepository";
 import { describeRunIf } from "./helpers/bun-compat";
@@ -209,18 +209,19 @@ describeRunIf(databaseUrlUji)("PrismaUnitKerjaRepository (DB uji)", () => {
     expect(err).toBeInstanceOf(ConflictError);
   });
 
-  it("create dengan parentId tidak dikenal ditolak FK database (P2003, tidak dimatikan)", async () => {
+  it("create dengan parentId tidak dikenal dipetakan menjadi ValidationError (P2003)", async () => {
     const err = await repo.create(dtoUnit("Y", { parentId: randomUUID() })).catch((e: unknown) => e);
-    // FK bukan P2002/P2025 — mapping melempar ulang error Prisma apa adanya.
-    expect(err).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-    expect((err as Prisma.PrismaClientKnownRequestError).code).toBe("P2003");
+    expect(err).toBeInstanceOf(ValidationError);
   });
 
-  it("update id tidak dikenal melempar error Prisma mentah (tidak dibungkus mapping)", async () => {
+  it("update id tidak dikenal dipetakan menjadi NotFoundError (P2025)", async () => {
     const err = await repo.update(randomUUID(), { name: "tiada" }).catch((e: unknown) => e);
-    // Perilaku aktual saat ini: P2025 bocor sebagai error Prisma, bukan NotFoundError.
-    expect(err).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-    expect((err as Prisma.PrismaClientKnownRequestError).code).toBe("P2025");
+    expect(err).toBeInstanceOf(NotFoundError);
+  });
+
+  it("delete id tidak dikenal dipetakan menjadi NotFoundError (P2025)", async () => {
+    const err = await repo.delete(randomUUID()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NotFoundError);
   });
 
   it("findJabatanUntukKepalaUnit mengembalikan flag aktif/pimpinanUnit", async () => {

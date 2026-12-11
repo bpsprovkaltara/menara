@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
+import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import { PrismaSkenarioProyeksiRepository } from "@/infrastructure/database/repositories/PrismaSkenarioProyeksiRepository";
 import { describeRunIf } from "./helpers/bun-compat";
 import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
@@ -12,13 +13,13 @@ import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
 const digit = (n: number) => randomUUID().replace(/\D/g, "").slice(0, n).padEnd(n, "0");
 const nipUji = () => `9${digit(17)}`; // NIP sintetis 18 digit
 
-/** Ambil `code` dari error Prisma yang lolos (atau null bila resolve). */
-async function codeDari(error: Promise<unknown>): Promise<string | null> {
+/** Tangkap error yang dilempar repo (undefined bila resolve). */
+async function galatDari(janji: Promise<unknown>): Promise<unknown> {
   try {
-    await error;
-    return null;
+    await janji;
+    return undefined;
   } catch (e) {
-    return (e as { code?: string }).code ?? null;
+    return e;
   }
 }
 
@@ -142,17 +143,22 @@ describeRunIf(databaseUrlUji)("PrismaSkenarioProyeksiRepository (DB uji)", () =>
     expect(milikP2.map((x) => x.id)).toEqual([s3.id]);
   });
 
-  it("delete menghapus header dan detail ter-cascade; id tak ada menolak P2025 mentah", async () => {
+  it("delete menghapus header dan detail ter-cascade; id tak ada menolak NotFoundError", async () => {
     const dibuat = await repo.save(dtoSkenario(s.p2.id, "Skenario Hapus", "hapus", [7, 8]));
     await repo.delete(dibuat.id);
     expect(await repo.findById(dibuat.id)).toBeNull();
     expect(await s.prisma.detailSkenarioProyeksi.count({ where: { skenarioId: dibuat.id } })).toBe(0);
-    // perilaku saat ini: delete tanpa pemetaan error → P2025 Prisma mentah.
-    expect(await codeDari(repo.delete(randomUUID()))).toBe("P2025");
+    expect(await galatDari(repo.delete(randomUUID()))).toBeInstanceOf(NotFoundError);
   });
 
-  it("save untuk pegawai tak dikenal menolak dengan FK P2003 mentah", async () => {
-    // perilaku saat ini: repo ini tidak memetakan error Prisma.
-    expect(await codeDari(repo.save(dtoSkenario(randomUUID(), "Skenario Hantu", null, [4])))).toBe("P2003");
+  it("save untuk pegawai tak dikenal menolak dengan ValidationError", async () => {
+    expect(await galatDari(repo.save(dtoSkenario(randomUUID(), "Skenario Hantu", null, [4])))).toBeInstanceOf(
+      ValidationError,
+    );
+  });
+
+  it("save update untuk skenario tak dikenal menolak dengan NotFoundError", async () => {
+    const dto = dtoSkenario(s.p2.id, "Skenario Hantu Update", null, [4]);
+    expect(await galatDari(repo.save({ ...dto, id: randomUUID() }))).toBeInstanceOf(NotFoundError);
   });
 });
