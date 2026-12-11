@@ -179,8 +179,10 @@ Other rules:
 - **File:** `.xls` or `.xlsx`, checked with the existing `IMPORT_EXTENSIONS` and `MAX_IMPORT_FILE_SIZE` (`src/app/api/v1/import/_shared.ts`). Parse with `@e965/xlsx`, as the ABK and PAK parsers do.
 - **Header:** find the row that contains `Nama Lengkap`, `Posisi`, `SOBAT ID` and `Status Seleksi`, matched after trimming and ignoring case. If any of them is missing, return 400 `HEADER_MITRA_TIDAK_DIKENALI`.
 - **Rows:** keep a row only if `Status Seleksi` is "Diterima" and `Nama Lengkap` is not empty. Remove duplicate SOBAT IDs, keeping the first. Cap at 500 rows.
-- **Response:** `{ rows: [{ nama, posisi, sobatId }], dilewati: number }`. **No other column ever leaves the parser.** The export also contains address, phone, email, birth date and NIK status.
+- **Response:** `{ rows: [{ nama, posisi, sobatId }], dilewati: number }` inside the usual `{ success, data }` envelope; `sobatId` is `null` when the cell is empty. **No other column ever leaves the parser.** The export also contains address, phone, email, birth date and NIK status.
 - **Logging:** never log the file name, the cells, or the rows.
+
+**Built as (#97).** The reader is `src/infrastructure/layanan/parse-mitra-workbook.ts`, run by `PratinjauMitraSuratTugas` (the account must be linked to a pegawai, otherwise 403, as for creating a Permintaan; the gerbang is not evaluated because nothing is created). The first sheet that holds the four headers is used. A kept row must also pass `mitraSchema`, the same schema as manual entry (non-empty posisi, SOBAT ID digits only, length limits); a row that fails counts in `dilewati` instead of reaching the form and then failing on submit. `dilewati` counts every data row that is not offered (not "Diterima", fails `mitraSchema`, duplicate SOBAT ID, or beyond 500); rows with every cell empty are not counted. A broken archive returns 400 `BERKAS_TIDAK_DAPAT_DIBACA` without the library's message. In the form (`impor-mitra.tsx`, inside "Yang ditugaskan"), rows whose SOBAT ID is already in the list are not offered again, selection is limited to the room left under 100 recipients, and the chosen rows become ordinary MITRA entries.
 
 The requester ticks the rows to include. The chosen rows are sent with the create or edit payload and validated again like manual entries.
 

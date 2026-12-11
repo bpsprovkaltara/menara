@@ -10,6 +10,8 @@ import { BalasTiket } from "@/core/use-cases/layanan/BalasTiket";
 import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
 import { BukaPermintaanDariKonsultasi } from "@/core/use-cases/layanan/BukaPermintaanDariKonsultasi";
 import { DaftarPegawaiPenerima } from "@/core/use-cases/layanan/DaftarPegawaiPenerima";
+import { PratinjauMitraSuratTugas } from "@/core/use-cases/layanan/PratinjauMitraSuratTugas";
+import { parseMitraWorkbook } from "@/infrastructure/layanan/parse-mitra-workbook";
 import { UbahSuratTugas } from "@/core/use-cases/layanan/UbahSuratTugas";
 import { SuntingSuratTugasPetugas } from "@/core/use-cases/layanan/SuntingSuratTugasPetugas";
 import { SiapkanSuratTugas } from "@/core/use-cases/layanan/SiapkanSuratTugas";
@@ -69,6 +71,9 @@ export function resolveUnduhNaskahSuratTugasUseCase(): UnduhNaskahSuratTugas {
   return new UnduhNaskahSuratTugas(depsTiket(), new DocxtemplaterSuratTugasRenderer());
 }
 
+export function resolvePratinjauMitraSuratTugasUseCase(): PratinjauMitraSuratTugas {
+  return new PratinjauMitraSuratTugas(depsTiket(), parseMitraWorkbook);
+}
 export function resolveDaftarPegawaiPenerimaUseCase(): DaftarPegawaiPenerima {
   return new DaftarPegawaiPenerima(depsTiket());
 }
