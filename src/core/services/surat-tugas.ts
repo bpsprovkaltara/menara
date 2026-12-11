@@ -37,6 +37,7 @@ export const MENGINGAT_BAWAAN: readonly string[] = [
 export const TEKS_SURAT_TUGAS_DIAJUKAN = "Permintaan surat tugas diajukan.";
 export const TEKS_SURAT_TUGAS_DIPERBARUI = "Data surat tugas diperbarui";
 export const TEKS_NASKAH_DIBUKA = "Naskah dibuka kembali untuk perbaikan";
+export const TEKS_NASKAH_FINAL = "Naskah final yang sudah ditandatangani terlampir.";
 export const teksNaskahSiap = (nomor: string) => `Naskah siap ditandatangani. Nomor: ${nomor}.`;
 
 export const SEBUTAN_PENANDATANGAN = ["Plh.", "Plt."] as const;
@@ -164,4 +165,21 @@ export function periksaSuratTugas(isian: IsianSuratTugas): GalatSuratTugas | nul
     return { bidang: "penerima", pesan: "Pegawai atau SOBAT ID yang sama tercantum lebih dari sekali." };
   }
   return null;
+}
+
+export type TahapSuratTugas = "DIAJUKAN" | "DIPROSES" | "SIAP_TTD" | "SELESAI" | "DITOLAK" | "DIBATALKAN";
+
+/** Tahap dari status dan waktu kunci (spec surat tugas §3); tidak ada yang disimpan terpisah. */
+export function tahapSuratTugas(status: string, siapTtdPada: Date | null): TahapSuratTugas {
+  switch (status) {
+    case "DIPROSES":
+      return siapTtdPada ? "SIAP_TTD" : "DIPROSES";
+    case "DIKABULKAN":
+      return "SELESAI";
+    case "DITOLAK":
+    case "DIBATALKAN":
+      return status;
+    default:
+      return "DIAJUKAN";
+  }
 }

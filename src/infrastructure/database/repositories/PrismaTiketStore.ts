@@ -21,6 +21,7 @@ import type {
   TiketRingkasTautan,
   TiketRow,
   TulisPadaTiketTerbuka,
+  SelesaikanSuratTugasData,
   UbahSuratTugasData,
   UbahSuratTugasPetugasData,
   KunciSuratTugasData,
@@ -458,6 +459,41 @@ export class PrismaTiketStore implements ITiketStore {
       });
       if (cas.count === 0) throw new CasGagal();
       await catatEntriPetugas(tx, tiketId, input.penulisPegawaiId, input.entri, pada);
+      await catatAudit(tx, tiketId, input.audit);
+    });
+  }
+
+  async selesaikanSuratTugas(input: SelesaikanSuratTugasData): Promise<boolean> {
+    return dalamCas(this.prisma, async (tx) => {
+      const { tiketId, pada, penulisPegawaiId } = input;
+      await casDiproses(tx, tiketId, {
+        status: "DIKABULKAN",
+        ditutupPada: pada,
+        menungguPetugasSejak: null,
+        aktivitasPetugasTerakhir: pada,
+      });
+      // Nilai tepat, bukan "tidak null": buka kunci lalu kunci ulang menghasilkan waktu lain.
+      const cas = await tx.suratTugas.updateMany({
+        where: { tiketId, siapTtdPada: input.siapTtdPadaDibaca },
+        data: { siapTtdPada: input.siapTtdPadaDibaca },
+      });
+      if (cas.count === 0) throw new CasGagal();
+      const pesan = await tx.tiketEntri.create({
+        data: { tiketId, pengirimPegawaiId: penulisPegawaiId, jenis: "PESAN", isi: input.entri, createdAt: new Date() },
+        select: { id: true },
+      });
+      await simpanLampiran(tx, tiketId, pesan.id, [input.lampiran]);
+      await tx.tiketEntri.create({
+        data: {
+          tiketId,
+          pengirimPegawaiId: penulisPegawaiId,
+          jenis: "PERUBAHAN_STATUS",
+          statusLama: "DIPROSES",
+          statusBaru: "DIKABULKAN",
+          createdAt: new Date(),
+        },
+      });
+      await catatBacaan(tx, tiketId, penulisPegawaiId, pada);
       await catatAudit(tx, tiketId, input.audit);
     });
   }
