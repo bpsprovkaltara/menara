@@ -29,19 +29,22 @@ const opsional = (label: string, maks: number) =>
 
 const tanggal = (label: string) => z.iso.date(`${label} wajib berupa tanggal yang sah.`);
 
+/** Mitra yang diketik atau diimpor dari ekspor sistem mitra; satu aturan untuk keduanya. */
+export const mitraSchema = z
+  .object({
+    jenis: z.literal("MITRA"),
+    nama: wajib("Nama mitra", B.namaMaks),
+    posisi: wajib("Posisi mitra", B.jabatanMaks),
+    sobatId: opsional("SOBAT ID", B.nomorIndukMaks).refine(
+      (s) => s === null || /^[0-9]+$/.test(s),
+      "SOBAT ID hanya berisi angka.",
+    ),
+  })
+  .strict();
+
 const penerima = z.discriminatedUnion("jenis", [
   z.object({ jenis: z.literal("PEGAWAI"), pegawaiId: z.guid() }).strict(),
-  z
-    .object({
-      jenis: z.literal("MITRA"),
-      nama: wajib("Nama mitra", B.namaMaks),
-      posisi: wajib("Posisi mitra", B.jabatanMaks),
-      sobatId: opsional("SOBAT ID", B.nomorIndukMaks).refine(
-        (s) => s === null || /^[0-9]+$/.test(s),
-        "SOBAT ID hanya berisi angka.",
-      ),
-    })
-    .strict(),
+  mitraSchema,
 ]);
 
 const dasarSuratTugas = z.object({
