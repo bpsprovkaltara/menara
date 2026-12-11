@@ -74,17 +74,19 @@ export function statusTiketVariant(status: StatusTiket) {
   return STATUS_TIKET[status].variant;
 }
 
-/** Siapa yang ditunggu, dilihat dari kursi pembaca. */
+/**
+ * Siapa yang ditunggu, dilihat dari kursi pembaca. `null` saat petugas sedang
+ * bekerja: badge "Diproses" sudah menyatakannya.
+ */
 export function labelMenunggu(
   t: { status: StatusTiket; menungguPetugasSejak: Date | null },
   peranSaya: PeranSaya,
-): string {
+): string | null {
   if (!STATUS_AKTIF.includes(t.status)) return "Ditutup";
   if (t.menungguPetugasSejak) {
     return peranSaya === "PENJAWAB" ? "Menunggu Anda" : "Menunggu petugas";
   }
-  // Petugas sedang bekerja; pemilik tidak perlu berbuat apa pun.
-  if (t.status === "DIPROSES") return "Diproses petugas";
+  if (t.status === "DIPROSES") return null;
   return peranSaya === "PEMILIK" ? "Menunggu Anda" : "Menunggu pemilik";
 }
 
