@@ -18,8 +18,6 @@ export function StatusTiket({
   className?: string;
 }) {
   const menunggu = labelMenunggu(tiket, peran);
-  // "Diproses petugas" mengulang badge "Diproses", jadi tidak ditulis dua kali.
-  const sembunyikan = menunggu === "Ditutup" || menunggu === "Diproses petugas";
   // shortcut: mencocokkan teks presenter; jadikan flag di layanan.ts bila ada status lain yang butuh giliran.
   const giliranSaya = menunggu === "Menunggu Anda";
   return (
@@ -27,7 +25,8 @@ export function StatusTiket({
       {tiket.status !== "TERBUKA" && (
         <StatusBadge variant={statusTiketVariant(tiket.status)}>{statusTiketLabel(tiket.status)}</StatusBadge>
       )}
-      {!sembunyikan &&
+      {menunggu &&
+        menunggu !== "Ditutup" &&
         (giliranSaya ? (
           <StatusBadge variant="pending" className="gap-1.5">
             <span aria-hidden className="size-1.5 rounded-full bg-current" />

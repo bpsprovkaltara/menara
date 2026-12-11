@@ -63,7 +63,7 @@ describe("presenter layanan", () => {
     expect(statusTiketLabel("DIPROSES")).toBe("Diproses");
     const v: VariantKey = statusTiketVariant("DIPROSES");
     expect(v).toBe("revised");
-    expect(labelMenunggu({ status: "DIPROSES", menungguPetugasSejak: null }, "PEMILIK")).toBe("Diproses petugas");
+    expect(labelMenunggu({ status: "DIPROSES", menungguPetugasSejak: null }, "PEMILIK")).toBeNull();
     expect(labelMenunggu({ status: "DIPROSES", menungguPetugasSejak: new Date() }, "PENJAWAB")).toBe("Menunggu Anda");
   });
 

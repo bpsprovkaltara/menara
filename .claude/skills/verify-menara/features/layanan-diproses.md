@@ -8,7 +8,7 @@ membatalkan sebelum Diproses ([spec surat tugas §4](../../../../docs/modules/la
 ## Sub-features
 
 - `diproses-tombol` tombol Proses untuk penjawab pada permintaan TERBUKA; dialog tanpa kolom catatan.
-- `diproses-badge` badge status "Diproses" di header tiket dan entri utas "menandai tiket diproses" bagi pemohon. Label tunggu "Diproses petugas" sengaja tidak tampil (mengulang badge; `status-tiket.tsx`).
+- `diproses-badge` badge status "Diproses" di header tiket dan entri utas "menandai tiket diproses" bagi pemohon. Tidak ada label tunggu tambahan: `labelMenunggu` mengembalikan `null` untuk DIPROSES tanpa stempel karena badge sudah menyatakannya.
 - `diproses-terbuka` balasan tetap diterima; tiket tampil di tab Terbuka (Tiket Saya dan Antrean).
 - `diproses-tanpa-batal` pemohon tidak lagi melihat Batalkan permintaan.
 - `diproses-akhir` Kabulkan/Tolak dari DIPROSES menutup tiket.

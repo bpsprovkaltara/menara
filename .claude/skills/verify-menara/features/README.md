@@ -53,6 +53,7 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `sinkronisasi-tim` | [Sinkronisasi tim Kinara, riwayat tim, cron](./sinkronisasi-tim.md) | `journeys/sinkronisasi-tim.spec.ts` | ADMIN + route cron |
 | `petugas-layanan` | [Petugas layanan](./petugas-layanan.md) | `journeys/petugas-layanan.spec.ts` | ADMIN |
 | `layanan-diproses` | [Layanan: status Diproses](./layanan-diproses.md) | `journeys/layanan-diproses.spec.ts` | KEPALA (pemohon), PEGAWAI (petugas) |
+| `layanan-ui` | [Layanan: tangkapan layar UI tiket](./layanan-ui.md) | `journeys/layanan-ui.spec.ts` | PEGAWAI (pemilik), PEGAWAI (petugas) |
 | `surat-tugas` | [Surat tugas: pemohon](./surat-tugas.md) | `journeys/surat-tugas.spec.ts` | ADMIN, KEPALA (pemohon), PEGAWAI (petugas) |
 | `jabatan-kabag-umum` | [Jabatan Kepala Bagian Umum](./jabatan-kabag-umum.md) | `journeys/jabatan-kabag-umum.spec.ts` | ADMIN |
 | `pegawai-import` | [Impor daftar pegawai](./pegawai-import.md) | `journeys/pegawai-import.spec.ts` | ADMIN + SUPER_ADMIN |
