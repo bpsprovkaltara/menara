@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth";
 import { DashboardShell } from "@/presentation/components/layout/dashboard-shell";
+import { parseStoredCollapsed, SIDEBAR_COOKIE } from "@/presentation/components/layout/dashboard-shell-helpers";
 import { buildNavItemsForRole } from "@/presentation/components/layout/nav-config";
 
 export default async function DashboardLayout({
@@ -29,6 +31,7 @@ export default async function DashboardLayout({
         roles: session.user.roles,
       }}
       navItems={navItems}
+      initialCollapsed={parseStoredCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value ?? null)}
     >
       {children}
     </DashboardShell>
