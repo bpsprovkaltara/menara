@@ -41,7 +41,12 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
           select: { id: true, alias: true, sumber: true },
           orderBy: { alias: "asc" },
         },
-        _count: { select: { formasiJabatan: true, pegawai: true } },
+        _count: {
+          select: {
+            formasiJabatan: { where: { deletedAt: null } },
+            pegawai: true,
+          },
+        },
       },
       // Diurutkan per rumpun lebih dulu supaya jenjang satu bidang keahlian
       // berdampingan — itu bentuk yang dipakai orang saat membaca struktur.
@@ -118,7 +123,9 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
           select: { satker: { select: { name: true } } },
           take: 5,
         },
-        _count: { select: { formasiJabatan: true } },
+        _count: {
+          select: { formasiJabatan: { where: { deletedAt: null } } },
+        },
       },
     });
     if (!row) return null;
