@@ -12,6 +12,7 @@ import type {
   KatalogJabatanRow,
   PemakaianJabatanRow,
 } from "@/core/repositories/IKatalogJabatanStore";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { normalisasiAlias } from "@/shared/utils/jabatan";
 
 export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
@@ -80,7 +81,8 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
   async insertJabatanDenganAlias(
     input: JabatanBaruInput
   ): Promise<{ id: string }> {
-    return this.prisma.$transaction(async (tx) => {
+    return withPrismaErrorMapping(() =>
+      this.prisma.$transaction(async (tx) => {
       const row = await tx.jabatan.create({
         data: {
           nama: input.nama,
@@ -101,7 +103,8 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
         },
       });
       return row;
-    });
+      })
+    );
   }
 
   async findPemakaianJabatan(id: string): Promise<PemakaianJabatanRow | null> {
@@ -152,10 +155,12 @@ export class PrismaKatalogJabatanStore implements IKatalogJabatanStore {
     alias: string;
     sumber: string;
   }): Promise<{ id: string; alias: string }> {
-    return this.prisma.jabatanAlias.create({
-      data: input,
-      select: { id: true, alias: true },
-    });
+    return withPrismaErrorMapping(() =>
+      this.prisma.jabatanAlias.create({
+        data: input,
+        select: { id: true, alias: true },
+      })
+    );
   }
 
   findAliasById(

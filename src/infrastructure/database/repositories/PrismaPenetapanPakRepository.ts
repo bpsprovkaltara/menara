@@ -86,10 +86,12 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
   }
 
   async create(dto: CreatePenetapanPakDTO): Promise<PenetapanPak> {
-    const pegawai = await this.prisma.pegawai.findUniqueOrThrow({
-      where: { id: dto.pegawaiId },
-      include: { jenjangJabatan: true, golonganRef: true },
-    });
+    const pegawai = await withPrismaErrorMapping(() =>
+      this.prisma.pegawai.findUniqueOrThrow({
+        where: { id: dto.pegawaiId },
+        include: { jenjangJabatan: true, golonganRef: true },
+      })
+    );
     const golongan = dto.golonganId
       ? await this.prisma.golongan.findUnique({ where: { id: dto.golonganId } })
       : pegawai.golonganRef;
@@ -132,9 +134,9 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
     id: string,
     dto: UpdatePenetapanPakDTO
   ): Promise<PenetapanPak> {
-    const existing = await this.prisma.penetapanPak.findUniqueOrThrow({
-      where: { id },
-    });
+    const existing = await withPrismaErrorMapping(() =>
+      this.prisma.penetapanPak.findUniqueOrThrow({ where: { id } })
+    );
     const nilaiPakLama = dto.nilaiPakLama ?? existing.nilaiPakLama;
     const nilaiAkIntegrasi =
       dto.nilaiAkIntegrasi ?? existing.nilaiAkIntegrasi;
@@ -146,35 +148,39 @@ export class PrismaPenetapanPakRepository implements IPenetapanPakRepository {
               where: { id: dto.golonganId },
             })
           : null;
-    const raw = await this.prisma.penetapanPak.update({
-      where: { id },
-      data: {
-        ...(dto.golonganId !== undefined && { golonganId: dto.golonganId }),
-        ...(dto.golonganId !== undefined && selectedGolongan && {
-          golonganKodeSnapshot: selectedGolongan.kode,
-          targetAkSnapshot: selectedGolongan.batasAtas,
-        }),
-        ...(dto.tanggalPak !== undefined && { tanggalPak: dto.tanggalPak }),
-        ...(dto.tanggalPak !== undefined && { periodeAkhir: dto.tanggalPak }),
-        ...(dto.nilaiPakLama !== undefined && {
-          nilaiPakLama: dto.nilaiPakLama,
-        }),
-        ...(dto.nilaiAkIntegrasi !== undefined && {
-          nilaiAkIntegrasi: dto.nilaiAkIntegrasi,
-        }),
-        ...((dto.nilaiPakLama !== undefined ||
-          dto.nilaiAkIntegrasi !== undefined) && {
-          nilaiAkKumulatif: nilaiPakLama + nilaiAkIntegrasi,
-        }),
-        ...(dto.bahanDinilai !== undefined && {
-          bahanDinilai: dto.bahanDinilai,
-        }),
-      },
-    });
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.penetapanPak.update({
+        where: { id },
+        data: {
+          ...(dto.golonganId !== undefined && { golonganId: dto.golonganId }),
+          ...(dto.golonganId !== undefined && selectedGolongan && {
+            golonganKodeSnapshot: selectedGolongan.kode,
+            targetAkSnapshot: selectedGolongan.batasAtas,
+          }),
+          ...(dto.tanggalPak !== undefined && { tanggalPak: dto.tanggalPak }),
+          ...(dto.tanggalPak !== undefined && { periodeAkhir: dto.tanggalPak }),
+          ...(dto.nilaiPakLama !== undefined && {
+            nilaiPakLama: dto.nilaiPakLama,
+          }),
+          ...(dto.nilaiAkIntegrasi !== undefined && {
+            nilaiAkIntegrasi: dto.nilaiAkIntegrasi,
+          }),
+          ...((dto.nilaiPakLama !== undefined ||
+            dto.nilaiAkIntegrasi !== undefined) && {
+            nilaiAkKumulatif: nilaiPakLama + nilaiAkIntegrasi,
+          }),
+          ...(dto.bahanDinilai !== undefined && {
+            bahanDinilai: dto.bahanDinilai,
+          }),
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.penetapanPak.delete({ where: { id } });
+    await withPrismaErrorMapping(() =>
+      this.prisma.penetapanPak.delete({ where: { id } })
+    );
   }
 }

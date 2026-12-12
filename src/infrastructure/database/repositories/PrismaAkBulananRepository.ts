@@ -5,6 +5,7 @@ import {
   UpsertAkBulananDTO,
 } from "@/core/repositories/IAkBulananRepository";
 import { AkBulanan } from "@/core/entities/AkBulanan";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -66,38 +67,42 @@ export class PrismaAkBulananRepository implements IAkBulananRepository {
 
   /** Upsert berdasarkan kunci unik `(pegawaiId, tahun, bulan)`. */
   async upsert(dto: UpsertAkBulananDTO): Promise<AkBulanan> {
-    const raw = await this.prisma.akBulanan.upsert({
-      where: {
-        pegawaiId_tahun_bulan: {
+    const raw = await withPrismaErrorMapping(() =>
+      this.prisma.akBulanan.upsert({
+        where: {
+          pegawaiId_tahun_bulan: {
+            pegawaiId: dto.pegawaiId,
+            tahun: dto.tahun,
+            bulan: dto.bulan,
+          },
+        },
+        create: {
+          id: randomUUID(),
           pegawaiId: dto.pegawaiId,
           tahun: dto.tahun,
           bulan: dto.bulan,
+          predikatSkpId: dto.predikatSkpId,
+          akManual: dto.akManual,
+          akFinal: dto.akFinal,
+          sumberAk: dto.sumberAk,
+          catatan: dto.catatan,
+          createdBy: dto.createdBy,
         },
-      },
-      create: {
-        id: randomUUID(),
-        pegawaiId: dto.pegawaiId,
-        tahun: dto.tahun,
-        bulan: dto.bulan,
-        predikatSkpId: dto.predikatSkpId,
-        akManual: dto.akManual,
-        akFinal: dto.akFinal,
-        sumberAk: dto.sumberAk,
-        catatan: dto.catatan,
-        createdBy: dto.createdBy,
-      },
-      update: {
-        predikatSkpId: dto.predikatSkpId,
-        akManual: dto.akManual,
-        akFinal: dto.akFinal,
-        sumberAk: dto.sumberAk,
-        catatan: dto.catatan,
-      },
-    });
+        update: {
+          predikatSkpId: dto.predikatSkpId,
+          akManual: dto.akManual,
+          akFinal: dto.akFinal,
+          sumberAk: dto.sumberAk,
+          catatan: dto.catatan,
+        },
+      })
+    );
     return mapToEntity(raw);
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.akBulanan.delete({ where: { id } });
+    await withPrismaErrorMapping(() =>
+      this.prisma.akBulanan.delete({ where: { id } })
+    );
   }
 }
