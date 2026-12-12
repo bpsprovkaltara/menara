@@ -1,10 +1,11 @@
 /**
  * Integration test PrismaPenetapanPakRepository (lane integration, DB uji
  * per-run). Menegaskan mapping entity, filter/paginasi, snapshot referensi saat
- * create/update, serta perilaku error Prisma untuk pelanggaran FK/P2025.
+ * create/update, serta pemetaan error FK/not-found ke DomainError terketik.
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
+import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import { PrismaPenetapanPakRepository } from "@/infrastructure/database/repositories/PrismaPenetapanPakRepository";
 import { describeRunIf } from "./helpers/bun-compat";
 import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
@@ -12,13 +13,13 @@ import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
 const digit = (n: number) => randomUUID().replace(/\D/g, "").slice(0, n).padEnd(n, "0");
 const nipUji = () => `9${digit(17)}`; // NIP sintetis 18 digit
 
-/** Ambil `code` dari error Prisma yang lolos (atau null bila resolve). */
-async function codeDari(error: Promise<unknown>): Promise<string | null> {
+/** Tangkap error yang dilempar repo (undefined bila resolve). */
+async function galatDari(janji: Promise<unknown>): Promise<unknown> {
   try {
-    await error;
-    return null;
+    await janji;
+    return undefined;
   } catch (e) {
-    return (e as { code?: string }).code ?? null;
+    return e;
   }
 }
 
@@ -137,27 +138,24 @@ describeRunIf(databaseUrlUji)("PrismaPenetapanPakRepository (DB uji)", () => {
     expect(dibuat.toJSON().golonganKodeSnapshot).toBe(s.gol3.kode);
   });
 
-  it("create untuk pegawai yang tidak ada menolak dengan P2025 Prisma mentah", async () => {
-    // perilaku saat ini: findUniqueOrThrow meloloskan PrismaClientKnownRequestError
-    // P2025 apa adanya — repo tidak memetakan error tahap pra-createnya.
-    const kode = await codeDari(
+  it("create untuk pegawai yang tidak ada menolak dengan NotFoundError", async () => {
+    const err = await galatDari(
       repo.create({
         id: randomUUID(), pegawaiId: randomUUID(), golonganId: null,
         tanggalPak: new Date(Date.UTC(2024, 5, 30)), nilaiPakLama: 1, nilaiAkIntegrasi: 0, bahanDinilai: null,
       }),
     );
-    expect(kode).toBe("P2025");
+    expect(err).toBeInstanceOf(NotFoundError);
   });
 
-  it("create dengan golongan tak dikenal menolak dengan pelanggaran FK P2003", async () => {
-    // perilaku saat ini: P2003 tidak dipetakan withPrismaErrorMapping → Prisma mentah.
-    const kode = await codeDari(
+  it("create dengan golongan tak dikenal menolak dengan ValidationError", async () => {
+    const err = await galatDari(
       repo.create({
         id: randomUUID(), pegawaiId: s.p1.id, golonganId: randomUUID(),
         tanggalPak: new Date(Date.UTC(2024, 5, 30)), nilaiPakLama: 1, nilaiAkIntegrasi: 0, bahanDinilai: null,
       }),
     );
-    expect(kode).toBe("P2003");
+    expect(err).toBeInstanceOf(ValidationError);
   });
 
   it("findById memetakan baris ke entity dan null bila tidak ada", async () => {
@@ -231,20 +229,18 @@ describeRunIf(databaseUrlUji)("PrismaPenetapanPakRepository (DB uji)", () => {
     expect(tanpaPerubahan.toJSON().pegawaiNamaSnapshot).toBe(s.p1.namaLengkap);
   });
 
-  it("update untuk id yang tidak ada menolak dengan P2025 Prisma mentah", async () => {
-    // perilaku saat ini: findUniqueOrThrow pra-update tidak dipetakan ke DomainError.
-    const kode = await codeDari(repo.update(randomUUID(), { nilaiPakLama: 1 }));
-    expect(kode).toBe("P2025");
+  it("update untuk id yang tidak ada menolak dengan NotFoundError", async () => {
+    const err = await galatDari(repo.update(randomUUID(), { nilaiPakLama: 1 }));
+    expect(err).toBeInstanceOf(NotFoundError);
   });
 
-  it("delete menghapus baris dan menolak id yang tidak ada (P2025 mentah)", async () => {
+  it("delete menghapus baris dan menolak id yang tidak ada dengan NotFoundError", async () => {
     const dibuat = await repo.create({
       id: randomUUID(), pegawaiId: s.p2.id, golonganId: null,
       tanggalPak: new Date(Date.UTC(2021, 4, 30)), nilaiPakLama: 10, nilaiAkIntegrasi: 0, bahanDinilai: null,
     });
     await repo.delete(dibuat.id);
     expect(await repo.findById(dibuat.id)).toBeNull();
-    // perilaku saat ini: delete tanpa pemetaan error → P2025 Prisma mentah.
-    expect(await codeDari(repo.delete(randomUUID()))).toBe("P2025");
+    expect(await galatDari(repo.delete(randomUUID()))).toBeInstanceOf(NotFoundError);
   });
 });

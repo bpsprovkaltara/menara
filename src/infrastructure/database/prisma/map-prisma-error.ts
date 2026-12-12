@@ -9,6 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import {
   ConflictError,
   NotFoundError,
+  ValidationError,
   type DomainError,
 } from "@/core/errors/domain-error";
 
@@ -16,6 +17,7 @@ import {
  * Terjemahkan error Prisma yang diketahui ke DomainError.
  * - `P2002` (unique constraint) → `ConflictError`
  * - `P2025` (record not found)  → `NotFoundError`
+ * - `P2003` (foreign key)       → `ValidationError` (pesan generik, tanpa meta)
  * Mengembalikan `undefined` bila error bukan kasus yang dipetakan.
  */
 export function toPrismaDomainError(error: unknown): DomainError | undefined {
@@ -37,6 +39,12 @@ export function toPrismaDomainError(error: unknown): DomainError | undefined {
     }
     case "P2025":
       return new NotFoundError("Resource tidak ditemukan", {
+        prismaCode: error.code,
+      });
+    case "P2003":
+      // Deliberately generic: Prisma's meta names the column and constraint,
+      // which must not reach the HTTP response.
+      return new ValidationError("Data merujuk ke referensi yang tidak valid", {
         prismaCode: error.code,
       });
     default:
