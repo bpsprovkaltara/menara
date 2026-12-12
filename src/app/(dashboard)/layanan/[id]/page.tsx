@@ -26,6 +26,7 @@ import { BalasForm } from "./balas-form";
 import { BukaPermintaan } from "./buka-permintaan";
 import { DataSuratTugas } from "./data-surat-tugas";
 import { PanelNaskah } from "./panel-naskah";
+import { TahapSuratTugasTracker } from "./tahap-surat-tugas";
 import { TandaiDibaca } from "./tandai-dibaca";
 import { UtasTiket } from "./utas-tiket";
 
@@ -58,6 +59,12 @@ export default async function DetailTiketPage({ params }: Params) {
         description={`${kodePendek(tiket.id)} · ${labelJenisTiket(tiket)}${tiket.jalur === "PROVINSI" ? " · dikirim ke provinsi" : ""}`}
         action={<StatusTiket tiket={tiket} peran={peranSaya} />}
       />
+
+      {detail.suratTugas && (
+        <SectionCard title="Tahap permintaan">
+          <TahapSuratTugasTracker status={tiket.status} siapTtdPada={detail.suratTugas.siapTtdPada} />
+        </SectionCard>
+      )}
 
       {gerbangKosong && terbuka && (
         <Alert variant="warning">

@@ -182,6 +182,18 @@ export interface BukaKunciSuratTugasData {
   audit: AuditTiket;
 }
 
+/** Unggah naskah final (spec surat tugas §8.5): pesan berlampiran, DIKABULKAN, dan entri status. */
+export interface SelesaikanSuratTugasData {
+  tiketId: string;
+  penulisPegawaiId: string;
+  /** Waktu kunci yang dibaca use case: CAS menolak bila naskah dibuka kunci (atau dikunci ulang) sejak itu. */
+  siapTtdPadaDibaca: Date;
+  entri: string;
+  lampiran: LampiranBaru;
+  pada: Date;
+  audit: AuditTiket;
+}
+
 export interface TulisPadaTiketTerbuka {
   tiketId: string;
   penulisPegawaiId: string;
@@ -236,6 +248,12 @@ export interface ITiketStore {
   ubahSuratTugasPetugas(input: UbahSuratTugasPetugasData): Promise<boolean>;
   kunciSuratTugas(input: KunciSuratTugasData): Promise<boolean>;
   bukaKunciSuratTugas(input: BukaKunciSuratTugasData): Promise<boolean>;
+  /**
+   * Satu transaksi, urutan kunci sama dengan tiga method di atas: CAS `status = 'DIPROSES'`
+   * (sekaligus menutup tiket), CAS `siap_ttd_pada` tepat nilai yang dibaca, entri PESAN
+   * berlampiran, entri PERUBAHAN_STATUS, bacaan, audit. `false` = tidak ada yang ditulis.
+   */
+  selesaikanSuratTugas(input: SelesaikanSuratTugasData): Promise<boolean>;
   /**
    * Satu transaksi dengan CAS lebih dulu (spec §7.4): `WHERE id AND status = entri.statusLama`
    * untuk perubahan status, selain itu `status IN STATUS_AKTIF`.

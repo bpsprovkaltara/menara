@@ -2,7 +2,8 @@
 
 Petugas layanan memproses permintaan surat tugas di `/layanan/<id>`: menyunting
 naskah (nomor, tanggal surat, penandatangan), mengunci sebagai "Siap
-ditandatangani", mengunduh DOCX, dan membuka kunci. Pemohon tidak dapat
+ditandatangani", mengunduh DOCX, dan membuka kunci, lalu mengunggah naskah final (PDF) yang menutup
+tiket sebagai Dikabulkan. Pemohon melihat penelusur tahap dan mengunduh PDF; ia tidak dapat
 mengunduh DOCX.
 
 ## Sub-features
@@ -11,6 +12,8 @@ mengunduh DOCX.
 - `naskah-sunting` membuka `/layanan/<id>/ubah` dengan isian naskah petugas.
 - `naskah-kunci` mengunci dan membuka kunci; kunci ditolak tanpa nomor, tanggal surat, atau kota penetapan.
 - `naskah-docx` mengunduh `surat-tugas-<8 karakter id>.docx`.
+- `naskah-final` mengunggah PDF final lewat dialog konfirmasi; tiket menjadi `DIKABULKAN`, panel naskah hilang.
+- `tahap-tracker` penelusur empat tahap (Diajukan, Diproses, Siap ditandatangani, Selesai) di detail tiket; pemohon mengunduh PDF dari percakapan.
 
 ## How to get to it (user POV)
 
@@ -27,6 +30,7 @@ Preconditions:
 - **Sunting.** Tautan `Sunting naskah`; kolom `Nomor surat`; grup `Tanggal surat` membuka kalender.
 - **Kunci.** Tombol `Siapkan untuk tanda tangan`; galat tampil di banner panel.
 - **Unduh.** Tautan `Unduh DOCX`; `page.waitForEvent("download")`.
+- **Naskah final.** Kolom `Naskah yang sudah ditandatangani`; tombol `Unggah naskah final` aktif setelah PDF dipilih; konfirmasi `Unggah dan tutup`. Penelusur: navigasi `Tahap permintaan surat tugas`, teks `<Tahap> (tahap saat ini)` atau `(selesai)`. Pemohon: tautan `Unduh final.pdf`.
 
 ## Gotchas
 

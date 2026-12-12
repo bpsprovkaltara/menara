@@ -3,13 +3,15 @@
  * dengan adapter Prisma sungguhan di DB uji worktree (spec surat tugas §8.2–8.4).
  */
 
-import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, expect, it } from "bun:test";
+import { createHash, randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import PizZip from "pizzip";
 import { describeRunIf } from "./helpers/bun-compat";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import type { IsianPetugas } from "@/core/services/surat-tugas";
+import { AmbilLampiran } from "@/core/use-cases/layanan/AmbilLampiran";
+import { UnggahNaskahFinal } from "@/core/use-cases/layanan/UnggahNaskahFinal";
 import { BukaKunciSuratTugas } from "@/core/use-cases/layanan/BukaKunciSuratTugas";
 import { BuatTiket } from "@/core/use-cases/layanan/BuatTiket";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
@@ -268,5 +270,121 @@ describeRunIf(databaseUrl)("naskah surat tugas oleh petugas (DB uji)", () => {
 
     const detail = await new GetTiket(deps).execute({ userId: user.pemohon, tiketId: id });
     expect(detail.ok && detail.value.suratTugas?.nomor).toBeNull();
+  });
+  describe("unggah naskah final (spec §8.5)", () => {
+    const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a]);
+    const berkas = () => ({
+      namaTampil: "final.pdf",
+      mimeType: "application/pdf",
+      ukuran: PDF.byteLength,
+      sha256: createHash("sha256").update(PDF).digest("hex"),
+      isi: new Uint8Array(PDF),
+    });
+    const unggah = (tiketId: string, userId = user.petugas) =>
+      new UnggahNaskahFinal(deps).execute({ userId, tiketId, lampiran: [berkas()] });
+    const jumlahLampiran = (tiketId: string) => prisma.tiketLampiran.count({ where: { tiketId } });
+    const kunciSiap = async () => {
+      const id = await diproses();
+      expect((await sunting(id)).ok).toBe(true);
+      expect((await kunci(id)).ok).toBe(true);
+      return id;
+    };
+
+    it("buat, Proses, kunci, unggah: DIKABULKAN, PDF terunduh pemohon, orang luar 404", async () => {
+      const id = await kunciSiap();
+      expect((await unggah(id)).ok).toBe(true);
+
+      const tiket = await prisma.tiket.findUniqueOrThrow({ where: { id } });
+      expect(tiket.status).toBe("DIKABULKAN");
+      expect(tiket.ditutupPada).not.toBeNull();
+      const utas = await deps.tiket.muatUtas(id);
+      const [pesan, status] = utas.slice(-2);
+      expect(pesan).toMatchObject({ jenis: "PESAN", isi: "Naskah final yang sudah ditandatangani terlampir." });
+      expect(pesan!.lampiran).toHaveLength(1);
+      expect(status).toMatchObject({ jenis: "PERUBAHAN_STATUS", statusLama: "DIPROSES", statusBaru: "DIKABULKAN" });
+
+      const unduh = (userId: string) =>
+        new AmbilLampiran(deps).execute({ userId, tiketId: id, lampiranId: pesan!.lampiran[0]!.id });
+      const pemohon = await unduh(user.pemohon);
+      expect(pemohon.ok && pemohon.value.mimeType).toBe("application/pdf");
+      expect(pemohon.ok && Buffer.from(pemohon.value.isi).equals(Buffer.from(PDF))).toBe(true);
+      const luar = await unduh(randomUUID());
+      expect(!luar.ok && luar.error.message).toBe("Tiket tidak ditemukan");
+
+      const audit = JSON.stringify(await prisma.auditLog.findMany({ where: { entity: "tiket", entityId: id } }));
+      expect(audit).not.toContain("final.pdf");
+      expect(audit).toContain("DIKABULKAN");
+
+      // Sudah ditutup: unggahan kedua dan buka kunci ditolak, hanya satu lampiran.
+      expect((await unggah(id)).ok).toBe(false);
+      expect((await buka(id)).ok).toBe(false);
+      expect(await jumlahLampiran(id)).toBe(1);
+    });
+
+    it("naskah belum dikunci, pemohon, atau bukan PDF: ditolak dan tiket tidak berubah", async () => {
+      const id = await diproses();
+      expect((await sunting(id)).ok).toBe(true);
+      const belum = await unggah(id);
+      expect(!belum.ok && belum.error.details).toEqual({ alasan: "BELUM_DIKUNCI" });
+
+      expect((await kunci(id)).ok).toBe(true);
+      expect((await unggah(id, user.pemohon)).ok).toBe(false);
+      const png = await new UnggahNaskahFinal(deps).execute({
+        userId: user.petugas,
+        tiketId: id,
+        lampiran: [{ ...berkas(), mimeType: "image/png" }],
+      });
+      expect(png.ok).toBe(false);
+      expect((await prisma.tiket.findUniqueOrThrow({ where: { id } })).status).toBe("DIPROSES");
+      expect(await jumlahLampiran(id)).toBe(0);
+    });
+
+    it("CAS pada waktu kunci yang basi: buka kunci lalu kunci ulang tidak menutup setengah jalan", async () => {
+      const id = await kunciSiap();
+      const lama = (await muat(id)).siapTtdPada!;
+      const entriAwal = (await deps.tiket.muatUtas(id)).length;
+      const data = (siapTtdPadaDibaca: Date) => ({
+        tiketId: id,
+        penulisPegawaiId: peg.petugas,
+        siapTtdPadaDibaca,
+        entri: "entri basi",
+        lampiran: berkas(),
+        pada: new Date(),
+        audit: { actorUserId: user.petugas, action: "STATUS" as const, before: {}, after: {} },
+      });
+
+      // Terbuka kuncinya: tidak ada yang ditulis.
+      expect((await buka(id)).ok).toBe(true);
+      expect(await deps.tiket.selesaikanSuratTugas(data(lama))).toBe(false);
+      // Dikunci ulang dengan waktu lain: bacaan lama tetap basi.
+      await new Promise((r) => setTimeout(r, 10));
+      expect((await kunci(id)).ok).toBe(true);
+      expect((await muat(id)).siapTtdPada!.getTime()).not.toBe(lama.getTime());
+      expect(await deps.tiket.selesaikanSuratTugas(data(lama))).toBe(false);
+
+      expect((await prisma.tiket.findUniqueOrThrow({ where: { id } })).status).toBe("DIPROSES");
+      expect(await jumlahLampiran(id)).toBe(0);
+      // Dua entri baru dari buka kunci dan kunci ulang saja; tidak ada entri unggahan.
+      expect((await deps.tiket.muatUtas(id)).length).toBe(entriAwal + 2);
+    });
+
+    it("dua unggahan serentak: satu menang; unggah berpacu dengan buka kunci tidak pernah setengah jalan", async () => {
+      const id = await kunciSiap();
+      const ganda = await Promise.all([unggah(id), unggah(id)]);
+      expect(ganda.filter((h) => h.ok)).toHaveLength(1);
+      expect(await jumlahLampiran(id)).toBe(1);
+
+      const pacu = await kunciSiap();
+      const [u, b] = await Promise.all([unggah(pacu), buka(pacu)]);
+      expect(u.ok !== b.ok).toBe(true);
+      const tiket = await prisma.tiket.findUniqueOrThrow({ where: { id: pacu } });
+      const surat = await muat(pacu);
+      // Pemenang menentukan keadaan akhir; keduanya konsisten, tidak pernah setengah jalan.
+      expect({ status: tiket.status, terkunci: surat.siapTtdPada !== null, lampiran: await jumlahLampiran(pacu) }).toEqual(
+        u.ok
+          ? { status: "DIKABULKAN", terkunci: true, lampiran: 1 }
+          : { status: "DIPROSES", terkunci: false, lampiran: 0 },
+      );
+    });
   });
 });

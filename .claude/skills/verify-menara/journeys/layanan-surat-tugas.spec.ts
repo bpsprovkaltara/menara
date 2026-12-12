@@ -1,7 +1,8 @@
 /**
  * Fitur `layanan-surat-tugas`: petugas layanan memproses permintaan surat tugas, menyunting
- * naskah, mengunci ("Siap ditandatangani"), mengunduh DOCX, dan membuka kunci. Pemohon
- * tidak dapat mengunduh. Tiket diajukan lewat endpoint yang dipakai form pemohon.
+ * naskah, mengunci ("Siap ditandatangani"), mengunduh DOCX, membuka kunci, lalu mengunggah
+ * naskah final yang menutup tiket; pemohon melihat penelusur tahap dan mengunduh PDF-nya.
+ * Pemohon tidak dapat mengunduh DOCX. Tiket diajukan lewat endpoint yang dipakai form pemohon.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -21,7 +22,7 @@ async function pilihTanggal(page: Page, grup: string, hari: number) {
   await kalender.waitFor({ state: "detached" });
 }
 
-test("layanan-surat-tugas: sunting, kunci, unduh DOCX, buka kunci", async ({ page, baseURL }) => {
+test("layanan-surat-tugas: sunting, kunci, unduh DOCX, buka kunci, unggah naskah final", async ({ page, baseURL, browser }) => {
   test.setTimeout(120_000);
   const bukti = new Bukti("layanan-surat-tugas");
   const kegiatan = `Rapat <Uji> & Koordinasi ${Date.now()}`;
@@ -122,6 +123,60 @@ test("layanan-surat-tugas: sunting, kunci, unduh DOCX, buka kunci", async ({ pag
     await expect(page.getByRole("link", { name: "Sunting naskah" })).toBeVisible();
     await expect(page.getByText("Naskah dibuka kembali untuk perbaikan")).toBeVisible();
     await bukti.layar(page, "07-kunci-dibuka");
+
+    // Penelusur tahap mengikuti status dan kunci: Diproses sebelum kunci, Siap ditandatangani sesudahnya.
+    const tahap = (p: Page) => p.getByRole("navigation", { name: "Tahap permintaan surat tugas" });
+    await expect(tahap(page).getByText("Diproses (tahap saat ini)")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unggah naskah final" })).toBeHidden();
+    await page.getByRole("button", { name: "Siapkan untuk tanda tangan" }).click();
+    await expect(tahap(page).getByText("Siap ditandatangani (tahap saat ini)")).toBeVisible();
+    await bukti.layar(page, "08-tahap-siap-ttd");
+
+    // Layar sempit: hanya label tahap saat ini yang tampak, tanpa meluap; sisanya tetap terbaca pembaca layar.
+    await page.setViewportSize({ width: 375, height: 812 });
+    const lebar = async (nama: string) => (await tahap(page).getByText(nama).first().boundingBox())?.width ?? 0;
+    expect(await lebar("Siap ditandatangani")).toBeGreaterThan(40);
+    expect(await lebar("Diajukan")).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await bukti.layar(page, "08b-tahap-sempit");
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // Jalur status generik tidak dapat mengabulkan surat tugas, terkunci atau tidak.
+    const generik = await page.request.post(`/api/v1/layanan/tiket/${tiketId}/status`, { data: { ke: "DIKABULKAN", catatan: "x" } });
+    expect(generik.status()).toBe(400);
+
+    // Naskah final: bukan PDF ditolak di pemilih; PDF diunggah lewat dialog konfirmasi dan menutup tiket.
+    const pilih = page.getByLabel(/Naskah yang sudah ditandatangani/);
+    await pilih.setInputFiles({ name: "final.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+    await expect(page.getByText("Naskah final harus berkas PDF.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unggah naskah final" })).toBeDisabled();
+    await pilih.setInputFiles({ name: "final.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+    await page.getByRole("button", { name: "Unggah naskah final" }).click();
+    await bukti.layar(page, "09-konfirmasi-unggah");
+    await page.getByRole("dialog").getByRole("button", { name: "Unggah dan tutup" }).click();
+    await expect(page.getByText("Naskah final yang sudah ditandatangani terlampir.")).toBeVisible();
+    await expect(tahap(page).getByText("Selesai (selesai)")).toBeVisible();
+    await expect(page.getByText("Naskah surat tugas", { exact: true })).toBeHidden();
+    await bukti.layar(page, "10-selesai-petugas");
+    await bukti.db("10-db-tiket", "SELECT status, ditutup_pada IS NOT NULL AS ditutup FROM tiket WHERE id = $1", [tiketId]);
+    await bukti.db("10-db-lampiran", "SELECT mime_type, ukuran FROM tiket_lampiran WHERE tiket_id = $1", [tiketId]);
+    await bukti.db("10-db-utas", "SELECT jenis, isi, status_lama, status_baru FROM tiket_entri WHERE tiket_id = $1 ORDER BY urutan", [tiketId]);
+
+    // Pemohon melihat tahap Selesai dan mengunduh PDF lewat route lampiran.
+    const konteks = await browser.newContext({ baseURL, storageState: "e2e/.auth/kepala.json" });
+    try {
+      const halaman = await konteks.newPage();
+      await halaman.goto(`/layanan/${tiketId}`);
+      await expect(tahap(halaman).getByText("Selesai (selesai)")).toBeVisible();
+      await expect(halaman.getByText("Naskah final yang sudah ditandatangani terlampir.")).toBeVisible();
+      await bukti.layar(halaman, "11-selesai-pemohon");
+      const [pdf] = await Promise.all([halaman.waitForEvent("download"), halaman.getByRole("link", { name: "Unduh final.pdf" }).click()]);
+      const salinan = path.join(bukti.dir, "12-naskah-final.pdf");
+      await pdf.saveAs(salinan);
+      expect(readFileSync(salinan).subarray(0, 5).toString()).toBe("%PDF-");
+    } finally {
+      await konteks.close();
+    }
   } finally {
     await pulihkan("DELETE FROM petugas_layanan WHERE pegawai_id = $1", [NADYA]);
     await pulihkan("UPDATE unit_kerja SET jabatan_kabag_umum_id = $2, kota_penetapan = NULL WHERE id = $1", [satker, kabag]);

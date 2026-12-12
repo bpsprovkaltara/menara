@@ -12,6 +12,7 @@ import type {
   KunciSuratTugasData,
   LampiranBaru,
   LampiranBerisi,
+  SelesaikanSuratTugasData,
   TiketRow,
   TulisPadaTiketTerbuka,
   UbahSuratTugasData,
@@ -144,6 +145,7 @@ export function buatFakeTiketStore(
   const diubahPetugas: UbahSuratTugasPetugasData[] = [];
   const dikunci: KunciSuratTugasData[] = [];
   const dibukaKunci: string[] = [];
+  const diselesaikan: SelesaikanSuratTugasData[] = [];
   let urut = 0;
 
   const store: ITiketStore = {
@@ -242,6 +244,16 @@ export function buatFakeTiketStore(
       suratTugas.set(input.tiketId, { ...lama, siapTtdPada: null, penandatanganNama: null });
       return true;
     },
+    async selesaikanSuratTugas(input) {
+      const t = tiket.get(input.tiketId);
+      const lama = suratTugas.get(input.tiketId);
+      if (!t || !lama || t.status !== "DIPROSES") return false;
+      if (lama.siapTtdPada?.getTime() !== input.siapTtdPadaDibaca.getTime()) return false;
+      diselesaikan.push(input);
+      t.status = "DIKABULKAN";
+      t.ditutupPada = input.pada;
+      return true;
+    },
     async tulisPadaTiketTerbuka(input) {
       const t = tiket.get(input.tiketId);
       const statusCocok =
@@ -264,7 +276,7 @@ export function buatFakeTiketStore(
       return hitung;
     },
   };
-  return { store, tiket, tulis, dibuat, dibaca, daftarArgs, suratTugas, diubah, diubahPetugas, dikunci, dibukaKunci };
+  return { store, tiket, tulis, dibuat, dibaca, daftarArgs, suratTugas, diubah, diubahPetugas, dikunci, dibukaKunci, diselesaikan };
 }
 
 export function lampiranFake(sebagian: Partial<LampiranBaru> = {}): LampiranBaru {

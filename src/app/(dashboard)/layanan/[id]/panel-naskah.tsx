@@ -6,6 +6,7 @@ import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { Button } from "@/presentation/components/ui/button";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import { AppLinkButton } from "@/presentation/lib/ds-link";
+import { UnggahFinal } from "./unggah-final";
 import { rentangTanggal, type SebutanPenandatangan } from "@/core/services/surat-tugas";
 
 /** Sisi petugas surat tugas: isian nomor, penandatangan, kunci, dan unduh DOCX (spec §8.2–8.4). */
@@ -84,6 +85,7 @@ export function PanelNaskah({
           : "Mengunci membekukan data pegawai dan penandatangan serta mencatat nomor di percakapan."}{" "}
         Menara hanya menghasilkan DOCX; penyuntingan, tanda tangan, dan PDF dilakukan di luar Menara.
       </p>
+      {terkunci && <UnggahFinal tiketId={tiketId} />}
     </SectionCard>
   );
 }

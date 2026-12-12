@@ -411,6 +411,7 @@ describe("berkas route layanan", () => {
     "tiket/[id]/status/route.ts",
     "tiket/[id]/permintaan/route.ts",
     "tiket/[id]/dibaca/route.ts",
+    "tiket/[id]/surat-tugas/final/route.ts",
     "tiket/[id]/lampiran/[lampiranId]/route.ts",
     "pemberitahuan/route.ts",
   ];

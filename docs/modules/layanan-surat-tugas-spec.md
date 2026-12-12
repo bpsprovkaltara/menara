@@ -61,7 +61,7 @@ The stage is derived from the data, so nothing stores it separately. The ticket 
   - Every existing PENJAWAB final transition is allowed from `TERBUKA` **or** `DIPROSES`.
   - `DIBATALKAN` by PEMILIK is allowed from `TERBUKA` only. This keeps the contract's "cancel only while waiting" rule.
   - `DIPROSES → TERBUKA` is not allowed.
-- `SURAT_TUGAS → DIKABULKAN` is **not** reachable through the generic status route. Only the final-upload action (§8.5) can grant it. Mark the row the way `lampiranPetugasWajib` marks SALINAN_SK, for example `naskahFinalWajib: true`, so the generic route rejects it.
+- `SURAT_TUGAS → DIKABULKAN` is **not** reachable through the generic status route. Only the final-upload action (§8.5) can grant it. The `SURAT_TUGAS` rows simply have no `DIKABULKAN` entry, so the generic route rejects it as `TIDAK_TERDAFTAR`; no flag like `lampiranPetugasWajib` is needed.
 
 **"Open" is no longer only `TERBUKA`.** One shared constant `STATUS_AKTIF = ["TERBUKA", "DIPROSES"]`, defined in `src/core/services/tiket-transisi.ts` (core cannot import `src/shared`) and re-exported from `src/shared/constants/layanan.ts`. Replace every `=== "TERBUKA"` check that means "open". There are 31 of them in 11 files, including:
 - `PrismaTiketStore`: the guarded update (`WHERE status = 'TERBUKA'` becomes `status = statusLama` for status changes, so a stale cancel cannot pass after Diproses, and `status IN (…)` for replies), the open/closed list filter, and the raw SQL for the waiting count;
@@ -321,4 +321,12 @@ Where the built behaviour is more specific than §8–§9:
 - **Mengingat punctuation.** Items are closed with `;` and the last with `.`, so the rujukan (always last) ends the list. The default wording stays the draft in `MENIMBANG_BAWAAN` and `MENGINGAT_BAWAAN`. The owner's sample cites UU 16/1997 and Perka BPS 3/2026, which the default does not; see §13.
 - **Pangkat.** `src/core/services/pangkat.ts` (re-exported by `src/shared/utils/pangkat.ts`) maps I/a–IV/e; a golongan outside it prints alone.
 - **Kop assumption (§13).** The six seeded satker names all start with "BPS ", so the kop and signer title derive from the name. Check the production rows before release.
-- **Not in this ticket.** The progress stepper and the final signed-PDF upload (§8.5) belong to #99; the detail page only shows a small "Siap ditandatangani" state.
+- **Not in this ticket.** The progress stepper and the final signed-PDF upload (§8.5) belong to #99 (§15).
+
+## 15. Implementation notes: final upload and stepper (#99)
+
+- **Route.** `POST …/surat-tugas/final` reads the form with the lampiran reader (`bacaFormPesan`: 5 MB per file, magic bytes), rejects any text field, and passes the files to `UnggahNaskahFinal`. The use case owns the "exactly one PDF" rule, then reuses `muatSuratTugasPetugas` (404 for a ticket the caller cannot see, 403 unless the answering petugas, 409 unless `DIPROSES`) and answers 409 `BELUM_DIKUNCI` while unlocked. No new status row and no schema change.
+- **One transaction.** `ITiketStore.selesaikanSuratTugas` takes the `tiket` row lock first, like edit, lock and unlock (`status = 'DIPROSES'`, setting `DIKABULKAN`, `ditutup_pada` and the petugas activity stamp), then guards `surat_tugas.siap_ttd_pada` against the exact value the use case read. An unlock, or an unlock followed by a re-lock, between read and write therefore fails with 409 `STATUS_SUDAH_BERUBAH` and writes nothing. Then it writes the PESAN entry ("Naskah final yang sudah ditandatangani terlampir.") with the PDF as its `TiketLampiran`, the PERUBAHAN_STATUS entry `DIPROSES → DIKABULKAN`, the reader stamp and an audit entry without file name or content. Two concurrent uploads, or an upload racing an unlock, leave exactly one winner.
+- **Download.** The requester, and everyone else who may see the ticket, fetch the PDF through the existing lampiran route (`AmbilLampiran`); nothing new.
+- **Stepper.** `tahapSuratTugas(status, siapTtdPada)` (core, pure) derives the stage; the page shows it with `TahapSuratTugasTracker`, a static read-only `<ol>` (not the form stepper, which is a button row for forms). A ticket in `DITOLAK` or `DIBATALKAN` shows two steps, Diajukan then the final state: whether the rejection came before or after Diproses is not stored, so it is not guessed.
+- **UI.** `PanelNaskah` shows "Unggah naskah final" only while the letter is locked: a labelled PDF picker plus a `ConfirmDialog`, since the action closes the ticket.

@@ -15,6 +15,7 @@ import { parseMitraWorkbook } from "@/infrastructure/layanan/parse-mitra-workboo
 import { UbahSuratTugas } from "@/core/use-cases/layanan/UbahSuratTugas";
 import { SuntingSuratTugasPetugas } from "@/core/use-cases/layanan/SuntingSuratTugasPetugas";
 import { SiapkanSuratTugas } from "@/core/use-cases/layanan/SiapkanSuratTugas";
+import { UnggahNaskahFinal } from "@/core/use-cases/layanan/UnggahNaskahFinal";
 import { BukaKunciSuratTugas } from "@/core/use-cases/layanan/BukaKunciSuratTugas";
 import { UnduhNaskahSuratTugas } from "@/core/use-cases/layanan/UnduhNaskahSuratTugas";
 import { GetTiket } from "@/core/use-cases/layanan/GetTiket";
@@ -61,6 +62,10 @@ export function resolveSuntingSuratTugasPetugasUseCase(): SuntingSuratTugasPetug
 
 export function resolveSiapkanSuratTugasUseCase(): SiapkanSuratTugas {
   return new SiapkanSuratTugas(depsTiket());
+}
+
+export function resolveUnggahNaskahFinalUseCase(): UnggahNaskahFinal {
+  return new UnggahNaskahFinal(depsTiket());
 }
 
 export function resolveBukaKunciSuratTugasUseCase(): BukaKunciSuratTugas {
