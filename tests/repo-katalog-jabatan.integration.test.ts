@@ -188,14 +188,14 @@ describeRunIf(databaseUrlUji)("PrismaKatalogJabatanStore (DB uji)", () => {
     expect(pemakaian?.satkerPemakai).toHaveLength(5);
     const semuaNama = namaSatker.map((n) => `${n} ${marker}`);
     expect(pemakaian?.satkerPemakai.every((s) => semuaNama.includes(s))).toBe(true);
-    // Perilaku aktual: _count menghitung semua formasi termasuk yang soft-deleted.
-    expect(pemakaian?.jumlahFormasi).toBe(7);
+    // _count hanya menghitung formasi aktif: 6 aktif, yang soft-deleted tidak ikut.
+    expect(pemakaian?.jumlahFormasi).toBe(6);
     expect(await store.findPemakaianJabatan(randomUUID())).toBeNull();
   });
 
   it("jumlahFormasi/jumlahPegawai di daftar katalog dihitung dari relasi", async () => {
     const baris = await cariDiKatalog(`${marker} Pengolah`);
-    expect(baris[0].jumlahFormasi).toBe(7);
+    expect(baris[0].jumlahFormasi).toBe(6);
     expect(baris[0].jumlahPegawai).toBe(0);
   });
 
