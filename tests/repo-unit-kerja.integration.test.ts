@@ -5,7 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
-import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { type PrismaClient } from "@/generated/prisma/client";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import { PrismaUnitKerjaRepository } from "@/infrastructure/database/repositories/PrismaUnitKerjaRepository";
 import type { CreateUnitKerjaDTO } from "@/core/repositories/IUnitKerjaRepository";
