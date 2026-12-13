@@ -93,6 +93,23 @@ Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
 Berkas gate sync (`pegawai-change-log.ts`, route `changes`/`snapshot`): 97,22% /
 84,48% / 90,91% lines, floor 80 lines dan functions.
 
+### Global floor ratchet (2026-12-13)
+
+Step 1 of issue #36. The global lines floor (64.5) sat about 7.5 points below
+what CI measures, so it protected nothing. No tests were added; the floors only
+move up to the CI measurement (Bun 1.4.5, `main` at `bfc3366`, CI run
+48973072346, step `Tests with coverage gate`), minus about 0.5.
+
+| Metric | Measured (covered/total) | Old floor | New floor |
+|---|---|---|---|
+| lines | 71.96% (28169/39143) | 64.5 | 71.5 |
+| functions | 72.17% (1551/2149) | 71 | 71.5 |
+
+Area and file floors are unchanged. Several still sit more than 1 point below
+their measured value (for example `src/core/entities/` lines 52.5 vs 78.75 and
+`src/infrastructure/database/` lines 86.5 vs 99.59); tightening them is left to
+a later step.
+
 ### Tahap 4 (2026-11-12): integration test sisa repo Prisma
 
 Test baru: 24 repo Prisma lagi (19 berkas `tests/repo-*.integration.test.ts`,

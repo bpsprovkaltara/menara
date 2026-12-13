@@ -1,7 +1,7 @@
 {
   "global": {
-    "lines": 64.5,
-    "functions": 71
+    "lines": 71.5,
+    "functions": 71.5
   },
   "areas": {
     "src/core/use-cases/": {
