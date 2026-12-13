@@ -40,7 +40,7 @@ Never commit, print or log secrets or `.env`. Parameterize SQL and enforce authe
 
 Inspect source, relevant callers and tests first; preserve other work. Reproduce bugs before fixing and validate boundaries. Follow existing architecture and current installed framework docs. Keep changes focused, use an independent review where available, and report checks skipped or blocked.
 
-If `../../WORKFLOW.md` exists, this repo lives in the owner's workspace: read and follow the relevant workspace rules as an addition. If it does not exist, the instructions in this repo are enough; the absence of workspace docs or tools is not a blocker to developing the project.
+Follow the workspace rules in `../../WORKFLOW.md` when available. For linked worktrees, resolve the workspace from the main checkout using `git rev-parse --path-format=absolute --git-common-dir`. A standalone clone needs only this repository.
 
 ## Verification
 
@@ -60,7 +60,7 @@ Requirements are satisfied with focused changes; auth, scope, transactions, sens
 
 ## References
 
-`README.md`, `PRODUCT.md`, `DESIGN.md`, `docs/architecture.md`, `docs/api.md`, `docs/sync-api.md`, `docs/database.md`, `docs/development.md`, `docs/testing.md`, `docs/operations.md`, `docs/glossary.md`, `docs/fondasi-kepegawaian.md`, `docs/layanan-kepegawaian.md`, `docs/modules/`, `docs/adr/`, `docs/agents/`.
+`README.md`, `PRODUCT.md`, `DESIGN.md`, `docs/architecture.md`, `docs/api.md`, `docs/sync-api.md`, `docs/database.md`, `docs/development.md`, `docs/testing.md`, `docs/ci-runners.md`, `docs/operations.md`, `docs/glossary.md`, `docs/fondasi-kepegawaian.md`, `docs/layanan-kepegawaian.md`, `docs/modules/`, `docs/adr/`, `docs/agents/`.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills

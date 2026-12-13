@@ -13,7 +13,7 @@ A new production installation seeds reference data without sample employees, pos
 
 The catalog comes from position references without employee data. A workbook position missing from catalog/aliases is a blocker; add an alias at `/perencanaan/jabatan` rather than automatically creating a catalog entry. Employee names must uniquely match in the same unit or have an explicit mapping. Fuzzy matching does not write; unit conflicts remain warnings. Study assignments appear outside the formation.
 
-Runtime, seed and tests no longer read the original ABK JSON. Existing installations preserve data and source archives through the [private transition](../operations.md#peralihan-privat-sumber-abk), not reseeding. Synthetic `tests/fixtures/` files verify parsers and matching without private source files.
+Runtime, seed and tests no longer read the original ABK JSON. Existing installations preserve data and source archives through the [private transition](../operations.md#private-transition-for-abk-sources), not reseeding. Synthetic `tests/fixtures/` files verify parsers and matching without private source files.
 
 ## Scope
 

@@ -27,7 +27,7 @@ Production starts with references and a bootstrap account, without sample employ
 
 Deterministic synthetic employee, ABK conflict/mapping and PAK workbooks live in `tests/fixtures/`; parser, matcher and buffer tests require no private files. Development/test seed has small synthetic demo data; reference-only seed (`SEED_DEMO_DATA=false`) creates no employee, formation or ABK needs. Planning displays **ABK belum diimpor** until needs exist, which differs from an imported zero need.
 
-Authorized operators upload real data through the UI; do not copy it into containers or commit it. Old ABK sources and static mappings were removed from HEAD without rewriting Git history. Existing installations follow the [private transition](operations.md#peralihan-privat-sumber-abk) before deleting the last source archive. Reseeding is not a production update procedure.
+Authorized operators upload real data through the UI; do not copy it into containers or commit it. Old ABK sources and static mappings were removed from HEAD without rewriting Git history. Existing installations follow the [private transition](operations.md#private-transition-for-abk-sources) before deleting the last source archive. Reseeding is not a production update procedure.
 
 ## Environment
 
@@ -111,4 +111,4 @@ For database tests, set `TEST_DATABASE_URL` in `.env.test`; `scripts/test.ts` re
 
 Describe problem, behavior, scope, data risk and actual command results in the PR. Review typecheck/lint and proportional tests; schema create/update/list; actor/object scope; domain/port purity; migrations/seeds; environment/docs; and import/sync preview/apply, atomicity and masking when relevant. Obtain team review, resolve requested changes, reverify, and let the maintainer integrate according to branch rules. UI screenshots use synthetic data. Keep the change minimal.
 
-For preview/apply or derived-history changes, review the [import concurrency checklist](testing.md#checklist-review-impor-dan-riwayat) and real database evidence, not unit results alone.
+For preview/apply or derived-history changes, review the [import concurrency checklist](testing.md#import-and-history-review-checklist) and real database evidence, not unit results alone.
