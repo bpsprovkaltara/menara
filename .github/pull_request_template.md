@@ -15,7 +15,7 @@ Repos copy this file to their own .github/. Fill every section. Write
 ## Changed surfaces
 
 <!--
-dokumentasi | ui | perilaku | persistensi | otorisasi | migrasi | rilis
+documentation | UI | behavior | persistence | authorization | migration | release
 (TESTING.md §6). A mixed change is the union. Use these surfaces to select
 scenarios within the active verification ladder, not to waive mandatory checks.
 -->

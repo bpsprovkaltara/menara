@@ -41,10 +41,10 @@ from the database and reject inactive or soft-deleted users.
 
 | Technology | Pinned version / source |
 |---|---|
-| Next.js / React | 16.5.0 / 19.2.8 |
-| Prisma / adapter-pg | 7.8.0 / 7.8.0 |
+| Next.js / React | 16.5.0 / 19.3.1 |
+| Prisma / adapter-pg | 7.10.1 / 7.10.1 |
 | Design System | BPS shadcn registry mirror (`components.json`, shadcn 4.22.1) |
-| Tailwind / TypeScript | 4.3.0 / 5.9.3 |
+| Tailwind / TypeScript | 4.3.5 / 5.9.3 |
 | NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.4.5) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
 | Bun | 1.4.5 (packageManager; pnpm/npm rejected by `preinstall`) |
@@ -309,6 +309,7 @@ impact, and environment without secrets. Do not open public issues for vulnerabi
 | [API](docs/api.md), [Sync API](docs/sync-api.md) | Endpoints and consumer protocol |
 | [Database](docs/database.md) | Models, relations, indexes, migrations, data access |
 | [Development](docs/development.md), [Testing](docs/testing.md), [Operations](docs/operations.md) | Setup/contribution, test DB/accounts, deploy/incidents |
+| [CI runners](docs/ci-runners.md) | Runner capacity, queue diagnostics and hosted fallback |
 | [Glossary](docs/glossary.md) | Domain terms |
 | [Profil SDM](docs/modules/profil-sdm.md) | Profile/statistics model and flows |
 | [Perencanaan ABK](docs/modules/perencanaan-abk.md) | Formation, needs, filling, periods |
@@ -316,7 +317,7 @@ impact, and environment without secrets. Do not open public issues for vulnerabi
 | [Mutasi/tugas belajar](docs/modules/mutasi-tugas-belajar.md) | Inputs and analysis scores |
 | [Fondasi kepegawaian](docs/fondasi-kepegawaian.md) | Fact ownership and product decisions; implementation status separated |
 | [Layanan kepegawaian](docs/layanan-kepegawaian.md) | Queue/consultation/request/library product contracts |
-| [Architecture decisions](docs/adr/) | ADR 0001–0015; bodies immutable |
+| [Architecture decisions](docs/adr/) | Decisions and superseded guidance |
 
 Session artifacts are not committed. There is no separate roadmap; durable product
 decisions live in the two fondasi/layanan documents above.

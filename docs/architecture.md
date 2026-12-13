@@ -14,14 +14,14 @@ This document describes the current source; ADRs preserve historical decisions w
 
 | Technology | Locked version / source |
 |---|---|
-| Next.js / React | 16.5.0 / 19.2.8 |
-| Prisma / adapter-pg | 7.8.0 / 7.8.0 |
+| Next.js / React | 16.5.0 / 19.3.1 |
+| Prisma / adapter-pg | 7.10.1 / 7.10.1 |
 | Design system | BPS shadcn registry copies (`components.json`, shadcn 4.22.1) |
-| Tailwind / TypeScript | 4.3.0 / 5.9.3 |
+| Tailwind / TypeScript | 4.3.5 / 5.9.3 |
 | NextAuth / test runner | 5.0.0-beta.32 / `bun test` (Bun 1.4.5) |
 | ECharts / Zod | 6.1.0 / 4.6.7 |
 | Bun | 1.4.5 (`packageManager`; preinstall rejects pnpm/npm) |
-| Runtime / PostgreSQL | Docker `oven/bun:1.4.5-slim` / PostgreSQL 17; CI Bun 1.4.5 / PostgreSQL 16 |
+| Runtime / PostgreSQL | Docker `oven/bun:1.4.5-slim` / PostgreSQL 16; CI Bun 1.4.5 / PostgreSQL 16 |
 
 Versions come from `bun.lock`; manifest ranges are not resolved versions. Alias `@/*` points to `src/*`.
 

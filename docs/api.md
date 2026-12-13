@@ -1,100 +1,116 @@
-# API Menara
+# Menara API
 
 ## Summary
 
-Development http://localhost:3002; start/image port3001; production tercatat https://menara.kaltarastats.id. Resource domain di /api/v1, sync konsumen di /api/sync/v1. Tidak ada jaminan semua endpoint memiliki auth/shape identik; source route dan contract test adalah sumber kebenaran.
+Development uses http://localhost:3002. Start and image runs use port 3001. The documented production URL is https://menara.kaltarastats.id. Domain routes live under `/api/v1` and the consumer Sync API under `/api/sync/v1`. Check each route and contract test for its authorization and response.
 
-Response adapter sukses200 `{"success":true,"data":[],"total":42}`, created201 `{"success":true,"data":{...}}`, delete204 tanpa body. Error terketik memakai error/code dan details validasi bila ada. Error400 validasi,401 sesi/key tak sah,403 izin/scope,404 tidak ditemukan,409 konflik,500 tak dikenal; jangan mengembalikan stack/SQL/PII.
+The response adapter returns 200 for reads, 201 for creation and 204 with no body for deletes. Typed failures use `error`, `code` and optional validation details. Statuses are 400 for validation, 401 for invalid sessions or keys, 403 for permissions, 404 for missing records, 409 for conflict and 500 for unknown errors. Public errors omit stack traces, SQL and PII. Serialize entities with `toJSON` and put list metadata in the second argument to `ok`.
 
-Contoh list tanpa data:
 ```json
 {"success":true,"data":[],"total":0}
 ```
-Data domain contoh memakai identifier/nama sintetis; serialisasi entity toJSON dan metadata lewat argumen kedua ok.
 
 ## Authentication
 
-/api/v1 memakai cookie session NextAuth, refresh akun aktif/activeRole DB. requireWrite = SUPER_ADMIN/ADMIN; requireRole daftar eksplisit. KEPALA mendapat permukaan pimpinan yang berizin, PEGAWAI area /saya; keduanya bukan izin CRUD HR implisit. GET /api/v1/pegawai hanya SUPER_ADMIN/ADMIN.
+`/api/v1` uses a NextAuth session cookie and reloads the active account and role from the database. `requireWrite` grants SUPER_ADMIN and ADMIN. `requireRole` checks an explicit list. KEPALA uses its scoped leadership views and PEGAWAI uses `/saya`. `GET /api/v1/pegawai` is restricted to SUPER_ADMIN and ADMIN.
 
-Sync memakai Authorization: Bearer key client aktif dengan scope pegawai:read. Internal lookup memilih Bearer bila header Authorization ada; tanpa itu mendukung X-Internal-Api-Key legacy. Key mentah tidak dilog/disimpan; ApiClient menggunakan hash. Proxy coarse gate tidak mengganti route/object authorization. Actor dan scope sumber daya harus diperiksa bersama.
+Employee sync requires `Authorization: Bearer` with an active client key scoped to `pegawai:read`. Internal lookup uses Bearer when Authorization is present and supports legacy `X-Internal-Api-Key` otherwise. `ApiClient` stores a hash. Keep raw keys out of storage and logs. The proxy is a coarse gate. Routes enforce both actor and object scope.
 
 ## Health and observability
 
-GET /api/health publik, dynamic, query SELECT1. DB sehat200 `{"status":"ok","version":"0.1.0"}` (versi dibaca dari `package.json`); DB gagal503 `{"status":"degraded"}`. Endpoint infra ini di luar envelope domain. Docker/Compose health menggunakan r.ok; tidak ada /livez,/readyz,/metrics yang terdefinisi di repo. Audit/notifikasi domain tercantum di inventory; dashboard/alert operator di [operations](operations.md).
+Public dynamic `GET /api/health` runs `SELECT 1`. Success is 200 `{"status":"ok","version":"0.1.0"}` using the version from `package.json`. DB failure is 503 `{"status":"degraded"}`. Docker and Compose test the HTTP result. See the inventory for domain audit and notifications. [Operations](operations.md).
 
-## Pegawai dan sinkronisasi roster
+## Employees and roster synchronization
 
-GET /api/v1/pegawai memakai search, unitKerjaId, atasanId, status, jenisJabatan, jenjangJabatanId, statusKepegawaian, jenisKelamin, role, page>=1, limit1–100 (default20). POST wajib unitKerjaId, nip (1–30 karakter sesuai schema aktif), namaLengkap, email, jabatan, jenisJabatan, golongan, tanggalMasuk; kinaraUserId opsional/nullable. Jangan mengklaim NIP18digit sebagai validasi aktif.
+<a id="pegawai-dan-sinkronisasi-roster"></a>
 
-POST `/api/v1/pegawai/sync/preview` dan `/api/v1/pegawai/sync/apply` memakai multipart field `file` berformat .xls/.xlsx maksimal 20 MB; mode SAFE_MERGE (default, ADMIN/SUPER_ADMIN) atau FULL_SNAPSHOT (SUPER_ADMIN saja). Preview memberi planDigest, counts, warnings, canApply. Apply membangun ulang plan dalam transaksi serializable dan menolak digest stale dengan 409; FULL_SNAPSHOT yang menonaktifkan pegawai memerlukan confirmFullSnapshot=true.
+`GET /api/v1/pegawai` filters by `search`, `unitKerjaId`, `atasanId`, `status`, `jenisJabatan`, `jenjangJabatanId`, `statusKepegawaian`, `jenisKelamin` and `role`. `page` starts at 1 and `limit` allows 1–100 (default 20). POST requires `unitKerjaId`, `nip` (1–30 characters), `namaLengkap`, `email`, `jabatan`, `jenisJabatan`, `golongan` and `tanggalMasuk`. `kinaraUserId` is optional and nullable.
 
-SAFE_MERGE tidak menonaktifkan pegawai yang tak ada di workbook. Sel opsional kosong tidak menghapus nilai lokal; email, nomorHp, atasan, foto, alamat, account linkage dilindungi. PENSIUN/PINDAH/CUTI dipertahankan; NON_AKTIF yang belum soft-deleted dapat direaktivasi. FULL_SNAPSHOT melakukan soft delete AKTIF/CUTI yang hilang, mengubah status NON_AKTIF, menonaktifkan akun aktif, dan menghasilkan tombstone DELETE dalam satu transaksi bersama audit. NIP soft-deleted ditolak, bukan dipulihkan. Endpoint apply langsung tanpa preview telah dihapus. Template GET /pegawai/template-sinkronisasi.xlsx terautentikasi, sheet Pegawai/Petunjuk dengan contoh fiktif.
+`POST /api/v1/pegawai/sync/preview` and `POST /api/v1/pegawai/sync/apply` take a multipart `file` in `.xls` or `.xlsx` up to 20 MB. `SAFE_MERGE` is the default for ADMIN or SUPER_ADMIN. `FULL_SNAPSHOT` is SUPER_ADMIN only. Preview supplies `planDigest`, counts, warnings and `canApply`. Apply rebuilds the plan in a serializable transaction and refuses stale digests with 409. Snapshot deactivation requires `confirmFullSnapshot=true`.
 
-API roster dan CRUD ini masih aktif; keputusan menjadikan impor bulanan satu-satunya jalur ada di [fondasi](fondasi-kepegawaian.md) dan tidak boleh diklaim sudah selesai.
+`SAFE_MERGE` preserves employees absent from the workbook. Empty optional cells do not erase local values. Email, `nomorHp`, manager, photo, address and account links are protected. It preserves `PENSIUN`, `PINDAH` and `CUTI`, and may reactivate `NON_AKTIF` without soft deletion. `FULL_SNAPSHOT` soft-deletes missing `AKTIF` or `CUTI` employees, sets `NON_AKTIF`, deactivates active accounts and writes audit and DELETE tombstones in one transaction. Both modes reject soft-deleted NIP. The authenticated workbook at `/pegawai/template-sinkronisasi.xlsx` has **Pegawai** and **Petunjuk** sheets with fictional examples.
 
-## Sinkronisasi tim Kinara dan petugas layanan
+Roster and CRUD remain active. The [employee foundation](fondasi-kepegawaian.md) records the decision to make monthly import the sole path as future work.
 
-Menara tidak menulis tim; salinan baca keanggotaan tim hanya ditulis layanan sinkronisasi dari Sync API Kinara (Bearer `KINARA_SYNC_API_KEY`, cakupan `tim:read`; env kosong = fitur mati tanpa panggilan keluar).
+## Kinara team sync and service officers
 
-- `GET /api/v1/sinkronisasi-tim` (`requireWrite`): status (dikonfigurasi, cursor, waktu/pesan sukses dan gagal, ringkasan, jumlah baris, belum cocok).
-- `POST /api/v1/sinkronisasi-tim` (`requireWrite`): sinkronkan sekarang. Tanpa cursor = snapshot awal, selain itu changes dari cursor tersimpan. `?mode=snapshot` = muat ulang penuh (pemulihan). Kegagalan hulu dikembalikan sebagai hasil `status: "GAGAL"` (bukan galat permintaan); belum dikonfigurasi 409. Bukan jalan tulis ke salinan baca dari klien: aksi memicu layanan, tidak membawa data tim.
-- `POST /api/cron/sinkronisasi-tim`: pemicu terjadwal, di luar `proxy.ts` dan sesi login; satu-satunya kredensial `Authorization: Bearer $CRON_SECRET` (tanpa/salah/kosong: 401). Memakai pintu masuk yang sama dengan tombol. 200 `DILEWATI` (`BELUM_DIKONFIGURASI` atau `SEDANG_BERJALAN`) atau hasil sinkronisasi. Jadwal ada di [operations](operations.md#sinkronisasi-tim-kinara).
-- `GET, POST /api/v1/petugas-layanan` dan `PATCH /api/v1/petugas-layanan/:id` (`requireWrite`): daftar, tetapkan, dan akhiri petugas layanan satker.
-- `PUT /api/v1/unit-kerja/:id/jabatan-kabag-umum` (`requireWrite`): jabatan Kepala Bagian Umum satker provinsi.
+<a id="sinkronisasi-tim-kinara-dan-petugas-layanan"></a>
 
-Payload, kunci API, dan cursor mentah tidak dicatat di log atau pesan galat. Riwayat tim tidak punya endpoint sendiri; dibaca server-side oleh halaman profil pegawai dan `/saya`.
+The sync service alone writes the local read copy of team memberships. It reads Kinara using Bearer `KINARA_SYNC_API_KEY` scoped to `tim:read`. Missing configuration prevents all outbound calls.
 
-## Impor ABK dan PAK
+- `GET /api/v1/sinkronisasi-tim` (`requireWrite`) returns configured state, cursor, success/failure times and messages, summary, row count and unmatched count.
+- `POST /api/v1/sinkronisasi-tim` (`requireWrite`) starts sync. Without a cursor it loads the initial snapshot. Otherwise it reads changes. `?mode=snapshot` reloads a full snapshot for recovery. Unconfigured returns 409. Upstream failure is a result with `status: "GAGAL"`. The client supplies no team payload.
+- `POST /api/cron/sinkronisasi-tim` uses the same service without an app session. Only `Authorization: Bearer $CRON_SECRET` is accepted. Empty, missing or invalid secrets return 401. A valid request returns 200 with a sync result or `DILEWATI` (`BELUM_DIKONFIGURASI` or `SEDANG_BERJALAN`). [Schedule](operations.md#kinara-team-sync).
+- `GET, POST /api/v1/petugas-layanan` and `PATCH /api/v1/petugas-layanan/:id` (`requireWrite`) list, assign and end satker service officers.
+- `PUT /api/v1/unit-kerja/:id/jabatan-kabag-umum` (`requireWrite`) sets Kepala Bagian Umum for the provincial satker.
 
-POST /api/v1/import/{abk,pak}/preview dan /apply, hanya SUPER_ADMIN/ADMIN, runtime Node. Multipart file .xls/.xlsx maksimal20MB. Preview sebelum apply; apply membangun ulang plan, blocker menggagalkan mutasi. ABK mencocokkan nama normalized secara unik pada satker atau override yang direview; fuzzy tidak menulis. Nama katalog asing, unmatched/konflik satker menjadi blocker. Formasi/kebutuhan/detail/pengisian diterapkan atomik.
+Logs and errors exclude raw payloads, keys and cursors. Employee profile pages and `/saya` read team history server-side.
 
-PAK memvalidasi anchor, referensi jabatan/golongan/AK, rejected rows, konflik/canonical drift. SHA-256 identitas batch; batch APPLIED sama mengembalikan alreadyApplied. Update referensi, PenetapanPak, audit dan batch satu transaksi. Semua preview/report masking NIP/PII.
+## ABK and PAK imports
 
-## Sync dan lookup internal
+<a id="impor-abk-dan-pak"></a>
 
-GET /api/sync/v1/pegawai/snapshot keyset, snapshotCursor halaman pertama tetap sama sampai semua halaman selesai. GET changes?since=cursor memakai cursor desimal monotonik, cursor di depan high-water mark400. Snapshot state bukan diff: upsert idempoten → commit lokal → simpan nextCursor. Tombstone DELETE/deleted:true dinonaktifkan, tidak hard delete.
+ADMIN or SUPER_ADMIN uses Node routes `POST /api/v1/import/{abk,pak}/preview` and `/apply`. Upload a multipart `.xls` or `.xlsx` up to 20 MB. Apply rebuilds the preview plan and stops on blockers. ABK requires a unique normalized name match within the satker or a reviewed override. Fuzzy matches cannot write. Unknown catalog names, unmatched rows and satker conflicts block apply. Formation, needs, detail and assignments change atomically.
 
-GET /api/internal/pegawai?nip=… atau ?ids=id1,id2,… lookup minimized; tanpa parameter400. Payload sama dengan sync, mengecualikan alamat, tanggal lahir, agama, role, kinaraUserId; nomorHp terbatas. Kontrak lengkap field/cursor di [sync-api](sync-api.md).
+PAK validates anchors, job/rank/credit references, rejected rows, conflicts and canonical drift. Batch identity is SHA-256. Repeating an `APPLIED` batch returns `alreadyApplied`. Reference changes, `PenetapanPak`, audit and batch status share one transaction. Preview and reporting mask NIP and PII.
 
-## Layanan kepegawaian
+## Sync and internal lookup
 
-Route `/api/v1/layanan/*` hanya memeriksa sesi (`requireSession`) dan meneruskan `session.user.id`; peran, gerbang, dan akses objek dibaca ulang dari DB oleh use case. Tiket yang tidak ada dan yang tidak boleh dilihat sama-sama 404. Tidak ada GET daftar atau detail tiket: halaman memanggil resolver composition. Schema di `src/shared/validations/layanan.validation.ts`, semuanya `.strict()`.
+<a id="sync-dan-lookup-internal"></a>
 
-| Endpoint | Body | Sukses |
+`GET /api/sync/v1/pegawai/snapshot` uses keyset pagination. Preserve the first `snapshotCursor` across pages. `GET /api/sync/v1/pegawai/changes?since=cursor` accepts a monotonically increasing decimal cursor and rejects any cursor ahead of high water with 400. Changes carry full state. Idempotently upsert, commit locally, then save `nextCursor`. Disable tombstones with DELETE or `deleted:true` and retain historical relations.
+
+`GET /api/internal/pegawai?nip=…` or `?ids=id1,id2,…` performs a minimized lookup. A missing query returns 400. Sync and lookup exclude address, birth date, religion, role and `kinaraUserId`, and limit `nomorHp`. [Sync field and cursor contract](sync-api.md).
+
+## Employee services
+
+<a id="layanan-kepegawaian"></a>
+
+`/api/v1/layanan/*` uses `requireSession` and forwards `session.user.id`. The use case reloads role, gate and object access from the DB. Missing and inaccessible tickets both return 404. List and detail pages call the composition resolver directly. `src/shared/validations/layanan.validation.ts` uses strict schemas.
+
+| Endpoint | Request and behavior | Success |
 |---|---|---|
-| `POST /api/v1/layanan/tiket` | `multipart/form-data`. `buatTiketSchema`: `laci: "KONSULTASI"`, atau `laci: "PERMINTAAN"` dengan `jenisPermintaan` `PERUBAHAN_DATA` (+ `kategoriPerubahanData` `PRESENSI`/`DATA_KEPEGAWAIAN`) atau `SALINAN_SK` / `PERMINTAAN_SK` (permintaan penerbitan SK baru; tanpa kategori) atau `SURAT_TUGAS` (lihat bawah); `judul` 5–150 (tidak dipakai untuk `SURAT_TUGAS`), `uraian` 0–5000, `kirimKeProvinsi` `"true"`/`"false"`; `lampiran` berulang (≤ 3) | 201 `{ id }` |
-| `POST /api/v1/layanan/surat-tugas/mitra/pratinjau` | `multipart/form-data`, satu bidang `file` (`.xls`/`.xlsx`, ≤ 20 MB, batas yang sama dengan impor ABK dan PAK). Membaca ekspor sistem mitra dan **tidak menyimpan apa pun**; nama berkas dan isi sel tidak dicatat. Mengambil baris `Status Seleksi` = "Diterima" bernama, tanpa SOBAT ID ganda (yang pertama dipakai), paling banyak 500, yang lolos aturan mitra `suratTugasSchema` (posisi wajib, SOBAT ID hanya angka) | 200 `{ success, data: { rows: [{ nama, posisi, sobatId }], dilewati } }` (`sobatId` bisa `null`; `dilewati` = baris isian yang tidak ikut, baris kosong total tidak dihitung); 400 `HEADER_MITRA_TIDAK_DIKENALI` (kolom `Nama Lengkap`, `Posisi`, `SOBAT ID`, `Status Seleksi` tidak lengkap, dicari tanpa membedakan huruf dan spasi tepi), `BERKAS_TIDAK_DAPAT_DIBACA` (arsip Excel rusak), atau galat berkas biasa (ekstensi, kosong, > 20 MB); 401 tanpa sesi; 403 akun tanpa pegawai, seperti membuat permintaan |
-| `PATCH /api/v1/layanan/tiket/:id/surat-tugas` | JSON. `suratTugasSchema` (lihat bawah). Hanya pemilik tiket `SURAT_TUGAS` selagi `TERBUKA` | 200 `{ id }`; 403 bukan pemilik; 404 tidak terlihat atau bukan surat tugas; 409 `SURAT_TUGAS_TERKUNCI` |
-| `PATCH /api/v1/layanan/tiket/:id/surat-tugas/petugas` | JSON. `suratTugasPetugasSchema` = `suratTugasSchema` ditambah `menimbang` 1–2000, `mengingat` (≤ 20 butir, tiap butir 1–500), `nomor` ≤ 100, `tanggalSurat` (`YYYY-MM-DD` atau kosong), `penandatanganPegawaiId` (kosong = kepala satker tiket), `penandatanganSebutan` (`Plh.`/`Plt.`, hanya bersama penandatangan). Hanya petugas penjawab, selagi `DIPROSES` dan belum dikunci | 200 `{ id }`; 400 `PENANDATANGAN_TIDAK_AKTIF`, `PENANDATANGAN_SEBUTAN_WAJIB`, `PEGAWAI_TIDAK_AKTIF`; 403 bukan penjawab; 404 tidak terlihat; 409 `BUKAN_DIPROSES`, `SURAT_TUGAS_TERKUNCI` |
-| `POST /api/v1/layanan/tiket/:id/surat-tugas/kunci` | Tanpa badan. Siapkan untuk tanda tangan: butuh nomor, tanggal surat, penandatangan, dan `unit_kerja.kota_penetapan` satker. Dalam satu transaksi membaca ulang data pegawai, membekukan nama penandatangan, mengisi `siap_ttd_pada`, dan menambah entri PESAN berisi nomor. Audit tanpa isi | 200 `{ id }`; 400 `NOMOR_WAJIB`, `TANGGAL_SURAT_WAJIB`, `KOTA_PENETAPAN_KOSONG`, `PENANDATANGAN_KOSONG`, `PENANDATANGAN_TIDAK_AKTIF`, `PENANDATANGAN_SEBUTAN_WAJIB`, `PEGAWAI_TIDAK_AKTIF`; 403; 404; 409 `BUKAN_DIPROSES`, `SURAT_TUGAS_TERKUNCI` |
-| `DELETE /api/v1/layanan/tiket/:id/surat-tugas/kunci` | Tanpa badan. Buka kunci: mengosongkan `siap_ttd_pada` dan nama beku, menambah entri PESAN tetap. Audit tanpa isi | 200 `{ id }`; 403; 404; 409 `BUKAN_DIPROSES`, `SURAT_TUGAS_TIDAK_TERKUNCI` |
-| `GET /api/v1/layanan/tiket/:id/surat-tugas/docx` | DOCX dibuat saat diminta dari templat, tidak disimpan, tanpa konversi PDF. Hanya petugas penjawab selagi `DIPROSES` (terkunci atau belum; sebelum dikunci nomor dan tanggal dicetak titik-titik). Nama berkas `surat-tugas-{8 karakter pertama id}.docx`, `Cache-Control: private, no-store` | 200 berkas; 404 seragam "Tiket tidak ditemukan" untuk pemilik, pembaca lain, dan tiket yang tidak terlihat; 409 `BUKAN_DIPROSES` |
-| `POST /api/v1/layanan/tiket/:id/surat-tugas/final` | `multipart/form-data` dengan tepat satu berkas PDF (≤ 5 MB, tipe dari magic bytes) pada bidang `lampiran`; bidang lain ditolak. Unggah naskah final: hanya petugas penjawab, selagi `DIPROSES` **dan** terkunci. Satu transaksi: entri PESAN berlampiran, status `DIKABULKAN`, entri PERUBAHAN_STATUS. Satu-satunya jalan ke `DIKABULKAN` untuk `SURAT_TUGAS`; `POST …/status` menolaknya (400 `TIDAK_TERDAFTAR`). Pemohon mengunduh lewat route lampiran. Audit tanpa nama atau isi berkas | 201 `{ id }`; 400 (bukan satu PDF, berkas tidak sah); 403; 404; 409 `BUKAN_DIPROSES`, `BELUM_DIKUNCI`, `STATUS_SUDAH_BERUBAH` |
-| `POST /api/v1/layanan/tiket/:id/balasan` | `multipart/form-data`. `balasTiketSchema`: `isi` 0–5000; `lampiran` berulang (≤ 3) | 201 `{ id }` |
-| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema`: `ke` `DIPROSES`/`SELESAI`/`DIKABULKAN`/`DITOLAK`/`DITERUSKAN`/`DIBATALKAN`, `catatan` 1–2000 (wajib menurut tabel transisi spec §9.1; `DIPROSES` tanpa catatan, lihat spec surat tugas §4) | 200 `{ status }` |
-| `POST /api/v1/layanan/tiket/:id/permintaan` | JSON. `bukaPermintaanSchema`: `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Hanya penjawab konsultasi TERBUKA | 201 `{ id }` |
-| `POST /api/v1/layanan/tiket/:id/dibaca` | – | 204 |
-| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | Query opsional `disposisi=inline` | 200 biner, `Content-Disposition: attachment` (inline hanya bila diminta dan tipenya PDF/JPEG/PNG; DOCX selalu attachment), `nosniff`, `Cache-Control: private, no-store`; gambar inline memakai CSP `sandbox` |
-| `GET /api/v1/layanan/pemberitahuan` | – | 200 `{ items, total }`, label hanya angka |
+| `POST /api/v1/layanan/tiket` | Multipart `buatTiketSchema`. `laci: "KONSULTASI"` or `laci: "PERMINTAAN"`. Request types are `PERUBAHAN_DATA` with `kategoriPerubahanData` of `PRESENSI` or `DATA_KEPEGAWAIAN`, `SALINAN_SK` or `PERMINTAAN_SK` without category, or `SURAT_TUGAS`. `judul` 5–150 except for `SURAT_TUGAS`, `uraian` 0–5000, `kirimKeProvinsi` `"true"` or `"false"`, up to three `lampiran`. | 201 `{ id }` |
+| `POST /api/v1/layanan/surat-tugas/mitra/pratinjau` | Multipart `file`, `.xls` or `.xlsx` up to 20 MB. Reads the partner export without persisting or logging filenames or cells. Takes named `Status Seleksi` = "Diterima" rows, up to 500 valid records; only the first duplicate SOBAT ID counts. Position is required and SOBAT ID is numeric. Required headers are `Nama Lengkap`, `Posisi`, `SOBAT ID`, `Status Seleksi`, matched case-insensitively with trimmed edges. 400 `HEADER_MITRA_TIDAK_DIKENALI`, `BERKAS_TIDAK_DAPAT_DIBACA` or file validation failure. 401 without session, 403 without an employee record. | 200 `{ success, data: { rows: [{ nama, posisi, sobatId }], dilewati } }`. `sobatId` can be null. `dilewati` excludes entirely blank rows. |
+| `PATCH /api/v1/layanan/tiket/:id/surat-tugas` | JSON `suratTugasSchema`. Owner edits only `TERBUKA` `SURAT_TUGAS`. 403 for non-owner, 404 for invisible or other ticket type, 409 `SURAT_TUGAS_TERKUNCI`. | 200 `{ id }` |
+| `PATCH /api/v1/layanan/tiket/:id/surat-tugas/petugas` | JSON `suratTugasPetugasSchema` adds `menimbang` 1–2000, `mengingat` up to 20 items of 1–500, `nomor` up to 100, `tanggalSurat` `YYYY-MM-DD` or empty, `penandatanganPegawaiId` (empty defaults to ticket satker head), and `penandatanganSebutan` (`Plh.` or `Plt.` with signatory). Responding officer only in unlocked `DIPROSES`. 400 `PENANDATANGAN_TIDAK_AKTIF`, `PENANDATANGAN_SEBUTAN_WAJIB` or `PEGAWAI_TIDAK_AKTIF`. 403 for non-responder, 404 for invisible, 409 `BUKAN_DIPROSES` or `SURAT_TUGAS_TERKUNCI`. | 200 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/surat-tugas/kunci` | No body. Requires number, date, signatory and `unit_kerja.kota_penetapan`. In one transaction rereads employee records, freezes signatory name, sets `siap_ttd_pada` and adds a numbered PESAN. Audit omits content. 400 `NOMOR_WAJIB`, `TANGGAL_SURAT_WAJIB`, `KOTA_PENETAPAN_KOSONG`, `PENANDATANGAN_KOSONG`, `PENANDATANGAN_TIDAK_AKTIF`, `PENANDATANGAN_SEBUTAN_WAJIB` or `PEGAWAI_TIDAK_AKTIF`. Also 403, 404 and 409 `BUKAN_DIPROSES` or `SURAT_TUGAS_TERKUNCI`. | 200 `{ id }` |
+| `DELETE /api/v1/layanan/tiket/:id/surat-tugas/kunci` | No body. Clears `siap_ttd_pada` and frozen name, adds fixed PESAN, and audits without content. 403, 404 or 409 `BUKAN_DIPROSES` or `SURAT_TUGAS_TIDAK_TERKUNCI`. | 200 `{ id }` |
+| `GET /api/v1/layanan/tiket/:id/surat-tugas/docx` | On-demand DOCX from template. Only responding officers in `DIPROSES`. Before locking, date and number print as dots. Filename `surat-tugas-{first 8 id characters}.docx` and `Cache-Control: private, no-store`. Uniform 404 "Tiket tidak ditemukan" for owners, other readers and invisible records. 409 `BUKAN_DIPROSES`. | 200 file |
+| `POST /api/v1/layanan/tiket/:id/surat-tugas/final` | Multipart exactly one PDF `lampiran` up to 5 MB, checked by magic bytes. Other fields reject. Responding officer uploads only in locked `DIPROSES`. The transaction adds PESAN and attachment, sets `DIKABULKAN`, and adds PERUBAHAN_STATUS. The generic status route rejects this transition with 400 `TIDAK_TERDAFTAR`. The requester downloads via the attachment route. Audit excludes filename and content. 400 invalid file, 403, 404, or 409 `BUKAN_DIPROSES`, `BELUM_DIKUNCI` or `STATUS_SUDAH_BERUBAH`. | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/balasan` | Multipart `balasTiketSchema`, `isi` 0–5000, up to three `lampiran`. | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/status` | `ubahStatusTiketSchema` with `ke` of `DIPROSES`, `SELESAI`, `DIKABULKAN`, `DITOLAK`, `DITERUSKAN` or `DIBATALKAN`, and `catatan` 1–2000 when required by the transition. `DIPROSES` takes no note (Surat Tugas spec §4). | 200 `{ status }` |
+| `POST /api/v1/layanan/tiket/:id/permintaan` | JSON `bukaPermintaanSchema` with `jenisPermintaan: "PERUBAHAN_DATA"`, `kategoriPerubahanData`, `judul` 5–150, `uraian` 1–5000. Responder on a `TERBUKA` consultation only. | 201 `{ id }` |
+| `POST /api/v1/layanan/tiket/:id/dibaca` | No body. | 204 |
+| `GET /api/v1/layanan/tiket/:id/lampiran/:lampiranId` | Optional `disposisi=inline`. Default attachment, inline only if requested for PDF/JPEG/PNG, always attachment for DOCX. `nosniff`, `Cache-Control: private, no-store`, CSP `sandbox` on inline images. | 200 binary |
+| `GET /api/v1/layanan/pemberitahuan` | No body. Labels contain only numbers. | 200 `{ items, total }` |
 
-Lampiran (R4, [spec](modules/layanan-lampiran-spec.md), [ADR 0015](adr/0015-lampiran-tiket-bytea.md)): PDF/JPEG/PNG/DOCX dari magic bytes (DOCX juga diperiksa strukturnya, tanpa makro: ADR 0015 amandemen 2026-12-10), 1 B–5 MB per berkas, badan permintaan maks. 16 MB. Pesan sah bila berisi teks atau paling sedikit satu lampiran. Pembaca lampiran sama dengan pembaca tiket; `lampiranId` milik tiket lain juga 404.
+R4 accepts PDF, JPEG, PNG and DOCX verified by magic bytes and checks DOCX structure without macros (ADR 0015, amended 2026-12-10). Files must be 1 byte to 5 MB and a request at most 16 MB. Messages require text or an attachment. Attachment access follows ticket access. A mismatched `lampiranId` returns 404. [Attachment spec](modules/layanan-lampiran-spec.md) · [ADR 0015](adr/0015-lampiran-tiket-bytea.md).
 
-Surat tugas ([spec](modules/layanan-surat-tugas-spec.md) §5–§6): `POST /api/v1/layanan/tiket` juga menerima `jenisPermintaan: "SURAT_TUGAS"` tanpa `judul` (dibuat dari kegiatan), `uraian` opsional, dan bidang `suratTugas` berisi JSON `suratTugasSchema`: `kegiatan`/`lokasi` 1–300, `tanggalMulai`/`tanggalSelesai` `YYYY-MM-DD` (selesai ≥ mulai), `untuk` 1–2000, rujukan (`rujukanPengirim`, `rujukanNomor`, `rujukanTanggal`) ketiganya atau tidak sama sekali, `penerima` 1–100 berurutan: `{ jenis: "PEGAWAI", pegawaiId }` atau `{ jenis: "MITRA", nama, posisi, sobatId? }`, tanpa pegawai atau SOBAT ID ganda. Data pegawai diambil server; pegawai harus `AKTIF` (400 `PEGAWAI_TIDAK_AKTIF`). `SURAT_TUGAS` tidak dapat `DIKABULKAN` lewat route status. Tanpa `uraian` dan lampiran, pesan pembuka diisi teks tetap "Permintaan surat tugas diajukan.". Pemilik tiket tidak menerima NIP pegawai yang ditugaskan; pembaca lain menerimanya. Suntingan hanya JSON: berkas undangan susulan dikirim lewat balasan thread.
+For `SURAT_TUGAS`, `POST /api/v1/layanan/tiket` derives the title from the activity. `uraian` is optional. Multipart field `suratTugas` takes JSON `suratTugasSchema`: `kegiatan` and `lokasi` 1–300 each, `tanggalMulai` and `tanggalSelesai` `YYYY-MM-DD` with end ≥ start, `untuk` 1–2000, all or none of `rujukanPengirim`, `rujukanNomor`, `rujukanTanggal`, and 1–100 ordered `penerima`. Each recipient is `{ jenis: "PEGAWAI", pegawaiId }` or `{ jenis: "MITRA", nama, posisi, sobatId? }`, with unique employee and SOBAT IDs. Server-side records must be `AKTIF` (400 `PEGAWAI_TIDAK_AKTIF`). Without a note or attachment, the initial message is "Permintaan surat tugas diajukan." The owner cannot see assigned employee NIP, while other readers can. Send later invitation files in thread replies. [Surat Tugas spec](modules/layanan-surat-tugas-spec.md).
 
-`PATCH /api/v1/unit-kerja/:id` menerima `kotaPenetapan` (≤ 100; kosong atau `null` mengosongkan).
+`PATCH /api/v1/unit-kerja/:id` accepts `kotaPenetapan` of up to 100 characters. Empty string or null clears it.
 
-Bila error punya alasan, `details` tepat `{ alasan }`: 400 `HEADER_MITRA_TIDAK_DIKENALI`, `BERKAS_TIDAK_DAPAT_DIBACA` (pratinjau mitra), `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` (SALINAN_SK atau PERMINTAAN_SK dikabulkan sebelum petugas melampirkan berkas), `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`; 403 `AKTOR` (akun tanpa pegawai juga 403, tanpa alasan); 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, alasan gerbang tertutup (`SATKER_TIDAK_TERDATA`, `PETUGAS_KOSONG`), `LAYANAN_BELUM_DAPAT_MENJAWAB`. Daftar lengkap per irisan di spec `modules/layanan-konsultasi-spec.md` §10.4; keputusan di [ADR 0016](adr/0016-layanan-tiket.md).
+Errors with a reason use exactly `details: { alasan }`.
 
-## Inventaris endpoint
+- 400 `HEADER_MITRA_TIDAK_DIKENALI`, `BERKAS_TIDAK_DAPAT_DIBACA` for partner preview, `TIDAK_TERDAFTAR`, `CATATAN_WAJIB`, `LAMPIRAN_PETUGAS_WAJIB` when granting SALINAN_SK or PERMINTAAN_SK before attaching the file, `PESAN_KOSONG`, `LAMPIRAN_TERLALU_BESAR`, `LAMPIRAN_TIPE_TIDAK_DIIZINKAN`, `LAMPIRAN_TERLALU_BANYAK`, `LAMPIRAN_KOSONG`.
+- 403 `AKTOR`. Accounts without an employee record receive 403 without a reason.
+- 409 `TIKET_DITUTUP`, `STATUS_SUDAH_BERUBAH`, `ASAL_BUKAN_KONSULTASI_TERBUKA`, `SATKER_TIDAK_TERDATA` or `PETUGAS_KOSONG` for a closed gate, and `LAYANAN_BELUM_DAPAT_MENJAWAB`.
 
-Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang digunakan pada file itu; izin tiap method, schema request dan serialisasi tepat dibaca pada route serta test, terutama bila GET/write berbeda. Segmen :id berarti parameter App Router. Endpoint auth NextAuth dikelola export handler.
+The complete reason list is in the consultation spec §10.4. [Consultation spec](modules/layanan-konsultasi-spec.md) · [ADR 0016](adr/0016-layanan-tiket.md).
 
-| Method | Path | Guard pada file |
+## Endpoint inventory
+
+<a id="inventaris-endpoint"></a>
+
+The table lists exports from route files. A file can use different guards by method. Use the route and tests for precise authorization, schema and serialization. `:id` denotes an App Router parameter. NextAuth uses its exported handler.
+
+| Method | Path | Guard in source |
 |---|---|---|
-| GET | `/api/health` | lihat source route |
-| GET | `/api/internal/pegawai/:id` | lihat source route |
+| GET | `/api/health` | See route source |
+| GET | `/api/internal/pegawai/:id` | See route source |
 | GET | `/api/internal/pegawai` | `requireApiClient`, `validateInternalApiKey` |
-| POST | `/api/cron/sinkronisasi-tim` | `Bearer CRON_SECRET` (bukan sesi) |
+| POST | `/api/cron/sinkronisasi-tim` | `Bearer CRON_SECRET` (no session) |
 | GET | `/api/sync/v1/pegawai/changes` | `requireApiClient` |
 | GET | `/api/sync/v1/pegawai/snapshot` | `requireApiClient` |
 | DELETE | `/api/v1/ak-bulanan/:id` | `requireWrite` |
@@ -173,7 +189,7 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 | GET, DELETE | `/api/v1/skenario-proyeksi/:id` | `requireHrRead`, `requireWrite` |
 | GET, POST | `/api/v1/skenario-proyeksi` | `requireHrRead`, `requireWrite` |
 | PUT | `/api/v1/unit-kerja/:id/kepala` | `requireWrite` |
-| PUT | `/api/v1/unit-kerja/:id/jabatan-kabag-umum` | `requireWrite`; hanya satker provinsi, `jabatanId` null mengosongkan, tercatat di audit log |
+| PUT | `/api/v1/unit-kerja/:id/jabatan-kabag-umum` | `requireWrite`. Provincial satker only. A null `jabatanId` clears the assignment. Writes are audited. |
 | GET, PATCH, DELETE | `/api/v1/unit-kerja/:id` | `requireHrRead`, `requireWrite`, `requireRole` |
 | GET, POST | `/api/v1/unit-kerja` | `requireHrRead`, `requireWrite` |
 | GET, PATCH, DELETE | `/api/v1/usulan-kenaikan-pangkat/:id` | `requireHrRead`, `requireScoped`, `requireWrite` |
@@ -181,4 +197,4 @@ Tabel mencatat method export pada route source. Kolom guard adalah fungsi yang d
 
 ## References
 
-[Database](database.md), [arsitektur](architecture.md), [development](development.md), [operations](operations.md), [glosarium](glossary.md). Source: `src/app/api/`, `src/shared/validations/`, `src/shared/lib/authz.ts`, `src/interface-adapters/http/`; test `tests/pegawai-routes.test.ts`, `tests/pegawai-sync-routes.test.ts`, `tests/pegawai-sync-contract.test.ts`, `tests/internal-pegawai-route.test.ts`, dan test domain terkait.
+Sources are `src/app/api/`, `src/shared/validations/`, `src/shared/lib/authz.ts` and `src/interface-adapters/http/`. Contract tests include `tests/pegawai-routes.test.ts`, `tests/pegawai-sync-routes.test.ts`, `tests/pegawai-sync-contract.test.ts` and `tests/internal-pegawai-route.test.ts`. [Database](database.md) · [Architecture](architecture.md) · [Development](development.md) · [Operations](operations.md) · [Glossary](glossary.md).
