@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
+import { cn } from "@/presentation/lib/utils";
 import { Input } from "@/presentation/components/ui/input";
 import {
   Popover,
@@ -55,6 +56,7 @@ export function ListToolbar({
 }) {
   const [kata, setKata] = useState(search?.defaultValue ?? "");
   const jumlahAktif = activeFilters.length;
+  const adaBarisAtas = Boolean(chips || search || filters || actions);
 
   return (
     <Card variant="surface" className="space-y-3 p-4 sm:px-5">
@@ -115,7 +117,12 @@ export function ListToolbar({
       </div>
       ) : null}
       {summary || jumlahAktif > 0 || onReset ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3 text-xs text-content-tertiary">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 text-xs text-content-tertiary",
+            adaBarisAtas && "border-t border-border-subtle pt-3",
+          )}
+        >
           {summary ? <span className="tabular-nums">{summary}</span> : null}
           {activeFilters.map((f) => (
             <span
