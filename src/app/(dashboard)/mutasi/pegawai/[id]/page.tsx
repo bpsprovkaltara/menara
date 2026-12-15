@@ -6,10 +6,10 @@ import {
   parsePageParam,
 } from "@/shared/utils/pagination";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { ProfilPengembanganForm } from "./profil-form";
+import { ProfilPengembanganSheet } from "./profil-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
-import { HitungMutasiDialog, HitungTugasBelajarDialog } from "./score-forms";
+import { HitungMutasiSheet, HitungTugasBelajarSheet } from "./score-forms";
 import {
   DeletePenilaianMutasiButton,
   DeletePenilaianTbButton,
@@ -31,6 +31,17 @@ import {
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 10;
+
+function Field({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div>
+      <dt className="text-xs text-content-tertiary">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-content-primary">
+        {value || "-"}
+      </dd>
+    </div>
+  );
+}
 
 export default async function MutasiPegawaiDetailPage({
   params,
@@ -86,6 +97,23 @@ export default async function MutasiPegawaiDetailPage({
           pegawai.jenisJabatan,
           pegawai.jenjangNama
         )}
+        actions={
+          writable ? (
+            <ProfilPengembanganSheet
+              pegawaiId={pegawai.id}
+              defaults={{
+                statusPasangan: profil?.statusPasangan ?? null,
+                statusOrangTua: profil?.statusOrangTua ?? null,
+                pengalamanKetuaTim: profil?.pengalamanKetuaTim ?? false,
+                pengelolaAnggaran: profil?.pengelolaAnggaran ?? false,
+                agenPerubahan: profil?.agenPerubahan ?? null,
+                statusIst: profil?.statusIst ?? null,
+                statusTbIb: profil?.statusTbIb ?? null,
+              }}
+              options={options}
+            />
+          ) : undefined
+        }
         badges={
           pegawai.jenjangNama ? (
             <StatusBadge variant="secondary">
@@ -97,29 +125,28 @@ export default async function MutasiPegawaiDetailPage({
 
       <SectionCard
         title="Profil Pengembangan"
-        description="Masukan untuk skoring Mutasi dan Tugas Belajar. Penyimpanan ulang menimpa nilai sebelumnya."
+        description="Masukan untuk skoring Mutasi dan Tugas Belajar."
       >
-          <ProfilPengembanganForm
-            pegawaiId={pegawai.id}
-            readOnly={!writable}
-            defaults={{
-              statusPasangan: profil?.statusPasangan ?? null,
-              statusOrangTua: profil?.statusOrangTua ?? null,
-              pengalamanKetuaTim: profil?.pengalamanKetuaTim ?? false,
-              pengelolaAnggaran: profil?.pengelolaAnggaran ?? false,
-              agenPerubahan: profil?.agenPerubahan ?? null,
-              statusIst: profil?.statusIst ?? null,
-              statusTbIb: profil?.statusTbIb ?? null,
-            }}
-            options={{
-              ...options,
-            }}
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-4 md:grid-cols-4">
+          <Field label="Status Pasangan" value={profil?.statusPasangan ?? null} />
+          <Field label="Status Orang Tua" value={profil?.statusOrangTua ?? null} />
+          <Field label="Agen Perubahan (CA/CC)" value={profil?.agenPerubahan ?? null} />
+          <Field label="IST Provinsi/Kabupaten" value={profil?.statusIst ?? null} />
+          <Field label="Status Tugas/Ijin Belajar" value={profil?.statusTbIb ?? null} />
+          <Field
+            label="Pernah Ketua Tim"
+            value={profil?.pengalamanKetuaTim ? "Ya" : "Belum"}
           />
+          <Field
+            label="Pernah Pengelola Anggaran"
+            value={profil?.pengelolaAnggaran ? "Ya" : "Belum"}
+          />
+        </dl>
       </SectionCard>
 
       <SectionCard
         title="Penilaian Mutasi"
-        action={writable && <HitungMutasiDialog pegawaiId={pegawai.id} />}
+        action={writable && <HitungMutasiSheet pegawaiId={pegawai.id} />}
         noPadding
       >
           <div className="overflow-x-auto">
@@ -137,7 +164,7 @@ export default async function MutasiPegawaiDetailPage({
                   <TableEmpty
                     colSpan={4}
                     title="Belum ada penilaian mutasi"
-                    action={writable && <HitungMutasiDialog pegawaiId={pegawai.id} />}
+                    action={writable && <HitungMutasiSheet pegawaiId={pegawai.id} />}
                   />
                 )}
                 {mutasiList.map((p) => (
@@ -171,7 +198,7 @@ export default async function MutasiPegawaiDetailPage({
 
       <SectionCard
         title="Penilaian Tugas Belajar"
-        action={writable && <HitungTugasBelajarDialog pegawaiId={pegawai.id} />}
+        action={writable && <HitungTugasBelajarSheet pegawaiId={pegawai.id} />}
         noPadding
       >
           <div className="overflow-x-auto">
@@ -189,7 +216,7 @@ export default async function MutasiPegawaiDetailPage({
                   <TableEmpty
                     colSpan={4}
                     title="Belum ada penilaian tugas belajar"
-                    action={writable && <HitungTugasBelajarDialog pegawaiId={pegawai.id} />}
+                    action={writable && <HitungTugasBelajarSheet pegawaiId={pegawai.id} />}
                   />
                 )}
                 {tbList.map((p) => (

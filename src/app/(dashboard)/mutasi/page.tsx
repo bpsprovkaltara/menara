@@ -24,13 +24,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
-
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { InsightBand } from "@/presentation/components/app/insight-band";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { MODUL_OPTIONS, type Modul } from "./modul-options";
@@ -187,10 +186,7 @@ export default async function MutasiPage({
   if (periodes.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan mutasi dan tugas belajar. Angka skor adalah tabel kerja kantor (tidak diatur)."
-        />
+        <h1 className="sr-only">Mutasi &amp; Tugas Belajar</h1>
         <SectionCard>
           <EmptyState
             illustration="empty"
@@ -264,34 +260,37 @@ export default async function MutasiPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan mutasi dan tugas belajar. Angka skor adalah tabel kerja kantor (tidak diatur)."
-        />
-
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Modul"
-          showLabel
-          items={MODUL_OPTIONS.map((opt) => ({
-            href: `/mutasi?periode=${encodeURIComponent(periode)}&modul=${opt.value}`,
-            label: opt.label,
-            active: opt.value === modul,
-          }))}
-        />
-
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Periode"
-          showLabel
-          items={periodes.map((p) => ({
-            href: `/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`,
-            label: p,
-            active: p === periode,
-          }))}
-        />
-      </div>
+      <h1 className="sr-only">Mutasi &amp; Tugas Belajar</h1>
+      <ListToolbar
+        chips={
+          <div className="space-y-2">
+            <FilterChips
+              renderLink={renderNavLink}
+              label="Modul"
+              showLabel
+              className="flex-nowrap"
+              items={MODUL_OPTIONS.map((opt) => ({
+                href: `/mutasi?periode=${encodeURIComponent(periode)}&modul=${opt.value}`,
+                label: opt.label,
+                active: opt.value === modul,
+              }))}
+            />
+            <FilterChips
+              renderLink={renderNavLink}
+              label="Periode"
+              showLabel
+              className="flex-nowrap"
+              items={periodes.map((p) => ({
+                href: `/mutasi?periode=${encodeURIComponent(p)}&modul=${modul}`,
+                label: p,
+                active: p === periode,
+              }))}
+            />
+          </div>
+        }
+        summary={`${totalDinilai} pegawai dinilai · skor mengikuti tabel kerja kantor (tidak diatur)`}
+        actions={<BulkRescoreButtons periode={periode} modul={modul} />}
+      />
 
       <InsightBand
         kicker={`${modul === "mutasi" ? "MUTASI" : "TUGAS BELAJAR"} — PERIODE ${periode}`}
@@ -313,8 +312,6 @@ export default async function MutasiPage({
         ]}
         aside={<Podium baris={rank.baris} />}
       />
-
-      <BulkRescoreButtons periode={periode} modul={modul} />
 
       {rank.baris.length >= 2 && (
         <SectionCard

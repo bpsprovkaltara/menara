@@ -9,6 +9,9 @@ import { TextInput, SelectInput, Checkbox } from "@/presentation/components/form
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
+import { Button } from "@/presentation/components/ui/button";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
+import { Pencil } from "lucide-react";
 
 type FormValues = z.infer<typeof setProfilPengembanganSchema>;
 
@@ -19,7 +22,8 @@ export function ProfilPengembanganForm({
   pegawaiId,
   defaults,
   options,
-  readOnly = false,
+  onCompleted,
+  onCancel,
 }: {
   pegawaiId: string;
   defaults: {
@@ -37,8 +41,8 @@ export function ProfilPengembanganForm({
     agenPerubahan: string[];
     ist: string[];
   };
-  /** Sembunyikan submit dan nonaktifkan semua input (viewer read-only). */
-  readOnly?: boolean;
+  onCompleted?: () => void;
+  onCancel?: () => void;
 }) {
   const {
     register,
@@ -56,6 +60,7 @@ export function ProfilPengembanganForm({
     url: "/api/v1/profil-pengembangan",
     method: "POST",
     refresh: true,
+    onSuccess: () => onCompleted?.(),
   });
 
   return (
@@ -70,7 +75,7 @@ export function ProfilPengembanganForm({
           statusTbIb: emptyToNull(data.statusTbIb),
         })
       )}
-      className="space-y-4"
+      className="space-y-5"
     >
       <StatusBanner
         status={status}
@@ -79,8 +84,7 @@ export function ProfilPengembanganForm({
       />
       <input type="hidden" {...register("pegawaiId")} />
 
-      <fieldset disabled={readOnly} className="contents">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-4">
         <FormField
           label="Status Pasangan"
           error={errors.statusPasangan?.message}
@@ -153,7 +157,7 @@ export function ProfilPengembanganForm({
         </FormField>
       </div>
 
-      <div className="flex flex-wrap gap-6 pt-2">
+      <div className="flex flex-col gap-3">
         <Checkbox
           {...register("pengalamanKetuaTim")}
           label="Pernah menjadi Ketua Tim"
@@ -163,13 +167,36 @@ export function ProfilPengembanganForm({
           label="Pernah Pengelola Anggaran"
         />
       </div>
-      </fieldset>
 
-      {!readOnly && (
-        <SubmitButton isSubmitting={status === "loading"}>
-          Simpan Profil
-        </SubmitButton>
-      )}
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        {onCancel ? (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Batal
+          </Button>
+        ) : null}
+        <SubmitButton isSubmitting={status === "loading"}>Simpan</SubmitButton>
+      </div>
     </form>
+  );
+}
+
+/** Drawer kanan untuk halaman detail; hanya dirender untuk peran yang boleh menulis. */
+export function ProfilPengembanganSheet(
+  props: Omit<Parameters<typeof ProfilPengembanganForm>[0], "onCompleted" | "onCancel">
+) {
+  return (
+    <FormSheet
+      title="Ubah Profil Pengembangan"
+      description="Masukan untuk skoring Mutasi dan Tugas Belajar. Penyimpanan ulang menimpa nilai sebelumnya."
+      trigger={
+        <Button size="sm" variant="outline" iconLeft={<Pencil className="h-4 w-4" />}>
+          Ubah Profil
+        </Button>
+      }
+    >
+      {(close) => (
+        <ProfilPengembanganForm {...props} onCompleted={close} onCancel={close} />
+      )}
+    </FormSheet>
   );
 }

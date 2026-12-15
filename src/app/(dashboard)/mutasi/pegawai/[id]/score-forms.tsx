@@ -10,18 +10,39 @@ import { Button } from "@/presentation/components/ui/button";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { TextInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
-import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
+import { StatusBanner, type SubmitStatus } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 
 type MutasiInput = z.infer<typeof hitungSkorMutasiSchema>;
+
+function FormActions({
+  status,
+  onCancel,
+}: {
+  status: SubmitStatus;
+  onCancel?: () => void;
+}) {
+  return (
+    <div className="flex justify-end gap-2 border-t border-border pt-4">
+      {onCancel ? (
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Batal
+        </Button>
+      ) : null}
+      <SubmitButton isSubmitting={status === "loading"}>Simpan</SubmitButton>
+    </div>
+  );
+}
 
 export function HitungMutasiForm({
   pegawaiId,
   onCompleted,
+  onCancel,
 }: {
   pegawaiId: string;
   onCompleted?: () => void;
+  onCancel?: () => void;
 }) {
   const {
     register,
@@ -53,7 +74,7 @@ export function HitungMutasiForm({
           pengajuanMutasi: data.pengajuanMutasi || null,
         })
       )}
-      className="space-y-3"
+      className="space-y-4"
     >
       <StatusBanner
         status={status}
@@ -61,23 +82,16 @@ export function HitungMutasiForm({
         successMessage="Skor mutasi tersimpan."
       />
       <input type="hidden" {...register("pegawaiId")} />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-        <FormField label="Periode" error={errors.periode?.message} required>
-          <TextInput {...register("periode")} placeholder="2026-S1" />
-        </FormField>
-        <FormField
-          label="Jenis Mutasi"
-          error={errors.jenisMutasi?.message}
-        >
-          <TextInput
-            {...register("jenisMutasi")}
-            placeholder="Antar Satker / Antar Provinsi…"
-          />
-        </FormField>
-        <SubmitButton isSubmitting={status === "loading"}>
-          Hitung Skor Mutasi
-        </SubmitButton>
-      </div>
+      <FormField label="Periode" error={errors.periode?.message} required>
+        <TextInput {...register("periode")} placeholder="2026-S1" />
+      </FormField>
+      <FormField label="Jenis Mutasi" error={errors.jenisMutasi?.message}>
+        <TextInput
+          {...register("jenisMutasi")}
+          placeholder="Antar Satker / Antar Provinsi…"
+        />
+      </FormField>
+      <FormActions status={status} onCancel={onCancel} />
     </form>
   );
 }
@@ -87,9 +101,11 @@ type TbInput = z.infer<typeof hitungSkorTugasBelajarSchema>;
 export function HitungTugasBelajarForm({
   pegawaiId,
   onCompleted,
+  onCancel,
 }: {
   pegawaiId: string;
   onCompleted?: () => void;
+  onCancel?: () => void;
 }) {
   const {
     register,
@@ -116,7 +132,7 @@ export function HitungTugasBelajarForm({
       onSubmit={handleSubmit((data) =>
         submit({ ...data, jenjangTujuan: data.jenjangTujuan || null })
       )}
-      className="space-y-3"
+      className="space-y-4"
     >
       <StatusBanner
         status={status}
@@ -124,31 +140,21 @@ export function HitungTugasBelajarForm({
         successMessage="Skor tugas belajar tersimpan."
       />
       <input type="hidden" {...register("pegawaiId")} />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-        <FormField label="Periode" error={errors.periode?.message} required>
-          <TextInput {...register("periode")} placeholder="2026-S1" />
-        </FormField>
-        <FormField
-          label="Jenjang Tujuan"
-          error={errors.jenjangTujuan?.message}
-        >
-          <TextInput
-            {...register("jenjangTujuan")}
-            placeholder="S2, S3, IB…"
-          />
-        </FormField>
-        <SubmitButton isSubmitting={status === "loading"}>
-          Hitung Skor Tugas Belajar
-        </SubmitButton>
-      </div>
+      <FormField label="Periode" error={errors.periode?.message} required>
+        <TextInput {...register("periode")} placeholder="2026-S1" />
+      </FormField>
+      <FormField label="Jenjang Tujuan" error={errors.jenjangTujuan?.message}>
+        <TextInput {...register("jenjangTujuan")} placeholder="S2, S3, IB…" />
+      </FormField>
+      <FormActions status={status} onCancel={onCancel} />
     </form>
   );
 }
 
-/** Modal-triggered variants for the detail page. */
-export function HitungMutasiDialog({ pegawaiId }: { pegawaiId: string }) {
+/** Drawer kanan untuk halaman detail. */
+export function HitungMutasiSheet({ pegawaiId }: { pegawaiId: string }) {
   return (
-    <FormDialog
+    <FormSheet
       title="Hitung Skor Mutasi"
       description="Hitung dan simpan skor mutasi untuk satu periode."
       trigger={
@@ -157,18 +163,20 @@ export function HitungMutasiDialog({ pegawaiId }: { pegawaiId: string }) {
         </Button>
       }
     >
-      {(close) => <HitungMutasiForm pegawaiId={pegawaiId} onCompleted={close} />}
-    </FormDialog>
+      {(close) => (
+        <HitungMutasiForm
+          pegawaiId={pegawaiId}
+          onCompleted={close}
+          onCancel={close}
+        />
+      )}
+    </FormSheet>
   );
 }
 
-export function HitungTugasBelajarDialog({
-  pegawaiId,
-}: {
-  pegawaiId: string;
-}) {
+export function HitungTugasBelajarSheet({ pegawaiId }: { pegawaiId: string }) {
   return (
-    <FormDialog
+    <FormSheet
       title="Hitung Skor Tugas Belajar"
       description="Hitung dan simpan skor tugas belajar untuk satu periode."
       trigger={
@@ -178,8 +186,12 @@ export function HitungTugasBelajarDialog({
       }
     >
       {(close) => (
-        <HitungTugasBelajarForm pegawaiId={pegawaiId} onCompleted={close} />
+        <HitungTugasBelajarForm
+          pegawaiId={pegawaiId}
+          onCompleted={close}
+          onCancel={close}
+        />
       )}
-    </FormDialog>
+    </FormSheet>
   );
 }
