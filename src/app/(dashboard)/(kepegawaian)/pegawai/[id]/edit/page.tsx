@@ -47,11 +47,10 @@ export default async function PegawaiEditPage({
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-4">
       <SetBreadcrumbLabel label={pegawai.namaLengkap} />
 
       <PageHeader
-
         title={`Edit ${pegawai.namaLengkap}`}
         description="Perbarui data pegawai melalui langkah-langkah berikut."
       />
