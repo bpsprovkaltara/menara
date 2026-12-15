@@ -62,6 +62,27 @@ Pengukuran 2026-11-11 (705 berkas dalam cakupan, `bun test`):
 Berkas gate sync (`pegawai-change-log.ts`, route `changes`/`snapshot`): 97,22% /
 84,48% / 90,91% lines, floor 80 lines dan functions.
 
+### Step 2 of #36: functions to 80 (2026-12-13)
+
+New test: `tests/composition-resolvers.test.ts` calls every `resolve*` export in
+`src/application/composition/` and asserts that it returns the class its name
+promises (the few resolvers whose name differs from the class are listed
+explicitly). The resolvers build use-case classes, so use-case constructors are
+covered too. No other tests changed. Measured with a local full
+`bun run test:coverage` (Bun 1.4.4); CI on the PR confirms with Bun 1.4.5.
+
+| Metric | Before (CI, `bfc3366`) | After | New floor |
+|---|---|---|---|
+| global lines | 71.96% (28169/39143) | 73.33% (28702/39143) | 72.8 |
+| global functions | 72.17% (1551/2149) | 83.34% (1791/2149) | 82.8 |
+| `src/application/composition/` lines | 35.32% (249/705) | 97.30% (686/705) | 96.5 |
+| `src/application/composition/` functions | 4.17% (8/192) | 100.00% (192/192) | 99.5 |
+| `src/core/use-cases/` lines | 88.41% (6834/7730) | 89.65% (6930/7730) | 89 |
+| `src/core/use-cases/` functions | 74.49% (327/439) | 87.24% (383/439) | 86.5 |
+
+Remaining functions below 100%: `src/core/entities/` 73.24% (219/299) and
+`src/app/(dashboard)/` 45.90% (140/305). Other area and file floors are unchanged.
+
 ### Global floor ratchet (2026-12-13)
 
 Step 1 of issue #36. The global lines floor (64.5) sat about 7.5 points below
