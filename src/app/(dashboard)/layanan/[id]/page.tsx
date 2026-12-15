@@ -53,6 +53,9 @@ export default async function DetailTiketPage({ params }: Params) {
         title={tiket.judul}
         subtitle={`${kodePendek(tiket.id)} · ${labelJenisTiket(tiket)}${tiket.jalur === "PROVINSI" ? " · dikirim ke provinsi" : ""}`}
         icon={<MessagesSquare className="h-6 w-6" aria-hidden />}
+        actions={
+          terbuka && transisi.length > 0 ? <AksiStatus tiketId={tiket.id} transisi={transisi} /> : undefined
+        }
         badges={
           <>
             <StatusBadge variant={statusTiketVariant(tiket.status)}>
@@ -144,7 +147,6 @@ export default async function DetailTiketPage({ params }: Params) {
 
       {terbuka ? (
         <>
-          {transisi.length > 0 && <AksiStatus tiketId={tiket.id} transisi={transisi} />}
           {bolehBukaPermintaan && <BukaPermintaan tiketId={tiket.id} judulAsal={tiket.judul} />}
           {bolehMembalas && <BalasForm tiketId={tiket.id} />}
         </>

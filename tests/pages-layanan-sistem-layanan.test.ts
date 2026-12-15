@@ -6,6 +6,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { createElement, Fragment, type ReactNode } from "react";
 import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
 
@@ -45,6 +46,18 @@ vi.mock("../src/app/(dashboard)/layanan/[id]/buka-permintaan", () => ({
 }));
 vi.mock("../src/app/(dashboard)/layanan/[id]/tandai-dibaca", () => ({
   TandaiDibaca: ({ tiketId }: { tiketId: string }) => `[tandai-dibaca:${tiketId}]`,
+}));
+// Kartu filter klien (butuh router): stub yang tetap merender ringkasan dan aksi halaman.
+vi.mock("../src/app/(dashboard)/layanan/kelompok-filter-bar", () => ({
+  KelompokTiketFilterBar: ({
+    basePath,
+    summary,
+    actions,
+  }: {
+    basePath: string;
+    summary?: ReactNode;
+    actions?: ReactNode;
+  }) => createElement(Fragment, null, `[filter:${basePath}]`, summary, actions),
 }));
 vi.mock("../src/presentation/components/layout/set-breadcrumb-label", () => ({
   SetBreadcrumbLabel: ({ label }: { label: string }) => `[breadcrumb:${label}]`,
@@ -189,6 +202,16 @@ describe("LayananPage (/layanan)", () => {
     expect(mocks.listSaya.mock.calls[1][0]).toMatchObject({ kelompok: "TERBUKA", page: 1 });
   });
 
+  it("toolbar: h1 sr-only, ringkasan jumlah menurut kelompok, filter kelompok ke /layanan", async () => {
+    const html = await renderPage(LayananPage, { searchParams: searchParamsOf() });
+    expect(html).toContain('<h1 class="sr-only">Layanan Kepegawaian</h1>');
+    expect(html).toContain("[filter:/layanan]1 tiket terbuka");
+    const ditutup = await renderPage(LayananPage, {
+      searchParams: searchParamsOf({ kelompok: "ditutup" }),
+    });
+    expect(ditutup).toContain("1 tiket ditutup");
+  });
+
   it("tiket ditutup: label menunggu 'Ditutup', empty state tanpa deskripsi ajukan", async () => {
     mocks.listSaya.mockResolvedValue(
       okv({
@@ -292,6 +315,12 @@ describe("AntreanLayananPage (/layanan/antrean)", () => {
     });
     expect(ditutup).toContain("Belum ada tiket ditutup");
     expect(mocks.listAntrean.mock.calls[1][0]).toMatchObject({ kelompok: "DITUTUP" });
+  });
+
+  it("toolbar: h1 sr-only dan ringkasan antrean; filter kelompok ke /layanan/antrean", async () => {
+    const html = await renderPage(AntreanLayananPage, { searchParams: searchParamsOf() });
+    expect(html).toContain('<h1 class="sr-only">Antrean Layanan</h1>');
+    expect(html).toContain("[filter:/layanan/antrean]1 tiket terbuka");
   });
 
   it("pagination membawa kelompok; page tak valid jatuh ke 1", async () => {

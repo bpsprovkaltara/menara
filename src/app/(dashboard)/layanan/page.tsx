@@ -2,8 +2,6 @@ import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
-import { FilterChips } from "@/presentation/components/patterns/filter-chips";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   Table,
@@ -22,7 +20,8 @@ import {
   resolveListTiketSayaUseCase,
 } from "@/application/composition/layanan";
 import { UKURAN_HALAMAN } from "@/core/use-cases/layanan/ListTiketSaya";
-import { AppLinkButton, AppTablePagination, RowDetail, renderNavLink } from "@/presentation/lib/ds-link";
+import { AppLinkButton, AppTablePagination, RowDetail } from "@/presentation/lib/ds-link";
+import { KelompokTiketFilterBar } from "./kelompok-filter-bar";
 import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
 import {
   ALASAN_GERBANG_LABEL,
@@ -53,34 +52,31 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
   const kelompokParam = kelompok === "DITUTUP" ? "ditutup" : undefined;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Layanan Kepegawaian"
-          description="Ajukan konsultasi kepada petugas kepegawaian dan pantau tanggapannya."
-          action={bolehAjukan ? <AppLinkButton href="/layanan/baru">Ajukan</AppLinkButton> : undefined}
-        />
-        {!kapasitas.punyaPegawai && (
-          <Alert variant="warning">
-            <AlertDescription>{TEKS_TANPA_PEGAWAI}</AlertDescription>
-          </Alert>
-        )}
-        {kapasitas.alasanTertutup && (
-          <Alert variant="warning">
-            <AlertDescription>
-              {ALASAN_GERBANG_LABEL[kapasitas.alasanTertutup]} {TEKS_HUBUNGI_ADMIN}
-            </AlertDescription>
-          </Alert>
-        )}
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Kelompok tiket"
-          items={[
-            { href: "/layanan", label: "Terbuka", active: kelompok === "TERBUKA" },
-            { href: "/layanan?kelompok=ditutup", label: "Ditutup", active: kelompok === "DITUTUP" },
-          ]}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Layanan Kepegawaian</h1>
+      {!kapasitas.punyaPegawai && (
+        <Alert variant="warning">
+          <AlertDescription>{TEKS_TANPA_PEGAWAI}</AlertDescription>
+        </Alert>
+      )}
+      {kapasitas.alasanTertutup && (
+        <Alert variant="warning">
+          <AlertDescription>
+            {ALASAN_GERBANG_LABEL[kapasitas.alasanTertutup]} {TEKS_HUBUNGI_ADMIN}
+          </AlertDescription>
+        </Alert>
+      )}
+      <KelompokTiketFilterBar
+        basePath="/layanan"
+        summary={`${daftar.total} tiket ${kelompok === "TERBUKA" ? "terbuka" : "ditutup"}`}
+        actions={
+          bolehAjukan ? (
+            <AppLinkButton size="sm" href="/layanan/baru">
+              Ajukan
+            </AppLinkButton>
+          ) : undefined
+        }
+      />
 
       <DataTableCard
         footer={
