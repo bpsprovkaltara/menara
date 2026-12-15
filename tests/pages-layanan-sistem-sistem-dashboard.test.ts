@@ -57,6 +57,11 @@ vi.mock("../src/app/(dashboard)/sistem/pengguna/user-management", () => ({
   }) =>
     `[user-mgmt:${users.map((u) => `${u.name}(${u.email})`).join(",")}|${roleOptions.map((r) => r.label).join(",")}]`,
 }));
+// Filter bar klien memakai router/searchParams; stub memuat summary dan opsi.
+vi.mock("../src/app/(dashboard)/sistem/audit/audit-filter-bar", () => ({
+  AuditFilterBar: ({ summary, entitasOptions }: { summary: string; entitasOptions: unknown[] }) =>
+    `[audit-filter:${summary}|${entitasOptions.length}]`,
+}));
 vi.mock("../src/app/(dashboard)/sistem/api-client/api-client-manager", () => ({
   ApiClientManager: ({
     clients,
@@ -245,6 +250,15 @@ describe("LogAuditPage (/sistem/audit)", () => {
     mocks.logAudit.mockResolvedValue(okv({ rows: [], total: 45, actorNames: new Map() }));
     const html = await renderPage(LogAuditPage, { searchParams: searchParamsOf() });
     expect(html).toContain("/sistem/audit?page=2");
+    expect(html).toContain("[audit-filter:45 catatan|9]");
+  });
+
+  it("pagination mempertahankan filter entity/action", async () => {
+    mocks.logAudit.mockResolvedValue(okv({ rows: [], total: 45, actorNames: new Map() }));
+    const html = await renderPage(LogAuditPage, {
+      searchParams: searchParamsOf({ entity: "tiket", action: "CREATE" }),
+    });
+    expect(html).toContain("/sistem/audit?entity=tiket&amp;action=CREATE&amp;page=2");
   });
 
   it("error domain dari use case tidak ditelan", async () => {

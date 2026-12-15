@@ -11,13 +11,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
 
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
+import { AuditFilterBar } from "./audit-filter-bar";
 
 const PAGE_SIZE = 30;
 
@@ -69,10 +69,12 @@ export default async function LogAuditPage({
   const actorName = actorNames;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Log Audit"
-        description="Jejak perubahan seluruh entitas aplikasi."
+    <div className="space-y-4">
+      <h1 className="sr-only">Log Audit</h1>
+      <AuditFilterBar
+        entitasOptions={Object.entries(ENTITAS_LABEL).map(([value, label]) => ({ value, label }))}
+        aksiOptions={Object.entries(AKSI_LABEL).map(([value, label]) => ({ value, label }))}
+        summary={`${total} catatan`}
       />
 
       <DataTableCard
@@ -82,7 +84,13 @@ export default async function LogAuditPage({
             page={page}
             total={total}
             pageSize={PAGE_SIZE}
-            hrefForPage={(target) => `/sistem/audit?page=${target}`}
+            hrefForPage={(target) => {
+              const params = new URLSearchParams();
+              if (entity) params.set("entity", entity);
+              if (action) params.set("action", action);
+              params.set("page", String(target));
+              return `/sistem/audit?${params.toString()}`;
+            }}
           />
         }
       >

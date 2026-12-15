@@ -1,4 +1,3 @@
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { resolveListApiClientsUseCase } from "@/application/composition/api-client";
@@ -27,11 +26,8 @@ export default async function ApiClientPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="API Client"
-        description="Terbitkan, putar, dan cabut API key untuk aplikasi klien eksternal seperti Suaraku."
-      />
+    <div className="space-y-4">
+      <h1 className="sr-only">API Client</h1>
       <ApiClientManager clients={clients} scopeOptions={[...API_SCOPES]} />
     </div>
   );

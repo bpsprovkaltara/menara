@@ -18,6 +18,9 @@ import {
 } from "@/presentation/components/ui/table";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { Checkbox, TextInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
@@ -145,8 +148,9 @@ function CreateClientForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <StatusBanner status={status} error={error} />
+      <section className="space-y-4">
       <FormField label="Nama" required hint="huruf kecil, angka, tanda hubung">
         <TextInput
           value={name}
@@ -179,14 +183,20 @@ function CreateClientForm({
           ))}
         </div>
       </FormField>
-      <SubmitButton isSubmitting={status === "loading"} disabled={scopes.length === 0}>
-        Terbitkan
-      </SubmitButton>
+      </section>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Batal
+        </Button>
+        <SubmitButton isSubmitting={status === "loading"} disabled={scopes.length === 0}>
+          Terbitkan
+        </SubmitButton>
+      </div>
     </form>
   );
 }
 
-function CreateClientDialog({
+function CreateClientSheet({
   scopeOptions,
   onCreated,
 }: {
@@ -194,7 +204,7 @@ function CreateClientDialog({
   onCreated: (client: ApiClientRow) => void;
 }) {
   return (
-    <FormDialog
+    <FormSheet
       trigger={
         <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
           Terbitkan client
@@ -210,7 +220,7 @@ function CreateClientDialog({
           onClose={close}
         />
       )}
-    </FormDialog>
+    </FormSheet>
   );
 }
 
@@ -343,11 +353,12 @@ export function ApiClientManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <CreateClientDialog scopeOptions={scopeOptions} onCreated={upsert} />
-      </div>
+      <ListToolbar
+        summary={`${clients.length} client · ${clients.filter((c) => statusOf(c) === "aktif").length} aktif`}
+        actions={<CreateClientSheet scopeOptions={scopeOptions} onCreated={upsert} />}
+      />
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <DataTableCard>
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
@@ -413,7 +424,7 @@ export function ApiClientManager({
             })}
           </TableBody>
         </Table>
-      </div>
+      </DataTableCard>
     </div>
   );
 }
