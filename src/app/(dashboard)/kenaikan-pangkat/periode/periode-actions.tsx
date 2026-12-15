@@ -9,7 +9,7 @@ import { TextInput, DateInput, Checkbox } from "@/presentation/components/forms/
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import {
   ConfirmDialog,
 } from "@/presentation/components/ui/confirm-action-dialog";
@@ -81,9 +81,9 @@ function PeriodeForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <StatusBanner status={status} error={error} successMessage="Periode tersimpan." />
-      <div className="grid grid-cols-2 gap-3">
+      <section className="space-y-4">
         <FormField label="Tahun" required>
           <TextInput
             type="number"
@@ -101,41 +101,47 @@ function PeriodeForm({
             required
           />
         </FormField>
+        <FormField label="Nama Periode" required>
+          <TextInput
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            placeholder="mis. Periode April 2026"
+            required
+            maxLength={120}
+          />
+        </FormField>
+        <FormField label="Catatan">
+          <TextInput
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Opsional"
+            maxLength={500}
+          />
+        </FormField>
+        <FormField label="">
+          <Checkbox
+            checked={aktif}
+            onChange={(e) => setAktif(e.target.checked)}
+            label="Aktif"
+          />
+        </FormField>
+      </section>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Batal
+        </Button>
+        <SubmitButton isSubmitting={status === "loading"}>
+          {id ? "Simpan" : "Tambah"}
+        </SubmitButton>
       </div>
-      <FormField label="Nama Periode" required>
-        <TextInput
-          value={nama}
-          onChange={(e) => setNama(e.target.value)}
-          placeholder="mis. Periode April 2026"
-          required
-          maxLength={120}
-        />
-      </FormField>
-      <FormField label="Catatan">
-        <TextInput
-          value={catatan}
-          onChange={(e) => setCatatan(e.target.value)}
-          placeholder="Opsional"
-          maxLength={500}
-        />
-      </FormField>
-      <FormField label="">
-        <Checkbox
-          checked={aktif}
-          onChange={(e) => setAktif(e.target.checked)}
-          label="Aktif"
-        />
-      </FormField>
-      <SubmitButton isSubmitting={status === "loading"}>
-        {id ? "Simpan Perubahan" : "Tambah Periode"}
-      </SubmitButton>
     </form>
   );
 }
 
-export function TambahPeriodeDialog() {
+export function TambahPeriodeSheet() {
   return (
-    <FormDialog
+    <FormSheet
+      description="Sistem memetakan bulan memenuhi AK ke periode usulan terdekat berikutnya."
       trigger={
         <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
           Tambah Periode
@@ -144,11 +150,11 @@ export function TambahPeriodeDialog() {
       title="Tambah Periode Kenaikan Pangkat"
     >
       {(close) => <PeriodeForm onClose={close} />}
-    </FormDialog>
+    </FormSheet>
   );
 }
 
-export function EditPeriodeDialog({
+export function EditPeriodeSheet({
   id,
   tahun,
   nama,
@@ -164,7 +170,7 @@ export function EditPeriodeDialog({
   catatan?: string | null;
 }) {
   return (
-    <FormDialog
+    <FormSheet
       trigger={
         <Button
           variant="link"
@@ -184,7 +190,7 @@ export function EditPeriodeDialog({
           onClose={close}
         />
       )}
-    </FormDialog>
+    </FormSheet>
   );
 }
 

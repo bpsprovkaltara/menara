@@ -22,7 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import {
   DataTableCard,
@@ -30,6 +29,7 @@ import {
 import { KpiCard } from "@/presentation/components/ui/kpi-card";
 import { InsightBand } from "@/presentation/components/app/insight-band";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
@@ -84,32 +84,32 @@ export default async function PakPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Kenaikan Pangkat"
-          description="Proyeksi angka kredit (PAK) bulanan dan perkiraan bulan kenaikan pangkat pejabat fungsional."
-          action={
-            <WorkbookImportDialog
-              kind="PAK"
-              title="Import PAK"
-              description="Upload workbook Proyeksi PAK untuk preview anchor, referensi, dan konflik sebelum diterapkan."
-              previewEndpoint="/api/v1/import/pak/preview"
-              applyEndpoint="/api/v1/import/pak/apply"
-            />
-          }
-        />
-
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Tahun proyeksi"
-          showLabel
-          items={pilihanTahun.map((t) => ({
-            href: `/kenaikan-pangkat?tahun=${t}`,
-            label: String(t),
-            active: t === tahun,
-          }))}
-        />
-      </div>
+      <h1 className="sr-only">Kenaikan Pangkat</h1>
+      <ListToolbar
+        chips={
+          <FilterChips
+            renderLink={renderNavLink}
+            label="Tahun proyeksi"
+            showLabel
+            className="flex-nowrap"
+            items={pilihanTahun.map((t) => ({
+              href: `/kenaikan-pangkat?tahun=${t}`,
+              label: String(t),
+              active: t === tahun,
+            }))}
+          />
+        }
+        summary={`Proyeksi PAK ${tahun} · ${hasil.baris.length} pegawai diproyeksikan naik pangkat`}
+        actions={
+          <WorkbookImportDialog
+            kind="PAK"
+            title="Import PAK"
+            description="Upload workbook Proyeksi PAK untuk preview anchor, referensi, dan konflik sebelum diterapkan."
+            previewEndpoint="/api/v1/import/pak/preview"
+            applyEndpoint="/api/v1/import/pak/apply"
+          />
+        }
+      />
 
       <InsightBand
         kicker={`KENAIKAN PANGKAT — ${tahun}`}

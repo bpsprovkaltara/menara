@@ -7,12 +7,7 @@ import { NAMA_BULAN } from "@/shared/utils/pak";
 import { DetailHero } from "@/presentation/components/app/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/presentation/components/ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { SkenarioSimulasi } from "./skenario-simulasi";
 import { resolvePakAnchor } from "@/core/use-cases/pak/resolve-pak-anchor";
 
@@ -69,50 +64,45 @@ export default async function SimulasiSkenarioPage({
         )}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Simulasi Skenario Proyeksi</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <SkenarioSimulasi
-            pegawaiId={id}
-            namaLengkap={pegawai.namaLengkap}
-            koefisienTahunan={
-              anchor?.koefisienTahunan ?? null
-            }
-            nilaiPakAwal={nilaiPakAwal}
-            batasAtas={batasAtas}
-            tahunSekarang={tahunSekarang}
-            bulanSekarang={bulanSekarang}
-            predikatOptions={predikat}
-            akBulananData={akBulananRows}
-            periodes={periodeRows.map((r) => ({
-              tahun: r.tahun,
-              bulan: r.tanggalEfektif.getMonth() + 1,
-              nama: r.nama,
-            }))}
-            savedScenarios={savedScenarios.map((s) => ({
-              id: s.id,
-              nama: s.nama,
-              jenis: s.jenis,
-              tahunMulai: s.tahunMulai,
-              bulanMulai: s.bulanMulai,
-              predikatAsumsiId: s.predikatAsumsiId,
-              predikatAsumsiNama:
-                predikat.find((p) => p.id === s.predikatAsumsiId)?.nama ??
-                null,
-              catatan: s.catatan,
-              details: s.details.map((d) => ({
-                tahun: d.tahun,
-                bulan: d.bulan,
-                predikatSkpId: d.predikatSkpId,
-                akManual: d.akManual,
-              })),
-            }))}
-            namaBulan={NAMA_BULAN}
-          />
-        </CardContent>
-      </Card>
+      <SectionCard title="Simulasi Skenario Proyeksi">
+        <SkenarioSimulasi
+          pegawaiId={id}
+          namaLengkap={pegawai.namaLengkap}
+          koefisienTahunan={
+            anchor?.koefisienTahunan ?? null
+          }
+          nilaiPakAwal={nilaiPakAwal}
+          batasAtas={batasAtas}
+          tahunSekarang={tahunSekarang}
+          bulanSekarang={bulanSekarang}
+          predikatOptions={predikat}
+          akBulananData={akBulananRows}
+          periodes={periodeRows.map((r) => ({
+            tahun: r.tahun,
+            bulan: r.tanggalEfektif.getMonth() + 1,
+            nama: r.nama,
+          }))}
+          savedScenarios={savedScenarios.map((s) => ({
+            id: s.id,
+            nama: s.nama,
+            jenis: s.jenis,
+            tahunMulai: s.tahunMulai,
+            bulanMulai: s.bulanMulai,
+            predikatAsumsiId: s.predikatAsumsiId,
+            predikatAsumsiNama:
+              predikat.find((p) => p.id === s.predikatAsumsiId)?.nama ??
+              null,
+            catatan: s.catatan,
+            details: s.details.map((d) => ({
+              tahun: d.tahun,
+              bulan: d.bulan,
+              predikatSkpId: d.predikatSkpId,
+              akManual: d.akManual,
+            })),
+          }))}
+          namaBulan={NAMA_BULAN}
+        />
+      </SectionCard>
     </div>
   );
 }

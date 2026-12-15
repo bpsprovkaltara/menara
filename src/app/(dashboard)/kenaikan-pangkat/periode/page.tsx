@@ -12,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
@@ -25,8 +24,8 @@ import {
 } from "@/shared/utils/pagination";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
-  TambahPeriodeDialog,
-  EditPeriodeDialog,
+  TambahPeriodeSheet,
+  EditPeriodeSheet,
   DeletePeriodeButton,
 } from "./periode-actions";
 
@@ -63,15 +62,11 @@ export default async function PeriodeKenaikanPangkatPage({
     buildPageHref("/kenaikan-pangkat/periode", { page: String(page) }, "page", target);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Master Periode Kenaikan Pangkat"
-        description="Kelola daftar periode usulan kenaikan pangkat. Sistem akan memetakan bulan memenuhi AK ke periode terdekat berikutnya."
-        action={<TambahPeriodeDialog />}
-      />
-
+    <div className="space-y-4">
+      <h1 className="sr-only">Master Periode Kenaikan Pangkat</h1>
       <DataTableCard
         title={`Daftar Periode (${total})`}
+        action={<TambahPeriodeSheet />}
         footer={
           <AppTablePagination
             hideWhenSinglePage
@@ -126,7 +121,7 @@ export default async function PeriodeKenaikanPangkatPage({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-3">
-                        <EditPeriodeDialog
+                        <EditPeriodeSheet
                           id={p.id}
                           tahun={p.tahun}
                           nama={p.nama}

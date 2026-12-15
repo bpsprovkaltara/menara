@@ -16,7 +16,7 @@ import {
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 
 type FormInput = z.input<typeof createPenetapanPakSchema>;
 type FormOutput = z.output<typeof createPenetapanPakSchema>;
@@ -25,10 +25,12 @@ export function PenetapanPakForm({
   pegawaiId,
   golonganOptions,
   onCompleted,
+  onCancel,
 }: {
   pegawaiId: string;
   golonganOptions: { id: string; kode: string }[];
   onCompleted?: () => void;
+  onCancel?: () => void;
 }) {
   const {
     register,
@@ -72,7 +74,7 @@ export function PenetapanPakForm({
           golonganId: data.golonganId || null,
         })
       )}
-      className="space-y-3"
+      className="space-y-6"
     >
       <StatusBanner
         status={status}
@@ -81,7 +83,7 @@ export function PenetapanPakForm({
       />
       <input type="hidden" {...register("pegawaiId")} />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <section className="space-y-4">
         <FormField
           label="Tanggal PAK"
           error={errors.tanggalPak?.message}
@@ -120,26 +122,30 @@ export function PenetapanPakForm({
             step={0.01}
           />
         </FormField>
+        <FormField label="Bahan Dinilai" error={errors.bahanDinilai?.message}>
+          <Textarea {...register("bahanDinilai")} rows={3} />
+        </FormField>
+      </section>
+
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        {onCancel ? (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Batal
+          </Button>
+        ) : null}
+        <SubmitButton isSubmitting={status === "loading"}>Simpan</SubmitButton>
       </div>
-
-      <FormField label="Bahan Dinilai" error={errors.bahanDinilai?.message}>
-        <Textarea {...register("bahanDinilai")} rows={2} />
-      </FormField>
-
-      <SubmitButton isSubmitting={status === "loading"}>
-        Tambah Penetapan
-      </SubmitButton>
     </form>
   );
 }
 
-/** Modal-triggered variant for detail pages. */
-export function PenetapanPakDialog(props: {
+/** Drawer kanan untuk halaman detail. */
+export function PenetapanPakSheet(props: {
   pegawaiId: string;
   golonganOptions: { id: string; kode: string }[];
 }) {
   return (
-    <FormDialog
+    <FormSheet
       title="Tambah Penetapan PAK"
       description="Catat penetapan angka kredit baru untuk pegawai ini."
       trigger={
@@ -148,7 +154,7 @@ export function PenetapanPakDialog(props: {
         </Button>
       }
     >
-      {(close) => <PenetapanPakForm {...props} onCompleted={close} />}
-    </FormDialog>
+      {(close) => <PenetapanPakForm {...props} onCompleted={close} onCancel={close} />}
+    </FormSheet>
   );
 }

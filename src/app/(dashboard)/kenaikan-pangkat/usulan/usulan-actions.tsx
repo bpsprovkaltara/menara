@@ -11,6 +11,7 @@ import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
 import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import {
   ConfirmDialog,
 } from "@/presentation/components/ui/confirm-action-dialog";
@@ -75,24 +76,24 @@ function BuatUsulanForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <StatusBanner status={status} error={error} successMessage="Usulan berhasil dibuat." />
-      <p className="text-xs text-muted-foreground">
-        Data AK, golongan awal/tujuan, dan periode akan dihitung otomatis dari data pegawai.
-        Anda dapat mengganti dengan memilih secara manual di bawah ini.
-      </p>
-      <FormField label="Periode Usulan">
-        <SelectInput
-          value={periodeId}
-          onChange={(e) => setPeriodeId(e.target.value)}
-        >
-          <option value="">— Auto (dari proyeksi) —</option>
-          {periodeOptions.map((p) => (
-            <option key={p.id} value={p.id}>{p.nama}</option>
-          ))}
-        </SelectInput>
-      </FormField>
-      <div className="grid grid-cols-2 gap-3">
+      <section className="space-y-4">
+        <p className="text-xs text-muted-foreground">
+          Data AK, golongan awal/tujuan, dan periode akan dihitung otomatis dari data pegawai.
+          Anda dapat mengganti dengan memilih secara manual di bawah ini.
+        </p>
+        <FormField label="Periode Usulan">
+          <SelectInput
+            value={periodeId}
+            onChange={(e) => setPeriodeId(e.target.value)}
+          >
+            <option value="">— Auto (dari proyeksi) —</option>
+            {periodeOptions.map((p) => (
+              <option key={p.id} value={p.id}>{p.nama}</option>
+            ))}
+          </SelectInput>
+        </FormField>
         <FormField label="Golongan Awal">
           <SelectInput
             value={golonganAwalId}
@@ -115,8 +116,6 @@ function BuatUsulanForm({
             ))}
           </SelectInput>
         </FormField>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
         <FormField label="Status Dokumen">
           <SelectInput
             value={statusDokumen}
@@ -136,21 +135,26 @@ function BuatUsulanForm({
             <option value="LULUS">Lulus</option>
           </SelectInput>
         </FormField>
+        <FormField label="Catatan">
+          <TextInput
+            value={catatanVerifikator}
+            onChange={(e) => setCatatanVerifikator(e.target.value)}
+            placeholder="Opsional"
+            maxLength={1000}
+          />
+        </FormField>
+      </section>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Batal
+        </Button>
+        <SubmitButton isSubmitting={status === "loading"}>Buat Usulan</SubmitButton>
       </div>
-      <FormField label="Catatan">
-        <TextInput
-          value={catatanVerifikator}
-          onChange={(e) => setCatatanVerifikator(e.target.value)}
-          placeholder="Opsional"
-          maxLength={1000}
-        />
-      </FormField>
-      <SubmitButton isSubmitting={status === "loading"}>Buat Usulan</SubmitButton>
     </form>
   );
 }
 
-export function BuatUsulanDialog({
+export function BuatUsulanSheet({
   pegawaiId,
   periodeOptions,
   golonganOptions,
@@ -160,7 +164,7 @@ export function BuatUsulanDialog({
   golonganOptions: GolonganOption[];
 }) {
   return (
-    <FormDialog
+    <FormSheet
       trigger={
         <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
           Buat Usulan
@@ -176,7 +180,7 @@ export function BuatUsulanDialog({
           onClose={close}
         />
       )}
-    </FormDialog>
+    </FormSheet>
   );
 }
 
@@ -251,17 +255,17 @@ function EditUsulanForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <StatusBanner status={status} error={error} successMessage="Usulan diperbarui." />
-      <FormField label="Periode Usulan">
-        <SelectInput value={periodeId} onChange={(e) => setPeriodeId(e.target.value)}>
-          <option value="">— Belum dipilih —</option>
-          {periodeOptions.map((p) => (
-            <option key={p.id} value={p.id}>{p.nama}</option>
-          ))}
-        </SelectInput>
-      </FormField>
-      <div className="grid grid-cols-2 gap-3">
+      <section className="space-y-4">
+        <FormField label="Periode Usulan">
+          <SelectInput value={periodeId} onChange={(e) => setPeriodeId(e.target.value)}>
+            <option value="">— Belum dipilih —</option>
+            {periodeOptions.map((p) => (
+              <option key={p.id} value={p.id}>{p.nama}</option>
+            ))}
+          </SelectInput>
+        </FormField>
         <FormField label="Golongan Awal">
           <SelectInput value={golonganAwalId} onChange={(e) => setGolonganAwalId(e.target.value)}>
             <option value="">— Belum —</option>
@@ -278,8 +282,6 @@ function EditUsulanForm({
             ))}
           </SelectInput>
         </FormField>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
         <FormField label="AK Saat Usul">
           <TextInput
             type="number"
@@ -294,8 +296,6 @@ function EditUsulanForm({
             <option value="false">Belum Memenuhi</option>
           </SelectInput>
         </FormField>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
         <FormField label="Status Dokumen">
           <SelectInput value={statusDokumen} onChange={(e) => setStatusDokumen(e.target.value)}>
             <option value="BELUM_LENGKAP">Belum Lengkap</option>
@@ -309,21 +309,26 @@ function EditUsulanForm({
             <option value="LULUS">Lulus</option>
           </SelectInput>
         </FormField>
+        <FormField label="Catatan Verifikator">
+          <TextInput
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Opsional"
+            maxLength={1000}
+          />
+        </FormField>
+      </section>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Batal
+        </Button>
+        <SubmitButton isSubmitting={status === "loading"}>Simpan</SubmitButton>
       </div>
-      <FormField label="Catatan Verifikator">
-        <TextInput
-          value={catatan}
-          onChange={(e) => setCatatan(e.target.value)}
-          placeholder="Opsional"
-          maxLength={1000}
-        />
-      </FormField>
-      <SubmitButton isSubmitting={status === "loading"}>Simpan Perubahan</SubmitButton>
     </form>
   );
 }
 
-export function EditUsulanDialog({
+export function EditUsulanSheet({
   id,
   defaultValues,
   periodeOptions,
@@ -344,7 +349,7 @@ export function EditUsulanDialog({
   golonganOptions: GolonganOption[];
 }) {
   return (
-    <FormDialog
+    <FormSheet
       trigger={
         <Button
           variant="link"
@@ -366,7 +371,7 @@ export function EditUsulanDialog({
           onClose={close}
         />
       )}
-    </FormDialog>
+    </FormSheet>
   );
 }
 

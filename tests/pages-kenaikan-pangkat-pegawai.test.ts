@@ -44,18 +44,18 @@ vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/detail-tabs", () =
   };
 });
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/penetapan-pak-form", () => ({
-  PenetapanPakDialog: () => "[dialog-pak]",
+  PenetapanPakSheet: () => "[dialog-pak]",
 }));
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/ak-bulanan-form", () => ({
-  AkBulananDialog: () => "[dialog-ak]",
+  AkBulananSheet: () => "[dialog-ak]",
 }));
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/pak-actions", () => ({
   DeletePenetapanButton: (p: { penetapanId: string }) => `[del-pak:${p.penetapanId}]`,
   DeleteAkBulananButton: (p: { akBulananId: string }) => `[del-ak:${p.akBulananId}]`,
 }));
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/usulan/usulan-actions", () => ({
-  BuatUsulanDialog: () => "[buat-usulan]",
-  EditUsulanDialog: () => "[edit-usulan]",
+  BuatUsulanSheet: () => "[buat-usulan]",
+  EditUsulanSheet: () => "[edit-usulan]",
   UbahStatusDialog: (p: { transitions: Array<{ value: string }> }) =>
     `[ubah:${p.transitions.map((t) => t.value).join("|")}]`,
   DeleteUsulanButton: (p: { id: string }) => `[hapus-usulan:${p.id}]`,
@@ -67,7 +67,9 @@ vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/simulasi/skenario-
   },
 }));
 vi.mock("@/presentation/components/app/detail-hero", () => ({
-  DetailHero: (p: { title: string; subtitle?: string }) => `[hero:${p.title}|${p.subtitle ?? ""}]`,
+  // Tombol aksi header (Buka Simulasi) ikut dirender.
+  DetailHero: (p: { title: string; subtitle?: string; actions?: ReactNode }) =>
+    createElement("div", null, `[hero:${p.title}|${p.subtitle ?? ""}]`, p.actions),
 }));
 vi.mock("@/presentation/components/app/term-abbr", () => ({
   TermAbbr: ({ term }: { term: string }) => `[abbr:${term}]`,
