@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
@@ -31,11 +31,8 @@ export default async function KepalaPersetujuanPage() {
   // `[]` = KEPALA tanpa unit — empty-state eksplisit, bukan layar kosong.
   if (scopeKepalaKosong(unitKerjaIds)) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Persetujuan Usulan"
-          description="Usulan kenaikan pangkat yang menunggu keputusan Anda."
-        />
+      <div className="space-y-4">
+        <h1 className="sr-only">Persetujuan Usulan</h1>
         <KepalaScopeEmptyState />
       </div>
     );
@@ -56,11 +53,9 @@ export default async function KepalaPersetujuanPage() {
   const hasPenetapanPakSet = new Set(pegawaiIdsDenganPak);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Persetujuan Usulan"
-        description={`${usulan.length} usulan menunggu keputusan Anda.`}
-      />
+    <div className="space-y-4">
+      <h1 className="sr-only">Persetujuan Usulan</h1>
+      <ListToolbar summary={`${usulan.length} usulan kenaikan pangkat menunggu keputusan Anda`} />
 
       <DataTableCard>
         <Table className="table-polished">

@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import {
   DataTableCard,
@@ -33,11 +33,8 @@ export default async function KepalaAbkPage({
   // `[]` = KEPALA tanpa unit — empty-state eksplisit, bukan layar kosong.
   if (scopeKepalaKosong(unitKerjaIds)) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Kondisi ABK Unit Saya"
-          description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin."
-        />
+      <div className="space-y-4">
+        <h1 className="sr-only">Kondisi ABK Unit Saya</h1>
         <KepalaScopeEmptyState />
       </div>
     );
@@ -55,27 +52,26 @@ export default async function KepalaAbkPage({
   );
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Kondisi ABK Unit Saya"
-          description="Kebutuhan vs ketersediaan pegawai di unit kerja yang Anda pimpin, berbasis Kepka 182/2024."
+    <div className="space-y-4">
+      <h1 className="sr-only">Kondisi ABK Unit Saya</h1>
+      {rekap.tahunTersedia.length > 0 && (
+        <ListToolbar
+          chips={
+            <FilterChips
+              renderLink={renderNavLink}
+              label="Tahun kebutuhan"
+              showLabel
+              className="flex-nowrap"
+              items={rekap.tahunTersedia.map((tahun) => ({
+                href: `/kepala/abk?tahun=${tahun}`,
+                label: String(tahun),
+                active: tahun === rekap.tahunDipilih,
+              }))}
+            />
+          }
+          summary={`Kebutuhan vs ketersediaan pegawai di unit yang Anda pimpin, berbasis Kepka 182/2024`}
         />
-
-        {rekap.tahunTersedia.length > 0 && (
-          <FilterChips
-            renderLink={renderNavLink}
-            label="Tahun kebutuhan"
-            showLabel
-            items={rekap.tahunTersedia.map((tahun) => ({
-              href: `/kepala/abk?tahun=${tahun}`,
-              label: String(tahun),
-              active: tahun === rekap.tahunDipilih,
-            }))}
-          />
-        )}
-      </div>
-
+      )}
       {rekap.baris.length === 0 ? (
         <SectionCard>
           <EmptyState

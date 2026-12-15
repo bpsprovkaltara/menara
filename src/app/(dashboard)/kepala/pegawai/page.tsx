@@ -12,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
@@ -20,6 +19,7 @@ import {
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { parsePageParam } from "@/shared/utils/pagination";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
+import { KepalaPegawaiFilterBar } from "./filter-bar";
 import { AppLinkButton, AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
@@ -32,15 +32,13 @@ export default async function KepalaPegawaiPage({
   const { scope: unitKerjaIds } = await requireScopedPage([AppRole.KEPALA]);
   const sp = await searchParams;
   const page = parsePageParam(sp.page);
+  const search = (Array.isArray(sp.search) ? sp.search[0] : sp.search)?.trim() || undefined;
 
   // `[]` = KEPALA tanpa unit — empty-state eksplisit, bukan layar kosong.
   if (scopeKepalaKosong(unitKerjaIds)) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Pegawai Unit Saya"
-          description="Daftar pegawai di unit kerja yang Anda pimpin."
-        />
+      <div className="space-y-4">
+        <h1 className="sr-only">Pegawai Unit Saya</h1>
         <KepalaScopeEmptyState />
       </div>
     );
@@ -48,20 +46,23 @@ export default async function KepalaPegawaiPage({
 
   const [{ data: rows, total }, opsiSatker] = await Promise.all([
     resolveListPegawaiUseCase()
-      .execute({ unitKerjaIds, page, limit: PAGE_SIZE })
+      .execute({ unitKerjaIds, page, limit: PAGE_SIZE, ...(search && { search }) })
       .then(unwrap),
     resolveOpsiSatkerUseCase().execute(unitKerjaIds).then(unwrap),
   ]);
   const unitNama = new Map(opsiSatker.satker.map((u) => [u.id, u.nama]));
 
-  const pageHref = (target: number) => `/kepala/pegawai?page=${target}`;
+  const pageHref = (target: number) => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    params.set("page", String(target));
+    return `/kepala/pegawai?${params.toString()}`;
+  };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Pegawai Unit Saya"
-        description={`${total} pegawai di unit kerja yang Anda pimpin.`}
-      />
+    <div className="space-y-4">
+      <h1 className="sr-only">Pegawai Unit Saya</h1>
+      <KepalaPegawaiFilterBar summary={`${total} pegawai di unit kerja yang Anda pimpin`} />
 
       <DataTableCard
         footer={

@@ -55,6 +55,10 @@ vi.mock("../src/app/(dashboard)/kepala/kandidat/rekomendasi-button", () => ({
     sudahDirekomendasikan: boolean;
   }) => `[rekom:${pegawaiId}:${sudahDirekomendasikan ? "ya" : "belum"}]`,
 }));
+// Filter bar klien (router/URL): stub yang tetap merender ringkasan jumlah.
+vi.mock("../src/app/(dashboard)/kepala/pegawai/filter-bar", () => ({
+  KepalaPegawaiFilterBar: ({ summary }: { summary?: string }) => `[ringkasan:${summary}]`,
+}));
 vi.mock("../src/app/(dashboard)/kepala/persetujuan/persetujuan-actions", () => ({
   SetujuiButton: ({ id }: { id: string }) => `[setujui:${id}]`,
   TolakButton: ({ id }: { id: string }) => `[tolak:${id}]`,
@@ -293,7 +297,7 @@ describe("KepalaPersetujuanPage", () => {
 
   it("belum ada usulan → header 0 + pesan kosong; daftar PAK dipanggil dengan daftar kosong", async () => {
     const html = await renderPage(PersetujuanPage);
-    expect(html).toContain("0 usulan menunggu keputusan Anda.");
+    expect(html).toContain("0 usulan kenaikan pangkat menunggu keputusan Anda");
     expect(html).toContain("Tidak ada usulan menunggu");
     expect(mocks.pegawaiIdsPak).toHaveBeenCalledWith([]);
   });
@@ -302,7 +306,7 @@ describe("KepalaPersetujuanPage", () => {
     mocks.listUsulan.mockResolvedValue(okv({ data: [usulanEnt()], total: 1 }));
     mocks.pegawaiIdsPak.mockResolvedValue(okv(["pg-1"]));
     const html = await renderPage(PersetujuanPage);
-    expect(html).toContain("1 usulan menunggu keputusan Anda.");
+    expect(html).toContain("1 usulan kenaikan pangkat menunggu keputusan Anda");
     expect(html).toContain("Sari Dewi");
     expect(html).toContain("198001012005011001");
     expect(html).toContain("III/a → III/b");
@@ -400,7 +404,7 @@ describe("KepalaPegawaiPage", () => {
       }),
     );
     const html = await renderPage(KepalaPegawaiPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("2 pegawai di unit kerja yang Anda pimpin.");
+    expect(html).toContain("[ringkasan:2 pegawai di unit kerja yang Anda pimpin]");
     expect(html).toContain("Sari Dewi");
     expect(html).toContain("BPS Provinsi Kaltara");
     expect(html).toContain("Aktif");
@@ -422,6 +426,22 @@ describe("KepalaPegawaiPage", () => {
     expect(mocks.listPegawai.mock.calls[1][0]).toMatchObject({ page: 1 });
     await renderPage(KepalaPegawaiPage, { searchParams: searchParamsOf({ page: "abc" }) });
     expect(mocks.listPegawai.mock.calls[2][0]).toMatchObject({ page: 1 });
+  });
+
+  it("query search diteruskan ke use case dan dibawa di tautan halaman; kosong/spasi diabaikan", async () => {
+    mocks.listPegawai.mockResolvedValue(okv({ data: [], total: 21 }));
+    const html = await renderPage(KepalaPegawaiPage, {
+      searchParams: searchParamsOf({ search: " sari " }),
+    });
+    expect(mocks.listPegawai).toHaveBeenCalledWith({
+      unitKerjaIds: ["s-1"],
+      page: 1,
+      limit: 20,
+      search: "sari",
+    });
+    expect(html).toContain("/kepala/pegawai?search=sari&amp;page=2");
+    await renderPage(KepalaPegawaiPage, { searchParams: searchParamsOf({ search: "  " }) });
+    expect(mocks.listPegawai.mock.calls[1][0]).not.toHaveProperty("search");
   });
 
   it("total melebihi satu halaman → tautan halaman berikutnya", async () => {
