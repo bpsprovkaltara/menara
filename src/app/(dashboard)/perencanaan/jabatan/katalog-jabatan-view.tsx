@@ -1,8 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Plus, Search, Tag, Trash2 } from "lucide-react";
+import { Plus, Tag, Trash2 } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import {
   ConfirmDialog,
@@ -16,6 +15,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
+import {
+  ListToolbar,
+  type ListToolbarActiveFilter,
+} from "@/presentation/components/patterns/list-toolbar";
+import { TableEmpty } from "@/presentation/components/ui/table-empty";
+import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
 import { TextInput } from "@/presentation/components/forms/inputs";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { FormSheet } from "@/presentation/components/ui/form-sheet";
@@ -54,7 +60,10 @@ function TambahJabatan({ onDone }: { onDone: () => void }) {
           required
         />
       </FormField>
-      <div className="flex justify-end border-t border-border pt-4">
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onDone}>
+          Batal
+        </Button>
         <SubmitButton isSubmitting={status === "loading"}>
           Tambah Jabatan
         </SubmitButton>
@@ -98,7 +107,10 @@ function TambahAlias({
           required
         />
       </FormField>
-      <div className="flex justify-end border-t border-border pt-4">
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onDone}>
+          Batal
+        </Button>
         <SubmitButton isSubmitting={status === "loading"}>
           Tambah Alias
         </SubmitButton>
@@ -175,12 +187,16 @@ function HapusAlias({
 export function KatalogJabatanView({
   daftar,
   search,
+  summary,
 }: {
   daftar: JabatanRingkas[];
   search: string;
+  summary: string;
 }) {
-  const router = useRouter();
-  const [kataKunci, setKataKunci] = useState(search);
+  const { navigate, reset } = useFilterNavigation("/perencanaan/jabatan");
+  const activeFilters: ListToolbarActiveFilter[] = search
+    ? [{ key: "search", label: `Cari: ${search}`, onRemove: () => navigate({ search: "" }) }]
+    : [];
 
   // Dikelompokkan per rumpun: jenjang satu bidang keahlian berdampingan, yang
   // adalah bentuk yang dipakai orang saat membaca struktur pegawai.
@@ -194,45 +210,35 @@ export function KatalogJabatanView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const q = kataKunci.trim();
-            router.push(
-              q ? `/perencanaan/jabatan?search=${encodeURIComponent(q)}` : "/perencanaan/jabatan"
-            );
-          }}
-          className="flex w-full max-w-sm items-end gap-2"
-          role="search"
-        >
-          <div className="flex-1">
-            <FormField label="Cari jabatan atau ejaannya">
-            <TextInput
-              value={kataKunci}
-              onChange={(e) => setKataKunci(e.target.value)}
-              placeholder="Statistisi, Pranata Komputer…"
-              />
-            </FormField>
-          </div>
-          <Button type="submit" variant="outline" iconLeft={<Search className="h-4 w-4" />}>
-            Cari
-          </Button>
-        </form>
+      <ListToolbar
+        // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
+        key={search}
+        summary={summary}
+        search={{
+          label: "Cari jabatan atau ejaannya",
+          placeholder: "Statistisi, Pranata Komputer…",
+          defaultValue: search,
+          onSubmit: (value) => navigate({ search: value }),
+        }}
+        activeFilters={activeFilters}
+        onReset={search ? reset : undefined}
+        actions={
+          <FormSheet
+            trigger={
+              <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
+                Tambah Jabatan
+              </Button>
+            }
+            title="Tambah Jabatan"
+            description="Jabatan baru untuk katalog. Nama ditulis dalam bentuk baku, tanpa nama unit."
+          >
+            {(close) => <TambahJabatan onDone={close} />}
+          </FormSheet>
+        }
+      />
 
-        <FormSheet
-          trigger={
-            <Button iconLeft={<Plus className="h-4 w-4" />}>Tambah Jabatan</Button>
-          }
-          title="Tambah Jabatan"
-          description="Jabatan baru untuk katalog. Nama ditulis dalam bentuk baku, tanpa nama unit."
-        >
-          {(close) => <TambahJabatan onDone={close} />}
-        </FormSheet>
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border border-border-subtle bg-card">
-        <Table>
+      <DataTableCard>
+        <Table className="table-polished">
           <TableHeader>
             <TableRow>
               <TableHead>Jabatan</TableHead>
@@ -243,6 +249,17 @@ export function KatalogJabatanView({
             </TableRow>
           </TableHeader>
           <TableBody>
+            {daftar.length === 0 && (
+              <TableEmpty
+                colSpan={5}
+                title={search ? "Tidak ada jabatan yang cocok" : "Katalog masih kosong"}
+                description={
+                  search
+                    ? "Coba kata kunci lain, atau cari lewat ejaan alternatifnya."
+                    : "Jalankan pengisian awal dari workbook ABK, atau tambahkan jabatan pertama secara manual."
+                }
+              />
+            )}
             {perRumpun.map(([rumpun, anggota]) => (
               <Fragment key={rumpun}>
                 {anggota.length > 1 && (
@@ -336,7 +353,7 @@ export function KatalogJabatanView({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </DataTableCard>
     </div>
   );
 }

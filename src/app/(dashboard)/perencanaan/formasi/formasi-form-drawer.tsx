@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { SelectInput } from "@/presentation/components/forms/inputs";
+import { Button } from "@/presentation/components/ui/button";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
@@ -102,6 +103,9 @@ function FormasiForm({
       </section>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onDone}>
+          Batal
+        </Button>
         <SubmitButton isSubmitting={status === "loading"}>
           Tambah Formasi
         </SubmitButton>

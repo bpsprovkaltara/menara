@@ -125,12 +125,11 @@ describe("PemetaanNamaPage (perencanaan/pemetaan-nama)", () => {
     expect(roles).not.toContain("PEGAWAI");
   });
 
-  it("list dan options diambil, hasil unwrap masuk view; ada tautan kembali", async () => {
+  it("list dan options diambil, hasil unwrap masuk view; h1 sr-only", async () => {
     const html = await renderPage(PemetaanNamaPage, {});
     expect(mocks.pemetaanList).toHaveBeenCalledTimes(1);
     expect(mocks.pemetaanOptions).toHaveBeenCalledTimes(1);
-    expect(html).toContain("Pemetaan Nama ABK");
-    expect(html).toContain('href="/perencanaan"');
+    expect(html).toContain('<h1 class="sr-only">Pemetaan Nama ABK</h1>');
     expect(html).toContain("[pemetaan-view]");
     expect(mocks.pemetaanProps.at(-1)).toEqual({ rows: [pemetaanRow], options: pemetaanOptions });
   });

@@ -398,8 +398,9 @@ describe("KatalogJabatanPage (perencanaan/jabatan)", () => {
     const html = await renderPage(KatalogJabatanPage, {
       searchParams: searchParamsOf({ search: "stat" }),
     });
-    expect(html).toContain("2 jabatan · 3 ejaan alternatif · 1 nonaktif");
+    expect(html).toContain('<h1 class="sr-only">Katalog Jabatan</h1>');
     expect(html).toContain("[katalog-view]");
+    expect(mocks.katalogProps.at(-1)?.summary).toBe("2 jabatan · 3 ejaan alternatif · 1 nonaktif");
     expect(mocks.katalogProps.at(-1)?.daftar).toHaveLength(2);
     expect(mocks.katalogProps.at(-1)?.search).toBe("stat");
   });
@@ -407,21 +408,20 @@ describe("KatalogJabatanPage (perencanaan/jabatan)", () => {
   it("tanpa jabatan nonaktif → deskripsi tanpa potongan nonaktif", async () => {
     mocks.listKatalog.mockResolvedValue(okv([katalogRow()]));
     const html = await renderPage(KatalogJabatanPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("1 jabatan · 1 ejaan alternatif");
-    expect(html).not.toContain("nonaktif");
+    expect(html).toContain("[katalog-view]");
+    expect(mocks.katalogProps.at(-1)?.summary).toBe("1 jabatan · 1 ejaan alternatif");
   });
 
-  it("kosong dengan pencarian vs kosong tanpa pencarian beda pesan", async () => {
+  it("kosong tetap merender view (tombol Tambah tetap ada); pencarian diteruskan", async () => {
     mocks.listKatalog.mockResolvedValue(okv([]));
     const dengan = await renderPage(KatalogJabatanPage, {
       searchParams: searchParamsOf({ search: "zzz" }),
     });
-    expect(dengan).toContain("Tidak ada jabatan yang cocok");
-    expect(dengan).toContain("Coba kata kunci lain");
+    expect(dengan).toContain("[katalog-view]");
+    expect(mocks.katalogProps.at(-1)).toMatchObject({ daftar: [], search: "zzz", summary: "0 jabatan · 0 ejaan alternatif" });
 
-    const tanpa = await renderPage(KatalogJabatanPage, { searchParams: searchParamsOf() });
-    expect(tanpa).toContain("Katalog masih kosong");
-    expect(tanpa).toContain("Jalankan pengisian awal dari workbook ABK");
+    await renderPage(KatalogJabatanPage, { searchParams: searchParamsOf() });
+    expect(mocks.katalogProps.at(-1)).toMatchObject({ daftar: [], search: "" });
   });
 
   it("error domain dari use case tidak ditelan", async () => {

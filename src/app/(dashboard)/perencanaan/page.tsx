@@ -14,7 +14,8 @@
  *             dan mendarat di Peta Jabatan terfilter — lalu, di kartu tepat di
  *             bawahnya, drill dari baris satker mana pun ke breakdown per
  *             jabatan di Peta Jabatan.
- * FIRST VIEW  PageHeader + chips tahun (kondisi per tanggal acuan), lalu
+ * FIRST VIEW  h1 sr-only + ListToolbar (chips tahun, kondisi per
+ *             tanggal acuan di ringkasan, aksi Pemetaan Nama/Import ABK), lalu
  *             InsightBand: persen pemenuhan, kalimat takeaway dari
  *             `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), chip
  *             komposisi non-nol (terpetakan / kurang) yang disambung — di
@@ -41,7 +42,7 @@ import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
-import { PageHeader } from "@/presentation/components/ui/page-header";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { InsightBand } from "@/presentation/components/app/insight-band";
@@ -92,12 +93,30 @@ export default async function PerencanaanPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Perencanaan Kebutuhan (ABK)"
-          description="Kebutuhan vs ketersediaan pegawai per satuan kerja, berbasis Analisis Beban Kerja (Kepka 182 Tahun 2024)."
-          action={
-            <div className="flex flex-wrap items-center gap-2">
+      <h1 className="sr-only">Perencanaan Kebutuhan (ABK)</h1>
+      <ListToolbar
+        chips={
+          rekap.tahunTersedia.length > 0 ? (
+            <FilterChips
+              renderLink={renderNavLink}
+              label="Tahun kebutuhan"
+              showLabel
+              className="flex-nowrap"
+              items={rekap.tahunTersedia.map((t) => ({
+                href: `/perencanaan?tahun=${t}`,
+                label: String(t),
+                active: t === tahun,
+              }))}
+            />
+          ) : undefined
+        }
+        summary={
+          rekap.tahunTersedia.length > 0
+            ? `Kondisi pegawai per ${rekap.tanggalAcuan}`
+            : undefined
+        }
+        actions={
+          <>
             <AppLinkButton href="/perencanaan/pemetaan-nama" variant="outline">Pemetaan Nama ABK</AppLinkButton>
             <WorkbookImportDialog
               kind="ABK"
@@ -106,28 +125,9 @@ export default async function PerencanaanPage({
               previewEndpoint="/api/v1/import/abk/preview"
               applyEndpoint="/api/v1/import/abk/apply"
             />
-            </div>
-          }
-        />
-
-        {rekap.tahunTersedia.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <FilterChips
-              renderLink={renderNavLink}
-              label="Tahun kebutuhan"
-              showLabel
-              items={rekap.tahunTersedia.map((t) => ({
-                href: `/perencanaan?tahun=${t}`,
-                label: String(t),
-                active: t === tahun,
-              }))}
-            />
-            <span className="text-xs text-content-tertiary">
-              Kondisi pegawai per {rekap.tanggalAcuan}
-            </span>
-          </div>
-        )}
-      </div>
+          </>
+        }
+      />
 
       {rekap.tahunTersedia.length === 0 || rekap.baris.length === 0 ? (
         <SectionCard>
