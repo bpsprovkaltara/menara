@@ -205,9 +205,12 @@ describe("PakPage (/kenaikan-pangkat)", () => {
     expect(html).toContain("Layak ≤ 3 Bln=2");
     expect(html).toContain("Data Belum Lengkap=9");
     expect(html).toContain(`href="/kenaikan-pangkat?tahun=${TAHUN - 1}"`);
-    expect(html).toContain(`href="/kenaikan-pangkat/usulan?statusDokumen=BELUM_LENGKAP&amp;tahun=${TAHUN}"`);
-    expect(html).toContain('href="/kenaikan-pangkat/usulan?statusUsulan=SIAP_USUL"');
-    expect(html).toContain('href="/kenaikan-pangkat/usulan?statusUsulan=DIUSULKAN"');
+    // Daftar usulan hanya membaca `status`; "Perlu Dokumen" adalah kohort pegawai
+    // (sebagian belum punya usulan), jadi tidak di-deep-link ke daftar usulan.
+    expect(html).toContain('href="/kenaikan-pangkat/usulan?status=SIAP_USUL"');
+    expect(html).toContain('href="/kenaikan-pangkat/usulan?status=DIUSULKAN"');
+    expect(html).not.toContain("statusDokumen=");
+    expect(html).not.toContain("statusUsulan=");
     expect(html).toContain("Perlu Dokumen");
     expect(html).toContain("Perlu Uji Kompetensi");
     expect(html).toContain("Total JF"); // KpPipeline nyata
@@ -349,6 +352,16 @@ describe("UsulanPage (/kenaikan-pangkat/usulan)", () => {
     const html = await renderPage(UsulanPage, { searchParams: searchParamsOf({ status: "DRAFT", page: "2" }) });
     expect(html).toContain("page=2");
     expect(html).toContain("status=DRAFT");
+  });
+
+  it("status tak dikenal diabaikan (tidak diteruskan ke query enum)", async () => {
+    mocks.usulanPageData.mockResolvedValue(
+      okv({ rows: [], total: 0, countByStatus: [], periodeAktif: [], golongan: [] }),
+    );
+    const html = await renderPage(UsulanPage, { searchParams: searchParamsOf({ status: "BOGUS" }) });
+    const input = mocks.usulanPageData.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(input).not.toHaveProperty("statusUsulan");
+    expect(html).not.toContain("status=BOGUS");
   });
 
   it("error domain dari use case tidak ditelan", async () => {

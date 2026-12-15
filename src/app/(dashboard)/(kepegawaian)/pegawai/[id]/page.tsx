@@ -35,9 +35,9 @@ import { RiwayatTimPanel } from "../../../riwayat-tim-panel";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   createPegawaiAccountAction,
-  togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,
 } from "./account-actions";
+import { AccountStatusButton } from "./account-status-button";
 
 const PAGE_SIZE = 10;
 
@@ -157,18 +157,12 @@ function AccountAccessPanel({
             />
           </dl>
 
-          <form action={togglePegawaiAccountStatusAction}>
-            <input type="hidden" name="pegawaiId" value={pegawaiId} />
-            <input type="hidden" name="userId" value={account.id} />
-            <input
-              type="hidden"
-              name="isActive"
-              value={account.isActive ? "false" : "true"}
-            />
-            <Button type="submit">
-              {account.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun"}
-            </Button>
-          </form>
+          <AccountStatusButton
+            pegawaiId={pegawaiId}
+            userId={account.id}
+            isActive={account.isActive}
+            nama={account.name}
+          />
 
           <form action={updatePegawaiAccountRolesAction} className="space-y-3">
             <input type="hidden" name="pegawaiId" value={pegawaiId} />
@@ -414,7 +408,7 @@ export default async function PegawaiDetailPage({
               value={
                 d.atasan ? (
                   <Link
-                    href={`/pegawai/`}
+                    href={`/pegawai/${d.atasan.id}`}
                     className="text-primary hover:underline"
                   >
                     {d.atasan.namaLengkap}

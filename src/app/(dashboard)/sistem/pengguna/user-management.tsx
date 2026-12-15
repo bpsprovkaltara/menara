@@ -17,10 +17,10 @@ import { DataTableCard } from "@/presentation/components/patterns/data-table-car
 import { Checkbox } from "@/presentation/components/forms/inputs";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
-  togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,
   resetPegawaiAccountPasswordAction,
 } from "@/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-actions";
+import { AccountStatusButton } from "@/app/(dashboard)/(kepegawaian)/pegawai/[id]/account-status-button";
 
 export type ManagedUser = {
   id: string;
@@ -73,21 +73,19 @@ function KelolaPenggunaSheet({ user: u, roleOptions }: { user: ManagedUser; role
           </Button>
         </form>
 
-        <form
-          action={togglePegawaiAccountStatusAction}
-          className="space-y-3 border-t border-border pt-4"
-        >
-          <input type="hidden" name="userId" value={u.id} />
-          <input type="hidden" name="pegawaiId" value={pegawaiId} />
-          <input type="hidden" name="isActive" value={u.isActive ? "false" : "true"} />
+        <div className="space-y-3 border-t border-border pt-4">
           <p className="text-sm font-semibold text-foreground">Status akun</p>
           <p className="text-xs text-muted-foreground">
             Akun saat ini {u.isActive ? "aktif" : "nonaktif"}.
           </p>
-          <Button type="submit" size="sm" variant={u.isActive ? "destructive" : "outline"}>
-            {u.isActive ? "Nonaktifkan" : "Aktifkan"}
-          </Button>
-        </form>
+          <AccountStatusButton
+            pegawaiId={pegawaiId}
+            userId={u.id}
+            isActive={u.isActive}
+            nama={u.name}
+            size="sm"
+          />
+        </div>
 
         <form
           action={resetPegawaiAccountPasswordAction}

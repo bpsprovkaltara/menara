@@ -146,19 +146,15 @@ export default async function PakPage({
           Antrean Tindak Lanjut
         </p>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Link
-            href={`/kenaikan-pangkat/usulan?statusDokumen=BELUM_LENGKAP&tahun=${tahun}`}
-            className="block"
-          >
-            <KpiCard
-              title="Perlu Dokumen"
-              value={String(ringkasan.perluDokumen)}
-              helper="memenuhi AK, dokumen belum lengkap"
-              icon={<FileWarning />}
-              accent="warning"
-              className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
-            />
-          </Link>
+          {/* Kohort pegawai (sebagian belum punya usulan) — tidak ada daftar
+              terfilter yang setara, jadi kartu ini tidak berupa tautan. */}
+          <KpiCard
+            title="Perlu Dokumen"
+            value={String(ringkasan.perluDokumen)}
+            helper="memenuhi AK, dokumen belum lengkap"
+            icon={<FileWarning />}
+            accent="warning"
+          />
           <KpiCard
             title="Perlu Uji Kompetensi"
             value={String(ringkasan.perluUjiKompetensi)}
@@ -167,7 +163,7 @@ export default async function PakPage({
             accent="accent"
           />
           <Link
-            href={`/kenaikan-pangkat/usulan?statusUsulan=SIAP_USUL`}
+            href={`/kenaikan-pangkat/usulan?status=SIAP_USUL`}
             className="block"
           >
             <KpiCard
@@ -180,7 +176,7 @@ export default async function PakPage({
             />
           </Link>
           <Link
-            href={`/kenaikan-pangkat/usulan?statusUsulan=DIUSULKAN`}
+            href={`/kenaikan-pangkat/usulan?status=DIUSULKAN`}
             className="block"
           >
             <KpiCard

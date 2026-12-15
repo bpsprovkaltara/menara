@@ -61,11 +61,13 @@ export default async function UsulanKenaikanPangkatPage({
 
   const sp = await searchParams;
   const statusFilter =
-    typeof sp.status === "string" && sp.status ? sp.status : undefined;
+    typeof sp.status === "string" && Object.hasOwn(StatusUsulan, sp.status)
+      ? (sp.status as StatusUsulan)
+      : undefined;
   const page = parsePageParam(sp.page);
   const data = unwrap(
     await resolveGetUsulanPageDataUseCase().execute({
-      ...(statusFilter && { statusUsulan: statusFilter as never }),
+      ...(statusFilter && { statusUsulan: statusFilter }),
       skip: getPageSkip(page, PAGE_SIZE),
       take: PAGE_SIZE,
       actorRole: session.user.role,
@@ -144,7 +146,7 @@ export default async function UsulanKenaikanPangkatPage({
                 title="Belum ada usulan"
                 description={
                   statusFilter
-                    ? `Tidak ada usulan dengan status ${statusUsulanLabel(statusFilter as never)}. Coba status lain atau reset filter.`
+                    ? `Tidak ada usulan dengan status ${statusUsulanLabel(statusFilter)}. Coba status lain atau reset filter.`
                     : "Buat usulan dari halaman PAK pegawai yang sudah memenuhi syarat."
                 }
               />

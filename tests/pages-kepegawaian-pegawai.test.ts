@@ -508,11 +508,10 @@ describe("PegawaiDetailPage", () => {
     expect(html).toContain("Ketua Tim Lama");
   });
 
-  it("atasan: tautan bila ada, tanpa tautan bila null", async () => {
+  it("atasan: tautan ke detail atasan bila ada, tanpa tautan bila null", async () => {
     const html = await renderPage(PegawaiDetailPage, props());
     expect(html).toContain("Atasan Satu");
-    // href di page "/pegawai/" — trailing slash dinormalisasi next/link.
-    expect(html).toContain('href="/pegawai"');
+    expect(html).toContain('href="/pegawai/pg-9"');
 
     mocks.getDetail.mockResolvedValue(okv(detailFixture({ atasan: null })));
     const tanpa = await renderPage(PegawaiDetailPage, props());
