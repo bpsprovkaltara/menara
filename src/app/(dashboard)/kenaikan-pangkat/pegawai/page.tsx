@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
@@ -74,17 +73,9 @@ export default async function PakPegawaiListPage({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Data PAK per Pegawai"
-          description={`${total} pegawai · nilai PAK terakhir & capaian AK bulanan ${tahun}.`}
-        />
-
-        <PakPegawaiFilterBar
-          satkerOptions={satker}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Data PAK per Pegawai</h1>
+      <PakPegawaiFilterBar satkerOptions={satker} summary={`${total} pegawai`} />
 
       <DataTableCard
         summary={summary}

@@ -6,6 +6,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { createElement, Fragment } from "react";
 import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
 
@@ -55,8 +56,23 @@ vi.mock("@/application/composition/unit-kerja", () => ({
 // Komponen klien (form/filter/tombol aksi) & modul server action: bukan isi
 // halaman yang diuji; menarik server action/graph berat. Stub string.
 vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/filter-bar", () => ({
-  PegawaiFilterBar: ({ satkerOptions }: { satkerOptions: { nama: string }[] }) =>
-    `[filter:${satkerOptions.map((s) => s.nama).join("|")}]`,
+  // Toolbar kini membawa ringkasan jumlah dan aksi halaman; keduanya ikut dirender.
+  PegawaiFilterBar: ({
+    satkerOptions,
+    summary,
+    actions,
+  }: {
+    satkerOptions: { nama: string }[];
+    summary?: string;
+    actions?: unknown;
+  }) =>
+    createElement(
+      Fragment,
+      null,
+      `[filter:${satkerOptions.map((s) => s.nama).join("|")}]`,
+      summary,
+      actions as never,
+    ),
 }));
 vi.mock("../src/app/(dashboard)/(kepegawaian)/pegawai/pegawai-create-button", () => ({
   PegawaiCreateButton: () => "[buat-pegawai]",

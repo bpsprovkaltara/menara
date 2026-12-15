@@ -71,11 +71,10 @@ vi.mock("../src/app/(dashboard)/dashboard/dashboard-client", () => ({
   DashboardClient: (p: {
     sapaan: string;
     namaUser: string;
-    showQuickActions: boolean;
     tahunAbk: number | null;
     pemenuhanPerSatker: Record<string, unknown>;
   }) =>
-    `[dash:${p.sapaan}|${p.namaUser}|quick=${String(p.showQuickActions)}|tahun=${String(p.tahunAbk)}|pemenuhan=${Object.keys(p.pemenuhanPerSatker).join(",")}]`,
+    `[dash:${p.sapaan}|${p.namaUser}|tahun=${String(p.tahunAbk)}|pemenuhan=${Object.keys(p.pemenuhanPerSatker).join(",")}]`,
 }));
 vi.mock("../src/app/(dashboard)/dashboard/agenda-card", () => ({
   AgendaSection: ({
@@ -362,7 +361,7 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.statsSdm).not.toHaveBeenCalled();
   });
 
-  it("non-KEPALA: scope null → tanpa batas, aksi cepat + lini masa aktivitas tampil", async () => {
+  it("non-KEPALA: scope null → tanpa batas, lini masa aktivitas tampil", async () => {
     const html = await renderPage(DashboardPage);
     expect(mocks.scopeUntukSession).toHaveBeenCalledTimes(1);
     expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: undefined });
@@ -370,12 +369,11 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.aktivitas).toHaveBeenCalledTimes(1);
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: undefined });
     expect(html).toContain("[dash:");
-    expect(html).toContain("|quick=true|");
     expect(html).toContain("[aktivitas:1]");
     expect(html).toContain("[agenda:2/1]");
   });
 
-  it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil, tanpa aksi cepat", async () => {
+  it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil", async () => {
     mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
     mocks.scopeUntukSession.mockResolvedValue(["s-1", "s-2"]);
     const html = await renderPage(DashboardPage);
@@ -383,7 +381,6 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.agenda).toHaveBeenCalledWith({ unitKerjaIds: ["s-1", "s-2"] });
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: ["s-1", "s-2"] });
     expect(mocks.aktivitas).not.toHaveBeenCalled();
-    expect(html).toContain("|quick=false|");
     expect(html).not.toContain("[aktivitas:");
   });
 

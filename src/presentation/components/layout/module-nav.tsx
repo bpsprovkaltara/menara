@@ -92,7 +92,7 @@ export function ModuleNav({
         </div>
       )}
       {tabs.length > 1 && (
-        <div className="mb-6">
+        <div className="mb-4">
           <SectionTabs
             tabs={tabs}
             label={label}

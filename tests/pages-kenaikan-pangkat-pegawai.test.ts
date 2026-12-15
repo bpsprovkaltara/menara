@@ -34,8 +34,8 @@ vi.mock("@/application/composition/pegawai", () => ({
 }));
 // Komponen klien (form/dialog/aksi/tabs) di-stub; props penti direkam.
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/filter-bar", () => ({
-  PakPegawaiFilterBar: (p: { satkerOptions: Array<{ id: string }> }) =>
-    `[filter:${p.satkerOptions.map((s) => s.id).join(",")}]`,
+  PakPegawaiFilterBar: (p: { satkerOptions: Array<{ id: string }>; summary?: string }) =>
+    `[filter:${p.satkerOptions.map((s) => s.id).join(",")}] ${p.summary ?? ""}`,
 }));
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/pegawai/[id]/detail-tabs", () => {
   return {

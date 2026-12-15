@@ -170,11 +170,24 @@ Setiap halaman dashboard mengikuti salah satu dari tiga anatomi. Tujuannya harmo
 #### List
 
 ```
-PageHeader
-[FilterChips]
-[filter bar]
+SectionTabs                       (h1 sr-only bila tab aktif sudah menamai halaman)
+ListToolbar  (kartu filter sendiri)
+  baris 1: chip cakupan (geser)
+  baris 2: cari (melebar) · Filter (n) ▾ · aksi halaman
+  baris 3: ringkasan jumlah · badge filter aktif (×) · Reset
 DataTableCard
+  Table
 ```
+
+`ListToolbar` (`src/presentation/components/patterns/list-toolbar.tsx`) menggantikan tumpukan lama `PageHeader → FilterChips → filter bar → DataTableCard`, yang mendorong tabel di bawah lipatan. Ia kartu tersendiri di atas `DataTableCard` (jarak `space-y-4`): percobaan menaruhnya di kepala kartu tabel ditolak pemilik karena kontrol dan data tampak menyatu dan kurang rapi. Aturannya:
+
+- **Judul visual dihapus bila tab aktif sudah menamai halaman**; `<h1 className="sr-only">` tetap ada untuk pembaca layar. Halaman tanpa tab (detail, halaman tunggal) tetap memakai `PageHeader`.
+- **Chip cakupan satu baris** (`SatkerFilterChips nowrap`) di baris sendiri, di dalam wadah geser horizontal dengan pudar di tepi kanan.
+- **Cari selalu terlihat**; filter sekunder (jenis, status, dst.) masuk popover `Filter (n)` dan langsung berlaku (URL), tanpa tombol Terapkan.
+- **Filter aktif selalu terbaca** sebagai badge yang bisa dihapus satu per satu, plus `Reset` saat ada filter (termasuk chip) yang aktif. Ini menutup kelemahan popover: filter tidak tersembunyi.
+- **Tanpa celah kosong di baris 2**: kolom cari `flex-1` mengisi sisa lebar, tombol Filter selebar `w-44` dengan chevron seperti kontrol pilih, lalu aksi halaman (Tambah, Sinkron) di kanan.
+
+Dipakai di Pegawai, Status Data, PAK per Pegawai, Profil Mutasi per Pegawai, Peta Jabatan, Penempatan, Proyeksi, dan Rencana. Halaman tanpa cari/filter (Penempatan, Proyeksi) hanya memakai baris chip dan ringkasan; baris kedua tidak dirender. Navigasi sibling di bawah tab modul (mis. tab periode Rencana) berada di atas kartu filter. Pola ini kandidat registry design system; sampai masuk ke sana, salinan app ini yang berlaku.
 
 Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableCard`, bukan grid `StatCard` setinggi ~130px yang mendorong tabel keluar viewport.
 

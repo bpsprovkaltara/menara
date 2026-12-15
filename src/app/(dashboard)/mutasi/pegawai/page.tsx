@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
@@ -79,17 +78,9 @@ export default async function MutasiPegawaiListPage({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Profil & Penilaian per Pegawai"
-          description={`${total} pegawai · isi profil pengembangan dan hitung skor per periode.`}
-        />
-
-        <MutasiPegawaiFilterBar
-          satkerOptions={satker}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Profil & Penilaian per Pegawai</h1>
+      <MutasiPegawaiFilterBar satkerOptions={satker} summary={`${total} pegawai`} />
 
       <DataTableCard
         summary={summary}

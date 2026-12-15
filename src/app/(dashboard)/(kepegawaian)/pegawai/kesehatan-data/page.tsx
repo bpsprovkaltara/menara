@@ -15,7 +15,6 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import {
   DataTableCard,
@@ -86,20 +85,12 @@ export default async function StatusDataKepegawaianPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Status Data Kepegawaian"
-          description={`Kelengkapan dan tindak lanjut data pegawai lintas modul untuk tahun ${tahun}.`}
-        />
-
-        <KesehatanDataFilterBar
-          satkerOptions={opsiSatker.satker.map((s) => ({
-            id: s.id,
-            name: s.nama,
-          }))}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Status Data Kepegawaian</h1>
+      <KesehatanDataFilterBar
+        satkerOptions={opsiSatker.satker.map((s) => ({ id: s.id, name: s.nama }))}
+        summary={`${result.pagination.total} pegawai · tahun ${tahun}`}
+      />
 
       <DataTableCard
         footer={

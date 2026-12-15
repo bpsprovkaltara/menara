@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/presentation/lib/utils";
+import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/ui/input";
+import { Checkbox } from "@/presentation/components/forms/inputs";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   togglePegawaiAccountStatusAction,
@@ -71,13 +73,14 @@ export function UserManagement({
                     {u.isActive ? "Aktif" : "Nonaktif"}
                   </StatusBadge>
                   {manageable ? (
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="outline"
                       onClick={() => setOpenId(open ? null : u.id)}
-                      className="rounded-lg border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
                     >
                       {open ? "Tutup" : "Kelola"}
-                    </button>
+                    </Button>
                   ) : (
                     <span className="text-xs text-muted-foreground">
                       Tanpa data pegawai
@@ -102,26 +105,19 @@ export function UserManagement({
                     <p className="text-xs font-semibold text-foreground">Peran</p>
                     <div className="space-y-1">
                       {roleOptions.map((o) => (
-                        <label
-                          key={o.value}
-                          className="flex items-center gap-2 text-xs text-foreground"
-                        >
-                          <input
-                            type="checkbox"
+                        <div key={o.value}>
+                          <Checkbox
                             name="roles"
                             value={o.value}
+                            label={o.label}
                             defaultChecked={u.roles.includes(o.value)}
                           />
-                          {o.label}
-                        </label>
+                        </div>
                       ))}
                     </div>
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-                    >
+                    <Button type="submit" size="sm">
                       Simpan peran
-                    </button>
+                    </Button>
                   </form>
 
                   {/* Status akun */}
@@ -146,17 +142,13 @@ export function UserManagement({
                     <p className="text-xs text-muted-foreground">
                       Akun saat ini {u.isActive ? "aktif" : "nonaktif"}.
                     </p>
-                    <button
+                    <Button
                       type="submit"
-                      className={cn(
-                        "rounded-lg px-3 py-1.5 text-xs font-medium",
-                        u.isActive
-                          ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
-                          : "bg-success/10 text-success hover:bg-success/20"
-                      )}
+                      size="sm"
+                      variant={u.isActive ? "destructive" : "outline"}
                     >
                       {u.isActive ? "Nonaktifkan" : "Aktifkan"}
-                    </button>
+                    </Button>
                   </form>
 
                   {/* Reset password */}
@@ -173,20 +165,17 @@ export function UserManagement({
                     <p className="text-xs font-semibold text-foreground">
                       Reset password
                     </p>
-                    <input
+                    <Input
                       type="password"
                       name="password"
                       minLength={8}
                       required
+                      aria-label="Password baru"
                       placeholder="Password baru (min 8)"
-                      className="w-full rounded-lg border border-border px-2 py-1.5 text-xs"
                     />
-                    <button
-                      type="submit"
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
-                    >
+                    <Button type="submit" size="sm" variant="outline">
                       Reset
-                    </button>
+                    </Button>
                   </form>
                 </div>
               )}

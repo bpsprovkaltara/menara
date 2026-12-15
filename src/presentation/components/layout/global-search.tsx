@@ -95,6 +95,9 @@ export function GlobalSearch({ navItems, role }: { navItems: NavItem[]; role: st
       onValueChange={setQuery}
       placeholder="Cari halaman, pegawai…"
       label="Pencarian global"
+      // CommandSearch DS memasang dua cincin fokus: root membulat dan pembungkus
+      // input bersudut tajam, sehingga sudutnya tampak campur. Sisakan cincin root.
+      className="[&_[data-slot=command-input-wrapper]]:ring-0!"
       loading={loading}
       emptyLabel={loading ? "Mencari…" : "Tidak ada hasil."}
     >

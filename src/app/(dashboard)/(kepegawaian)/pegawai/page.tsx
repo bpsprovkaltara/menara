@@ -23,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { SearchX } from "lucide-react";
@@ -107,30 +106,24 @@ export default async function PegawaiPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Pegawai"
-          description={`${total} pegawai terdaftar`}
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              {canWrite && formOptions ? (
-                <PegawaiSyncButton
-                  canFullSnapshot={session.user.role === AppRole.SUPER_ADMIN}
-                />
-              ) : null}
-              {canWrite && formOptions ? (
-                <PegawaiCreateButton options={formOptions} />
-              ) : null}
-            </div>
-          }
-        />
-
-        <PegawaiFilterBar
-          satkerOptions={opsi.satker.map((s) => ({ id: s.id, nama: s.nama }))}
-        />
-      </div>
-
+    <div className="space-y-4">
+      {/* Tab "Pegawai" yang aktif sudah menamai halaman; judul visual dihapus
+          agar tabel naik, tetapi h1 tetap ada untuk pembaca layar. */}
+      <h1 className="sr-only">Pegawai</h1>
+      <PegawaiFilterBar
+        satkerOptions={opsi.satker.map((s) => ({ id: s.id, nama: s.nama }))}
+        summary={`${total} pegawai terdaftar`}
+        actions={
+          canWrite && formOptions ? (
+            <>
+              <PegawaiSyncButton
+                canFullSnapshot={session.user.role === AppRole.SUPER_ADMIN}
+              />
+              <PegawaiCreateButton options={formOptions} />
+            </>
+          ) : null
+        }
+      />
       <DataTableCard
         footer={
           <AppTablePagination

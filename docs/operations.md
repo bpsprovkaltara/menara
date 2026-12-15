@@ -169,7 +169,7 @@ L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 a
 
 Migrasi `petugas_layanan` membuat tabel kosong dan tim lama sudah dihapus, jadi **gerbang layanan tertutup di semua satker sampai daftar ini diisi** (tiket tidak bisa dibuat atau dijawab, tampil "belum dibuka"). Menara tidak mengisinya otomatis dan tidak mengambilnya dari Kinara. Setelah deploy:
 
-1. Masuk sebagai ADMIN atau SUPER_ADMIN, buka `/petugas-layanan`.
+1. Masuk sebagai ADMIN atau SUPER_ADMIN, buka `/layanan/petugas` (tab Petugas Layanan di modul Layanan).
 2. Untuk tiap satker yang layanannya dibuka: pilih satker, pegawai aktif satker itu, dan tanggal mulai (kalender WITA); tanggal selesai boleh kosong. Hanya penetapan yang berlaku hari ini yang memberi hak baca.
 3. Periksa tiga prasyarat di atas (satu ADMIN provinsi non-petugas, tidak ada petugas yang juga Kepala/Kabag Umum/SUPER_ADMIN).
 4. Untuk satker provinsi, tetapkan jabatan Kepala Bagian Umum di halaman detail unit kerja (`jabatan-kabag-umum`); tanpanya Kabag Umum tidak dikenali pada pembacaan tiket.

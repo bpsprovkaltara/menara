@@ -6,6 +6,7 @@ import { resolvePetaJabatanUseCase } from "@/application/composition/abk";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { PapanPenempatanView } from "./papan-penempatan-view";
 
 /**
@@ -60,16 +61,18 @@ export default async function PenempatanPage({
   ).length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Penempatan"
-        description={`${papan.satker.nama} · ${papan.kursi.length} formasi · ${totalKursiKosong} kursi kosong · ${papan.belumDitempatkan.length} pegawai belum ditempatkan — tahun ${papan.tahun}`}
-      />
-
-      <SatkerFilterChipsNav
-        basePath="/perencanaan/penempatan"
-        items={peta.satkerOptions.map(({ id, nama }) => ({ id, nama }))}
-        selectedId={satkerId}
+    <div className="space-y-4">
+      <h1 className="sr-only">Penempatan</h1>
+      <ListToolbar
+        chips={
+          <SatkerFilterChipsNav
+            nowrap
+            basePath="/perencanaan/penempatan"
+            items={peta.satkerOptions.map(({ id, nama }) => ({ id, nama }))}
+            selectedId={satkerId}
+          />
+        }
+        summary={`${papan.satker.nama} · ${papan.kursi.length} formasi · ${totalKursiKosong} kursi kosong · ${papan.belumDitempatkan.length} pegawai belum ditempatkan · tahun ${papan.tahun}`}
       />
 
       <PapanPenempatanView papan={papan} />

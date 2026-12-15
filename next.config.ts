@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/pak", destination: "/kenaikan-pangkat", permanent: true },
+      { source: "/petugas-layanan", destination: "/layanan/petugas", permanent: true },
       {
         source: "/pak/:path*",
         destination: "/kenaikan-pangkat/:path*",

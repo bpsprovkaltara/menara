@@ -129,9 +129,13 @@ export const TEKS_TIKET_DITUTUP =
 
 export const TEKS_TANPA_PEGAWAI = "Akun ini tidak tertaut data pegawai.";
 
-export function tabLayanan(k: { bolehAntrean: boolean }): Array<{ href: string; label: string }> {
+export function tabLayanan(k: {
+  bolehAntrean: boolean;
+  bolehKelolaPetugas?: boolean;
+}): Array<{ href: string; label: string }> {
   const tabs = [{ href: "/layanan", label: "Tiket Saya" }];
   if (k.bolehAntrean) tabs.push({ href: "/layanan/antrean", label: "Antrean" });
+  if (k.bolehKelolaPetugas) tabs.push({ href: "/layanan/petugas", label: "Petugas Layanan" });
   return tabs;
 }
 
@@ -141,7 +145,7 @@ export function tabLayanan(k: { bolehAntrean: boolean }): Array<{ href: string; 
  * presentasi: otorisasi tiket tetap di use case.
  */
 export function pathTabLayanan(pathname: string, dari: string | null): string {
-  return dari === "antrean" && /^\/layanan\/(?!antrean(?:\/|$)|baru(?:\/|$))[^/]+$/.test(pathname)
+  return dari === "antrean" && /^\/layanan\/(?!antrean(?:\/|$)|baru(?:\/|$)|petugas(?:\/|$))[^/]+$/.test(pathname)
     ? "/layanan/antrean"
     : pathname;
 }

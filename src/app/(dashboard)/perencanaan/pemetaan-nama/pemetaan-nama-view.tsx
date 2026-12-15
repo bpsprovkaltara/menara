@@ -7,6 +7,7 @@ import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { SelectInput } from "@/presentation/components/forms/inputs";
 import { ConfirmDialog } from "@/presentation/components/ui/confirm-action-dialog";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 
@@ -40,9 +41,9 @@ export function PemetaanNamaView({ rows, options }: { rows: AbkNameMappingRow[];
     <SectionCard title={editing ? "Ubah pemetaan" : "Tambah pemetaan"}>
       <form onSubmit={save} className="space-y-4">
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2"><Label htmlFor="mapping-satker">Satker</Label><select id="mapping-satker" required value={form.satkerId} onChange={(e) => setForm({ ...form, satkerId: e.target.value, pegawaiId: "" })} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Pilih satker</option>{options.satker.map((s) => <option key={s.id} value={s.id}>{s.kodeBps} — {s.name}</option>)}</select></div>
+          <div className="space-y-2"><Label htmlFor="mapping-satker">Satker</Label><SelectInput id="mapping-satker" value={form.satkerId} onChange={(e) => setForm({ ...form, satkerId: e.target.value, pegawaiId: "" })}><option value="">Pilih satker</option>{options.satker.map((s) => <option key={s.id} value={s.id}>{s.kodeBps} — {s.name}</option>)}</SelectInput></div>
           <div className="space-y-2"><Label htmlFor="mapping-source">Nama sumber workbook</Label><Input id="mapping-source" required maxLength={200} value={form.namaSumber} onChange={(e) => setForm({ ...form, namaSumber: e.target.value })} /></div>
-          <div className="space-y-2"><Label htmlFor="mapping-target">Pegawai tujuan</Label><select id="mapping-target" required value={form.pegawaiId} onChange={(e) => setForm({ ...form, pegawaiId: e.target.value })} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Pilih pegawai aktif</option>{options.pegawai.filter((p) => p.unitKerjaId === form.satkerId).map((p) => <option key={p.id} value={p.id}>{p.namaLengkap} — {p.nipMasked}</option>)}</select></div>
+          <div className="space-y-2"><Label htmlFor="mapping-target">Pegawai tujuan</Label><SelectInput id="mapping-target" value={form.pegawaiId} onChange={(e) => setForm({ ...form, pegawaiId: e.target.value })}><option value="">Pilih pegawai aktif</option>{options.pegawai.filter((p) => p.unitKerjaId === form.satkerId).map((p) => <option key={p.id} value={p.id}>{p.namaLengkap} — {p.nipMasked}</option>)}</SelectInput></div>
           <div className="space-y-2"><Label htmlFor="mapping-reason">Alasan pemetaan</Label><Textarea id="mapping-reason" required maxLength={1000} value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} /></div>
         </fieldset>
         <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? "Menyimpan…" : "Simpan pemetaan"}</Button>{editing ? <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditing(null); setForm(empty); }}>Batal ubah</Button> : null}</div>

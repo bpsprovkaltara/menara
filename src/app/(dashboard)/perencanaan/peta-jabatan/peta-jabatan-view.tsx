@@ -106,7 +106,8 @@ function FormasiTable({
 
   return (
     <div className="overflow-x-auto">
-      <Table className="table-polished min-w-[1040px]">
+      {/* Muat di kartu pada desktop 1280px; di bawah itu tabel digeser dan Aksi menempel kanan. */}
+      <Table className="table-polished min-w-[880px]">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[26%]">Formasi Jabatan</TableHead>
@@ -114,7 +115,7 @@ function FormasiTable({
             <TableHead className="text-center">Kebutuhan</TableHead>
             <TableHead className="text-center">Terisi</TableHead>
             <TableHead className="text-center">Gap</TableHead>
-            <TableHead className="sticky right-0 z-10 whitespace-nowrap border-l border-border-subtle bg-card text-right">
+            <TableHead className="sticky right-0 z-10 whitespace-nowrap border-l border-border-subtle bg-surface-sunken text-right">
               Aksi
             </TableHead>
           </TableRow>
@@ -220,7 +221,8 @@ function FormasiTable({
               >
                 {formatGap(totals.gapAktual)}
               </TableCell>
-              <TableCell className="sticky right-0 z-10 border-l border-border-subtle bg-card" />
+              {/* Sel menempel harus buram: lapisi warna kaki tabel (muted/50) di atas bg-card. */}
+              <TableCell className="sticky right-0 z-10 border-l border-border-subtle bg-card bg-[linear-gradient(hsl(var(--muted)/0.5),hsl(var(--muted)/0.5))]" />
             </TableRow>
           </TableFooter>
         )}
@@ -303,7 +305,7 @@ export function PetaJabatanSatker({
         ) : undefined
       }
     >
-      <div className="border-b border-border-subtle px-4 pb-4">
+      <div className="border-b border-border-subtle px-4 py-3">
         <KepalaSatkerPanel
           satkerId={satker.id}
           satkerNama={satker.nama}

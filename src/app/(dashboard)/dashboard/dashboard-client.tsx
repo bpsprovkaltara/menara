@@ -23,7 +23,6 @@ export function DashboardClient({
   pemenuhanTotal,
   pemenuhanPerSatker,
   tahunAbk,
-  showQuickActions,
 }: {
   sapaan: string;
   namaUser: string;
@@ -33,9 +32,6 @@ export function DashboardClient({
   pemenuhanTotal: PemenuhanSlice;
   pemenuhanPerSatker: Record<string, PemenuhanSlice>;
   tahunAbk: number | null;
-  /** Flag saja — daftar aksi didefinisikan di dashboard-hero.tsx (LucideIcon
-      tidak bisa diserialisasi server→client). */
-  showQuickActions?: boolean;
 }) {
   const [satkerId, setSatkerId] = useState<string | null>(null);
   const agregat = satkerId ? (perSatker[satkerId] ?? totalAgregat) : totalAgregat;
@@ -55,7 +51,6 @@ export function DashboardClient({
           agregat={agregat}
           pemenuhan={pemenuhan}
           tahunAbk={tahunAbk}
-          showQuickActions={showQuickActions}
         />
       </div>
       <div>

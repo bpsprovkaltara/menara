@@ -1,7 +1,6 @@
 import { MapPinned, Plus } from "lucide-react";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
 import { Button } from "@/presentation/components/ui/button";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   PETA_JABATAN_STATUSES,
   type PetaJabatanStatus,
@@ -17,7 +16,6 @@ import {
 } from "../formasi/formasi-form-drawer";
 import { PetaJabatanFilterBar } from "./peta-jabatan-filter";
 import { PetaJabatanSatker } from "./peta-jabatan-view";
-import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
 
 function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -73,39 +71,31 @@ export default async function PetaJabatanPage({
   )?.nama;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Peta Jabatan"
-          description={
-            result.lintasSatker
-              ? `Hasil pencarian mencakup seluruh satuan kerja — tahun ${result.tahun}. Pilih satker pada daftar di bawah untuk kembali ke satu satker.`
-              : namaSatkerAktif
-                ? `${namaSatkerAktif} — kelola formasi dan pemetaan pengisinya untuk tahun ${result.tahun}.`
-                : `Kelola formasi dan pemetaan slot–pengisi per satuan kerja untuk tahun ${result.tahun}.`
-          }
-          action={
-            <FormasiFormSheet
-              options={formOptions}
-              defaultSatkerId={result.satkerAktif ?? undefined}
-              trigger={
-                <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
-                  Tambah Formasi
-                </Button>
-              }
-            />
-          }
-        />
-
-        <SatkerFilterChipsNav
-          label="Satuan Kerja"
-          basePath="/perencanaan/peta-jabatan"
-          items={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
-          selectedId={result.satkerAktif}
-        />
-
-        <PetaJabatanFilterBar tahunTersedia={result.tahunTersedia} />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Peta Jabatan</h1>
+      <PetaJabatanFilterBar
+        tahunTersedia={result.tahunTersedia}
+        satkerOptions={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
+        satkerAktif={result.satkerAktif}
+        summary={
+          result.lintasSatker
+            ? `Hasil pencarian lintas satuan kerja · tahun ${result.tahun}`
+            : namaSatkerAktif
+              ? `${namaSatkerAktif} · tahun ${result.tahun}`
+              : `Tahun ${result.tahun}`
+        }
+        actions={
+          <FormasiFormSheet
+            options={formOptions}
+            defaultSatkerId={result.satkerAktif ?? undefined}
+            trigger={
+              <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
+                Tambah Formasi
+              </Button>
+            }
+          />
+        }
+      />
 
       {result.satker.length === 0 ? (
         <EmptyState

@@ -7,6 +7,7 @@ import { PageHeader } from "@/presentation/components/ui/page-header";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { JENIS_RENCANA_LABELS, RENCANA_OVERLAY_IGNORE_LABELS } from "@/shared/constants";
 import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
 
@@ -49,24 +50,19 @@ export default async function ProyeksiPerencanaanPage({
   )?.nama;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Proyeksi Perencanaan"
-          description={
-            namaSatkerAktif
-              ? `${namaSatkerAktif} · Tahun ${result.tahunKolom.join(", ")} · kebutuhan vs ketersediaan pegawai, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual.`
-              : "Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun, dengan rencana promosi/mutasi/pengadaan/keluar di-overlay di atas kondisi aktual."
-          }
-        />
-
-        <SatkerFilterChipsNav
-          label="Satuan Kerja"
-          basePath="/perencanaan/proyeksi"
-          items={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
-          selectedId={result.satkerAktif}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Proyeksi Perencanaan</h1>
+      <ListToolbar
+        chips={
+          <SatkerFilterChipsNav
+            nowrap
+            basePath="/perencanaan/proyeksi"
+            items={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
+            selectedId={result.satkerAktif}
+          />
+        }
+        summary={`${namaSatkerAktif ? `${namaSatkerAktif} · tahun ${result.tahunKolom.join(", ")} · ` : ""}kebutuhan vs ketersediaan pegawai, rencana di-overlay di atas kondisi aktual`}
+      />
 
       <SectionCard contentClassName="pt-6">
         {!satkerAktif || result.tahunKolom.length === 0 ? (

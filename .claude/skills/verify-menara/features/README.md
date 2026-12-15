@@ -47,6 +47,8 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `login-peran` | [Login dan halaman peran](./login-peran.md) | `journeys/login-peran.spec.ts` | admin, pegawai, nonaktif |
 | `pegawai` | [Daftar dan detail pegawai](./pegawai.md) | `journeys/pegawai.spec.ts` | ADMIN |
 | `unit-kerja` | [Pohon unit kerja](./unit-kerja.md) | `journeys/unit-kerja.spec.ts` | ADMIN |
+| `dashboard-hero` | [Hero dashboard](./dashboard-hero.md) | `journeys/dashboard-hero.spec.ts` | ADMIN |
+| `kartu-filter-daftar` | [Kartu filter halaman daftar](./kartu-filter-daftar.md) | `journeys/kartu-filter-daftar.spec.ts` | ADMIN |
 | `abk-kepala` | [Kondisi ABK unit](./abk-kepala.md) | `journeys/abk-kepala.spec.ts` | KEPALA |
 | `abk-konflik` | [Konflik ABK dan koreksi](./abk-konflik.md) | `journeys/abk-konflik.spec.ts` | ADMIN |
 | `sync-api` | [Sync API baca pegawai](./sync-api.md) | `journeys/sync-api.spec.ts` | SUPER_ADMIN + konsumen API |

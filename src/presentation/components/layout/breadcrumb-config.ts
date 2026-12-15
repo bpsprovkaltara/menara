@@ -4,7 +4,6 @@ import type { NavItem } from "./nav-config";
 const SEGMENT_LABELS: Record<string, string> = {
   pegawai: "Pegawai",
   "unit-kerja": "Unit Kerja",
-  "petugas-layanan": "Petugas Layanan",
   "sinkronisasi-tim": "Sinkronisasi Tim",
   usulan: "Usulan",
   periode: "Periode",
@@ -32,6 +31,7 @@ const SEGMENT_LABELS: Record<string, string> = {
  */
 const PATH_ALIASES: Record<string, { href: string; label: string }> = {
   "/layanan/antrean": { href: "/layanan/antrean", label: "Antrean" },
+  "/layanan/petugas": { href: "/layanan/petugas", label: "Petugas Layanan" },
   "/perencanaan/formasi": {
     href: "/perencanaan/peta-jabatan",
     label: "Peta Jabatan",

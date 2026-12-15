@@ -5,6 +5,7 @@
  * Resolver composition di-mock; render lewat SSR statis.
  */
 
+import { createElement, Fragment } from "react";
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { hoisted } from "./helpers/bun-compat";
 import { paramsOf, renderPage, searchParamsOf } from "./helpers/render-page";
@@ -25,8 +26,10 @@ const mocks = hoisted(() => ({
   rekomendasi: vi.fn(),
   opsiSatker: vi.fn(),
   formasiEditDialog: vi.fn(() => "[edit-formasi]"),
-  // Filter bar di-mock, tapi headerRight (tab periode) tetap dirender.
-  rencanaFilterBar: vi.fn((props: { headerRight?: unknown }) => props.headerRight ?? null),
+  // Filter bar di-mock, tapi ringkasan dan aksi halaman tetap dirender.
+  rencanaFilterBar: vi.fn((props: { summary?: string; actions?: unknown }) =>
+    createElement(Fragment, null, props.summary, props.actions as never),
+  ),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -341,7 +344,7 @@ describe("RencanaPage (detail periode)", () => {
     const html = await renderPage(RencanaPage, props());
     expect(html).toContain("Tahun 2026 Semester 1");
     expect(html).toContain("1 Januari 2026 – 30 Juni 2026");
-    expect(html).toContain("3 rencana — cari pegawai dan buat rencana");
+    expect(html).toContain("· 3 rencana");
     expect(html).toContain('href="/perencanaan/rencana/per-1"');
     expect(html).toContain("2025 · S2 · Final");
   });
@@ -352,7 +355,7 @@ describe("RencanaPage (detail periode)", () => {
     );
     const html = await renderPage(RencanaPage, props());
     expect(html).toContain("Sudah difinalisasi");
-    expect(html).toContain("sudah difinalisasi — rencana terkunci sebagai baseline periode berikutnya.");
+    expect(html).toContain("terkunci sebagai baseline periode berikutnya");
     expect(html).not.toContain("[finalisasi]");
     expect(html).not.toContain("[tambah-rencana]");
   });
@@ -363,7 +366,7 @@ describe("RencanaPage (detail periode)", () => {
       params: paramsOf({ periodeId: "per-2" }),
       searchParams: searchParamsOf(),
     });
-    expect(html).toContain("periode berikutnya — buat rencana promosi, mutasi, pengadaan, atau keluar");
+    expect(html).toContain("· periode berikutnya");
   });
 
   it("parsing filter: dipangkas, jenisRencana tak valid dibuang, page minimal 1", async () => {

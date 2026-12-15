@@ -14,9 +14,9 @@ vi.mock("@/application/composition/petugas-layanan", () => ({
   resolveOpsiPetugasLayananUseCase: () => ({ execute: mocks.opsi }),
 }));
 
-import PetugasLayananPage from "../src/app/(dashboard)/(kepegawaian)/petugas-layanan/page";
-import Galat from "../src/app/(dashboard)/(kepegawaian)/petugas-layanan/error";
-import { AkhiriPetugasButton } from "../src/app/(dashboard)/(kepegawaian)/petugas-layanan/akhiri-petugas-button";
+import PetugasLayananPage from "../src/app/(dashboard)/layanan/petugas/page";
+import Galat from "../src/app/(dashboard)/layanan/petugas/error";
+import { AkhiriPetugasButton } from "../src/app/(dashboard)/layanan/petugas/akhiri-petugas-button";
 import { JabatanKabagUmumPanel } from "../src/app/(dashboard)/(kepegawaian)/unit-kerja/[id]/jabatan-kabag-umum-panel";
 
 const baris = (o: Record<string, unknown>) => ({
@@ -55,8 +55,10 @@ describe("/petugas-layanan", () => {
     expect(html).toContain("Terjadwal");
     expect(html).toContain("Akhiri penetapan Budi Petugas");
     expect(html).not.toContain("Akhiri penetapan Sari Lama");
-    expect(html).toContain("Belum ada petugas layanan.");
+    expect(html).toContain("Belum ada petugas");
     expect(html).toContain("Tetapkan petugas");
+    // Satu tabel: nama satker hanya di baris pertama kelompoknya.
+    expect(html.split("BPS Provinsi").length - 1).toBe(1);
   });
 });
 

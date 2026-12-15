@@ -55,7 +55,7 @@ for (const baris of MATRIKS) {
 }
 
 // Daftar petugas layanan menentukan hak baca tiket: hanya admin yang boleh membukanya.
-const PETUGAS = "/petugas-layanan";
+const PETUGAS = "/layanan/petugas";
 for (const email of ["superadmin@test.local", "admin@test.local"]) {
   test.describe(`${email} petugas layanan`, () => {
     test.use({ storageState: berkasStatus(email) });

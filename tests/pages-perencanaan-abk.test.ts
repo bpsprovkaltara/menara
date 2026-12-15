@@ -4,6 +4,7 @@
  * Resolver composition di-mock; render lewat SSR statis.
  */
 
+import { createElement, Fragment } from "react";
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { hoisted } from "./helpers/bun-compat";
 import { renderPage, searchParamsOf } from "./helpers/render-page";
@@ -41,7 +42,8 @@ vi.mock("../src/app/(dashboard)/perencanaan/formasi/formasi-form-drawer", () => 
   FormasiFormSheet: () => "[form-formasi]",
 }));
 vi.mock("../src/app/(dashboard)/perencanaan/peta-jabatan/peta-jabatan-filter", () => ({
-  PetaJabatanFilterBar: () => "[filter-peta]",
+  PetaJabatanFilterBar: (p: { summary?: string; actions?: unknown }) =>
+    createElement(Fragment, null, "[filter-peta]", p.summary, p.actions as never),
 }));
 vi.mock("../src/app/(dashboard)/perencanaan/formasi/formasi-row-actions", () => ({
   FormasiRowActions: () => "[aksi-formasi]",
@@ -391,7 +393,7 @@ describe("PetaJabatanPage", () => {
 
   it("render satu satker: judul formasi, badge kepala, pengisi, kebutuhan belum di-set, daftar pengecualian", async () => {
     const html = await renderPage(PetaJabatanPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("BPS Provinsi Kaltara — kelola formasi dan pemetaan pengisinya untuk tahun 2026.");
+    expect(html).toContain("BPS Provinsi Kaltara · tahun 2026");
     expect(html).toContain('href="/perencanaan/formasi/f-1"');
     expect(html).toContain("Kepala Satker");
     expect(html).toContain("Fungsional - Muda");
@@ -408,19 +410,17 @@ describe("PetaJabatanPage", () => {
     expect(html).toContain("[form-formasi]");
     expect(html).toContain("[aksi-formasi]");
     expect(html).toContain("[filter-peta]");
-    expect(html).toContain("[satker-chips]");
   });
 
   it("deskripsi header per cabang: lintas satker, satker aktif tak dikenal, hasil kosong", async () => {
     mocks.peta.mockResolvedValue(okv(petaHasil({ lintasSatker: true })));
     const lintas = await renderPage(PetaJabatanPage, { searchParams: searchParamsOf() });
-    expect(lintas).toContain("Hasil pencarian mencakup seluruh satuan kerja — tahun 2026.");
+    expect(lintas).toContain("Hasil pencarian lintas satuan kerja · tahun 2026");
 
     mocks.peta.mockResolvedValue(okv(petaHasil({ satkerAktif: "s-x" })));
     const takDikenal = await renderPage(PetaJabatanPage, { searchParams: searchParamsOf() });
-    expect(takDikenal).toContain(
-      "Kelola formasi dan pemetaan slot–pengisi per satuan kerja untuk tahun 2026.",
-    );
+    expect(takDikenal).toContain("Tahun 2026");
+    expect(takDikenal).not.toContain("BPS Provinsi Kaltara · tahun");
 
     mocks.peta.mockResolvedValue(okv(petaHasil({ satker: [] })));
     const kosong = await renderPage(PetaJabatanPage, { searchParams: searchParamsOf() });
@@ -445,7 +445,7 @@ describe("PenempatanPage", () => {
   it("header ringkas: nama satker, jumlah formasi, kursi kosong, pegawai belum ditempatkan; papan dipanggil untuk satker aktif", async () => {
     const html = await renderPage(PenempatanPage, { searchParams: searchParamsOf() });
     expect(html).toContain(
-      "BPS Provinsi Kaltara · 2 formasi · 1 kursi kosong · 1 pegawai belum ditempatkan — tahun 2026",
+      "BPS Provinsi Kaltara · 2 formasi · 1 kursi kosong · 1 pegawai belum ditempatkan · tahun 2026",
     );
     expect(mocks.papan).toHaveBeenCalledWith("s-1", 2026);
     expect(html).toContain("[papan]");
@@ -514,7 +514,7 @@ describe("ProyeksiPage", () => {
 
   it("satker aktif dikenal → nama satker di deskripsi; matriks dirender", async () => {
     const html = await renderPage(ProyeksiPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("BPS Provinsi Kaltara · Tahun 2026, 2027 ·");
+    expect(html).toContain("BPS Provinsi Kaltara · tahun 2026, 2027 ·");
     expect(html).toContain("[matrix]");
   });
 
@@ -530,8 +530,8 @@ describe("ProyeksiPage", () => {
       }),
     );
     const html = await renderPage(ProyeksiPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun");
-    expect(html).not.toContain("BPS Provinsi Kaltara · Tahun");
+    expect(html).toContain("kebutuhan vs ketersediaan pegawai, rencana di-overlay");
+    expect(html).not.toContain("BPS Provinsi Kaltara · tahun");
   });
 
   it("tanpa satker / tanpa kolom tahun → empty state", async () => {

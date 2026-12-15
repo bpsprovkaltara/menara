@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { SelectInput } from "@/presentation/components/forms/inputs";
+import { Label } from "@/presentation/components/ui/label";
 import { JENIS_RENCANA_LABELS } from "@/shared/constants";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { FilterBar } from "@/presentation/components/ui/filter-bar";
+import { ListToolbar, type ListToolbarActiveFilter } from "@/presentation/components/patterns/list-toolbar";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
@@ -15,25 +16,22 @@ interface SatkerOption {
   nama: string;
 }
 
-/** Filter satker (chip, pola sama seperti halaman Pegawai) + search nama/nip
- * + dropdown Jabatan dan Jenis Rencana untuk halaman detail periode — tahun
- * sudah dipin oleh periode itu sendiri. `headerRight` (mis. tab switcher
- * periode) diletakkan sebaris dengan chips satker di sebelah kanan; saat
- * viewport sempit ia jatuh ke baris sendiri tetap rata kanan (flex-wrap +
- * ml-auto). */
+/** Kartu filter rencana per periode (tahun dipin periode): chip satker, cari
+ * nama/NIP, lalu Jabatan dan Jenis Rencana di popover Filter. */
 export function RencanaFilterBar({
   basePath,
   satkerOptions,
   jabatanOptions,
-  headerRight,
+  summary,
+  actions,
 }: {
   basePath: string;
   satkerOptions: SatkerOption[];
   jabatanOptions: string[];
-  headerRight?: React.ReactNode;
+  summary?: ReactNode;
+  actions?: ReactNode;
 }) {
   const { navigate, reset, hasFilter, sp } = useFilterNavigation(basePath);
-  const [search, setSearch] = useState(sp.get("search") ?? "");
 
   const satkerIdParam = sp.get("satkerId") ?? null;
   const satkerChips: SatkerChipItem[] = [
@@ -41,70 +39,70 @@ export function RencanaFilterBar({
     ...satkerOptions.map((s) => ({ id: s.id, nama: s.nama })),
   ];
 
-  const filterActive = hasFilter("search", "satkerId", "jabatan", "jenisRencana");
+  const search = sp.get("search") ?? "";
+  const jabatan = sp.get("jabatan") ?? "";
+  const jenis = sp.get("jenisRencana") ?? "";
+  const activeFilters: ListToolbarActiveFilter[] = [];
+  if (search) activeFilters.push({ key: "search", label: `Cari: ${search}`, onRemove: () => navigate({ search: "" }) });
+  if (jabatan) activeFilters.push({ key: "jabatan", label: `Jabatan: ${jabatan}`, onRemove: () => navigate({ jabatan: "" }) });
+  if (jenis) activeFilters.push({ key: "jenis", label: `Jenis: ${JENIS_RENCANA_LABELS[jenis as keyof typeof JENIS_RENCANA_LABELS] ?? jenis}`, onRemove: () => navigate({ jenisRencana: "" }) });
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <ListToolbar
+      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
+      key={search}
+      summary={summary}
+      actions={actions}
+      chips={
         <SatkerFilterChips
-          label="Satuan Kerja"
+          nowrap
           items={satkerChips}
           selectedId={satkerIdParam}
           onSelect={(id) => navigate({ satkerId: id ?? "" })}
         />
-        {headerRight && <div className="ml-auto min-w-0">{headerRight}</div>}
-      </div>
-      <FilterBar variant="surface"
-        columns={3}
-        onReset={filterActive ? reset : undefined}
-        onSubmit={() => navigate({ search })}
-        filters={[
-          {
-            type: "search",
-            id: "rencana-pegawai-search",
-            label: "Cari",
-            value: search,
-            onChange: setSearch,
-            placeholder: "Cari nama / NIP pegawai…",
-          },
-          {
-            type: "custom",
-            id: "rencana-jabatan",
-            label: "Jabatan",
-            content: (
-              <SelectInput
-                value={sp.get("jabatan") ?? ""}
-                onChange={(e) => navigate({ jabatan: e.target.value })}
-              >
-                <option value="">Semua Jabatan</option>
-                {jabatanOptions.map((jabatan) => (
-                  <option key={jabatan} value={jabatan}>
-                    {jabatan}
-                  </option>
-                ))}
-              </SelectInput>
-            ),
-          },
-          {
-            type: "custom",
-            id: "rencana-jenis",
-            label: "Jenis Rencana",
-            content: (
-              <SelectInput
-                value={sp.get("jenisRencana") ?? ""}
-                onChange={(e) => navigate({ jenisRencana: e.target.value })}
-              >
-                <option value="">Semua Jenis</option>
-                {Object.entries(JENIS_RENCANA_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </SelectInput>
-            ),
-          },
-        ]}
-      />
-    </>
+      }
+      search={{
+        label: "Cari pegawai",
+        placeholder: "Cari nama / NIP pegawai…",
+        defaultValue: search,
+        onSubmit: (value) => navigate({ search: value }),
+      }}
+      activeFilters={activeFilters}
+      onReset={hasFilter("search", "satkerId", "jabatan", "jenisRencana") ? reset : undefined}
+      filters={
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor="rencana-jabatan">Jabatan</Label>
+            <SelectInput
+              id="rencana-jabatan"
+              value={jabatan}
+              onChange={(e) => navigate({ jabatan: e.target.value })}
+            >
+              <option value="">Semua jabatan</option>
+              {jabatanOptions.map((j) => (
+                <option key={j} value={j}>
+                  {j}
+                </option>
+              ))}
+            </SelectInput>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="rencana-jenis">Jenis rencana</Label>
+            <SelectInput
+              id="rencana-jenis"
+              value={jenis}
+              onChange={(e) => navigate({ jenisRencana: e.target.value })}
+            >
+              <option value="">Semua jenis</option>
+              {Object.entries(JENIS_RENCANA_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </SelectInput>
+          </div>
+        </>
+      }
+    />
   );
 }

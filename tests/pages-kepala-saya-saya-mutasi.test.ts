@@ -34,8 +34,8 @@ vi.mock("@/application/composition/pegawai", () => ({
 }));
 // Komponen klien (filter/form/dialog/aksi, submit API): bukan isi halaman server.
 vi.mock("../src/app/(dashboard)/mutasi/pegawai/filter-bar", () => ({
-  MutasiPegawaiFilterBar: ({ satkerOptions }: { satkerOptions: { id: string }[] }) =>
-    `[filter:${satkerOptions.length}]`,
+  MutasiPegawaiFilterBar: ({ satkerOptions, summary }: { satkerOptions: { id: string }[]; summary?: string }) =>
+    `[filter:${satkerOptions.length}] ${summary ?? ""}`,
 }));
 vi.mock("../src/app/(dashboard)/mutasi/pegawai/[id]/profil-form", () => ({
   ProfilPengembanganForm: ({
@@ -464,7 +464,7 @@ describe("MutasiPegawaiListPage", () => {
 
   it("baris pegawai: tautan detail, jenjang kosong → '-', badge profil terisi/belum, jumlah penilaian", async () => {
     const html = await renderPage(MutasiPegawaiListPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("2 pegawai · isi profil pengembangan dan hitung skor per periode.");
+    expect(html).toContain("[filter:2] 2 pegawai");
     expect(html).toContain('href="/mutasi/pegawai/pg-1"');
     expect(html).toContain("Sari Dewi");
     expect(html).toContain("Budi Santoso");

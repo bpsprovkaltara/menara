@@ -81,6 +81,9 @@ describe("presenter layanan", () => {
       "/layanan",
       "/layanan/antrean",
     ]);
+    expect(
+      tabLayanan({ bolehAntrean: true, bolehKelolaPetugas: true }).map((t) => t.href),
+    ).toEqual(["/layanan", "/layanan/antrean", "/layanan/petugas"]);
   });
 
   it("teks cuti merujuk SIPECUT", () => {
@@ -99,6 +102,7 @@ describe("pathTabLayanan", () => {
   });
   it("halaman non-detail tidak ditimpa", () => {
     expect(pathTabLayanan("/layanan/baru", "antrean")).toBe("/layanan/baru");
+    expect(pathTabLayanan("/layanan/petugas", "antrean")).toBe("/layanan/petugas");
     expect(pathTabLayanan("/layanan/antrean", "antrean")).toBe("/layanan/antrean");
     expect(pathTabLayanan("/layanan", "antrean")).toBe("/layanan");
   });
