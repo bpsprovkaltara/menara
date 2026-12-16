@@ -49,5 +49,14 @@ describeRunIf(databaseUrlUji)("PrismaSistemPageQuery (DB uji)", () => {
     expect(rows[1]).toEqual({ id: userIds[0], name: `${marker}-3`, email: `${userIds[0]}@test.example`, isActive: true, roles: expect.arrayContaining(["ADMIN", "PEGAWAI"]), pegawaiId: null });
     expect(rows[1].roles).toHaveLength(2);
     expect(rows[0].roles).toEqual([]);
+
+    const cariNama = (await repo.listPengguna({ q: `${marker}-3` })).filter((r) => userIds.includes(r.id));
+    expect(cariNama.map((r) => r.id)).toEqual([userIds[0]]);
+
+    const filterRole = (await repo.listPengguna({ role: "ADMIN" })).filter((r) => userIds.includes(r.id));
+    expect(filterRole.map((r) => r.id)).toEqual([userIds[0]]);
+
+    const filterNonaktif = (await repo.listPengguna({ isActive: false })).filter((r) => userIds.includes(r.id));
+    expect(filterNonaktif.map((r) => r.id)).toEqual([userIds[2]]);
   });
 });

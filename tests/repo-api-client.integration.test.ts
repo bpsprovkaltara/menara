@@ -76,4 +76,16 @@ describeRunIf(databaseUrlUji)("PrismaApiClientRepository (DB uji)", () => {
     await expect(repo.save(client)).rejects.toBeInstanceOf(NotFoundError);
     await expect(repo.touchLastUsed(randomUUID(), new Date())).rejects.toBeInstanceOf(NotFoundError);
   });
+
+  it("list mendukung filter q dan status AKTIF/DICABUT", async () => {
+    const aktif = await repo.create({ ...input("suaraku"), description: "Sinkronisasi pegawai" });
+    const dicabut = await repo.create({ ...input("lama"), keyPrefix: `mnr_${marker.slice(-6)}` });
+    await repo.save(dicabut.revoke(new Date("2024-06-01T00:00:00Z")));
+    const ids = [aktif.id, dicabut.id];
+
+    expect((await repo.list({ q: `${marker}-suaraku` })).filter((c) => ids.includes(c.id)).map((c) => c.id)).toEqual([aktif.id]);
+    expect((await repo.list({ q: `mnr_${marker.slice(-6)}` })).filter((c) => ids.includes(c.id)).map((c) => c.id)).toEqual([dicabut.id]);
+    expect((await repo.list({ status: "AKTIF" })).filter((c) => ids.includes(c.id)).map((c) => c.id)).toEqual([aktif.id]);
+    expect((await repo.list({ status: "DICABUT" })).filter((c) => ids.includes(c.id)).map((c) => c.id)).toEqual([dicabut.id]);
+  });
 });
