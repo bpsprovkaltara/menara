@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
@@ -14,7 +15,11 @@ import {
 } from "@/presentation/components/ui/table";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
-import { Checkbox } from "@/presentation/components/forms/inputs";
+import {
+  ListToolbar,
+  type ListToolbarActiveFilter,
+} from "@/presentation/components/patterns/list-toolbar";
+import { Checkbox, SelectInput } from "@/presentation/components/forms/inputs";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   updatePegawaiAccountRolesAction,
@@ -117,58 +122,153 @@ function KelolaPenggunaSheet({ user: u, roleOptions }: { user: ManagedUser; role
 export function UserManagement({
   users,
   roleOptions,
+  initialFilter = { q: "", role: "", status: "" },
 }: {
   users: ManagedUser[];
   roleOptions: RoleOption[];
+  initialFilter?: { q: string; role: string; status: string };
 }) {
+  const router = useRouter();
+
+  function navigate(next: { q?: string; role?: string; status?: string }) {
+    const merged = { ...initialFilter, ...next };
+    const params = new URLSearchParams();
+    if (merged.q.trim()) params.set("q", merged.q.trim());
+    if (merged.role) params.set("role", merged.role);
+    if (merged.status) params.set("status", merged.status);
+    const qs = params.toString();
+    router.push(qs ? `/sistem/pengguna?${qs}` : "/sistem/pengguna");
+  }
+
+  const activeFilters: ListToolbarActiveFilter[] = [];
+  if (initialFilter.role) {
+    const label =
+      roleOptions.find((o) => o.value === initialFilter.role)?.label ??
+      initialFilter.role;
+    activeFilters.push({
+      key: "role",
+      label: `Peran: ${label}`,
+      onRemove: () => navigate({ role: "" }),
+    });
+  }
+  if (initialFilter.status) {
+    activeFilters.push({
+      key: "status",
+      label: `Status: ${initialFilter.status === "aktif" ? "Aktif" : "Nonaktif"}`,
+      onRemove: () => navigate({ status: "" }),
+    });
+  }
+  const hasAnyFilter = Boolean(
+    initialFilter.q || initialFilter.role || initialFilter.status
+  );
+
   return (
-    <DataTableCard>
-      <Table className="table-polished">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Pengguna</TableHead>
-            <TableHead>Peran</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Aksi</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users.length === 0 && <TableEmpty colSpan={4} title="Belum ada akun pengguna." />}
-          {users.map((u) => (
-            <TableRow key={u.id}>
-              <TableCell>
-                <p className="font-medium text-foreground">{u.name}</p>
-                <p className="text-xs text-muted-foreground">{u.email}</p>
-              </TableCell>
-              <TableCell>
-                {u.roles.length === 0 ? (
-                  <span className="text-xs text-muted-foreground">—</span>
-                ) : (
-                  <div className="flex flex-wrap gap-1">
-                    {u.roles.map((r) => (
-                      <StatusBadge key={r} variant="revised" className="text-[11px]">
-                        {roleOptions.find((o) => o.value === r)?.label ?? r}
-                      </StatusBadge>
-                    ))}
-                  </div>
-                )}
-              </TableCell>
-              <TableCell>
-                <StatusBadge variant={u.isActive ? "approved" : "draft"} className="text-[11px]">
-                  {u.isActive ? "Aktif" : "Nonaktif"}
-                </StatusBadge>
-              </TableCell>
-              <TableCell className="text-right">
-                {u.pegawaiId != null ? (
-                  <KelolaPenggunaSheet user={u} roleOptions={roleOptions} />
-                ) : (
-                  <span className="text-xs text-muted-foreground">Tanpa data pegawai</span>
-                )}
-              </TableCell>
+    <div className="space-y-4">
+      <ListToolbar
+        key={`${initialFilter.q}|${initialFilter.role}|${initialFilter.status}`}
+        summary={`${users.length} pengguna · ${users.filter((u) => u.isActive).length} aktif`}
+        search={{
+          label: "Cari nama atau email pengguna",
+          placeholder: "Cari nama atau email…",
+          defaultValue: initialFilter.q,
+          onSubmit: (value) => navigate({ q: value }),
+        }}
+        filters={
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-user-role">Peran</Label>
+              <SelectInput
+                id="filter-user-role"
+                value={initialFilter.role}
+                onChange={(e) => navigate({ role: e.target.value })}
+              >
+                <option value="">Semua peran</option>
+                {roleOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectInput>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-user-status">Status</Label>
+              <SelectInput
+                id="filter-user-status"
+                value={initialFilter.status}
+                onChange={(e) => navigate({ status: e.target.value })}
+              >
+                <option value="">Semua status</option>
+                <option value="aktif">Aktif</option>
+                <option value="nonaktif">Nonaktif</option>
+              </SelectInput>
+            </div>
+          </div>
+        }
+        activeFilters={activeFilters}
+        onReset={
+          hasAnyFilter
+            ? () => navigate({ q: "", role: "", status: "" })
+            : undefined
+        }
+      />
+
+      <DataTableCard>
+        <Table className="table-polished">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Pengguna</TableHead>
+              <TableHead>Peran</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </DataTableCard>
+          </TableHeader>
+          <TableBody>
+            {users.length === 0 && (
+              <TableEmpty
+                colSpan={4}
+                title={
+                  hasAnyFilter
+                    ? "Tidak ada pengguna yang cocok."
+                    : "Belum ada akun pengguna."
+                }
+              />
+            )}
+            {users.map((u) => (
+              <TableRow key={u.id}>
+                <TableCell>
+                  <p className="font-medium text-foreground">{u.name}</p>
+                  <p className="text-xs text-muted-foreground">{u.email}</p>
+                </TableCell>
+                <TableCell>
+                  {u.roles.length === 0 ? (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {u.roles.map((r) => (
+                        <StatusBadge key={r} variant="revised" className="text-[11px]">
+                          {roleOptions.find((o) => o.value === r)?.label ?? r}
+                        </StatusBadge>
+                      ))}
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge variant={u.isActive ? "approved" : "draft"} className="text-[11px]">
+                    {u.isActive ? "Aktif" : "Nonaktif"}
+                  </StatusBadge>
+                </TableCell>
+                <TableCell className="text-right">
+                  {u.pegawaiId != null ? (
+                    <KelolaPenggunaSheet user={u} roleOptions={roleOptions} />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Tanpa data pegawai</span>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </DataTableCard>
+    </div>
   );
 }

@@ -18,10 +18,19 @@ import { requireRole } from "@/shared/lib/authz";
 import { createApiClientSchema } from "@/shared/validations/api-client.validation";
 
 /** GET — Daftar client. Hash tidak pernah ikut; `toJSON()` sudah membuangnya. */
-export async function GET() {
+export async function GET(req: NextRequest) {
   return withErrorMapping(async () => {
     await requireRole([AppRole.SUPER_ADMIN]);
-    return ok(unwrap(await resolveListApiClientsUseCase().execute()));
+    const sp = req.nextUrl.searchParams;
+    const q = sp.get("q")?.trim();
+    const rawStatus = sp.get("status")?.toUpperCase();
+    const status: "AKTIF" | "DICABUT" | undefined =
+      rawStatus === "AKTIF" || rawStatus === "DICABUT" ? rawStatus : undefined;
+    const filter =
+      q || status
+        ? { ...(q ? { q } : {}), ...(status ? { status } : {}) }
+        : undefined;
+    return ok(unwrap(await resolveListApiClientsUseCase().execute(filter)));
   });
 }
 

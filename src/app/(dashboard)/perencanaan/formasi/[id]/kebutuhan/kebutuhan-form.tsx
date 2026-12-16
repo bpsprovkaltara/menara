@@ -22,6 +22,8 @@ export function KebutuhanForm({
   formasiId,
   jenjangOptions,
   defaults,
+  onSuccess,
+  onCancel,
 }: {
   formasiId: string;
   jenjangOptions: { id: string; nama: string }[];
@@ -30,6 +32,8 @@ export function KebutuhanForm({
     kebutuhan: number;
     detail: { jenjangJabatanId: string; jumlah: number }[];
   };
+  onSuccess?: () => void;
+  onCancel?: () => void;
 }) {
   const router = useRouter();
   const {
@@ -55,7 +59,14 @@ export function KebutuhanForm({
   const { submit, status, error } = useApiSubmit<FormOutput>({
     url: "/api/v1/kebutuhan-pegawai",
     method: "POST",
-    onSuccess: () => router.push(`/perencanaan/formasi/${formasiId}`),
+    onSuccess: () => {
+      if (onSuccess) {
+        onSuccess();
+        router.refresh();
+      } else {
+        router.push(`/perencanaan/formasi/${formasiId}`);
+      }
+    },
   });
 
   return (
@@ -159,7 +170,11 @@ export function KebutuhanForm({
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.push(`/perencanaan/formasi/${formasiId}`)}
+          onClick={() =>
+            onCancel
+              ? onCancel()
+              : router.push(`/perencanaan/formasi/${formasiId}`)
+          }
         >
           Batal
         </Button>

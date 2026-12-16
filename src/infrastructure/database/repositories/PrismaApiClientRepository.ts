@@ -1,6 +1,7 @@
 import { ApiClient } from "@/core/entities/ApiClient";
 import type {
   ApiClientCreateInput,
+  ApiClientListFilter,
   IApiClientRepository,
 } from "@/core/repositories/IApiClientRepository";
 import type { ApiClient as ApiClientRow, PrismaClient } from "@/generated/prisma/client";
@@ -32,8 +33,25 @@ export function toDomain(row: ApiClientRow): ApiClient {
 export class PrismaApiClientRepository implements IApiClientRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(): Promise<ApiClient[]> {
+  async list(filter?: ApiClientListFilter): Promise<ApiClient[]> {
+    const q = filter?.q?.trim();
     const rows = await this.prisma.apiClient.findMany({
+      where: {
+        ...(filter?.status === "AKTIF"
+          ? { revokedAt: null, isActive: true }
+          : filter?.status === "DICABUT"
+            ? { revokedAt: { not: null } }
+            : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: "insensitive" } },
+                { description: { contains: q, mode: "insensitive" } },
+                { keyPrefix: { contains: q, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
       orderBy: [{ revokedAt: "asc" }, { name: "asc" }],
     });
     return rows.map(toDomain);
