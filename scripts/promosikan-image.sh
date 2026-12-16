@@ -12,17 +12,18 @@ set -euo pipefail
 : "${PLATFORM:?}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REGISTRY="127.0.0.1:5000"
 REPO="menara"
 TAG_KANDIDAT="kandidat-${RUN_ID}"
 TAG_TUJUAN="uji-${RUN_ID}"
 KONTAINER="registry-uji-$$"
 ACCEPT="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json"
 milik=0
+etiket=""
 bersihkan() {
   local status=$?
-  # Hanya container yang benar-benar dibuat invocation ini; tanpa pre-delete nama tetap.
+  # Hanya container dan tag yang benar-benar dibuat invocation ini; tanpa pre-delete nama tetap.
   if [[ "$milik" == 1 ]]; then docker rm -f "$KONTAINER" >/dev/null 2>&1 || true; fi
+  if [[ -n "$etiket" ]]; then docker image rm --no-prune "$etiket" >/dev/null 2>&1 || true; fi
   rm -rf "${WORKDIR:-}"
   exit "$status"
 }
@@ -34,9 +35,14 @@ HARAP_DIGEST="$(jq -er '.digest' "$BUKTI_E2E")"
 WORKDIR="$(mktemp -d)"
 
 # 2) Registry sekali pakai: loopback, HTTP, nama unik, tanpa sudo/tanpa trust global.
+#    Port host dipilih Docker (dinamis) agar beberapa job promosi di runner yang sama
+#    tidak berebut satu port tetap; port dibaca balik dari container ini sendiri.
 trap bersihkan EXIT
-docker run -d --name "$KONTAINER" -p 127.0.0.1:5000:5000 registry:2 >/dev/null
+docker run -d --name "$KONTAINER" -p 127.0.0.1::5000 registry:2 >/dev/null
 milik=1
+PORT="$(docker port "$KONTAINER" 5000/tcp | awk -F: 'NR==1 {print $NF}')"
+if [[ ! "$PORT" =~ ^[1-9][0-9]{0,4}$ ]]; then echo "port registry sekali pakai tidak terbaca" >&2; exit 1; fi
+REGISTRY="127.0.0.1:${PORT}"
 
 siap=0
 for _ in $(seq 1 30); do
@@ -47,6 +53,7 @@ if [[ "$siap" != 1 ]]; then echo "registry sekali pakai tidak siap" >&2; exit 1;
 
 # 3) Dorong kandidat, lalu baca digest-nya dari registry (bukan dari inspect lokal).
 docker tag "$IMAGE_REF" "${REGISTRY}/${REPO}:${TAG_KANDIDAT}" >/dev/null
+etiket="${REGISTRY}/${REPO}:${TAG_KANDIDAT}"
 docker push "${REGISTRY}/${REPO}:${TAG_KANDIDAT}" >/dev/null
 digest_header() {
   curl -fsSI -H "Accept: ${ACCEPT}" "http://${REGISTRY}/v2/${REPO}/manifests/$1" \
@@ -72,12 +79,13 @@ jq -n \
   --arg revisi "$REVISI_SUMBER" \
   --arg platform "$PLATFORM" \
   --arg run "$RUN_ID" \
+  --arg registry "$REGISTRY" \
   --arg digestTujuan "${DIGEST_TUJUAN:-}" \
   '{
     revisiSumber: $revisi,
     digest: $bukti[0].digest,
     platform: $platform,
-    tujuan: ("http://127.0.0.1:5000/v2/menara/manifests/uji-" + $run),
+    tujuan: ("http://" + $registry + "/v2/menara/manifests/uji-" + $run),
     bukti: $bukti[0],
     digestTujuan: $digestTujuan,
   }' > "$WORKDIR/permintaan.json"

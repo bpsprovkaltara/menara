@@ -39,11 +39,24 @@ export class Bukti {
    * `rahasia`: nilai yang disamarkan di kedua berkas (mis. API key).
    */
   async layar(page: Page, langkah: string, wilayah?: Locator, rahasia: { nilai: string; lokasi: Locator }[] = []): Promise<void> {
-    await page.screenshot({
-      path: path.join(this.dir, `${langkah}.png`),
-      fullPage: true,
-      mask: rahasia.map((r) => r.lokasi),
+    // AppShell menggulir di dalam <main> (h-dvh + overflow-y-auto), jadi `fullPage` saja memotong
+    // isi di bawah viewport. Tinggikan viewport sampai <main> tidak lagi menggulir, lalu kembalikan.
+    const asal = page.viewportSize();
+    const tinggi = await page.evaluate(() => {
+      const main = document.querySelector("main");
+      if (!main) return 0;
+      return Math.ceil(main.getBoundingClientRect().top + main.scrollHeight + (window.innerHeight - main.getBoundingClientRect().bottom));
     });
+    if (asal && tinggi > asal.height) await page.setViewportSize({ width: asal.width, height: tinggi });
+    try {
+      await page.screenshot({
+        path: path.join(this.dir, `${langkah}.png`),
+        fullPage: true,
+        mask: rahasia.map((r) => r.lokasi),
+      });
+    } finally {
+      if (asal && tinggi > asal.height) await page.setViewportSize(asal);
+    }
     let aria = await (wilayah ?? page.locator("main")).ariaSnapshot();
     for (const { nilai } of rahasia) aria = aria.replaceAll(nilai, "<disamarkan>");
     this.tulis(`${langkah}.aria.yml`, aria);
@@ -60,5 +73,31 @@ export class Bukti {
     } finally {
       await client.end();
     }
+  }
+}
+
+/**
+ * Query tulis tanpa bukti, untuk memulihkan residu fixture di akhir journey supaya
+ * journey lain pada instance yang sama (mis. `petugas-layanan` yang menuntut nol petugas,
+ * `pegawai` yang menghitung pegawai per satker) tidak terpengaruh urutan.
+ */
+export async function pulihkan(sql: string, params: unknown[] = []): Promise<void> {
+  const client = new Client({ connectionString: state().databaseUrl });
+  await client.connect();
+  try {
+    await client.query(sql, params);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Query baca-saja tanpa bukti, untuk walkthrough yang hanya perlu mencari id fixture. */
+export async function tanya<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const client = new Client({ connectionString: state().databaseUrl });
+  await client.connect();
+  try {
+    return (await client.query(sql, params)).rows as T[];
+  } finally {
+    await client.end();
   }
 }

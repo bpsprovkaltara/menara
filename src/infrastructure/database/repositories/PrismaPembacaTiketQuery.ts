@@ -7,7 +7,9 @@
 
 import type {
   IPembacaTiketQuery,
+  PegawaiPenerima,
   PembacaTiketTermuat,
+  SatkerNaskahTermuat,
 } from "@/core/repositories/IPembacaTiketQuery";
 import type { PembacaTiket } from "@/core/services/gerbang-layanan";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -71,6 +73,49 @@ export class PrismaPembacaTiketQuery implements IPembacaTiketQuery {
     if (!pengguna) return KOSONG;
     const [hasil] = await this.turunkan([pengguna], false);
     return hasil ?? { ...KOSONG, superAdmin: punyaRole(pengguna, "SUPER_ADMIN") };
+  }
+
+  async muatSatkerNaskah(satkerId: string): Promise<SatkerNaskahTermuat | null> {
+    const satker = await this.prisma.unitKerja.findFirst({
+      where: { id: satkerId, deletedAt: null },
+      select: { name: true, kotaPenetapan: true, kepalaId: true },
+    });
+    if (!satker) return null;
+    const kepala = satker.kepalaId
+      ? await this.prisma.pegawai.findFirst({
+          where: { id: satker.kepalaId, deletedAt: null },
+          select: { namaLengkap: true },
+        })
+      : null;
+    return {
+      nama: satker.name,
+      kotaPenetapan: satker.kotaPenetapan?.trim() || null,
+      kepalaId: kepala ? satker.kepalaId : null,
+      kepalaNama: kepala?.namaLengkap ?? null,
+    };
+  }
+
+  async muatPegawaiAktif(ids?: readonly string[]): Promise<PegawaiPenerima[]> {
+    const baris = await this.prisma.pegawai.findMany({
+      where: { status: "AKTIF", deletedAt: null, ...(ids ? { id: { in: [...ids] } } : {}) },
+      orderBy: { namaLengkap: "asc" },
+      select: {
+        id: true,
+        namaLengkap: true,
+        nip: true,
+        golongan: true,
+        jabatan: true,
+        unitKerja: { select: { name: true } },
+      },
+    });
+    return baris.map((p) => ({
+      pegawaiId: p.id,
+      nama: p.namaLengkap,
+      nip: p.nip,
+      golongan: p.golongan,
+      jabatan: p.jabatan,
+      unitKerjaNama: p.unitKerja.name,
+    }));
   }
 
   async muatKandidatPenjawab(

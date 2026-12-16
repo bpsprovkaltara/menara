@@ -8,17 +8,24 @@ import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
 import type { StatusTiket } from "@/core/services/tiket-transisi";
 import type { UbahStatusTiketInput } from "@/shared/validations/layanan.validation";
 
-type StatusAkhir = Exclude<StatusTiket, "TERBUKA">;
+type StatusTujuan = Exclude<StatusTiket, "TERBUKA">;
 
 // Catatan wajib mengikuti tabel transisi (spec §9.1), dikirim server lewat GetTiket.
 const JUDUL_AKSI: Record<
-  StatusAkhir,
-  { tombol: string; konfirmasi: string; catatan: string; destruktif?: true }
+  StatusTujuan,
+  { tombol: string; konfirmasi: string; catatan: string | null; destruktif?: true }
 > = {
+  DIPROSES: {
+    tombol: "Proses",
+    konfirmasi:
+      "Tandai permintaan ini sedang diproses? Tiket tetap terbuka dan dapat dibalas, tetapi pemohon tidak dapat lagi membatalkannya.",
+    catatan: null,
+  },
   SELESAI: {
     tombol: "Tandai selesai",
     konfirmasi: "Tandai konsultasi ini selesai? Tiket ditutup dan tidak dapat dibalas lagi.",
-    catatan: "Catatan penutup",
+    // R1: menyelesaikan konsultasi tanpa catatan, seperti sebelumnya.
+    catatan: null,
   },
   DIKABULKAN: {
     tombol: "Kabulkan",
@@ -50,7 +57,7 @@ function AksiSatu({
   catatanWajib,
 }: {
   tiketId: string;
-  ke: StatusAkhir;
+  ke: StatusTujuan;
   catatanWajib: boolean;
 }) {
   const { submit, status, error } = useApiSubmit<UbahStatusTiketInput>({
@@ -60,10 +67,9 @@ function AksiSatu({
   const teks = JUDUL_AKSI[ke];
   return (
     <ConfirmDialog
-      // R1: menyelesaikan konsultasi tanpa catatan, seperti sebelumnya.
-      showReason={ke !== "SELESAI"}
+      showReason={catatanWajib || teks.catatan !== null}
       reasonRequired={catatanWajib}
-      reasonLabel={teks.catatan}
+      reasonLabel={teks.catatan ?? undefined}
       reasonPlaceholder=""
       title={teks.konfirmasi}
       confirmLabel={teks.tombol}

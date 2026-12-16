@@ -33,6 +33,14 @@ export const updateUnitKerjaSchema = z
     sortOrder: z.number().optional(),
     wilayah: z.string().trim().min(1).max(100).optional(),
     jabatanKepalaId: z.string().uuid().optional(),
+    /** Kosong mencabut nilai (`null`). */
+    kotaPenetapan: z
+      .string()
+      .trim()
+      .max(100)
+      .transform((s) => s || null)
+      .nullable()
+      .optional(),
   })
   .strict();
 

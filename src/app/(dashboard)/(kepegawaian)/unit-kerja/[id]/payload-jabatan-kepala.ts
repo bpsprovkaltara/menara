@@ -15,6 +15,8 @@ export const JABATAN_KEPALA_KOSONG = "";
 export type PayloadJabatanKepala = {
   wilayah: string;
   jabatanKepalaId: string;
+  /** Opsional: `null` mengosongkan. */
+  kotaPenetapan: string | null;
 };
 
 /** `field` menunjuk isian yang harus diperbaiki, supaya pesan tampil di tempatnya. */
@@ -24,7 +26,8 @@ export type HasilPayloadJabatanKepala =
 
 export function susunPayloadJabatanKepala(
   wilayahIsian: string,
-  jabatanDipilih: string
+  jabatanDipilih: string,
+  kotaPenetapanIsian: string
 ): HasilPayloadJabatanKepala {
   const wilayah = wilayahIsian.trim();
   if (wilayah === "") {
@@ -37,5 +40,8 @@ export function susunPayloadJabatanKepala(
   if (jabatanDipilih === JABATAN_KEPALA_KOSONG) {
     return { ok: false, field: "jabatanKepala", pesan: "Pilih jabatan kepala unit ini." };
   }
-  return { ok: true, payload: { wilayah, jabatanKepalaId: jabatanDipilih } };
+  return {
+    ok: true,
+    payload: { wilayah, jabatanKepalaId: jabatanDipilih, kotaPenetapan: kotaPenetapanIsian.trim() || null },
+  };
 }

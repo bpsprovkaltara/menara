@@ -5,12 +5,15 @@
 
 import type { AlasanGerbangTertutup } from "@/core/use-cases/layanan/KapasitasLayanan";
 import type { PeranSaya } from "@/core/use-cases/layanan/muat-tiket-berizin";
-import type {
-  JenisPermintaan,
-  KategoriPerubahanData,
-  LaciTiket,
-  StatusTiket,
+import {
+  STATUS_AKTIF,
+  type JenisPermintaan,
+  type KategoriPerubahanData,
+  type LaciTiket,
+  type StatusTiket,
 } from "@/core/services/tiket-transisi";
+
+export { STATUS_AKTIF };
 
 export const LACI_LABEL: Record<LaciTiket, string> = {
   KONSULTASI: "Konsultasi",
@@ -20,6 +23,8 @@ export const LACI_LABEL: Record<LaciTiket, string> = {
 export const JENIS_PERMINTAAN_LABEL: Record<JenisPermintaan, string> = {
   PERUBAHAN_DATA: "Perubahan data",
   SALINAN_SK: "Salinan SK",
+  PERMINTAAN_SK: "Penerbitan SK",
+  SURAT_TUGAS: "Surat tugas",
 };
 
 export const KATEGORI_PERUBAHAN_DATA_LABEL: Record<KategoriPerubahanData, string> = {
@@ -46,9 +51,13 @@ export function labelJenisTiket(t: {
 
 const STATUS_TIKET: Record<
   StatusTiket,
-  { label: string; variant: "pending" | "approved" | "destructive" | "secondary" | "outline" }
+  {
+    label: string;
+    variant: "pending" | "revised" | "approved" | "destructive" | "secondary" | "outline";
+  }
 > = {
   TERBUKA: { label: "Terbuka", variant: "pending" },
+  DIPROSES: { label: "Diproses", variant: "revised" },
   SELESAI: { label: "Selesai", variant: "approved" },
   DIKABULKAN: { label: "Dikabulkan", variant: "approved" },
   DITOLAK: { label: "Ditolak", variant: "destructive" },
@@ -65,15 +74,19 @@ export function statusTiketVariant(status: StatusTiket) {
   return STATUS_TIKET[status].variant;
 }
 
-/** Siapa yang ditunggu, dilihat dari kursi pembaca. */
+/**
+ * Siapa yang ditunggu, dilihat dari kursi pembaca. `null` saat petugas sedang
+ * bekerja: badge "Diproses" sudah menyatakannya.
+ */
 export function labelMenunggu(
   t: { status: StatusTiket; menungguPetugasSejak: Date | null },
   peranSaya: PeranSaya,
-): string {
-  if (t.status !== "TERBUKA") return "Ditutup";
+): string | null {
+  if (!STATUS_AKTIF.includes(t.status)) return "Ditutup";
   if (t.menungguPetugasSejak) {
     return peranSaya === "PENJAWAB" ? "Menunggu Anda" : "Menunggu petugas";
   }
+  if (t.status === "DIPROSES") return null;
   return peranSaya === "PEMILIK" ? "Menunggu Anda" : "Menunggu pemilik";
 }
 
@@ -105,6 +118,12 @@ export const TEKS_PRESENSI =
 
 export const TEKS_SALINAN_SK =
   "Petugas akan melampirkan salinan SK pada tiket ini. Sebutkan nomor, tanggal, atau perihal SK bila Anda tahu.";
+
+export const TEKS_PERMINTAAN_SK =
+  "SDM menerbitkan SK baru untuk Anda dan melampirkannya pada tiket ini. Jelaskan SK apa yang dibutuhkan dan dasarnya (mis. kenaikan pangkat, mutasi, pengangkatan).";
+
+export const TEKS_SURAT_TUGAS =
+  "Untuk surat tugas yang ditandatangani kepala satuan kerja. Penugasan yang memerlukan SPD atau anggaran perjalanan tetap lewat Selindo. Lampirkan undangan bila ada.";
 
 export const TEKS_CUTI =
   "Cuti diajukan di SIPECUT; ajukan konsultasi bila butuh bantuan memakai SIPECUT.";
@@ -150,7 +169,8 @@ export function pathTabLayanan(pathname: string, dari: string | null): string {
     : pathname;
 }
 
-export const TEKS_BATAS_LAMPIRAN = "PDF, JPEG, atau PNG; maks. 5 MB per berkas; paling banyak 3 berkas.";
+export const TEKS_BATAS_LAMPIRAN =
+  "PDF, JPEG, PNG, atau DOCX tanpa makro; maks. 5 MB per berkas; paling banyak 3 berkas.";
 export const TEKS_LAMPIRAN_ORANG_LAIN =
   "Jangan melampirkan dokumen pegawai lain kecuali memang diperlukan. Berkas tidak dapat dihapus setelah terkirim.";
 

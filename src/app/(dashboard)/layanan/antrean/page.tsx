@@ -28,11 +28,9 @@ import {
   fmtWaktuWita,
   kodePendek,
   labelJenisTiket,
-  labelMenunggu,
-  statusTiketLabel,
-  statusTiketVariant,
   TEKS_BANTUAN_ADMIN_PROVINSI,
 } from "@/shared/constants/layanan";
+import { StatusTiket } from "../status-tiket";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -77,12 +75,10 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
-              <TableHead>Kode</TableHead>
-              <TableHead>Pemilik</TableHead>
-              <TableHead>Judul</TableHead>
+              <TableHead>Tiket</TableHead>
+              <TableHead className="hidden md:table-cell">Pemilik</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="hidden md:table-cell">Menunggu sejak</TableHead>
-              <TableHead>Peran Anda</TableHead>
               <TableHead className="text-right">
                 <span className="sr-only">Aksi</span>
               </TableHead>
@@ -91,37 +87,35 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
           <TableBody>
             {rows.length === 0 && (
               <TableEmpty
-                colSpan={7}
+                colSpan={5}
                 title={kelompok === "TERBUKA" ? "Antrean kosong" : "Belum ada tiket ditutup"}
                 description={kelompok === "TERBUKA" ? "Tidak ada tiket yang menunggu tanggapan." : undefined}
               />
             )}
             {rows.map((t) => (
               <TableRow key={t.id}>
-                <TableCell className="font-mono text-xs">{kodePendek(t.id)}</TableCell>
-                <TableCell>
+                {/* Judul boleh membungkus supaya status tetap terlihat di layar sempit. */}
+                <TableCell className="whitespace-normal">
+                  <div className="font-medium text-foreground">{t.judul}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    <span className="font-mono">{kodePendek(t.id)}</span> · {labelJenisTiket(t)}
+                    {/* Kolom pemilik disembunyikan di layar sempit; namanya pindah ke sini. */}
+                    <span className="md:hidden"> · {t.pemilikNama}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
                   <div className="font-medium">{t.pemilikNama}</div>
                   <div className="text-xs text-muted-foreground">{labelSingkatSatker(t.satkerNama)}</div>
                 </TableCell>
                 <TableCell>
-                  <div>{t.judul}</div>
-                  <div className="text-xs text-muted-foreground">{labelJenisTiket(t)}</div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col items-start gap-1">
-                    <StatusBadge variant={statusTiketVariant(t.status)}>
-                      {statusTiketLabel(t.status)}
-                    </StatusBadge>
-                    <span className="text-xs text-muted-foreground">{labelMenunggu(t, t.peranSaya)}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <StatusTiket tiket={t} peran={t.peranSaya} className="contents" />
+                    {/* Hanya baris baca-saja yang ditandai; menjawab adalah keadaan biasa antrean. */}
+                    {t.peranSaya !== "PENJAWAB" && <StatusBadge variant="outline">Membaca</StatusBadge>}
                   </div>
                 </TableCell>
                 <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
                   {t.menungguPetugasSejak ? fmtWaktuWita(t.menungguPetugasSejak) : "—"}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge variant={t.peranSaya === "PENJAWAB" ? "secondary" : "outline"}>
-                    {t.peranSaya === "PENJAWAB" ? "Menjawab" : "Membaca"}
-                  </StatusBadge>
                 </TableCell>
                 <TableCell className="text-right">
                   <RowDetail href={`/layanan/${t.id}?dari=antrean`} label={`Buka tiket ${kodePendek(t.id)}`} />

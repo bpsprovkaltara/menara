@@ -61,10 +61,10 @@ The stage is derived from the data, so nothing stores it separately. The ticket 
   - Every existing PENJAWAB final transition is allowed from `TERBUKA` **or** `DIPROSES`.
   - `DIBATALKAN` by PEMILIK is allowed from `TERBUKA` only. This keeps the contract's "cancel only while waiting" rule.
   - `DIPROSES → TERBUKA` is not allowed.
-- `SURAT_TUGAS → DIKABULKAN` is **not** reachable through the generic status route. Only the final-upload action (§8.5) can grant it. Mark the row the way `lampiranPetugasWajib` marks SALINAN_SK, for example `naskahFinalWajib: true`, so the generic route rejects it.
+- `SURAT_TUGAS → DIKABULKAN` is **not** reachable through the generic status route. Only the final-upload action (§8.5) can grant it. The `SURAT_TUGAS` rows simply have no `DIKABULKAN` entry, so the generic route rejects it as `TIDAK_TERDAFTAR`; no flag like `lampiranPetugasWajib` is needed.
 
-**"Open" is no longer only `TERBUKA`.** `src/shared/constants/layanan.ts` gets one shared constant: `STATUS_AKTIF = ["TERBUKA", "DIPROSES"]`. Replace every `=== "TERBUKA"` check that means "open". There are 31 of them in 11 files, including:
-- `PrismaTiketStore`: the guarded status update (`WHERE status = 'TERBUKA'` becomes `status IN (…)`), the open/closed list filter, and the raw SQL for the waiting count;
+**"Open" is no longer only `TERBUKA`.** One shared constant `STATUS_AKTIF = ["TERBUKA", "DIPROSES"]`, defined in `src/core/services/tiket-transisi.ts` (core cannot import `src/shared`) and re-exported from `src/shared/constants/layanan.ts`. Replace every `=== "TERBUKA"` check that means "open". There are 31 of them in 11 files, including:
+- `PrismaTiketStore`: the guarded update (`WHERE status = 'TERBUKA'` becomes `status = statusLama` for status changes, so a stale cancel cannot pass after Diproses, and `status IN (…)` for replies), the open/closed list filter, and the raw SQL for the waiting count;
 - `KelompokTiket`;
 - whether a reply is allowed on `/layanan/[id]`;
 - the Terbuka/Ditutup tabs on `/layanan` and `/layanan/antrean`;
@@ -179,8 +179,10 @@ Other rules:
 - **File:** `.xls` or `.xlsx`, checked with the existing `IMPORT_EXTENSIONS` and `MAX_IMPORT_FILE_SIZE` (`src/app/api/v1/import/_shared.ts`). Parse with `@e965/xlsx`, as the ABK and PAK parsers do.
 - **Header:** find the row that contains `Nama Lengkap`, `Posisi`, `SOBAT ID` and `Status Seleksi`, matched after trimming and ignoring case. If any of them is missing, return 400 `HEADER_MITRA_TIDAK_DIKENALI`.
 - **Rows:** keep a row only if `Status Seleksi` is "Diterima" and `Nama Lengkap` is not empty. Remove duplicate SOBAT IDs, keeping the first. Cap at 500 rows.
-- **Response:** `{ rows: [{ nama, posisi, sobatId }], dilewati: number }`. **No other column ever leaves the parser.** The export also contains address, phone, email, birth date and NIK status.
+- **Response:** `{ rows: [{ nama, posisi, sobatId }], dilewati: number }` inside the usual `{ success, data }` envelope; `sobatId` is `null` when the cell is empty. **No other column ever leaves the parser.** The export also contains address, phone, email, birth date and NIK status.
 - **Logging:** never log the file name, the cells, or the rows.
+
+**Built as (#97).** The reader is `src/infrastructure/layanan/parse-mitra-workbook.ts`, run by `PratinjauMitraSuratTugas` (the account must be linked to a pegawai, otherwise 403, as for creating a Permintaan; the gerbang is not evaluated because nothing is created). The first sheet that holds the four headers is used. A kept row must also pass `mitraSchema`, the same schema as manual entry (non-empty posisi, SOBAT ID digits only, length limits); a row that fails counts in `dilewati` instead of reaching the form and then failing on submit. `dilewati` counts every data row that is not offered (not "Diterima", fails `mitraSchema`, duplicate SOBAT ID, or beyond 500); rows with every cell empty are not counted. A broken archive returns 400 `BERKAS_TIDAK_DAPAT_DIBACA` without the library's message. In the form (`impor-mitra.tsx`, inside "Yang ditugaskan"), rows whose SOBAT ID is already in the list are not offered again, selection is limited to the room left under 100 recipients, and the chosen rows become ordinary MITRA entries.
 
 The requester ticks the rows to include. The chosen rows are sent with the create or edit payload and validated again like manual entries.
 
@@ -305,3 +307,26 @@ This requires `nomor`, `tanggalSurat`, a signer, and the satker's `kotaPenetapan
   - `DIPROSES` cannot go back to `TERBUKA`;
   - the people being assigned get no notification.
 - **Later:** SK Tim Kerja as the next jenis.
+
+## 14. Implementation notes: petugas edit, lock and DOCX (#98)
+
+Where the built behaviour is more specific than §8–§9:
+
+- **Routes.** Petugas edit is `PATCH …/surat-tugas/petugas` (its own schema), separate from the requester's `PATCH …/surat-tugas`, so the requester route can never write menimbang, mengingat, nomor or signer. Lock is `POST …/surat-tugas/kunci`, unlock is `DELETE` on the same path, and the DOCX is `GET …/surat-tugas/docx`. See `docs/api.md`.
+- **Locking order.** Edit, lock and unlock each lock the `tiket` row first (`status = 'DIPROSES'`), then guard `surat_tugas.siap_ttd_pada`. A losing racer writes nothing and gets `409`.
+- **Signer.** `penandatanganPegawaiId = null` means "the satker's kepala now"; it is resolved when the DOCX is built and when the letter is locked, so a change of kepala never needs a row write. Another pegawai must be active and must carry the sebutan "Plh." or "Plt."; picking the kepala explicitly is stored as the default. At lock time the resolved pegawai id, sebutan and name are written to the row. Unlock clears the lock and the frozen name but keeps the pegawai and sebutan.
+- **Re-snapshot.** Lock re-reads every PEGAWAI row from `pegawai` (name, NIP, golongan, jabatan + unit) in letter order. A pegawai who is no longer active fails the lock with `PEGAWAI_TIDAK_AKTIF` instead of printing stale data. MITRA rows are never touched.
+- **Visibility.** A requester sees the stage (`siap_ttd_pada`) and the thread entry that carries the nomor, but `GetTiket` blanks nomor, tanggal surat and signer for everyone except the answering petugas. Petugas edits add no thread entry and do not notify the requester; lock and unlock add the fixed entries of §8.3 and count as a petugas reply.
+- **DOCX.** `susunDataSuratTugas` (core, pure) builds a flat `DataSuratTugas`; `DocxtemplaterSuratTugasRenderer` fills `src/infrastructure/naskah/templates/surat-tugas.docx`. The template follows the owner's signed sample (Folio page, Bookman Old Style 11 pt, logo, "Label : isi" blocks, "Memberi Tugas" before "Kepada", signature block without a trailing comma as in the sample). It is generated by `scripts/build-surat-tugas-template.ts` so its XML is reviewable; a Word-edited replacement works as long as each `{tag}` stays inside one run. Values pass through docxtemplater's XML escaping, control characters are stripped, and the template has no `{@…}` tags. `next.config.ts` lists the template in `outputFileTracingIncludes` so the standalone build ships it.
+- **Mengingat punctuation.** Items are closed with `;` and the last with `.`, so the rujukan (always last) ends the list. The default wording stays the draft in `MENIMBANG_BAWAAN` and `MENGINGAT_BAWAAN`. The owner's sample cites UU 16/1997 and Perka BPS 3/2026, which the default does not; see §13.
+- **Pangkat.** `src/core/services/pangkat.ts` (re-exported by `src/shared/utils/pangkat.ts`) maps I/a–IV/e; a golongan outside it prints alone.
+- **Kop assumption (§13).** The six seeded satker names all start with "BPS ", so the kop and signer title derive from the name. Check the production rows before release.
+- **Not in this ticket.** The progress stepper and the final signed-PDF upload (§8.5) belong to #99 (§15).
+
+## 15. Implementation notes: final upload and stepper (#99)
+
+- **Route.** `POST …/surat-tugas/final` reads the form with the lampiran reader (`bacaFormPesan`: 5 MB per file, magic bytes), rejects any text field, and passes the files to `UnggahNaskahFinal`. The use case owns the "exactly one PDF" rule, then reuses `muatSuratTugasPetugas` (404 for a ticket the caller cannot see, 403 unless the answering petugas, 409 unless `DIPROSES`) and answers 409 `BELUM_DIKUNCI` while unlocked. No new status row and no schema change.
+- **One transaction.** `ITiketStore.selesaikanSuratTugas` takes the `tiket` row lock first, like edit, lock and unlock (`status = 'DIPROSES'`, setting `DIKABULKAN`, `ditutup_pada` and the petugas activity stamp), then guards `surat_tugas.siap_ttd_pada` against the exact value the use case read. An unlock, or an unlock followed by a re-lock, between read and write therefore fails with 409 `STATUS_SUDAH_BERUBAH` and writes nothing. Then it writes the PESAN entry ("Naskah final yang sudah ditandatangani terlampir.") with the PDF as its `TiketLampiran`, the PERUBAHAN_STATUS entry `DIPROSES → DIKABULKAN`, the reader stamp and an audit entry without file name or content. Two concurrent uploads, or an upload racing an unlock, leave exactly one winner.
+- **Download.** The requester, and everyone else who may see the ticket, fetch the PDF through the existing lampiran route (`AmbilLampiran`); nothing new.
+- **Stepper.** `tahapSuratTugas(status, siapTtdPada)` (core, pure) derives the stage; the page shows it with `TahapSuratTugasTracker`, a static read-only `<ol>` (not the form stepper, which is a button row for forms). A ticket in `DITOLAK` or `DIBATALKAN` shows two steps, Diajukan then the final state: whether the rejection came before or after Diproses is not stored, so it is not guessed.
+- **UI.** `PanelNaskah` shows "Unggah naskah final" only while the letter is locked: a labelled PDF picker plus a `ConfirmDialog`, since the action closes the ticket.

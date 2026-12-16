@@ -51,11 +51,16 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `kartu-filter-daftar` | [Kartu filter halaman daftar](./kartu-filter-daftar.md) | `journeys/kartu-filter-daftar.spec.ts` | ADMIN |
 | `rollout-ui` | [Rollout pola UI](./rollout-ui.md) | `journeys/rollout-ui.spec.ts` | ADMIN, SUPER_ADMIN, KEPALA, PEGAWAI |
 | `perbaikan-ui-kecil` | [Perbaikan UI kecil](./perbaikan-ui-kecil.md) | `journeys/perbaikan-ui-kecil.spec.ts` | ADMIN, SUPER_ADMIN |
+| `layanan-surat-tugas` | [Naskah surat tugas oleh petugas](./layanan-surat-tugas.md) | `journeys/layanan-surat-tugas.spec.ts` | PEGAWAI (petugas), KEPALA (pemohon) |
 | `abk-kepala` | [Kondisi ABK unit](./abk-kepala.md) | `journeys/abk-kepala.spec.ts` | KEPALA |
 | `abk-konflik` | [Konflik ABK dan koreksi](./abk-konflik.md) | `journeys/abk-konflik.spec.ts` | ADMIN |
 | `sync-api` | [Sync API baca pegawai](./sync-api.md) | `journeys/sync-api.spec.ts` | SUPER_ADMIN + konsumen API |
 | `sinkronisasi-tim` | [Sinkronisasi tim Kinara, riwayat tim, cron](./sinkronisasi-tim.md) | `journeys/sinkronisasi-tim.spec.ts` | ADMIN + route cron |
 | `petugas-layanan` | [Petugas layanan](./petugas-layanan.md) | `journeys/petugas-layanan.spec.ts` | ADMIN |
+| `layanan-diproses` | [Layanan: status Diproses](./layanan-diproses.md) | `journeys/layanan-diproses.spec.ts` | KEPALA (pemohon), PEGAWAI (petugas) |
+| `layanan-ui` | [Layanan: tangkapan layar UI tiket](./layanan-ui.md) | `journeys/layanan-ui.spec.ts` | PEGAWAI (pemilik), PEGAWAI (petugas) |
+| `surat-tugas` | [Surat tugas: pemohon](./surat-tugas.md) | `journeys/surat-tugas.spec.ts` | ADMIN, KEPALA (pemohon), PEGAWAI (petugas) |
+| `surat-tugas-mitra` | [Surat tugas: impor mitra](./surat-tugas-mitra.md) | `journeys/surat-tugas-mitra.spec.ts` | KEPALA (pemohon) |
 | `jabatan-kabag-umum` | [Jabatan Kepala Bagian Umum](./jabatan-kabag-umum.md) | `journeys/jabatan-kabag-umum.spec.ts` | ADMIN |
 | `pegawai-import` | [Impor daftar pegawai](./pegawai-import.md) | `journeys/pegawai-import.spec.ts` | ADMIN + SUPER_ADMIN |
 

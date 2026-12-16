@@ -6,6 +6,7 @@ import {
   findActiveNavId,
   parseStoredCollapsed,
   serializeCollapsed,
+  SIDEBAR_COOKIE,
 } from "../src/presentation/components/layout/dashboard-shell-helpers";
 import type { NavItem } from "../src/presentation/components/layout/nav-config";
 
@@ -24,7 +25,15 @@ describe("dashboard shell adapters", () => {
 
     assert.match(shellSource, /desktopBreakpoint="md"/);
     assert.match(shellSource, /mainClassName="menara-main-scroll overflow-x-hidden/);
-    assert.match(shellSource, /menara\.sidebarCollapsed\.v1/);
+    assert.match(shellSource, /SIDEBAR_COOKIE/);
+    // Nilai awal berasal dari server (cookie), bukan dari efek setelah mount: tanpa kedipan expand.
+    assert.match(shellSource, /useState\(initialCollapsed\)/);
+    assert.doesNotMatch(shellSource, /usePersistedCollapsed/);
+  });
+
+  it("keeps the cookie name in a non-client module so the server layout reads a string", () => {
+    // Diimpor dari modul "use client", konstanta ini menjadi client reference dan cookie tak pernah cocok.
+    assert.equal(SIDEBAR_COOKIE, "menara.sidebarCollapsed.v1");
   });
 
   it("maps serializable navigation to titled DS groups in declared order", () => {

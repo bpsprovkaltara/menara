@@ -130,6 +130,7 @@ export default async function UnitKerjaDetailPage({ params }: Params) {
             namaKepala={pimpinan.namaKepala}
             jabatanKepalaId={unit.jabatanKepalaId}
             namaJabatanKepala={pimpinan.namaJabatanKepala}
+            kotaPenetapan={unit.kotaPenetapan}
             calonKepala={pimpinan.calonKepala}
             alasanDrift={pimpinan.alasanDrift}
             opsiJabatanKepala={opsiJabatanKepala}

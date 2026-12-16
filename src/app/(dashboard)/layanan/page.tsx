@@ -2,7 +2,6 @@ import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
-import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   Table,
   TableBody,
@@ -30,10 +29,8 @@ import {
   TEKS_TANPA_PEGAWAI,
   fmtWaktuWita,
   kodePendek,
-  labelMenunggu,
-  statusTiketLabel,
-  statusTiketVariant,
 } from "@/shared/constants/layanan";
+import { StatusTiket } from "./status-tiket";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -94,9 +91,7 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
-              <TableHead>Kode</TableHead>
-              <TableHead>Jenis</TableHead>
-              <TableHead>Judul</TableHead>
+              <TableHead>Tiket</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="hidden md:table-cell">Diperbarui</TableHead>
               <TableHead className="text-right">
@@ -107,7 +102,7 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
           <TableBody>
             {daftar.rows.length === 0 && (
               <TableEmpty
-                colSpan={6}
+                colSpan={4}
                 title={kelompok === "TERBUKA" ? "Belum ada tiket terbuka" : "Belum ada tiket ditutup"}
                 description={
                   bolehAjukan && kelompok === "TERBUKA"
@@ -118,18 +113,15 @@ export default async function LayananPage({ searchParams }: { searchParams: Sear
             )}
             {daftar.rows.map((t) => (
               <TableRow key={t.id}>
-                <TableCell className="font-mono text-xs">{kodePendek(t.id)}</TableCell>
-                <TableCell>{labelJenisTiket(t)}</TableCell>
-                <TableCell className="font-medium">{t.judul}</TableCell>
-                <TableCell>
-                  <div className="flex flex-col items-start gap-1">
-                    <StatusBadge variant={statusTiketVariant(t.status)}>
-                      {statusTiketLabel(t.status)}
-                    </StatusBadge>
-                    <span className="text-xs text-muted-foreground">
-                      {labelMenunggu(t, "PEMILIK")}
-                    </span>
+                {/* Judul boleh membungkus supaya status tetap terlihat di layar sempit. */}
+                <TableCell className="whitespace-normal">
+                  <div className="font-medium text-foreground">{t.judul}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    <span className="font-mono">{kodePendek(t.id)}</span> · {labelJenisTiket(t)}
                   </div>
+                </TableCell>
+                <TableCell>
+                  <StatusTiket tiket={t} peran="PEMILIK" />
                 </TableCell>
                 <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
                   {fmtWaktuWita(t.updatedAt)}

@@ -17,39 +17,35 @@ import {
   TEKS_KIRIM_PROVINSI,
   TEKS_PEMBACA_TIKET,
   TEKS_PRESENSI,
+  TEKS_PERMINTAAN_SK,
   TEKS_SALINAN_SK,
+  TEKS_SURAT_TUGAS,
 } from "@/shared/constants/layanan";
 import { BATAS_TIKET, buatTiketSchema } from "@/shared/validations/layanan.validation";
 import { LampiranField, formPesan, galatLampiranKlien } from "../lampiran-field";
 import { PilihanRadio } from "../pilihan-radio";
-
-type Jenis = "KONSULTASI" | "PERUBAHAN_DATA" | "SALINAN_SK";
-
-const PILIHAN_JENIS = [
-  { value: "KONSULTASI", label: "Konsultasi", keterangan: "Tanya jawab urusan kepegawaian." },
-  {
-    value: "PERUBAHAN_DATA",
-    label: "Permintaan perubahan data",
-    keterangan: "Perbaikan presensi atau data kepegawaian Anda.",
-  },
-  { value: "SALINAN_SK", label: "Permintaan salinan SK", keterangan: "Salinan SK Anda dikirim petugas lewat tiket." },
-] as const satisfies ReadonlyArray<{ value: Jenis; label: string; keterangan: string }>;
+import { NILAI_SURAT_KOSONG, SuratTugasFields, periksaFormSurat } from "../surat-tugas-fields";
+import type { PegawaiSearchOption } from "../pegawai-search";
+import { PilihanJenisTiket, type JenisTiketForm } from "./pilihan-jenis-tiket";
 
 /** Bentuk masukan `buatTiketSchema` menurut jenis yang dipilih. */
-function jenisMasukan(jenis: Jenis, kategori: KategoriPerubahanData): Record<string, string> {
+function jenisMasukan(jenis: JenisTiketForm, kategori: KategoriPerubahanData): Record<string, string> {
   if (jenis === "KONSULTASI") return { laci: "KONSULTASI" };
-  if (jenis === "SALINAN_SK") return { laci: "PERMINTAAN", jenisPermintaan: "SALINAN_SK" };
+  if (jenis === "SALINAN_SK" || jenis === "PERMINTAAN_SK" || jenis === "SURAT_TUGAS") {
+    return { laci: "PERMINTAAN", jenisPermintaan: jenis };
+  }
   return { laci: "PERMINTAAN", jenisPermintaan: "PERUBAHAN_DATA", kategoriPerubahanData: kategori };
 }
 
-export function BuatTiketForm() {
+export function BuatTiketForm({ opsiPegawai }: { opsiPegawai: PegawaiSearchOption[] }) {
   const router = useRouter();
-  const [jenis, setJenis] = useState<Jenis>("KONSULTASI");
+  const [jenis, setJenis] = useState<JenisTiketForm>("KONSULTASI");
   const [kategori, setKategori] = useState<KategoriPerubahanData>("PRESENSI");
   const [judul, setJudul] = useState("");
   const [uraian, setUraian] = useState("");
   const [kirimKeProvinsi, setKirimKeProvinsi] = useState(false);
   const [berkas, setBerkas] = useState<File[]>([]);
+  const [surat, setSurat] = useState(NILAI_SURAT_KOSONG);
   const [galatKlien, setGalatKlien] = useState<string | null>(null);
   const { submit, status, error } = useApiSubmit<FormData, { id: string }>({
     url: "/api/v1/layanan/tiket",
@@ -64,9 +60,31 @@ export function BuatTiketForm() {
         onSubmit={(e) => {
           e.preventDefault();
           const masukan = jenisMasukan(jenis, kategori);
+          if (jenis === "SURAT_TUGAS") {
+            const isian = periksaFormSurat(surat);
+            const galat = !isian.ok
+              ? isian.pesan
+              : uraian.trim().length > BATAS_TIKET.isiMaks
+                ? `Uraian paling banyak ${BATAS_TIKET.isiMaks} karakter.`
+                : galatLampiranKlien(berkas);
+            setGalatKlien(galat);
+            if (galat || !isian.ok) return;
+            void submit(
+              formPesan(
+                {
+                  ...masukan,
+                  uraian: uraian.trim(),
+                  kirimKeProvinsi: String(kirimKeProvinsi),
+                  suratTugas: JSON.stringify(isian.data),
+                },
+                berkas,
+              ),
+            );
+            return;
+          }
           const hasil = buatTiketSchema.safeParse({ ...masukan, judul, uraian, kirimKeProvinsi });
-          if (!hasil.success) {
-            setGalatKlien(hasil.error.issues[0]?.path[0] === "judul" ? `Judul ${BATAS_TIKET.judulMin}–${BATAS_TIKET.judulMaks} karakter.` : `Uraian paling banyak ${BATAS_TIKET.isiMaks} karakter.`);
+          if (!hasil.success || !("judul" in hasil.data)) {
+            setGalatKlien(hasil.error?.issues[0]?.path[0] === "judul" ? `Judul ${BATAS_TIKET.judulMin}–${BATAS_TIKET.judulMaks} karakter.` : `Uraian paling banyak ${BATAS_TIKET.isiMaks} karakter.`);
             return;
           }
           const galat =
@@ -95,13 +113,7 @@ export function BuatTiketForm() {
           <StatusBanner status={galatKlien ? "error" : status} error={galatKlien ?? error} successMessage="Tiket terkirim." />
         </div>
         <p className="text-sm text-muted-foreground">{TEKS_CUTI}</p>
-        <PilihanRadio
-          legend="Jenis tiket"
-          value={jenis}
-          onChange={setJenis}
-          pilihan={PILIHAN_JENIS}
-          disabled={status === "loading"}
-        />
+        <PilihanJenisTiket value={jenis} onChange={setJenis} disabled={status === "loading"} />
         {jenis === "PERUBAHAN_DATA" && (
           <div className="space-y-1">
             <PilihanRadio
@@ -119,17 +131,32 @@ export function BuatTiketForm() {
         {jenis === "SALINAN_SK" && (
           <p className="text-xs text-muted-foreground">{TEKS_SALINAN_SK}</p>
         )}
-        <FormField label="Judul" required>
-          <TextInput
-            aria-label="Judul"
-            required
-            minLength={BATAS_TIKET.judulMin}
-            maxLength={BATAS_TIKET.judulMaks}
-            value={judul}
-            onChange={(e) => setJudul(e.target.value)}
-          />
-        </FormField>
-        <FormField label="Uraian" hint={TEKS_JANGAN_NIP}>
+        {jenis === "PERMINTAAN_SK" && (
+          <p className="text-xs text-muted-foreground">{TEKS_PERMINTAAN_SK}</p>
+        )}
+        {jenis === "SURAT_TUGAS" ? (
+          <>
+            <p className="text-xs text-muted-foreground">{TEKS_SURAT_TUGAS}</p>
+            <SuratTugasFields
+              nilai={surat}
+              onChange={setSurat}
+              opsiPegawai={opsiPegawai}
+              disabled={status === "loading"}
+            />
+          </>
+        ) : (
+          <FormField label="Judul" required>
+            <TextInput
+              aria-label="Judul"
+              required
+              minLength={BATAS_TIKET.judulMin}
+              maxLength={BATAS_TIKET.judulMaks}
+              value={judul}
+              onChange={(e) => setJudul(e.target.value)}
+            />
+          </FormField>
+        )}
+        <FormField label={jenis === "SURAT_TUGAS" ? "Uraian (opsional)" : "Uraian"} hint={TEKS_JANGAN_NIP}>
           <Textarea
             aria-label="Uraian"
             rows={6}

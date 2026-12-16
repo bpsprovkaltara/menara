@@ -21,6 +21,7 @@ import {
 import {
   susunPayloadJabatanKepala,
   type HasilPayloadJabatanKepala,
+  type PayloadJabatanKepala,
 } from "./payload-jabatan-kepala";
 
 const KOSONG = "";
@@ -39,6 +40,7 @@ export function KepalaUnitPanel({
   namaKepala,
   jabatanKepalaId,
   namaJabatanKepala,
+  kotaPenetapan,
   calonKepala,
   alasanDrift,
   opsiJabatanKepala,
@@ -50,13 +52,14 @@ export function KepalaUnitPanel({
   namaKepala: string | null;
   jabatanKepalaId: string | null;
   namaJabatanKepala: string | null;
+  kotaPenetapan: string | null;
   calonKepala: Array<{ id: string; namaLengkap: string }>;
   alasanDrift: AlasanKepalaTidakLayak[];
   opsiJabatanKepala: Array<{ id: string; nama: string }>;
 }) {
   return (
     <div className="space-y-4">
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid gap-4 sm:grid-cols-3">
         <div>
           <dt className="text-xs text-muted-foreground">Kepala unit</dt>
           <dd className="mt-1 text-sm font-medium text-content-primary">
@@ -67,6 +70,12 @@ export function KepalaUnitPanel({
           <dt className="text-xs text-muted-foreground">Jabatan kepala</dt>
           <dd className="mt-1 text-sm text-content-primary">
             {namaJabatanKepala ?? <StatusBadge variant="outline">Belum ditentukan</StatusBadge>}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Kota penetapan</dt>
+          <dd className="mt-1 text-sm text-content-primary">
+            {kotaPenetapan ?? <StatusBadge variant="outline">Belum diisi</StatusBadge>}
           </dd>
         </div>
       </dl>
@@ -93,6 +102,7 @@ export function KepalaUnitPanel({
               unitId={unitId}
               wilayah={wilayah}
               jabatanKepalaId={jabatanKepalaId}
+              kotaPenetapan={kotaPenetapan}
               opsi={opsiJabatanKepala}
               onDone={close}
             />
@@ -124,21 +134,24 @@ function JabatanKepalaForm({
   unitId,
   wilayah,
   jabatanKepalaId,
+  kotaPenetapan,
   opsi,
   onDone,
 }: {
   unitId: string;
   wilayah: string | null;
   jabatanKepalaId: string | null;
+  kotaPenetapan: string | null;
   opsi: Array<{ id: string; nama: string }>;
   onDone: () => void;
 }) {
   const [wilayahIsian, setWilayahIsian] = useState(wilayah ?? "");
   const [dipilih, setDipilih] = useState(jabatanKepalaId ?? KOSONG);
+  const [kota, setKota] = useState(kotaPenetapan ?? "");
   // Pengosongan ditolak boundary (ADR 0014: unit selalu satker bermetadata
   // lengkap), jadi dihentikan di sini agar pesannya tampil di isiannya.
   const [galat, setGalat] = useState<Extract<HasilPayloadJabatanKepala, { ok: false }> | null>(null);
-  const submit = useApiSubmit<{ wilayah: string; jabatanKepalaId: string }>({
+  const submit = useApiSubmit<PayloadJabatanKepala>({
     url: `/api/v1/unit-kerja/${unitId}`,
     method: "PATCH",
     refresh: true,
@@ -148,7 +161,7 @@ function JabatanKepalaForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const hasil = susunPayloadJabatanKepala(wilayahIsian, dipilih);
+        const hasil = susunPayloadJabatanKepala(wilayahIsian, dipilih, kota);
         if (!hasil.ok) {
           setGalat(hasil);
           return;
@@ -179,6 +192,9 @@ function JabatanKepalaForm({
             <option key={j.id} value={j.id}>{j.nama}</option>
           ))}
         </SelectInput>
+      </FormField>
+      <FormField label="Kota penetapan" hint="Dipakai pada tempat penetapan surat tugas, mis. “Tanjung Selor”.">
+        <TextInput maxLength={100} value={kota} onChange={(e) => setKota(e.target.value)} />
       </FormField>
       <div className="flex justify-end gap-2 border-t border-border pt-4">
         <SubmitButton isSubmitting={submit.status === "loading"}>Simpan</SubmitButton>

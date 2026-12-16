@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
-import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { ConflictError } from "@/core/errors/domain-error";
+import { type PrismaClient } from "@/generated/prisma/client";
+import { ConflictError, ValidationError } from "@/core/errors/domain-error";
 import { PrismaDokumenKepegawaianRepository } from "@/infrastructure/database/repositories/PrismaDokumenKepegawaianRepository";
 import { describeRunIf } from "./helpers/bun-compat";
 import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
@@ -181,7 +181,7 @@ describeRunIf(databaseUrlUji)("PrismaDokumenKepegawaianRepository (DB uji)", () 
     await expect(repo.create(dto)).rejects.toBeInstanceOf(ConflictError);
   });
 
-  it("create dengan pegawai tidak dikenal gagal FK P2003 apa adanya", async () => {
+  it("create dengan pegawai tidak dikenal dipetakan menjadi ValidationError (P2003)", async () => {
     const dto = dtoDokumen({ pegawaiId: randomUUID() });
     let tertangkap: unknown;
     try {
@@ -189,7 +189,6 @@ describeRunIf(databaseUrlUji)("PrismaDokumenKepegawaianRepository (DB uji)", () 
     } catch (error) {
       tertangkap = error;
     }
-    expect(tertangkap).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-    expect((tertangkap as Prisma.PrismaClientKnownRequestError).code).toBe("P2003");
+    expect(tertangkap).toBeInstanceOf(ValidationError);
   });
 });

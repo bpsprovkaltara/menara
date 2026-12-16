@@ -14,14 +14,18 @@ export const BATAS_LAMPIRAN = {
   namaMaks: 120,
 } as const;
 
-export const MIME_LAMPIRAN = ["application/pdf", "image/jpeg", "image/png"] as const;
+export const MIME_DOCX =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document" as const;
+export const MIME_LAMPIRAN = ["application/pdf", "image/jpeg", "image/png", MIME_DOCX] as const;
 export type MimeLampiran = (typeof MIME_LAMPIRAN)[number];
+/** Tipe yang aman dirender peramban; DOCX selalu diunduh (ADR 0015, amandemen 2026-12-10). */
+export const MIME_BOLEH_INLINE: ReadonlyArray<MimeLampiran> = ["application/pdf", "image/jpeg", "image/png"];
 
 /** Nama bidang multipart berulang, dipakai form dan route. */
 export const BIDANG_LAMPIRAN = "lampiran";
 
 /** Nilai atribut `accept` pada pemilih berkas. */
-export const ACCEPT_LAMPIRAN = MIME_LAMPIRAN.join(",");
+export const ACCEPT_LAMPIRAN = [...MIME_LAMPIRAN, ".docx"].join(",");
 
 export type AlasanLampiran =
   | "LAMPIRAN_TERLALU_BESAR"
@@ -46,12 +50,15 @@ const TANDA: ReadonlyArray<{ mime: MimeLampiran; bytes: readonly number[] }> = [
   { mime: "application/pdf", bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] }, // %PDF-
   { mime: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
   { mime: "image/png", bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+  // Tanda ZIP hanya kandidat DOCX; struktur diperiksa `periksaDocx` di server (infrastructure/layanan/docx.ts).
+  { mime: MIME_DOCX, bytes: [0x50, 0x4b, 0x03, 0x04] },
 ];
 
 const EKSTENSI: Record<MimeLampiran, readonly string[]> = {
   "application/pdf": ["pdf"],
   "image/jpeg": ["jpg", "jpeg"],
   "image/png": ["png"],
+  [MIME_DOCX]: ["docx"],
 };
 
 /** Tipe dari magic bytes; ekstensi dan `Content-Type` klien tidak dipercaya. */
@@ -102,8 +109,14 @@ export function periksaUkuranDanJumlah(
   return null;
 }
 
+/**
+ * `periksaDocx` wajib diberikan agar DOCX bisa lolos: pemeriksaan struktur ZIP
+ * butuh `node:zlib` sehingga tidak boleh ada di modul yang juga dimuat klien.
+ * Tanpa pemeriksa, DOCX ditolak (gagal tertutup).
+ */
 export function validasiLampiran(
   berkas: ReadonlyArray<{ nama: string; isi: Uint8Array<ArrayBuffer> }>,
+  periksaDocx?: (isi: Uint8Array) => boolean,
 ): Result<LampiranTervalidasi[], GalatLampiran> {
   const galat = periksaUkuranDanJumlah(berkas.map((b) => ({ ukuran: b.isi.byteLength })));
   if (galat) return err(galat);
@@ -111,10 +124,10 @@ export function validasiLampiran(
   const hasil: LampiranTervalidasi[] = [];
   for (const [i, b] of berkas.entries()) {
     const mime = deteksiMime(b.isi);
-    if (!mime) {
+    if (!mime || (mime === MIME_DOCX && !periksaDocx?.(b.isi))) {
       return err({
         alasan: "LAMPIRAN_TIPE_TIDAK_DIIZINKAN",
-        pesan: `Berkas ke-${i + 1} bukan PDF, JPEG, atau PNG.`,
+        pesan: `Berkas ke-${i + 1} bukan PDF, JPEG, PNG, atau DOCX tanpa makro.`,
       });
     }
     hasil.push({

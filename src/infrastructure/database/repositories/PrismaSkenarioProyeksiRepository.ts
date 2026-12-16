@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import type { PrismaClient, JenisSkenario } from "@/generated/prisma/client";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import {
   ISkenarioProyeksiRepository,
   SaveSkenarioDTO,
@@ -86,7 +87,11 @@ export class PrismaSkenarioProyeksiRepository
    * Create or update scenario. When id is provided, updates header and replaces
    * all detail rows (delete + createMany). When no id, creates fresh.
    */
-  async save(dto: SaveSkenarioDTO): Promise<SkenarioProyeksi> {
+  save(dto: SaveSkenarioDTO): Promise<SkenarioProyeksi> {
+    return withPrismaErrorMapping(() => this.saveUnmapped(dto));
+  }
+
+  private async saveUnmapped(dto: SaveSkenarioDTO): Promise<SkenarioProyeksi> {
     if (dto.id) {
       // Update: replace details atomically
       const existingId = dto.id; // capture for closure narrowing
@@ -151,6 +156,8 @@ export class PrismaSkenarioProyeksiRepository
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.skenarioProyeksi.delete({ where: { id } });
+    await withPrismaErrorMapping(() =>
+      this.prisma.skenarioProyeksi.delete({ where: { id } })
+    );
   }
 }

@@ -1,12 +1,12 @@
 {
   "global": {
-    "lines": 64.5,
-    "functions": 71
+    "lines": 72.8,
+    "functions": 82.8
   },
   "areas": {
     "src/core/use-cases/": {
-      "lines": 81,
-      "functions": 72.5
+      "lines": 89,
+      "functions": 86.5
     },
     "src/core/services/": {
       "lines": 94.5,
@@ -37,8 +37,8 @@
       "functions": 91.5
     },
     "src/application/composition/": {
-      "lines": 34.5,
-      "functions": 3
+      "lines": 96.5,
+      "functions": 99.5
     },
     "src/app/(dashboard)/": {
       "lines": 44.5,

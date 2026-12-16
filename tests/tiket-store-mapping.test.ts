@@ -319,9 +319,19 @@ describe("PrismaTiketStore.tulisPadaTiketTerbuka", () => {
     const [{ where, data }] = w.tx.tiket.updateMany.mock.calls[0] as unknown as [
       { where: Record<string, unknown>; data: Record<string, unknown> },
     ];
-    assert.deepEqual(where, { id: "t1", status: "TERBUKA" });
+    assert.deepEqual(where, { id: "t1", status: { in: ["TERBUKA", "DIPROSES"] } });
     assert.equal(data.menungguPetugasSejak, null);
     assert.equal(data.aktivitasPetugasTerakhir, PADA);
+  });
+
+  it("perubahan status: CAS memakai status lama yang tepat", async () => {
+    const w = bangunPrisma();
+    await w.store.tulisPadaTiketTerbuka({
+      ...masukan,
+      entri: { jenis: "PERUBAHAN_STATUS", isi: null, statusLama: "TERBUKA", statusBaru: "DIBATALKAN" },
+    });
+    const [{ where }] = w.tx.tiket.updateMany.mock.calls[0] as unknown as [{ where: unknown }];
+    assert.deepEqual(where, { id: "t1", status: "TERBUKA" });
   });
 
   it("coalesce-now: updateMany kedua hanya mengisi bila masih null", async () => {
@@ -409,7 +419,7 @@ describe("PrismaTiketStore.daftarTiket", () => {
     assert.deepEqual(hasil.rows, [
       { id: "t1", pemilikNama: "Ani", satkerNama: "BPS Kabupaten Nunukan" },
     ]);
-    assert.deepEqual(where, { pemilikPegawaiId: "peg-1", status: "TERBUKA" });
+    assert.deepEqual(where, { pemilikPegawaiId: "peg-1", status: { in: ["TERBUKA", "DIPROSES"] } });
     assert.deepEqual(orderBy, [{ updatedAt: "desc" }]);
   });
 
@@ -425,7 +435,7 @@ describe("PrismaTiketStore.daftarTiket", () => {
     assert.equal(findMany.mock.calls.length, 0);
   });
 
-  it("kelompok DITUTUP memfilter status selain TERBUKA, ANTREAN urut tertua dulu", async () => {
+  it("kelompok DITUTUP memfilter status selain TERBUKA dan DIPROSES, ANTREAN urut tertua dulu", async () => {
     const findMany = vi.fn(async () => []);
     const prisma = { tiket: { findMany, count: vi.fn(async () => 0) } } as unknown as PrismaClient;
     await new PrismaTiketStore(prisma).daftarTiket(
@@ -436,7 +446,7 @@ describe("PrismaTiketStore.daftarTiket", () => {
     const [{ where, orderBy, skip, take }] = findMany.mock.calls[0] as unknown as [
       { where: Record<string, unknown>; orderBy: unknown; skip: number; take: number },
     ];
-    assert.deepEqual(where.status, { not: "TERBUKA" });
+    assert.deepEqual(where.status, { notIn: ["TERBUKA", "DIPROSES"] });
     assert.deepEqual(orderBy, [{ menungguPetugasSejak: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }]);
     assert.equal(skip, 20);
     assert.equal(take, 20);

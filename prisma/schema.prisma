@@ -204,6 +204,8 @@ model UnitKerja {
   jenisSatker        JenisSatker? @map("jenis_satker")
   /// Teks kolom Wilayah SIMPEG, mis. "Kab. Nunukan". Bersama kodeOrg menjadi kunci impor.
   wilayah            String?      @map("wilayah")
+  /// Kota pada "tempat, tanggal" surat tugas, mis. "Tanjung Selor".
+  kotaPenetapan      String?      @map("kota_penetapan") @db.VarChar(100)
   /// Jabatan resmi kepala unit ini (flag pimpinanUnit). Syarat penetapan kepala.
   jabatanKepalaId    String?      @map("jabatan_kepala_id")
   /// Jabatan yang berperan sebagai Kepala Bagian Umum. Hanya satker provinsi;
@@ -438,35 +440,37 @@ model Pegawai {
   updatedAt          DateTime           @updatedAt @map("updated_at")
   deletedAt          DateTime?          @map("deleted_at")
 
-  unitKerja             UnitKerja                @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
-  atasan                Pegawai?                 @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
-  bawahan               Pegawai[]                @relation("PegawaiHierarchy")
-  golonganRef           Golongan?                @relation(fields: [golonganId], references: [id])
-  jabatanRef            Jabatan?                 @relation(fields: [jabatanId], references: [id], onDelete: Restrict)
-  jenjangJabatan        JenjangJabatan?          @relation(fields: [jenjangJabatanId], references: [id])
-  kepalaUnitKerja       UnitKerja[]              @relation("UnitKerjaKepala")
-  riwayatJabatan        RiwayatJabatan[]
-  dokumen               DokumenKepegawaian[]
-  profilPengembangan    ProfilPengembangan?
-  penugasanJabatan      PenugasanJabatan[]
-  rencanaPenugasan      RencanaPenugasan[]
-  penetapanPak          PenetapanPak[]
-  akBulanan             AkBulanan[]
-  skenarioProyeksi      SkenarioProyeksi[]
-  penilaianMutasi       PenilaianMutasi[]
-  penilaianTugasBelajar PenilaianTugasBelajar[]
-  usulanKenaikanPangkat UsulanKenaikanPangkat[]
-  userAkun              User?                    @relation("UserPegawai")
-  rekomendasiDiterima   RekomendasiKepala[]      @relation("RekomendasiPegawai")
-  rekomendasiDiajukan   RekomendasiKepala[]      @relation("RekomendasiPengusul")
-  petugasLayanan        PetugasLayanan[]
-  kinaraTimKeanggotaan  KinaraTimKeanggotaan[]
-  tiketDimiliki         Tiket[]                  @relation("TiketPemilik")
-  tiketDibuat           Tiket[]                  @relation("TiketDibuatOleh")
-  tiketEntri            TiketEntri[]             @relation("TiketEntriPengirim")
-  tiketBacaan           TiketBacaan[]            @relation("TiketBacaanPegawai")
-  abkNameMappings       AbkNameMapping[]
-  abkConflicts          AbkConflictObservation[]
+  unitKerja                UnitKerja                @relation("PegawaiUnitKerja", fields: [unitKerjaId], references: [id])
+  atasan                   Pegawai?                 @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
+  bawahan                  Pegawai[]                @relation("PegawaiHierarchy")
+  golonganRef              Golongan?                @relation(fields: [golonganId], references: [id])
+  jabatanRef               Jabatan?                 @relation(fields: [jabatanId], references: [id], onDelete: Restrict)
+  jenjangJabatan           JenjangJabatan?          @relation(fields: [jenjangJabatanId], references: [id])
+  kepalaUnitKerja          UnitKerja[]              @relation("UnitKerjaKepala")
+  riwayatJabatan           RiwayatJabatan[]
+  dokumen                  DokumenKepegawaian[]
+  profilPengembangan       ProfilPengembangan?
+  penugasanJabatan         PenugasanJabatan[]
+  rencanaPenugasan         RencanaPenugasan[]
+  penetapanPak             PenetapanPak[]
+  akBulanan                AkBulanan[]
+  skenarioProyeksi         SkenarioProyeksi[]
+  penilaianMutasi          PenilaianMutasi[]
+  penilaianTugasBelajar    PenilaianTugasBelajar[]
+  usulanKenaikanPangkat    UsulanKenaikanPangkat[]
+  userAkun                 User?                    @relation("UserPegawai")
+  rekomendasiDiterima      RekomendasiKepala[]      @relation("RekomendasiPegawai")
+  rekomendasiDiajukan      RekomendasiKepala[]      @relation("RekomendasiPengusul")
+  petugasLayanan           PetugasLayanan[]
+  kinaraTimKeanggotaan     KinaraTimKeanggotaan[]
+  tiketDimiliki            Tiket[]                  @relation("TiketPemilik")
+  tiketDibuat              Tiket[]                  @relation("TiketDibuatOleh")
+  tiketEntri               TiketEntri[]             @relation("TiketEntriPengirim")
+  tiketBacaan              TiketBacaan[]            @relation("TiketBacaanPegawai")
+  abkNameMappings          AbkNameMapping[]
+  abkConflicts             AbkConflictObservation[]
+  suratTugasPenerima       SuratTugasPenerima[]
+  suratTugasDitandatangani SuratTugas[]
 
   @@index([unitKerjaId])
   @@index([status])
@@ -1073,6 +1077,7 @@ enum LaciTiket {
 
 enum StatusTiket {
   TERBUKA
+  DIPROSES
   SELESAI
   DIKABULKAN
   DITOLAK
@@ -1083,6 +1088,8 @@ enum StatusTiket {
 enum JenisPermintaan {
   PERUBAHAN_DATA
   SALINAN_SK
+  PERMINTAAN_SK
+  SURAT_TUGAS
 }
 
 enum KategoriPerubahanData {
@@ -1130,11 +1137,73 @@ model Tiket {
   entri      TiketEntri[]
   bacaan     TiketBacaan[]
   lampiran   TiketLampiran[]
+  suratTugas SuratTugas?
 
   @@index([pemilikPegawaiId, status])
   @@index([satkerId, jalur, status, menungguPetugasSejak])
   @@index([asalTiketId])
   @@map("tiket")
+}
+
+enum JenisPenerimaSuratTugas {
+  PEGAWAI
+  MITRA
+}
+
+/// 1:1 dengan Tiket berjenis SURAT_TUGAS (spec surat tugas §5).
+model SuratTugas {
+  tiketId                String    @id @map("tiket_id")
+  kegiatan               String    @db.VarChar(300)
+  lokasi                 String    @db.VarChar(300)
+  tanggalMulai           DateTime  @map("tanggal_mulai") @db.Date
+  tanggalSelesai         DateTime  @map("tanggal_selesai") @db.Date
+  untuk                  String    @db.VarChar(2000)
+  rujukanPengirim        String?   @map("rujukan_pengirim") @db.VarChar(300)
+  rujukanNomor           String?   @map("rujukan_nomor") @db.VarChar(150)
+  rujukanTanggal         DateTime? @map("rujukan_tanggal") @db.Date
+  /// Disalin dari bawaan saat dibuat; perubahan bawaan tidak mengubah tiket lama.
+  menimbang              String    @db.VarChar(2000)
+  mengingat              String[]
+  /// Diisi petugas selagi DIPROSES (spec §8.2); nomor diketik dari buku surat dinas.
+  nomor                  String?   @db.VarChar(100)
+  tanggalSurat           DateTime? @map("tanggal_surat") @db.Date
+  /// Null = kepala satker tiket saat ini (bawaan).
+  penandatanganPegawaiId String?   @map("penandatangan_pegawai_id")
+  /// Null | "Plh." | "Plt.".
+  penandatanganSebutan   String?   @map("penandatangan_sebutan") @db.VarChar(10)
+  /// Nama penandatangan saat dikunci, supaya pergantian kepala tidak mengubah surat.
+  penandatanganNama      String?   @map("penandatangan_nama") @db.VarChar(200)
+  /// Terisi = "Siap ditandatangani": data orang dan penandatangan dibekukan.
+  siapTtdPada            DateTime? @map("siap_ttd_pada")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  tiket         Tiket                @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+  penandatangan Pegawai?             @relation(fields: [penandatanganPegawaiId], references: [id], onDelete: Restrict)
+  penerima      SuratTugasPenerima[]
+
+  @@map("surat_tugas")
+}
+
+/// Orang yang ditugaskan, urut sesuai surat. Baris diganti utuh saat pemohon menyunting.
+model SuratTugasPenerima {
+  id         String                  @id @default(uuid())
+  tiketId    String                  @map("tiket_id")
+  urutan     Int
+  jenis      JenisPenerimaSuratTugas
+  pegawaiId  String?                 @map("pegawai_id")
+  nama       String                  @db.VarChar(200)
+  /// NIP atau SOBAT ID.
+  nomorInduk String?                 @map("nomor_induk") @db.VarChar(30)
+  golongan   String?                 @db.VarChar(10)
+  jabatan    String                  @db.VarChar(300)
+
+  suratTugas SuratTugas @relation(fields: [tiketId], references: [tiketId], onDelete: Cascade)
+  pegawai    Pegawai?   @relation(fields: [pegawaiId], references: [id], onDelete: Restrict)
+
+  @@unique([tiketId, urutan])
+  @@index([pegawaiId])
+  @@map("surat_tugas_penerima")
 }
 
 /// Append-only: tanpa deletedAt dan tanpa update (docs/database.md "Aturan akses data").
@@ -1167,7 +1236,7 @@ model TiketLampiran {
   entriId    String   @map("entri_id")
   tiketId    String   @map("tiket_id")
   namaTampil String   @map("nama_tampil") @db.VarChar(120)
-  mimeType   String   @map("mime_type") @db.VarChar(40)
+  mimeType   String   @map("mime_type") @db.VarChar(100)
   ukuran     Int
   sha256     String   @db.VarChar(64)
   isi        Bytes

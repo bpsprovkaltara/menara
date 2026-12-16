@@ -1,50 +1,52 @@
-# Operasional Menara
+# Menara operations
 
 ## Environment
 
-| Lingkungan | URL / port | Database / runtime |
+| Environment | URL / port | Database / runtime |
 |---|---|---|
-| Lokal | http://localhost:3002 | PostgreSQL host-local menara |
-| Test CI | tanpa deployment publik | Bun 1.4.5, PostgreSQL16; integrasi `menara_<slug>_<run-id>_test` (`scripts/test.ts`), E2E image `menara_ci_e2e_test` |
-| Compose deployment | http://localhost:3001 bila tanpa proxy | `oven/bun:1.4.5-slim`, PostgreSQL16, service db |
-| Production tercatat | https://menara.kaltarastats.id | Coolify Dockerfile buildpack, DB resource terpisah |
+| Local | http://localhost:3002 | Local PostgreSQL database `menara` |
+| CI test | Private to CI | Bun 1.4.5 and PostgreSQL 16. Integration uses `menara_<slug>_<run-id>_test` (`scripts/test.ts`). Image E2E uses `menara_ci_e2e_test`. |
+| Compose deployment | http://localhost:3001 without a proxy | `oven/bun:1.4.5-slim` and PostgreSQL 16 in the `db` service |
+| Documented production | https://menara.kaltarastats.id | Coolify Dockerfile build and a separate DB resource |
 
-Branch produksi tercatat main pada panduan deployment; konfirmasi branch/URL staging, pemilik host, dan SLA belum dipelihara — diisi operator. Compose adalah surface staging/production, bukan DB lokal/test. Host mapping DB Compose 127.0.0.1:5434 → db:5432, volume db-data persisten.
+Deployment guidance records `main` as the production branch. Confirm the staging branch and URL, host owner, and SLA with the operator. Compose serves staging and production. It maps DB port `127.0.0.1:5434` to `db:5432` and persists data in the `db-data` volume.
 
 ## Environment variables
 
-| Variabel | Kebutuhan |
+| Variable | Requirement |
 |---|---|
-| DATABASE_URL | Wajib; PostgreSQL + schema=public. Compose override host ke db; Coolify memakai hostname internal resource |
-| NEXTAUTH_SECRET | Wajib secret stabil; generate openssl rand -base64 32 |
-| NEXTAUTH_URL | URL publik; dev 3002, start/image 3001, produksi domain HTTPS |
-| AUTH_TRUST_HOST | true untuk reverse proxy produksi |
-| INTERNAL_API_KEY | Secret integrasi legacy; openssl rand -hex 32; konsumen baru memakai Bearer ApiClient |
-| KINARA_BASE_URL / KINARA_SYNC_API_KEY | Opsional; alamat dan kunci Bearer (cakupan `tim:read`) Sync API tim Kinara. Salah satu kosong = sinkronisasi tim mati tanpa panggilan keluar; halaman `/sistem/sinkronisasi-tim` menyatakan belum dikonfigurasi. Kunci dibuat di Kinara; jangan dicetak atau dicatat |
-| CRON_SECRET | Opsional; rahasia Bearer untuk `POST /api/cron/sinkronisasi-tim` (openssl rand -hex 32). Kosong = route selalu 401. Jangan dicetak atau dicatat |
-| NODE_ENV / PORT | development untuk dev; production / 3001 di runner |
-| POSTGRES_USER/PASSWORD/DB | Compose DB; ganti password default sebelum deployment |
-| SEED_ADMIN_EMAIL/PASSWORD | Override bootstrap admin; password wajib saat seed production |
+| `DATABASE_URL` | Required PostgreSQL URL with `schema=public`. Compose overrides the host to `db`. Coolify uses the database resource's internal hostname. |
+| `NEXTAUTH_SECRET` | Required stable secret. Generate with `openssl rand -base64 32`. |
+| `NEXTAUTH_URL` | Public URL for the environment, using port 3002 in development, port 3001 for start/image, and the HTTPS domain in production. |
+| `AUTH_TRUST_HOST` | Set to `true` behind the production reverse proxy. |
+| `INTERNAL_API_KEY` | Legacy integration secret. Generate with `openssl rand -hex 32`. New consumers use a Bearer ApiClient. |
+| `KINARA_BASE_URL` / `KINARA_SYNC_API_KEY` | Optional team Sync API URL and Bearer key scoped to `tim:read`. If either is empty, team sync makes no outbound call and `/sistem/sinkronisasi-tim` shows that it has not been configured. Create the key in Kinara. |
+| `CRON_SECRET` | Optional Bearer secret for `POST /api/cron/sinkronisasi-tim`. Generate with `openssl rand -hex 32`. An empty secret makes the route always return 401. |
+| `NODE_ENV` / `PORT` | `development` in development, `production` and port 3001 in the runner. |
+| `POSTGRES_USER/PASSWORD/DB` | Compose DB settings. Change the default password before deployment. |
+| `SEED_ADMIN_EMAIL/PASSWORD` | Bootstrap admin overrides. The production seed requires a password. |
 
-Jangan mencetak environment/URL bercredential. NEXTAUTH_DEBUG bukan variabel kontrak yang dibuktikan source. Source: .env.example, auth config, Dockerfile, Compose, seed.
+Keep environment values, keys and credential-bearing URLs out of logs. The supported variables come from `.env.example`, auth configuration, the Dockerfile, Compose and the seed.
 
 ## Build and image
 
-Dockerfile tahap deps → builder → runner, `oven/bun:1.4.5-slim`. deps memasang frozen lock; builder generate Prisma, membundel seed referensi, dan membangun Next standalone. DATABASE_URL dummy saat build tidak membuka DB nyata. Runner memakai user non-root `bun`, CLI Prisma, generated client, serta `prisma/seed.mjs`; tidak membawa sumber private atau pintu CLI impor pegawai/ABK lama. Port 3001; health setiap 30 detik, timeout 5 detik, grace 20 detik, retry 3.
+The Dockerfile uses deps, builder and runner stages on `oven/bun:1.4.5-slim`. The deps stage installs from the frozen lockfile. The builder generates Prisma, bundles the reference seed and builds Next standalone without connecting to a real database. The runner uses the non-root `bun` user and includes the Prisma CLI, generated client and `prisma/seed.mjs`. It omits private source data and the old employee/ABK import CLI. It listens on port 3001 and checks health every 30 seconds with a 5-second timeout, 20-second grace period and three retries.
+
+CI runner capacity, the `CI_RUNNER` emergency switch and host steps are in [CI runners](ci-runners.md).
 
 ## Deploy procedure
 
 ```mermaid
 flowchart LR
     Source[Source + frozen lock] --> Build[Build image]
-    Build --> Backup[Backup DB dan catat revision]
+    Build --> Backup[Back up DB and record revision]
     Backup --> Start[Start app]
     Start --> Migration[entrypoint: prisma migrate deploy]
     Migration --> Server[bun server.js]
     Server --> Verify[health, login, role/scope]
 ```
 
-Operator memastikan backup dan target DB benar sebelum deploy:
+The operator verifies the backup and database target before deploying.
 
 ```bash
 docker compose up -d --build
@@ -52,166 +54,154 @@ docker compose ps
 curl --fail http://localhost:3001/api/health
 ```
 
-Compose menunggu pg_isready; entrypoint set -e dan migrate deploy sebelum server. Kegagalan migration menggagalkan startup. Jangan db:push pada produksi. Untuk deployment non-image gunakan bun install --frozen-lockfile, bun run db:generate, bun run build, lalu bun run start setelah migrate deploy dengan environment yang tepat.
+Compose waits on `pg_isready`. The entrypoint uses `set -e` and runs `prisma migrate deploy` before starting the server, so a failed migration blocks startup. Production uses reviewed migrations. For deployments outside the image, run `bun install --frozen-lockfile`, `bun run db:generate` and `bun run build`, then apply migrations in the correct environment before `bun run start`.
 
 ### Coolify
 
-Resource app source bpsprovkaltara/menara, main, Dockerfile, exposed port3001. Resource PostgreSQL terpisah, DATABASE_URL internal, domain produksi dan Let's Encrypt, AUTH_TRUST_HOST=true. Build tidak butuh variabel GITHUB_TOKEN. Bootstrap sekali setelah pemeriksaan operator, via terminal container:
+The app resource uses `bpsprovkaltara/menara`, branch `main`, the Dockerfile, and exposed port 3001. Use a separate PostgreSQL resource, its internal `DATABASE_URL`, the production domain, Let's Encrypt, and `AUTH_TRUST_HOST=true`. The build requires no `GITHUB_TOKEN`. After the operator checks the target and permissions, bootstrap once from the container terminal. The image bundle comes from `db:bundle-scripts`.
 
 ```sh
 SEED_DEMO_DATA=false SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='<password-kuat>' bun prisma/seed.mjs
 ```
 
-Instalasi baru hanya mempunyai referensi dan akun bootstrap, tanpa pegawai atau ABK contoh. Setelah login, ADMIN/SUPER_ADMIN mengunggah daftar pegawai di **Pegawai → Import Excel**, memeriksa preview Gabung aman, lalu menerapkan. Hanya SUPER_ADMIN boleh memilih Snapshot penuh; pegawai aktif/cuti yang hilang di-soft-delete, akun aktif terkait dinonaktifkan, dan konsumen Sync API menerima tombstone. Konfirmasi penonaktifan wajib.
+A new installation starts with reference data and the bootstrap account. An ADMIN or SUPER_ADMIN uploads the employee list in **Pegawai → Import Excel**, reviews **Gabung aman**, then applies the import. Only SUPER_ADMIN may use **Snapshot penuh**, which soft-deletes missing active or on-leave employees, deactivates their active accounts and publishes tombstones to Sync API consumers. The operator must confirm deactivation.
 
-Selanjutnya kelola ejaan yang diperlukan di **Perencanaan → Pemetaan Nama ABK**, lalu unggah workbook di **Import ABK**. Batas berkas `.xls`/`.xlsx` 20 MB; reverse proxy harus menerima multipart sedikitnya 21 MB. Preview/apply tetap memvalidasi workbook dan blocker. **ABK belum diimpor** bukan kebutuhan nol. Jangan mengisi produksi dengan seed demo, menyalin roster ke container, atau menjalankan ulang seed untuk memperbarui data instalasi lama.
+Manage name spellings under **Perencanaan → Pemetaan Nama ABK**, then upload the workbook through **Import ABK**. Files must be `.xls` or `.xlsx` and at most 20 MB. The reverse proxy must accept at least 21 MB of multipart data. Preview and apply validate the workbook and blockers. **ABK belum diimpor** indicates missing ABK data. Import actual data through the UI and keep demo seed, roster copies and reseeds out of production. Confirm the live Coolify DB version and configuration with the operator.
 
-Bundel dibuat oleh `db:bundle-scripts`; operator memverifikasi target serta izin sebelum bootstrap/migrasi aktual. Prosedur berikut menjaga data instalasi lama. Versi/konfigurasi DB resource Coolify aktual belum dipelihara — diisi operator.
+### Private transition for ABK sources
 
-### Peralihan privat sumber ABK
+<a id="peralihan-privat-sumber-abk"></a>
 
-Migrasi konflik dan pemetaan hanya membuat penyimpanan/constraint serta pencatatan transisi; tidak menanam nama/NIP atau mengimpor ulang data. Dua JSON ABK lama tidak ada di HEAD/image baru, tetapi riwayat Git tidak ditulis ulang. Sebelum memakai image baru, siapkan arsip sumber privat dan penanggung jawab rekonsiliasi:
+The conflict and mapping migrations create storage, constraints and a transition record. They neither import data nor seed names or NIP values. HEAD and the new image exclude the two legacy ABK JSON files. Git history retains them. Before using the new image, assign a reconciliation owner and prepare a private source archive.
 
-1. Operator berwenang mencadangkan database dan mengarsipkan kedua JSON ABK
-   lama, pemetaan, serta workbook terkait di penyimpanan privat berizin terbatas,
-   di luar checkout, image, tiket, dan artefak CI. Catat revision dan jumlah
-   entri, bukan nama/NIP dalam laporan publik. Jangan menjalankan ulang seed.
-2. Setelah migrasi diterapkan dalam deployment yang disetujui, pastikan
-   roster tujuan telah tersedia, pegawainya aktif, dan satker sumber/tujuan
-   masih sama. Entri lama yang tidak sah harus diselesaikan oleh pengelola
-   data, bukan dipaksa cocok atau dibuang tanpa keputusan tercatat.
-3. ADMIN/SUPER_ADMIN membuka **Perencanaan → Pemetaan Nama ABK**, memilih
-   satker, memasukkan ejaan sumber persis dari arsip privat, memilih pegawai
-   tujuan, dan mencatat alasan berikut rujukan pemeriksaan privat. Akhiran
-   NIP yang dimasking membantu membedakan nama pegawai yang sama.
-   Keunikan mengikuti normalisasi matcher per satker, bukan nama global;
-   gabungkan duplikat normalisasi hanya setelah konfirmasi pengelola data.
-4. Cocokkan inventaris privat dengan daftar database melalui UI, termasuk
-   alasan setiap entri yang tidak dipindahkan. Tambah, ubah, dan hapus
-   pemetaan membuat audit actor/alasan dalam transaksi yang sama; menghapus
-   pemetaan tidak menghapus riwayat audit.
-5. Unggah workbook terkait melalui **Import ABK**, periksa jumlah override,
-   unmatched, konflik satker, blocker, dan dampak formasi/penugasan.
-   Pemetaan untuk nama/satker lain tidak menghalangi unggahan ini.
-   Jika pemetaan atau data berubah setelah preview, buat preview baru;
-   apply yang memakai dampak lama ditolak. Terapkan hanya dampak yang sudah
-   ditinjau, lalu periksa formasi, kebutuhan, penugasan, dan konflik dari database.
-   Observasi konflik serta riwayat koreksi harus tersedia; peringatan hanya
-   berlaku selama ketidakcocokan masih ada. Unggahan ini bukan izin menghapus
-   atau mengganti data produksi yang sudah tersimpan.
-6. Pengelola menandatangani kesiapan database, rekonsiliasi inventaris, dan
-   cadangan privat sebelum membuang sumber terakhir. Pertahankan arsip privat
-   sesuai retensi; tidak ada backfill PII otomatis dalam migrasi ini.
+1. An authorized operator backs up the database and archives both old ABK JSON files, mappings and related workbooks in access-controlled private storage outside the checkout, image, tickets and CI artifacts. Record revision and counts in reports. Keep names and NIP private and avoid reseeding.
+2. After the approved migration, verify the target roster exists, employees are active, and the source and destination satker match. Have the data steward resolve invalid legacy entries and record each decision.
+3. As ADMIN or SUPER_ADMIN, open **Perencanaan → Pemetaan Nama ABK**, select the satker, enter the exact spelling from the private archive, select the employee, and record the reason and private review reference. The masked NIP suffix helps distinguish people with the same name. Match uniqueness follows normalized spelling per satker. Merge normalized duplicates only after confirming with the data steward.
+4. Reconcile the private inventory with the database list through the UI and record why any entry was left out. Mapping creation, updates and removal record the actor and reason in the same transaction. Audit history survives mapping deletion.
+5. Upload the associated workbook in **Import ABK**. Review override counts, unmatched rows, satker conflicts, blockers, and formation or assignment impact. Mappings for other names or satker do not block the upload. Generate a new preview if mappings or data change. Apply rejects stale impact. Apply only reviewed changes, then verify formations, needs, assignments and conflicts. Preserve conflict observations and correction history. Warnings last while the mismatch exists. Stored production data requires separate approval for replacement or removal.
+6. The steward signs off on database readiness, reconciliation and the private backup before retiring the last source. Retain the private archive under the applicable policy. There is no automatic PII backfill.
 
 ## Scheduled tasks
 
-### Sinkronisasi tim Kinara
+### Kinara team sync
 
-Atur `CRON_SECRET` di environment aplikasi, lalu buat Scheduled Task di Coolify (atau cron host) yang memanggil route dengan rahasia itu, misalnya tiap jam:
+<a id="sinkronisasi-tim-kinara"></a>
+
+Set `CRON_SECRET` in the app environment and configure a Coolify Scheduled Task or host cron to call the route, for example hourly.
 
 ```bash
 curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/sinkronisasi-tim
 ```
 
-Route berada di luar `proxy.ts` dan tidak menerima sesi login. Tanpa atau salah rahasia atau `CRON_SECRET` kosong: 401. Kinara belum dikonfigurasi: 200 `DILEWATI/BELUM_DIKONFIGURASI` tanpa panggilan keluar. Bertabrakan dengan pemicu manual: 200 `DILEWATI/SEDANG_BERJALAN` (lease). Kegagalan sinkronisasi tetap 200 dengan `status: "GAGAL"`; pantau di halaman `/sistem/sinkronisasi-tim`.
+The route sits outside `proxy.ts` and uses Bearer authentication. A missing or invalid secret, including an empty configured secret, returns 401. If Kinara is unconfigured it returns 200 `DILEWATI/BELUM_DIKONFIGURASI` without an outbound call. A lease held by a manual run returns 200 `DILEWATI/SEDANG_BERJALAN`. A sync failure returns 200 with `status: "GAGAL"`. Monitor `/sistem/sinkronisasi-tim`.
 
-Tidak ada scheduler aplikasi/cron deployment terdefinisi di repo. Panduan sebelumnya mengusulkan backup harian pukul02:00 di host; jadwal aktif, retensi, lokasi backup, enkripsi, alert kegagalan, dan pemilik belum dipelihara — diisi operator. Job backup dipisahkan dari request aplikasi dan kegagalan harus terlihat di monitoring operator.
+The repo defines no deployment cron or application scheduler. Earlier guidance proposed a daily 02:00 host backup. Confirm the active schedule, retention, storage, encryption, failure alerts and owner with the operator. Run backups outside app requests and monitor failures.
 
 ## Health check and monitoring
 
-GET /api/health publik, query SELECT1: 200 {"status":"ok","version":"0.1.0"} dari package.json, atau 503 {"status":"degraded"} bila DB gagal. Ini bukan envelope success/error domain. Dockerfile/Compose memakai endpoint yang sama. curl --fail menangkap503; jangan menganggap /login200 membuktikan DB sehat.
+Public `GET /api/health` runs `SELECT 1`. It returns 200 `{"status":"ok","version":"0.1.0"}` using the version from `package.json`, or 503 `{"status":"degraded"}` if the DB fails. This endpoint uses its own response format. Dockerfile and Compose use it for health. Use `curl --fail` to surface a 503.
 
-Setelah deploy: /api/health, /login, dashboard dengan akun sah, API terautentikasi, empty-scope KEPALA, dan log startup tanpa PII. Dashboard monitoring, alert dan kanal eskalasi belum dipelihara — diisi operator. Periksa docker compose logs app dengan akses privat dan tanpa menyalin secret/PII.
+After deploying, check `/api/health`, `/login`, the dashboard with a valid account, authenticated APIs, empty KEPALA scope and startup logs. Read `docker compose logs app` privately and redact secrets and PII. Confirm monitoring dashboards, alerts and escalation channels with the operator.
 
 ## Backup and restore
 
-Dump konsisten memakai pg_dump; pilih nama/user sesuai POSTGRES_* aktual, simpan file berizin terbatas di luar repo:
+Use `pg_dump` with the actual `POSTGRES_*` database name and user. Store the dump outside the repo with restricted permissions.
 
 ```bash
 docker compose exec -T db pg_dump -U menara menara > backup.sql
 ```
 
-Sebelum restore: tentukan titik pemulihan, hentikan writer, simpan backup kondisi sekarang, verifikasi hash/ukuran dump dan target DB. Uji restore lebih dulu pada DB terisolasi. Restore dump SQL hanya ke target kosong yang disiapkan operator:
+Before restoring, choose the recovery point, stop writes, back up the current state, and verify the dump hash, size and target. Test an isolated restore first. Restore into an empty target prepared by the operator.
 
 ```bash
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U menara menara < backup.sql
 ```
 
-Dump default tidak membersihkan DB terisi; jangan menganggap restore menimpa/undo migration otomatis. Rekonsiliasi outbox/cursor konsumen bila DB dipulihkan ke titik lama; verifikasi login, jumlah dan relasi, health sebelum membuka writer. Retensi dan bukti restore drill belum dipelihara — diisi operator.
+The default dump leaves existing objects in place. After restoring an older database, reconcile outbox and consumer cursors and verify login, row counts, relations and health before reopening writes. Confirm retention and restore drill evidence with the operator.
 
 ## Rollback
 
-Aplikasi: catat revision/image sehat, redeploy versi itu, cek kompatibilitas schema dan health. Jangan reset/revert working tree pihak lain. Prisma tidak menyediakan rollback otomatis migration: pilih forward-fix atau restore backup/PITR dengan operator. Jangan SQL korektif ad hoc tanpa tinjauan integrity/audit. Downgrade image tidak memulihkan data. Uji migrasi pada DB `*_test` memakai restore disposable dari snapshot, bukan down. Tulisan setelah snapshot tidak kembali, dan menghapus kolom baru tidak memulihkan data yang migrasi buang.
+Record the last healthy revision or image, verify schema compatibility, redeploy and check health. Keep other working trees intact. Prisma migration recovery needs a forward fix, backup restore or point-in-time recovery coordinated with the operator. Review integrity and audit impact before corrective SQL. An image downgrade leaves stored data unchanged. Exercise migration recovery on a disposable `*_test` snapshot restore. Writes after the snapshot and data discarded by migrations need separate recovery.
 
 ## Incident playbook
 
-| Gejala | Diagnosis dan tindakan |
+| Symptom | Diagnosis and action |
 |---|---|
-| P1 layanan mati/5xx | docker compose ps/logs; cek health, migration startup, DB/network, disk/memori host; restart service terarah; rollback image sehat bila perlu |
-| P2 login/401 | secret stabil, URL/domain, AUTH_TRUST_HOST, akun aktif dan role DB; jangan membuka akses untuk mengatasi401 |
-| P3 sync/internal401 | client aktif/scopes/revocation, Bearer valid; untuk legacy key kedua sistem sesuai secara privat. Jangan log/cetak key atau NIP nyata |
-| P4 DB503/timeout | pg_isready, koneksi/pool, resource DB/disk, target DATABASE_URL; generated client sesuai schema; restart pool setelah akar masalah diperbaiki |
-| Latensi tinggi | periksa indeks filter, N+1, query plan dan koneksi; diagnostik tanpa payload PII |
-| Impor gagal/blocker | preview laporan masking; cocokkan alias/anchor/canonical drift; apply ulang hanya setelah blocker selesai |
-| Scope KEPALA kosong | state sah; tampilkan alasan dan verifikasi penetapan kepala, jangan ubah [] menjadi query tanpa batas |
+| P1 service down or 5xx | Check `docker compose ps` and logs, health, startup migrations, DB networking, disk and host memory. Restart the specific service or roll back to a healthy image if needed. |
+| P2 login or 401 | Verify stable secret, URL/domain, `AUTH_TRUST_HOST`, active account and database role. Keep permissions in place. |
+| P3 sync or internal 401 | Check client, scope, revocation and Bearer validity. Compare legacy keys privately across both systems. Keep keys and real NIP out of logs. |
+| P4 DB 503 or timeout | Check `pg_isready`, connection pool, DB resources, disk, database target and Prisma client/schema alignment. Restart the pool after fixing the cause. |
+| High latency | Check filter indexes, N+1 queries, plans and connections. Keep PII out of diagnostics. |
+| Import failure or blocker | Review masked preview and check alias, anchor and canonical drift. Reapply after resolving the blocker. |
+| Empty KEPALA scope | This is a valid state. Show the reason and check the appointment. Preserve the empty scope. |
 
-L1 responder operator → L2 pengelola aplikasi bila tak selesai30menit → L3 administrator infrastruktur untuk DB/network/host adalah rancangan eskalasi historis; nama, kontak dan target waktunya belum dipelihara — diisi operator.
+The historical escalation proposal moves from the operator to the app maintainer after 30 minutes, then to infrastructure for DB, network or host issues. Confirm contacts and timing with the operator.
 
-## Layanan kepegawaian
+## Employee services
 
-**Prasyarat data sebelum gerbang dibuka di produksi** (diperiksa operator, bukan agent):
+<a id="layanan-kepegawaian"></a>
 
-1. Setiap satker yang layanannya dibuka punya minimal satu petugas layanan berlaku (`petugas_layanan`, dikelola ADMIN/SUPER_ADMIN). Satker tanpa petugas tampil "belum dibuka".
-2. Ada minimal satu akun pemilik peran ADMIN, aktif, berpegawai di satker provinsi, dan bukan petugas layanan provinsi. Akun itu juga bukan SUPER_ADMIN, bukan Kepala BPS Provinsi, dan bukan Kabag Umum. Tanpa akun ini, tiket yang disembunyikan dari petugas tidak punya pembaca.
-3. Tidak ada petugas layanan provinsi yang juga Kepala BPS Provinsi, Kabag Umum, atau pemilik peran SUPER_ADMIN, karena orang seperti itu tidak bisa menjawab.
+The operator verifies these data prerequisites before opening production services.
 
-### Langkah setelah deploy: mengisi petugas layanan
+1. Every open satker has at least one current service officer in `petugas_layanan`, managed by ADMIN or SUPER_ADMIN. Without one it shows "belum dibuka".
+2. At least one active ADMIN has an employee record in the provincial satker and is neither a provincial service officer, SUPER_ADMIN, Kepala BPS Provinsi nor Kabag Umum. This account reads tickets hidden from service officers.
+3. Provincial service officers who are also Kepala BPS Provinsi, Kabag Umum or SUPER_ADMIN cannot reply. Assign other eligible officers.
 
-Migrasi `petugas_layanan` membuat tabel kosong dan tim lama sudah dihapus, jadi **gerbang layanan tertutup di semua satker sampai daftar ini diisi** (tiket tidak bisa dibuat atau dijawab, tampil "belum dibuka"). Menara tidak mengisinya otomatis dan tidak mengambilnya dari Kinara. Setelah deploy:
+### Assign service officers after deployment
 
-1. Masuk sebagai ADMIN atau SUPER_ADMIN, buka `/layanan/petugas` (tab Petugas Layanan di modul Layanan).
-2. Untuk tiap satker yang layanannya dibuka: pilih satker, pegawai aktif satker itu, dan tanggal mulai (kalender WITA); tanggal selesai boleh kosong. Hanya penetapan yang berlaku hari ini yang memberi hak baca.
-3. Periksa tiga prasyarat di atas (satu ADMIN provinsi non-petugas, tidak ada petugas yang juga Kepala/Kabag Umum/SUPER_ADMIN).
-4. Untuk satker provinsi, tetapkan jabatan Kepala Bagian Umum di halaman detail unit kerja (`jabatan-kabag-umum`); tanpanya Kabag Umum tidak dikenali pada pembacaan tiket.
+<a id="langkah-setelah-deploy-mengisi-petugas-layanan"></a>
 
-Pemilik daftar petugas dan jadwal peninjauan berkala belum dipelihara; diisi operator.
+The `petugas_layanan` migration creates an empty table and removes the old team assignments. Every satker remains closed until staff are assigned, so tickets display "belum dibuka" and cannot be created or answered. Menara requires explicit assignments and never imports them from Kinara.
 
-Rilis R1 (Konsultasi) dan R4 (lampiran) bersama migrasinya. Kategori kepegawaian Suaraku dinonaktifkan pada hari yang sama, setelah rilis terverifikasi ([kontrak §12](layanan-kepegawaian.md)).
+1. Sign in as ADMIN or SUPER_ADMIN and open `/layanan/petugas`.
+2. For each open satker, select the satker and one of its active employees and set a start date in WITA. The end date is optional. Only assignments effective today grant read access.
+3. Verify the three prerequisites above.
+4. For the provincial satker, set Kepala Bagian Umum on the unit detail page (`jabatan-kabag-umum`) so the app recognizes Kabag Umum when checking ticket access.
 
-**Ukuran lampiran.** Lampiran tiket disimpan sebagai `bytea` ([ADR 0015](adr/0015-lampiran-tiket-bytea.md)), sehingga database dan backup ikut membesar. Pantau ukuran tabel serta tinjau object storage bila pertumbuhan mengganggu backup. Tiket tetap dibatasi 3 × 5 MB. `experimental.proxyClientMaxBodySize: "21mb"` menyediakan pengangkutan multipart untuk workbook maksimal 20 MB; batas file dan validasi tiap route tetap berlaku. Reverse proxy harus mengizinkan envelope tersebut, tanpa menaikkan batas file aplikasi.
+Confirm list ownership and the review schedule with the operator.
 
-**Akses langsung DB ke tabel `tiket`, `tiket_entri`, `tiket_bacaan`, `tiket_lampiran`.** Isinya konsultasi pribadi. Tidak ada pembaca lewat aplikasi bagi SUPER_ADMIN, Kepala, atau Kabag Umum (kontrak §4). Akses langsung hanya untuk insiden dan bersifat break-glass oleh operator:
+Deploy R1 (Konsultasi) and R4 (attachments) with their migrations. Disable Suaraku's employee-services category the same day, after verifying the Menara release. See [contract §12](layanan-kepegawaian.md).
 
-- catat sebelum akses: alasan insiden, waktu, operator, dan tabel yang dibuka; jangan catat judul, isi, atau NIP;
-- baca seminimal mungkin, utamakan kolom metadata (`id`, `status`, stempel) daripada `judul` dan `isi`;
-- jangan `UPDATE`/`DELETE` `tiket_entri` atau `tiket_lampiran` (append-only) dan jangan mengubah `jalur` atau `dikecualikan_pegawai_ids`;
-- jangan membaca kolom `tiket_lampiran.isi` maupun `nama_tampil` kecuali insiden memang menyangkut berkas itu;
-- jangan menyalin isi ke tiket insiden, chat, atau log.
+**Attachment size.** Ticket attachments use PostgreSQL `bytea` and increase database and backup size. Monitor table growth and assess object storage if backup performance suffers. The ticket limit is three files of 5 MB each. `experimental.proxyClientMaxBodySize: "21mb"` carries multipart uploads for workbooks up to 20 MB. Match the reverse-proxy envelope while retaining per-route file validation. [ADR 0015](adr/0015-lampiran-tiket-bytea.md).
 
-Penyetuju akses dan tempat catatan disimpan belum dipelihara — diisi operator.
+**Direct access to `tiket`, `tiket_entri`, `tiket_bacaan` and `tiket_lampiran`.** These tables hold private consultations. SUPER_ADMIN, Kepala and Kabag Umum cannot read them in the app (contract §4). Only an operator may use break-glass database access during an incident.
 
-## Sinkronisasi tim Kinara
+- Before access, record the reason, time, operator and tables. Keep title, content and NIP out of the record.
+- Read the minimum needed and prefer metadata such as `id`, `status` and timestamps over `judul` and `isi`.
+- Leave append-only `tiket_entri` and `tiket_lampiran` intact and preserve `jalur` and `dikecualikan_pegawai_ids`.
+- Read `tiket_lampiran.isi` or `nama_tampil` only for an incident involving that file.
+- Keep consultation contents out of incident tickets, chat and logs.
 
-Salinan baca keanggotaan tim (`kinara_tim_keanggotaan`) hanya ditulis layanan sinkronisasi. Pintu masuk tunggal: `SinkronkanTim` (tombol di `/sistem/sinkronisasi-tim`; cron memakai pintu yang sama). Tanpa cursor: snapshot awal. Selain itu: changes dari cursor tersimpan.
+Confirm the access approver and audit record location with the operator.
 
-- **Cursor.** Setelah snapshot, cursor = `snapshotCursor` (`cursor_jenis = SNAPSHOT`, dikirim sebagai `snapshotCursor`); setelah halaman changes pertama, cursor = `nextCursor` (`CHANGES`, dikirim sebagai `cursor`). Format keduanya berbeda di Kinara. Tiap halaman changes ditulis dan cursor dimajukan dalam satu transaksi; gagal di tengah tidak memajukan cursor, ulang melanjutkan dari halaman itu. Entri changes memuat keadaan lengkap, jadi menerapkan halaman yang sama dua kali menghasilkan keadaan yang sama.
-- **Lease.** Satu penulis sekaligus (lease + fencing token). Pemegang lease yang kedaluwarsa dan sudah diambil alih tidak bisa menulis.
-- **Changes tidak memuat NIP.** Kontrak Kinara (`docs/sync-api-tim.md`, kinara-app #56/#57/#58) hanya membawa `pegawaiId` Kinara, bukan NIP atau `menaraPegawaiId`. Keputusan: baris yang sudah ada mempertahankan NIP dan tautan pegawainya; keanggotaan baru meminjam NIP dan tautan dari keanggotaan lain milik orang yang sama (`kinara_pegawai_id`) dan nama/unit/periode dari tim yang sama. Bila orang atau tim itu belum dikenal, baris disimpan tak lengkap (`nip = ""` atau `tim_nama = ""`) dan sinkronisasi langsung diikuti snapshot penuh yang melengkapinya. Baris yang pegawainya belum cocok dicocokkan ulang lewat NIP pada tiap sinkronisasi.
-- **Dihapus di sumber.** Keanggotaan dengan `deletedAt`, atau pada tim yang dihapus (`TIM_DIHAPUS`), ditandai `dihapus_di_sumber` dan tidak dibuang oleh changes. `dihapus` pada ringkasan changes = jumlah baris bertanda; pada snapshot = jumlah baris yang disapu.
-- **Pemulihan.** Tombol "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) memuat ulang snapshot penuh dan membuang baris yang tak lagi dikirim Kinara, sehingga salinan sama dengan Kinara. Pakai bila changes gagal terus (mis. cursor ditolak setelah Kinara dipulihkan).
+## Kinara team synchronization
 
-### Kesenjangan kontrak Kinara
+<a id="sinkronisasi-tim-kinara-1"></a>
 
-Temuan #81 dan #82 pada kontrak Sync API tim Kinara (`docs/sync-api-tim.md` di kinara-app). Belum ada jaminan bahwa Kinara akan menutupnya; Menara tidak mengarang nilainya:
+Only the sync service writes the team membership read copy (`kinara_tim_keanggotaan`). Both the button at `/sistem/sinkronisasi-tim` and cron call `SinkronkanTim`. The first run loads a snapshot. Later runs read changes from the saved cursor.
 
-- Payload snapshot tidak membawa id tim KIPAPP, waktu status berubah, waktu sumber diubah, maupun rentang periode (hanya nama dan tahun). Riwayat tim tidak bisa menampilkan atau mengurutkan berdasarkan hal-hal itu.
-- Changes tidak membawa NIP; lihat penanganan di atas. Baris yang belum dilengkapi tampil tak lengkap sampai snapshot penuh berikutnya.
-- Impor contoh `tim_matriks` di Kinara dan sinkronisasi ke Menara belum pernah dijalankan terhadap Kinara asli dari lingkungan pengembangan; yang terbukti hanya terhadap server Kinara palsu berisi contoh payload (`tests/fixtures/kinara/`). Verifikasi pertama terhadap Kinara asli dilakukan operator setelah deploy.
+- **Cursor.** After snapshot completion, store `snapshotCursor` with `cursor_jenis = SNAPSHOT` and send it as `snapshotCursor`. After the first changes page, store `nextCursor` with kind `CHANGES` and send it as `cursor`. Kinara uses distinct formats. Commit each changes page and its cursor in one transaction. A failed page leaves the cursor in place for retry. Entries contain full state, so applying the same page twice yields the same result.
+- **Lease.** A lease and fencing token limit writes to one holder. An expired holder cannot write after takeover.
+- **NIP in changes.** Kinara's contract, `docs/sync-api-tim.md` and kinara-app #56/#57/#58, sends its `pegawaiId`. It omits NIP and `menaraPegawaiId`. Existing rows retain NIP and employee link. A new membership inherits both from another membership for that `kinara_pegawai_id`, and takes name, unit and period from the team. For an unknown employee or team, an incomplete row (`nip = ""` or `tim_nama = ""`) triggers a full snapshot to fill the gaps. Each sync retries unmatched links by NIP.
+- **Source deletion.** Changes mark memberships with `deletedAt` or deleted teams (`TIM_DIHAPUS`) as `dihapus_di_sumber`. The changes summary `dihapus` counts marked rows. A snapshot removes absent rows and counts them in its `dihapus` summary.
+- **Recovery.** Use "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) to replace the read copy with a full snapshot and remove rows Kinara no longer sends. Use it after repeated changes failures, such as a rejected cursor following Kinara recovery.
 
-### Riwayat tim dan KEPALA
+### Kinara contract gaps
 
-Riwayat tim tampil di profil pegawai (`/pegawai/:id`, ADMIN/SUPER_ADMIN) dan `/saya` (PEGAWAI). KEPALA saat ini **tidak punya halaman** yang menampilkannya: aturan "KEPALA hanya subtree unitnya" baru ditegakkan di use case `BacaRiwayatTimPegawai`, belum terpakai oleh halaman mana pun untuk KEPALA. Jangan menganggap KEPALA sudah dapat melihat riwayat tim; menambah halaman itu butuh keputusan terpisah.
+<a id="kesenjangan-kontrak-kinara"></a>
+
+Kinara contract issues #81 and #82 describe these limits in `docs/sync-api-tim.md`.
+
+- Snapshots omit KIPAPP team ID, status-change and source-update timestamps, and period ranges. They supply name and year. Team history has no fields to display or sort the omitted values.
+- Changes omit NIP. Incomplete rows stay visible until a full snapshot fills them in.
+- Development evidence comes from a fake Kinara server with sample payloads in `tests/fixtures/kinara/`. The operator verifies the first real `tim_matriks` sample import and Menara sync after deployment.
+
+### Team history and KEPALA
+
+<a id="riwayat-tim-dan-kepala"></a>
+
+Team history is visible on `/pegawai/:id` for ADMIN or SUPER_ADMIN and on `/saya` for PEGAWAI. The `BacaRiwayatTimPegawai` use case restricts KEPALA to their own subtree. No KEPALA page currently invokes it. Adding that page requires a separate decision.
 
 ## Recovery
 
-Reset password pegawai memakai workflow akun yang diaudit dan role berwenang. Recovery admin langsung DB adalah break-glass oleh operator, dengan backup, audit perubahan, hash bcrypt12, tanpa password/hash di log publik; jangan memakai password contoh tetap. Seed ulang hanya dev/staging setelah tinjauan dampak, bukan reset produksi. Regenerate client melalui bun run db:generate atau rebuild image jika schema/client drift; jangan menghapus generated di runner berjalan. Verifikasi health/session/scope setelah recovery.
+Use the audited account workflow and an authorized role to reset employee passwords. Direct DB recovery for admin access is operator-only break-glass work with a backup, change audit and bcrypt cost 12 hash. Keep passwords and hashes out of public logs and use a fresh password. Reseed only development or staging after reviewing impact. If the Prisma client drifts from the schema, run `bun run db:generate` or rebuild the image. Leave generated files intact in a live runner. Verify health, login and scope after recovery.

@@ -1,10 +1,11 @@
 /**
  * Integration test PrismaAkBulananRepository (lane integration, DB uji
  * per-run). Menegaskan upsert kunci (pegawaiId,tahun,bulan), filter/paginasi
- * findAll, mapping entity, delete, dan perilaku error Prisma untuk FK.
+ * findAll, mapping entity, delete, dan pemetaan error FK/not-found ke DomainError terketik.
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
+import { NotFoundError, ValidationError } from "@/core/errors/domain-error";
 import { PrismaAkBulananRepository } from "@/infrastructure/database/repositories/PrismaAkBulananRepository";
 import { describeRunIf } from "./helpers/bun-compat";
 import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
@@ -12,13 +13,13 @@ import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
 const digit = (n: number) => randomUUID().replace(/\D/g, "").slice(0, n).padEnd(n, "0");
 const nipUji = () => `9${digit(17)}`; // NIP sintetis 18 digit
 
-/** Ambil `code` dari error Prisma yang lolos (atau null bila resolve). */
-async function codeDari(error: Promise<unknown>): Promise<string | null> {
+/** Tangkap error yang dilempar repo (undefined bila resolve). */
+async function galatDari(janji: Promise<unknown>): Promise<unknown> {
   try {
-    await error;
-    return null;
+    await janji;
+    return undefined;
   } catch (e) {
-    return (e as { code?: string }).code ?? null;
+    return e;
   }
 }
 
@@ -179,23 +180,26 @@ describeRunIf(databaseUrlUji)("PrismaAkBulananRepository (DB uji)", () => {
     expect(await s.prisma.akBulanan.count({ where: { id: dibuat.id } })).toBe(0);
   });
 
-  it("upsert dengan pegawai atau predikat tak dikenal menolak dengan FK P2003 mentah", async () => {
-    // perilaku saat ini: repo ini tidak memetakan error Prisma → error mentah lolos.
+  it("upsert dengan pegawai atau predikat tak dikenal menolak dengan ValidationError", async () => {
     expect(
-      await codeDari(
+      await galatDari(
         repo.upsert({
           pegawaiId: randomUUID(), tahun: 2099, bulan: 9, predikatSkpId: null,
           akManual: null, akFinal: 1, sumberAk: "SKP", catatan: null, createdBy: null,
         }),
       ),
-    ).toBe("P2003");
+    ).toBeInstanceOf(ValidationError);
     expect(
-      await codeDari(
+      await galatDari(
         repo.upsert({
           pegawaiId: s.p1.id, tahun: 2099, bulan: 9, predikatSkpId: randomUUID(),
           akManual: null, akFinal: 1, sumberAk: "SKP", catatan: null, createdBy: null,
         }),
       ),
-    ).toBe("P2003");
+    ).toBeInstanceOf(ValidationError);
+  });
+
+  it("delete id yang tidak ada menolak dengan NotFoundError", async () => {
+    expect(await galatDari(repo.delete(randomUUID()))).toBeInstanceOf(NotFoundError);
   });
 });

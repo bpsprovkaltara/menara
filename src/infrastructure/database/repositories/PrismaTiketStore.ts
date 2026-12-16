@@ -1,7 +1,7 @@
 /**
  * Modul: Infrastructure: PrismaTiketStore.ts
  * Tanggung jawab: Persistensi tiket layanan (spec §7). Setiap tulisan pada tiket
- * yang ada berjalan dalam satu transaksi dengan CAS `WHERE status = 'TERBUKA'`
+ * yang ada berjalan dalam satu transaksi dengan CAS status (lihat `tulisPadaTiketTerbuka`)
  * lebih dulu; baru setelah lolos entri, bacaan, dan audit ditulis (spec §7.4).
  * Tidak ada tulis ke Pegawai, tidak ada update/hapus entri (append-only).
  * Lampiran (ADR 0015): `isi` hanya dibaca oleh `ambilLampiran`; query lain
@@ -21,9 +21,20 @@ import type {
   TiketRingkasTautan,
   TiketRow,
   TulisPadaTiketTerbuka,
+  SelesaikanSuratTugasData,
+  UbahSuratTugasData,
+  UbahSuratTugasPetugasData,
+  KunciSuratTugasData,
+  BukaKunciSuratTugasData,
 } from "@/core/repositories/ITiketStore";
 import type { KriteriaAksesTiket } from "@/core/services/akses-tiket";
 import { recordAuditLog } from "@/core/services/audit-log";
+import type {
+  BidangPetugas,
+  SuratTugasDiubah,
+  SuratTugasTermuat,
+} from "@/core/services/surat-tugas";
+import { STATUS_AKTIF } from "@/core/services/tiket-transisi";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 
 const SELECT_TIKET = {
@@ -127,6 +138,62 @@ async function simpanLampiran(
   });
 }
 
+/** Kolom `@db.Date` dibaca/ditulis sebagai tengah malam UTC. */
+const keTanggal = (s: string) => new Date(`${s}T00:00:00Z`);
+const dariTanggal = (d: Date) => d.toISOString().slice(0, 10);
+
+function kolomSuratTugas(d: SuratTugasDiubah) {
+  return {
+    kegiatan: d.kegiatan,
+    lokasi: d.lokasi,
+    tanggalMulai: keTanggal(d.tanggalMulai),
+    tanggalSelesai: keTanggal(d.tanggalSelesai),
+    untuk: d.untuk,
+    rujukanPengirim: d.rujukanPengirim,
+    rujukanNomor: d.rujukanNomor,
+    rujukanTanggal: d.rujukanTanggal ? keTanggal(d.rujukanTanggal) : null,
+  };
+}
+
+function kolomPetugas(p: BidangPetugas) {
+  return {
+    menimbang: p.menimbang,
+    mengingat: p.mengingat,
+    nomor: p.nomor,
+    tanggalSurat: p.tanggalSurat ? keTanggal(p.tanggalSurat) : null,
+    penandatanganPegawaiId: p.penandatanganPegawaiId,
+    penandatanganSebutan: p.penandatanganSebutan,
+  };
+}
+
+/** Gagal di tengah transaksi: melempar membatalkan tulisan sebelumnya, `false` bila bukan galat lain. */
+class CasGagal extends Error {}
+
+async function dalamCas(prisma: PrismaClient, fn: (tx: Tx) => Promise<void>): Promise<boolean> {
+  try {
+    await prisma.$transaction(fn);
+    return true;
+  } catch (e) {
+    if (e instanceof CasGagal) return false;
+    throw e;
+  }
+}
+
+/** Kunci baris tiket lebih dulu: sunting, kunci, dan buka kunci saling menunggu. */
+async function casDiproses(tx: Tx, tiketId: string, data: Prisma.TiketUpdateManyMutationInput) {
+  const cas = await tx.tiket.updateMany({ where: { id: tiketId, status: "DIPROSES" }, data });
+  if (cas.count === 0) throw new CasGagal();
+}
+
+async function catatEntriPetugas(tx: Tx, tiketId: string, pegawaiId: string, isi: string, pada: Date) {
+  await tx.tiketEntri.create({
+    data: { tiketId, pengirimPegawaiId: pegawaiId, jenis: "PESAN", isi, createdAt: new Date() },
+  });
+  await catatBacaan(tx, tiketId, pegawaiId, pada);
+}
+
+const barisPenerima = (d: SuratTugasDiubah) => d.penerima.map((p, urutan) => ({ ...p, urutan }));
+
 /** Audit tanpa isi tiket (spec §13). */
 async function catatAudit(tx: Tx, tiketId: string, audit: AuditTiket) {
   await recordAuditLog(tx, {
@@ -190,7 +257,7 @@ export class PrismaTiketStore implements ITiketStore {
     if (!akses) return { rows: [], total: 0 };
     const where: Prisma.TiketWhereInput = {
       ...akses,
-      status: filter.kelompok === "TERBUKA" ? "TERBUKA" : { not: "TERBUKA" },
+      status: filter.kelompok === "TERBUKA" ? { in: [...STATUS_AKTIF] } : { notIn: [...STATUS_AKTIF] },
     };
     const [rows, total] = await Promise.all([
       this.prisma.tiket.findMany({
@@ -277,9 +344,191 @@ export class PrismaTiketStore implements ITiketStore {
         select: { id: true },
       });
       await simpanLampiran(tx, tiket.id, entri.id, input.lampiran);
+      if (input.suratTugas) {
+        await tx.suratTugas.create({
+          data: {
+            tiketId: tiket.id,
+            ...kolomSuratTugas(input.suratTugas),
+            menimbang: input.suratTugas.menimbang,
+            mengingat: input.suratTugas.mengingat,
+            penerima: { createMany: { data: barisPenerima(input.suratTugas) } },
+          },
+        });
+      }
       await catatBacaan(tx, tiket.id, input.dibuatOlehPegawaiId, input.pada);
       await catatAudit(tx, tiket.id, input.audit);
       return { id: tiket.id };
+    });
+  }
+
+  async muatSuratTugas(tiketId: string): Promise<SuratTugasTermuat | null> {
+    const baris = await this.prisma.suratTugas.findUnique({
+      where: { tiketId },
+      select: {
+        kegiatan: true,
+        lokasi: true,
+        tanggalMulai: true,
+        tanggalSelesai: true,
+        untuk: true,
+        rujukanPengirim: true,
+        rujukanNomor: true,
+        rujukanTanggal: true,
+        menimbang: true,
+        mengingat: true,
+        nomor: true,
+        tanggalSurat: true,
+        penandatanganPegawaiId: true,
+        penandatanganSebutan: true,
+        penandatanganNama: true,
+        siapTtdPada: true,
+        penerima: {
+          orderBy: { urutan: "asc" },
+          select: { jenis: true, pegawaiId: true, nama: true, nomorInduk: true, golongan: true, jabatan: true },
+        },
+      },
+    });
+    if (!baris) return null;
+    return {
+      ...baris,
+      tanggalMulai: dariTanggal(baris.tanggalMulai),
+      tanggalSelesai: dariTanggal(baris.tanggalSelesai),
+      rujukanTanggal: baris.rujukanTanggal && dariTanggal(baris.rujukanTanggal),
+      tanggalSurat: baris.tanggalSurat && dariTanggal(baris.tanggalSurat),
+      penandatanganSebutan: baris.penandatanganSebutan as SuratTugasTermuat["penandatanganSebutan"],
+    };
+  }
+
+  async ubahSuratTugasPetugas(input: UbahSuratTugasPetugasData): Promise<boolean> {
+    return dalamCas(this.prisma, async (tx) => {
+      const { tiketId, pada } = input;
+      await casDiproses(tx, tiketId, { judul: input.judul, updatedAt: pada });
+      const cas = await tx.suratTugas.updateMany({
+        where: { tiketId, siapTtdPada: null },
+        data: { ...kolomSuratTugas(input.data), ...kolomPetugas(input.petugas) },
+      });
+      if (cas.count === 0) throw new CasGagal();
+      await tx.suratTugasPenerima.deleteMany({ where: { tiketId } });
+      await tx.suratTugasPenerima.createMany({
+        data: barisPenerima(input.data).map((p) => ({ ...p, tiketId })),
+      });
+      await catatAudit(tx, tiketId, input.audit);
+    });
+  }
+
+  async kunciSuratTugas(input: KunciSuratTugasData): Promise<boolean> {
+    return dalamCas(this.prisma, async (tx) => {
+      const { tiketId, pada } = input;
+      await casDiproses(tx, tiketId, { menungguPetugasSejak: null, aktivitasPetugasTerakhir: pada });
+      const cas = await tx.suratTugas.updateMany({
+        where: {
+          tiketId,
+          siapTtdPada: null,
+          nomor: input.nomorDibaca,
+          tanggalSurat: input.tanggalSuratDibaca ? keTanggal(input.tanggalSuratDibaca) : null,
+        },
+        data: {
+          siapTtdPada: pada,
+          penandatanganPegawaiId: input.penandatanganPegawaiId,
+          penandatanganSebutan: input.penandatanganSebutan,
+          penandatanganNama: input.penandatanganNama,
+        },
+      });
+      if (cas.count === 0) throw new CasGagal();
+      // Hanya baris pegawai: data mitra tidak punya sumber lain untuk dibaca ulang.
+      for (const [urutan, p] of input.penerima.entries()) {
+        if (p.jenis !== "PEGAWAI") continue;
+        // Baris harus masih orang yang sama; sunting yang menyela menukar baris, jadi kunci batal.
+        const baris = await tx.suratTugasPenerima.updateMany({
+          where: { tiketId, urutan, jenis: "PEGAWAI", pegawaiId: p.pegawaiId },
+          data: { nama: p.nama, nomorInduk: p.nomorInduk, golongan: p.golongan, jabatan: p.jabatan },
+        });
+        if (baris.count !== 1) throw new CasGagal();
+      }
+      await catatEntriPetugas(tx, tiketId, input.penulisPegawaiId, input.entri, pada);
+      await catatAudit(tx, tiketId, input.audit);
+    });
+  }
+
+  async bukaKunciSuratTugas(input: BukaKunciSuratTugasData): Promise<boolean> {
+    return dalamCas(this.prisma, async (tx) => {
+      const { tiketId, pada } = input;
+      await casDiproses(tx, tiketId, { menungguPetugasSejak: null, aktivitasPetugasTerakhir: pada });
+      const cas = await tx.suratTugas.updateMany({
+        where: { tiketId, siapTtdPada: { not: null } },
+        data: { siapTtdPada: null, penandatanganNama: null },
+      });
+      if (cas.count === 0) throw new CasGagal();
+      await catatEntriPetugas(tx, tiketId, input.penulisPegawaiId, input.entri, pada);
+      await catatAudit(tx, tiketId, input.audit);
+    });
+  }
+
+  async selesaikanSuratTugas(input: SelesaikanSuratTugasData): Promise<boolean> {
+    return dalamCas(this.prisma, async (tx) => {
+      const { tiketId, pada, penulisPegawaiId } = input;
+      await casDiproses(tx, tiketId, {
+        status: "DIKABULKAN",
+        ditutupPada: pada,
+        menungguPetugasSejak: null,
+        aktivitasPetugasTerakhir: pada,
+      });
+      // Nilai tepat, bukan "tidak null": buka kunci lalu kunci ulang menghasilkan waktu lain.
+      const cas = await tx.suratTugas.updateMany({
+        where: { tiketId, siapTtdPada: input.siapTtdPadaDibaca },
+        data: { siapTtdPada: input.siapTtdPadaDibaca },
+      });
+      if (cas.count === 0) throw new CasGagal();
+      const pesan = await tx.tiketEntri.create({
+        data: { tiketId, pengirimPegawaiId: penulisPegawaiId, jenis: "PESAN", isi: input.entri, createdAt: new Date() },
+        select: { id: true },
+      });
+      await simpanLampiran(tx, tiketId, pesan.id, [input.lampiran]);
+      await tx.tiketEntri.create({
+        data: {
+          tiketId,
+          pengirimPegawaiId: penulisPegawaiId,
+          jenis: "PERUBAHAN_STATUS",
+          statusLama: "DIPROSES",
+          statusBaru: "DIKABULKAN",
+          createdAt: new Date(),
+        },
+      });
+      await catatBacaan(tx, tiketId, penulisPegawaiId, pada);
+      await catatAudit(tx, tiketId, input.audit);
+    });
+  }
+
+  async ubahSuratTugas(input: UbahSuratTugasData): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { tiketId, pada } = input;
+      // CAS tepat TERBUKA: sunting yang berpacu dengan "Proses" harus kalah.
+      const cas = await tx.tiket.updateMany({
+        where: { id: tiketId, status: "TERBUKA" },
+        data: { judul: input.judul, aktivitasPemilikTerakhir: pada },
+      });
+      if (cas.count === 0) return false;
+      await tx.tiket.updateMany({
+        where: { id: tiketId, menungguPetugasSejak: null },
+        data: { menungguPetugasSejak: pada },
+      });
+
+      await tx.suratTugas.update({ where: { tiketId }, data: kolomSuratTugas(input.data) });
+      await tx.suratTugasPenerima.deleteMany({ where: { tiketId } });
+      await tx.suratTugasPenerima.createMany({
+        data: barisPenerima(input.data).map((p) => ({ ...p, tiketId })),
+      });
+      await tx.tiketEntri.create({
+        data: {
+          tiketId,
+          pengirimPegawaiId: input.penulisPegawaiId,
+          jenis: "PESAN",
+          isi: input.entri,
+          createdAt: new Date(),
+        },
+      });
+      await catatBacaan(tx, tiketId, input.penulisPegawaiId, pada);
+      await catatAudit(tx, tiketId, input.audit);
+      return true;
     });
   }
 
@@ -287,10 +536,16 @@ export class PrismaTiketStore implements ITiketStore {
     input: TulisPadaTiketTerbuka,
   ): Promise<{ entriId: string } | null> {
     return this.prisma.$transaction(async (tx) => {
-      const { set, pada } = input;
+      const { set, pada, entri: e } = input;
+      const ubahStatus = e.jenis === "PERUBAHAN_STATUS" ? e : null;
       // CAS: baris dikunci sampai transaksi selesai, sehingga tulisan lain menunggu.
+      // Perubahan status memakai status tepat yang divalidasi: batal dari bacaan TERBUKA
+      // yang basi tidak boleh lolos setelah tiket DIPROSES.
       const cas = await tx.tiket.updateMany({
-        where: { id: input.tiketId, status: "TERBUKA" },
+        where: {
+          id: input.tiketId,
+          status: ubahStatus?.statusLama ?? { in: [...STATUS_AKTIF] },
+        },
         data: {
           ...(set.menungguPetugasSejak === null ? { menungguPetugasSejak: null } : {}),
           ...(set.menungguPetugasSejak === "now" ? { menungguPetugasSejak: pada } : {}),
@@ -316,10 +571,10 @@ export class PrismaTiketStore implements ITiketStore {
         data: {
           tiketId: input.tiketId,
           pengirimPegawaiId: input.penulisPegawaiId,
-          jenis: input.entri.jenis,
-          isi: input.entri.isi,
-          statusLama: input.entri.statusLama ?? null,
-          statusBaru: input.entri.statusBaru ?? null,
+          jenis: e.jenis,
+          isi: e.isi,
+          statusLama: ubahStatus?.statusLama ?? null,
+          statusBaru: ubahStatus?.statusBaru ?? null,
           createdAt: new Date(),
         },
         select: { id: true },
@@ -341,7 +596,7 @@ export class PrismaTiketStore implements ITiketStore {
 
   /**
    * Satu query berparameter (spec §12). `tanggapan`: tiket milik sendiri yang
-   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket TERBUKA yang dapat
+   * dijawab petugas setelah terakhir dibaca. `menunggu`: tiket `STATUS_AKTIF` yang dapat
    * dijawab pembaca dan dibalas pemilik setelah terakhir dibaca.
    */
   async hitungPemberitahuan(
@@ -375,7 +630,7 @@ export class PrismaTiketStore implements ITiketStore {
       k.tertutup || cabang.length === 0
         ? Prisma.sql`FALSE`
         : Prisma.sql`t.pemilik_pegawai_id <> ${k.pegawaiId}
-            AND t.status::text = 'TERBUKA'
+            AND t.status::text IN (${Prisma.join(STATUS_AKTIF)})
             AND t.menunggu_petugas_sejak IS NOT NULL
             AND ${belumDibaca(Prisma.sql`t.aktivitas_pemilik_terakhir`)}
             AND (${Prisma.join(cabang, " OR ")})`;

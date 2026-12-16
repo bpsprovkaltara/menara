@@ -14,6 +14,7 @@ export interface UnitKerjaProps {
   jenisSatker: JenisSatker | null;
   wilayah: string | null;
   jabatanKepalaId: string | null;
+  kotaPenetapan: string | null;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -73,6 +74,10 @@ export class UnitKerja {
 
   get jabatanKepalaId(): string | null {
     return this.props.jabatanKepalaId;
+  }
+
+  get kotaPenetapan(): string | null {
+    return this.props.kotaPenetapan;
   }
 
   get createdById(): string | null {

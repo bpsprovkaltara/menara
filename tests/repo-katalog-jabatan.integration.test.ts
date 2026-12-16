@@ -6,7 +6,8 @@
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "bun:test";
-import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { type PrismaClient } from "@/generated/prisma/client";
+import { ConflictError } from "@/core/errors/domain-error";
 import { PrismaKatalogJabatanStore } from "@/infrastructure/database/repositories/PrismaKatalogJabatanStore";
 import { normalisasiAlias } from "@/shared/utils/jabatan";
 import { describeRunIf } from "./helpers/bun-compat";
@@ -188,14 +189,14 @@ describeRunIf(databaseUrlUji)("PrismaKatalogJabatanStore (DB uji)", () => {
     expect(pemakaian?.satkerPemakai).toHaveLength(5);
     const semuaNama = namaSatker.map((n) => `${n} ${marker}`);
     expect(pemakaian?.satkerPemakai.every((s) => semuaNama.includes(s))).toBe(true);
-    // Perilaku aktual: _count menghitung semua formasi termasuk yang soft-deleted.
-    expect(pemakaian?.jumlahFormasi).toBe(7);
+    // _count hanya menghitung formasi aktif: 6 aktif, yang soft-deleted tidak ikut.
+    expect(pemakaian?.jumlahFormasi).toBe(6);
     expect(await store.findPemakaianJabatan(randomUUID())).toBeNull();
   });
 
   it("jumlahFormasi/jumlahPegawai di daftar katalog dihitung dari relasi", async () => {
     const baris = await cariDiKatalog(`${marker} Pengolah`);
-    expect(baris[0].jumlahFormasi).toBe(7);
+    expect(baris[0].jumlahFormasi).toBe(6);
     expect(baris[0].jumlahPegawai).toBe(0);
   });
 
@@ -225,15 +226,14 @@ describeRunIf(databaseUrlUji)("PrismaKatalogJabatanStore (DB uji)", () => {
     await store.deleteAliasById(sisip.id);
     expect(await store.findAliasById(sisip.id)).toBeNull();
 
-    // Alias sudah dipakai jabatan A (ejaan lusuh) → P2002 mentah (tanpa mapping).
+    // Alias sudah dipakai jabatan A (ejaan lusuh) → ConflictError.
     const err = await store
       .insertAlias({ jabatanId: jabatanB, alias: `ejaan lusuh ${marker.toLowerCase()}`, sumber: "ABK" })
       .catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-    expect((err as Prisma.PrismaClientKnownRequestError).code).toBe("P2002");
+    expect(err).toBeInstanceOf(ConflictError);
   });
 
-  it("insertJabatanDenganAlias menolak nama kanonis duplikat (P2002 mentah)", async () => {
+  it("insertJabatanDenganAlias menolak nama kanonis duplikat dengan ConflictError", async () => {
     const err = await store
       .insertJabatanDenganAlias({
         nama: `${marker} Pengolah Data`,
@@ -244,8 +244,7 @@ describeRunIf(databaseUrlUji)("PrismaKatalogJabatanStore (DB uji)", () => {
         aliasKanonis: `nama beda ${marker.toLowerCase()}`,
       })
       .catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-    expect((err as Prisma.PrismaClientKnownRequestError).code).toBe("P2002");
+    expect(err).toBeInstanceOf(ConflictError);
   });
 
   it("pengganti nomenklatur: setPenggantiJabatan tampil di daftar dan bisa dilepas", async () => {

@@ -22,7 +22,7 @@ import {
   tiketFake,
 } from "./helpers/layanan-fakes";
 
-function bangun(status: "TERBUKA" | "SELESAI" = "TERBUKA", konteksKab = KONTEKS_KAB_TERBUKA) {
+function bangun(status: "TERBUKA" | "DIPROSES" | "SELESAI" = "TERBUKA", konteksKab = KONTEKS_KAB_TERBUKA) {
   const fake = buatFakeTiketStore([tiketFake({ status })]);
   const useCase = new BalasTiket({
     tiket: fake.store,
@@ -91,6 +91,13 @@ describe("BalasTiket", () => {
     assert.ok(!hasil.ok && hasil.error instanceof ConflictError);
     assert.deepEqual(!hasil.ok && hasil.error.details, { alasan: "TIKET_DITUTUP" });
     assert.equal(fake.tulis.length, 0);
+  });
+
+  it("tiket DIPROSES masih dapat dibalas", async () => {
+    const { useCase, fake } = bangun("DIPROSES");
+    const hasil = await useCase.execute(balas("pemilik"));
+    assert.ok(hasil.ok);
+    assert.equal(fake.tulis.length, 1);
   });
 
   it("store mengembalikan null (kalah CAS): Conflict TIKET_DITUTUP", async () => {

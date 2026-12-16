@@ -3,20 +3,31 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # ready_for_review: drafts skip ci and e2e (see the job `if`), so marking a
+    # PR ready is what starts them.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  # New advisories land against unchanged deps; catch them on main daily
+  # instead of failing whichever PR runs next. Runs only the dependency audit.
+  schedule:
+    - cron: "17 22 * * *" # 06:17 WITA
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# event_name keeps the scheduled audit from cancelling a push-to-main run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # lint, typecheck, unit + integration dengan gate coverage, build (TESTING.md §8).
   ci:
-    runs-on: [self-hosted, bps6500]
+    # Draft PRs skip this job; `security` still runs so secrets are caught early.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -30,7 +41,10 @@ jobs:
           POSTGRES_DB: menara
         ports:
           - 5432/tcp
+        # Data on tmpfs: CREATE/DROP DATABASE force fsync-bound checkpoints that
+        # stall for 15-80 s on the shared runner disk and trip bun's 5 s hook timeout.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U menara"
           --health-interval 10s
           --health-timeout 5s
@@ -47,7 +61,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -115,8 +129,12 @@ jobs:
   # promosinya digest, bukan tag (ADR 0003 workspace). Playwright menyerang
   # container produksi, bukan `next start` dari source.
   e2e:
-    runs-on: [self-hosted, bps6500]
-    timeout-minutes: 20
+    # Draft PRs skip this job; `security` still runs so secrets are caught early.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
+    # Cold image builds on bps6500 take 10-14 min (3 min on ubuntu-latest);
+    # tests take ~4 min. 20 min cut off runs that were already promoting.
+    timeout-minutes: 30
     permissions:
       contents: read
 
@@ -130,7 +148,9 @@ jobs:
           POSTGRES_DB: menara_ci_e2e_test
         ports:
           - 5432/tcp
+        # Throwaway data on tmpfs, same reason as the ci job above.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U menara"
           --health-interval 10s
           --health-timeout 5s
@@ -189,7 +209,7 @@ jobs:
           bun-version-file: package.json
 
       # Playwright berjalan di Node (ADR 0001 workspace).
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -387,9 +407,9 @@ jobs:
             fi
           done
 
-  # Audit dependency  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
+  # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
   security:
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
     timeout-minutes: 20
 
     steps:
@@ -428,13 +448,14 @@ jobs:
           bun-version-file: package.json
 
       # High menolak dependency rentan; semua pengecualian resolusi didokumentasikan.
+      # The only step that runs on schedule/workflow_dispatch.
       - name: Dependency audit
         run: bun audit --audit-level=high
 
       # Binary resmi dipin versi dan checksum; gitleaks-action butuh lisensi org.
       # Scanner berikut tetap jalan walau audit gagal, agar semua temuan terlihat.
       - name: Install gitleaks
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
         env:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -461,14 +482,14 @@ jobs:
         run: gitleaks git --no-banner --redact --log-opts="HEAD" .
 
       - name: Set up Python for zizmor
-        if: ${{ !cancelled() }}
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       - name: zizmor
-        if: ${{ !cancelled() }}
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           # Tanpa GitHub Advanced Security: hasil sebagai anotasi, bukan SARIF.
           advanced-security: false

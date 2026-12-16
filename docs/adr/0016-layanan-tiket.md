@@ -42,7 +42,9 @@ Keputusan turunan (nomor D dari spec §6):
   + 8 karakter heksadesimal pertama dihitung di presenter. Tampilan itu tidak
   berurutan dan tidak membocorkan jumlah tiket.
 - **D13: CAS lebih dulu.** Setiap tulisan ke tiket berjalan dalam satu transaksi yang
-  diawali compare-and-set pada baris tiket (`WHERE status = 'TERBUKA'`). Balasan yang
+  diawali compare-and-set pada baris tiket: perubahan status memakai status lama yang
+  divalidasi (`WHERE status = statusLama`), tulisan lain `status IN STATUS_AKTIF`
+  (`TERBUKA`/`DIPROSES`, spec surat tugas §4). Balasan yang
   bersamaan dengan penutupan tidak pernah tersimpan sesudah entri status akhir. Bila
   CAS mengenai 0 baris, balasan mendapat `TIKET_DITUTUP` dan ubah status mendapat
   `STATUS_SUDAH_BERUBAH`.
@@ -68,12 +70,13 @@ Lainnya:
 ### Permintaan (R2)
 
 - Laci `PERMINTAAN` memakai tabel `tiket` yang sama, dengan `jenis_permintaan`
-  (`PERUBAHAN_DATA`, `SALINAN_SK`) dan, khusus perubahan data, `kategori_perubahan_data`
+  (`PERUBAHAN_DATA`, `SALINAN_SK`, `PERMINTAAN_SK`) dan, khusus perubahan data, `kategori_perubahan_data`
   (`PRESENSI`, `DATA_KEPEGAWAIAN`). Kecocokan laci, jenis, kategori, dan status dijaga
   CHECK di DB, bukan hanya di use case.
 - Status akhir permintaan: `DIKABULKAN`, `DITOLAK`, `DITERUSKAN` (khusus perubahan
   data, D26), `DIBATALKAN` (oleh pemilik). Aturan aktor, catatan wajib, dan syarat ada
   di satu tabel data `TRANSISI_TIKET`.
+- `PERMINTAAN_SK` (2026-12-10, permintaan SDM menerbitkan SK baru; label "Penerbitan SK", kartu "Permintaan SK") memakai aturan yang sama dengan `SALINAN_SK`; bedanya hanya tujuan: SK belum ada, bukan salinan SK yang sudah terbit. Tidak tersedia di alur "Buka permintaan" dari konsultasi.
 - `SALINAN_SK` ikut R2 (keputusan pemilik 2026-10-22): dikabulkan tanpa catatan wajib,
   tetapi hanya bila petugas sudah melampirkan berkas pada tiket itu
   (`LAMPIRAN_PETUGAS_WAJIB`). Pemeriksaan sebelum CAS tetap benar karena lampiran tidak
