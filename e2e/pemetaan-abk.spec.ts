@@ -39,9 +39,11 @@ test.describe("pemetaan ABK melalui UI", () => {
     await page.goto("/perencanaan");
     await page.getByRole("link", { name: "Pemetaan Nama ABK", exact: true }).click();
     await page.getByRole("button", { name: "Tambah pemetaan", exact: true }).click();
-    await page.getByLabel("Satker", { exact: true }).selectOption(satkerId);
+    await page.getByLabel("Satker", { exact: true }).click();
+    await page.getByRole("option", { name: /^6500\b/ }).click();
     await page.getByLabel("Nama sumber workbook").fill(source);
-    await page.getByLabel("Pegawai tujuan").selectOption(pegawaiId);
+    await page.getByLabel("Pegawai tujuan").click();
+    await page.getByRole("option", { name: /^Uji Pemetaan\b/ }).click();
     await page.getByLabel("Alasan pemetaan", { exact: true }).fill("Ejaan dikonfirmasi secara sintetis");
     await page.getByRole("button", { name: "Simpan pemetaan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Pemetaan disimpan");
