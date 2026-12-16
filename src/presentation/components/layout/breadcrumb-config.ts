@@ -55,8 +55,19 @@ export function buildCrumbs(
   navItems: NavItem[],
   overrides: Record<string, string>,
 ): Crumb[] {
-  // Indeks navItems by href untuk lookup O(1)
-  const navMap = new Map(navItems.map((n) => [n.href, n.label]));
+  // Indeks navItems (anak lebih dulu, lalu induk agar label modul induk menang
+  // atas anak pertama yang berbagi href sama seperti Ringkasan / Tiket Saya).
+  const navMap = new Map<string, string>();
+  for (const item of navItems) {
+    for (const child of item.children ?? []) {
+      if (child.href !== item.href) {
+        navMap.set(child.href, child.label);
+      }
+    }
+  }
+  for (const item of navItems) {
+    navMap.set(item.href, item.label);
+  }
 
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length === 0) return [];

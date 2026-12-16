@@ -35,16 +35,30 @@ export function shouldSearchEntities(role: string): boolean {
 }
 
 /**
- * Cocokkan query ke label navigasi. `navItems` sudah difilter per role di
- * Server Component layout, jadi tidak ada target yang bocor lintas role.
+ * Cocokkan query ke label navigasi (termasuk sub-halaman di `children`).
+ * `navItems` sudah difilter per role di Server Component layout, jadi tidak
+ * ada target yang bocor lintas role.
  */
 export function filterNavTargets(navItems: NavItem[], query: string): SearchTarget[] {
-  const q = query.trim().toLowerCase();
-  const matches = q
-    ? navItems.filter((item) => item.label.toLowerCase().includes(q))
-    : navItems;
+  const flat: SearchTarget[] = [];
+  for (const item of navItems) {
+    if (item.children && item.children.length > 0) {
+      for (const child of item.children) {
+        flat.push({ id: child.href, href: child.href, label: child.label, hint: item.label });
+      }
+    } else {
+      flat.push({ id: item.href, href: item.href, label: item.label });
+    }
+  }
 
-  return matches.map((item) => ({ id: item.href, href: item.href, label: item.label }));
+  const q = query.trim().toLowerCase();
+  if (!q) return flat;
+
+  return flat.filter(
+    (target) =>
+      target.label.toLowerCase().includes(q) ||
+      (target.hint?.toLowerCase().includes(q) ?? false),
+  );
 }
 
 export function buildEntityRequestUrl(endpoint: string, query: string): string {

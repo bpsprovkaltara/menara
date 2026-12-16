@@ -64,7 +64,7 @@ for (const email of ["superadmin@test.local", "admin@test.local"]) {
       await page.goto(PETUGAS);
       await expect(page).toHaveURL((url) => url.pathname === PETUGAS);
       await expect(page.getByRole("heading", { name: "Petugas Layanan" })).toBeVisible();
-      await expect(page.getByText("Belum ada petugas layanan.").first()).toBeVisible();
+      await expect(page.getByText("Belum ada petugas", { exact: true }).first()).toBeVisible();
       await periksaAksesibilitas(page);
     });
   });
@@ -193,4 +193,40 @@ test("akun nonaktif tidak bisa masuk", async ({ page }) => {
   await masuk(page, "nonaktif@test.local", TEST_PASSWORD);
   await expect(page.getByText("Email atau password salah")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test.describe("sidebar bertingkat mengikuti peran dan sinkronisasi tautan konten", () => {
+  test.use({ storageState: berkasStatus("admin@test.local") });
+
+  test("ADMIN: Kepegawaian sejajar, proses bertingkat, tautan Ringkasan KP memindahkan item aktif", async ({ page }) => {
+    await page.goto("/kenaikan-pangkat");
+    const sidebar = page.locator("aside").first();
+
+    // K3: Kepegawaian tetap sejajar.
+    await expect(sidebar.getByRole("link", { name: "Pegawai", exact: true })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Unit Kerja", exact: true })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Status Data", exact: true })).toBeVisible();
+
+    // Kenaikan Pangkat otomatis terbuka dan Ringkasan aktif.
+    await expect(sidebar.getByRole("button", { name: "Kenaikan Pangkat" })).toHaveAttribute("aria-expanded", "true");
+    await expect(sidebar.getByRole("link", { name: "Ringkasan", exact: true })).toHaveAttribute("aria-current", "page");
+
+    // Klik tautan di konten halaman utama -> item aktif di sidebar ikut berpindah ke Usulan KP.
+    await page.locator('main a[href="/kenaikan-pangkat/usulan?status=SIAP_USUL"]').click();
+    await expect(page).toHaveURL(/\/kenaikan-pangkat\/usulan\?status=SIAP_USUL$/);
+    await expect(sidebar.getByRole("link", { name: "Usulan KP", exact: true })).toHaveAttribute("aria-current", "page");
+  });
+});
+
+test.describe("KEPALA: anak Perencanaan terfilter sesuai peran", () => {
+  test.use({ storageState: berkasStatus("kepala@test.local") });
+
+  test("KEPALA hanya melihat sub-halaman Perencanaan yang diizinkan", async ({ page }) => {
+    await page.goto("/perencanaan/proyeksi");
+    const sidebar = page.locator("aside").first();
+    await expect(sidebar.getByRole("button", { name: "Perencanaan" })).toHaveAttribute("aria-expanded", "true");
+    await expect(sidebar.getByRole("link", { name: "Proyeksi", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(sidebar.getByRole("link", { name: "Peta Jabatan", exact: true })).toHaveCount(0);
+    await expect(sidebar.getByRole("link", { name: "Katalog Jabatan", exact: true })).toHaveCount(0);
+  });
 });

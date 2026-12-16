@@ -51,6 +51,7 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `kartu-filter-daftar` | [Kartu filter halaman daftar](./kartu-filter-daftar.md) | `journeys/kartu-filter-daftar.spec.ts` | ADMIN |
 | `rollout-ui` | [Rollout pola UI](./rollout-ui.md) | `journeys/rollout-ui.spec.ts` | ADMIN, SUPER_ADMIN, KEPALA, PEGAWAI |
 | `perbaikan-ui-kecil` | [Perbaikan UI kecil](./perbaikan-ui-kecil.md) | `journeys/perbaikan-ui-kecil.spec.ts` | ADMIN, SUPER_ADMIN |
+| `navigasi-sidebar` | [Navigasi sidebar bertingkat](./navigasi-sidebar.md) | `journeys/navigasi-sidebar.spec.ts` | ADMIN |
 | `layanan-surat-tugas` | [Naskah surat tugas oleh petugas](./layanan-surat-tugas.md) | `journeys/layanan-surat-tugas.spec.ts` | PEGAWAI (petugas), KEPALA (pemohon) |
 | `abk-kepala` | [Kondisi ABK unit](./abk-kepala.md) | `journeys/abk-kepala.spec.ts` | KEPALA |
 | `abk-konflik` | [Konflik ABK dan koreksi](./abk-konflik.md) | `journeys/abk-konflik.spec.ts` | ADMIN |

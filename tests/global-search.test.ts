@@ -34,6 +34,31 @@ describe("global search — target navigasi", () => {
   it("mengembalikan daftar kosong bila tidak ada yang cocok", () => {
     assert.deepEqual(filterNavTargets(navItems, "zzz"), []);
   });
+
+  it("meratakan anak navigasi bertingkat dan mencocokkan label anak maupun induknya", () => {
+    const nested: NavItem[] = [
+      {
+        href: "/perencanaan",
+        label: "Perencanaan",
+        icon: "perencanaan",
+        group: "proses",
+        children: [
+          { href: "/perencanaan", label: "Ringkasan" },
+          { href: "/perencanaan/peta-jabatan", label: "Peta Jabatan" },
+        ],
+      },
+    ];
+
+    assert.deepEqual(filterNavTargets(nested, "peta"), [
+      {
+        id: "/perencanaan/peta-jabatan",
+        href: "/perencanaan/peta-jabatan",
+        label: "Peta Jabatan",
+        hint: "Perencanaan",
+      },
+    ]);
+    assert.equal(filterNavTargets(nested, "perencanaan").length, 2);
+  });
 });
 
 describe("global search — gerbang role", () => {

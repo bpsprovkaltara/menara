@@ -76,4 +76,25 @@ describe("buildCrumbs", () => {
 
     assert.equal(crumbs[1]?.label, "Status Data");
   });
+
+  it("mempertahankan label induk modul dan memakai label anak pada navigasi bertingkat", () => {
+    const adminItems = buildNavItemsForRole(AppRole.ADMIN, { bolehAntrean: true });
+
+    assert.deepEqual(
+      buildCrumbs("/perencanaan", adminItems, {}).map((c) => c.label),
+      ["Perencanaan"],
+    );
+    assert.deepEqual(
+      buildCrumbs("/perencanaan/peta-jabatan", adminItems, {}).map((c) => c.label),
+      ["Perencanaan", "Peta Jabatan"],
+    );
+    assert.deepEqual(
+      buildCrumbs("/kenaikan-pangkat/usulan", adminItems, {}).map((c) => c.label),
+      ["Kenaikan Pangkat", "Usulan KP"],
+    );
+    assert.deepEqual(
+      buildCrumbs("/layanan/petugas", adminItems, {}).map((c) => c.label),
+      ["Layanan Kepegawaian", "Petugas Layanan"],
+    );
+  });
 });

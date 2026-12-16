@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AppShell } from "@/presentation/components/ui/app-shell";
 import { renderNavLink } from "@/presentation/lib/ds-link";
 import { SidebarFooter, type SidebarUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
 import { GlobalSearch } from "./global-search";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
+import { AppBreadcrumb } from "./app-breadcrumb";
 import type { NavItem } from "./nav-config";
 import { buildSidebarGroups, findActiveNavId, serializeCollapsed, SIDEBAR_COOKIE } from "./dashboard-shell-helpers";
 
@@ -52,6 +53,8 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const dari = searchParams.get("dari");
   const [collapsed, setCollapsedState] = useState(initialCollapsed);
   const setCollapsed = useCallback((next: boolean) => {
     setCollapsedState(next);
@@ -64,7 +67,7 @@ export function DashboardShell({
       <BreadcrumbLabelProvider>
         <AppShell
           groups={groups}
-          activeId={findActiveNavId(pathname, navItems)}
+          activeId={findActiveNavId(pathname, navItems, dari)}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
           renderLink={renderNavLink}
@@ -77,6 +80,7 @@ export function DashboardShell({
           topbarEnd={<NotificationBell role={user.role} />}
           mainClassName="menara-main-scroll overflow-x-hidden p-4 sm:p-6 lg:p-8"
         >
+          <AppBreadcrumb navItems={navItems} />
           {children}
         </AppShell>
       </BreadcrumbLabelProvider>

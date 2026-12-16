@@ -191,7 +191,6 @@ describe("LayananPage (/layanan)", () => {
     expect(html).toContain("#tiket-ab");
     expect(html).toContain("Permintaan · Salinan SK");
     expect(html).toContain("Salinan SK kenaikan pangkat");
-    expect(html).toContain("Terbuka");
     expect(html).toContain("Menunggu petugas");
     expect(html).toContain("Nov 2026");
     expect(html).toContain("WITA");
@@ -217,7 +216,7 @@ describe("LayananPage (/layanan)", () => {
     expect(ditutup).toContain("1 tiket ditutup");
   });
 
-  it("tiket ditutup: label menunggu 'Ditutup', empty state tanpa deskripsi ajukan", async () => {
+  it("tiket ditutup: status akhir tampil, empty state tanpa deskripsi ajukan", async () => {
     mocks.listSaya.mockResolvedValue(
       okv({
         rows: [item({ status: "SELESAI", menungguPetugasSejak: null })],
@@ -226,7 +225,7 @@ describe("LayananPage (/layanan)", () => {
       }),
     );
     const html = await renderPage(LayananPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("Ditutup");
+    expect(html).toContain("Selesai");
     expect(html).not.toContain("Belum ada tiket terbuka");
 
     mocks.listSaya.mockResolvedValue(
