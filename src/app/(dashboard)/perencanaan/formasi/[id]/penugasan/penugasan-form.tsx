@@ -21,9 +21,13 @@ type FormOutput = z.output<typeof createPenugasanJabatanSchema>;
 export function PenugasanForm({
   formasiId,
   pegawaiOptions,
+  onSuccess,
+  onCancel,
 }: {
   formasiId: string;
   pegawaiOptions: { id: string; nama: string; nip: string }[];
+  onSuccess?: () => void;
+  onCancel?: () => void;
 }) {
   const router = useRouter();
   const {
@@ -44,7 +48,14 @@ export function PenugasanForm({
   >({
     url: "/api/v1/penugasan-jabatan",
     method: "POST",
-    onSuccess: () => router.push(`/perencanaan/formasi/${formasiId}`),
+    onSuccess: () => {
+      if (onSuccess) {
+        onSuccess();
+        router.refresh();
+      } else {
+        router.push(`/perencanaan/formasi/${formasiId}`);
+      }
+    },
   });
 
   return (
@@ -108,7 +119,11 @@ export function PenugasanForm({
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.push(`/perencanaan/formasi/${formasiId}`)}
+          onClick={() =>
+            onCancel
+              ? onCancel()
+              : router.push(`/perencanaan/formasi/${formasiId}`)
+          }
         >
           Batal
         </Button>

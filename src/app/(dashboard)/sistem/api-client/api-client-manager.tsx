@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
+import { Label } from "@/presentation/components/ui/label";
 import {
   ConfirmDialog,
 } from "@/presentation/components/ui/confirm-action-dialog";
@@ -20,9 +22,16 @@ import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { FormDialog } from "@/presentation/components/ui/form-dialog";
 import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
-import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import {
+  ListToolbar,
+  type ListToolbarActiveFilter,
+} from "@/presentation/components/patterns/list-toolbar";
 import { FormField } from "@/presentation/components/forms/FormField";
-import { Checkbox, TextInput } from "@/presentation/components/forms/inputs";
+import {
+  Checkbox,
+  SelectInput,
+  TextInput,
+} from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
@@ -336,11 +345,23 @@ function RevokeClientButton({
 export function ApiClientManager({
   clients: initialClients,
   scopeOptions,
+  initialFilter = { q: "", status: "" },
 }: {
   clients: ApiClientRow[];
   scopeOptions: string[];
+  initialFilter?: { q: string; status: string };
 }) {
+  const router = useRouter();
   const [clients, setClients] = useState(initialClients);
+
+  function navigate(next: { q?: string; status?: string }) {
+    const merged = { ...initialFilter, ...next };
+    const params = new URLSearchParams();
+    if (merged.q.trim()) params.set("q", merged.q.trim());
+    if (merged.status) params.set("status", merged.status);
+    const qs = params.toString();
+    router.push(qs ? `/sistem/api-client?${qs}` : "/sistem/api-client");
+  }
 
   function upsert(client: ApiClientRow) {
     setClients((prev) => {
@@ -351,10 +372,45 @@ export function ApiClientManager({
     });
   }
 
+  const activeFilters: ListToolbarActiveFilter[] = [];
+  if (initialFilter.status) {
+    activeFilters.push({
+      key: "status",
+      label: `Status: ${initialFilter.status === "aktif" ? "Aktif" : "Dicabut"}`,
+      onRemove: () => navigate({ status: "" }),
+    });
+  }
+  const hasAnyFilter = Boolean(initialFilter.q || initialFilter.status);
+
   return (
     <div className="space-y-4">
       <ListToolbar
+        key={`${initialFilter.q}|${initialFilter.status}`}
         summary={`${clients.length} client · ${clients.filter((c) => statusOf(c) === "aktif").length} aktif`}
+        search={{
+          label: "Cari nama, deskripsi, atau prefix API client",
+          placeholder: "Cari nama atau prefix key…",
+          defaultValue: initialFilter.q,
+          onSubmit: (value) => navigate({ q: value }),
+        }}
+        filters={
+          <div className="space-y-1.5">
+            <Label htmlFor="filter-api-client-status">Status</Label>
+            <SelectInput
+              id="filter-api-client-status"
+              value={initialFilter.status}
+              onChange={(e) => navigate({ status: e.target.value })}
+            >
+              <option value="">Semua status</option>
+              <option value="aktif">Aktif</option>
+              <option value="dicabut">Dicabut</option>
+            </SelectInput>
+          </div>
+        }
+        activeFilters={activeFilters}
+        onReset={
+          hasAnyFilter ? () => navigate({ q: "", status: "" }) : undefined
+        }
         actions={<CreateClientSheet scopeOptions={scopeOptions} onCreated={upsert} />}
       />
 
@@ -376,8 +432,16 @@ export function ApiClientManager({
             {clients.length === 0 && (
               <TableEmpty
                 colSpan={8}
-                title="Belum ada API client"
-                description="Terbitkan client pertama lewat tombol di atas."
+                title={
+                  hasAnyFilter
+                    ? "Tidak ada API client yang cocok"
+                    : "Belum ada API client"
+                }
+                description={
+                  hasAnyFilter
+                    ? "Ubah kata kunci atau reset filter."
+                    : "Terbitkan client pertama lewat tombol di atas."
+                }
               />
             )}
             {clients.map((c) => {

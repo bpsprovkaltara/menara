@@ -289,6 +289,23 @@ describe("KelolaPenggunaPage (/sistem/pengguna)", () => {
     expect(html).toContain("Kelola Pengguna");
   });
 
+  it("searchParams q/role/status diteruskan ke use case; nilai tidak valid diabaikan", async () => {
+    mocks.listPengguna.mockResolvedValue(okv([]));
+    await renderPage(KelolaPenggunaPage, {
+      searchParams: searchParamsOf({ q: "  sari ", role: "ADMIN", status: "nonaktif" }),
+    });
+    expect(mocks.listPengguna).toHaveBeenLastCalledWith({
+      q: "sari",
+      role: "ADMIN",
+      isActive: false,
+    });
+
+    await renderPage(KelolaPenggunaPage, {
+      searchParams: searchParamsOf({ role: "BOGUS", status: "aneh" }),
+    });
+    expect(mocks.listPengguna).toHaveBeenLastCalledWith(undefined);
+  });
+
   it("error domain dari use case tidak ditelan", async () => {
     mocks.listPengguna.mockResolvedValue({ ok: false, error: new Error("gagal baca user") });
     await expect(renderPage(KelolaPenggunaPage)).rejects.toThrow("gagal baca user");
@@ -354,6 +371,22 @@ describe("ApiClientPage (/sistem/api-client)", () => {
     const html = await renderPage(ApiClientPage);
     expect(html).not.toContain("HASH-RAHASIA-JANGAN-BOCOR");
     expect(html).not.toContain("keyHash");
+  });
+
+  it("searchParams q/status diteruskan ke use case; nilai tidak valid diabaikan", async () => {
+    mocks.listApiClients.mockResolvedValue(okv([]));
+    await renderPage(ApiClientPage, {
+      searchParams: searchParamsOf({ q: "  suaraku ", status: "dicabut" }),
+    });
+    expect(mocks.listApiClients).toHaveBeenLastCalledWith({
+      q: "suaraku",
+      status: "DICABUT",
+    });
+
+    await renderPage(ApiClientPage, {
+      searchParams: searchParamsOf({ status: "bogus" }),
+    });
+    expect(mocks.listApiClients).toHaveBeenLastCalledWith(undefined);
   });
 
   it("error domain dari use case tidak ditelan", async () => {

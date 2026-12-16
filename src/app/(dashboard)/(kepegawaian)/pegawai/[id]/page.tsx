@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Briefcase, History, IdCard, KeyRound } from "lucide-react";
 import { requirePageRole } from "@/shared/lib/authz";
-import { resolveGetDetailPegawaiUseCase } from "@/application/composition/pegawai";
+import {
+  resolveGetDetailPegawaiUseCase,
+  resolveOpsiFormPegawaiUseCase,
+} from "@/application/composition/pegawai";
+import { unwrap } from "@/interface-adapters/http/unwrap";
 import { isErr } from "@/shared-kernel/result";
 import { AppRole } from "@/generated/prisma/enums";
 import { APP_ROLE_LABELS, canManageRole, canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
@@ -28,16 +32,18 @@ import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-them
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
 import { FormField } from "@/presentation/components/forms/FormField";
-import { Checkbox, TextInput } from "@/presentation/components/forms/inputs";
+import { Checkbox } from "@/presentation/components/forms/inputs";
 import { PegawaiDetailActions } from "../pegawai-detail-actions";
+import {
+  mapApiToFormValues,
+  type PegawaiFormOptions,
+} from "../pegawai-form-shared";
 import { HapusPegawai } from "./hapus-pegawai";
 import { RiwayatTimPanel } from "../../../riwayat-tim-panel";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
-import {
-  createPegawaiAccountAction,
-  updatePegawaiAccountRolesAction,
-} from "./account-actions";
+import { updatePegawaiAccountRolesAction } from "./account-actions";
 import { AccountStatusButton } from "./account-status-button";
+import { CreateAccountSheet } from "./create-account-sheet";
 
 const PAGE_SIZE = 10;
 
@@ -184,42 +190,15 @@ function AccountAccessPanel({
           </form>
         </div>
       ) : (
-        <form
-          action={createPegawaiAccountAction}
-          className="grid gap-3 sm:grid-cols-2"
-        >
-          <input type="hidden" name="pegawaiId" value={pegawaiId} />
-          <FormField label="Nama Akun" required>
-            <TextInput name="name" defaultValue={defaultName} required />
-          </FormField>
-          <FormField label="Email Login" required>
-            <TextInput
-              name="email"
-              type="email"
-              defaultValue={defaultEmail}
-              required
-            />
-          </FormField>
-          <FormField label="Password Awal" hint="Minimal 8 karakter" required>
-            <TextInput name="password" type="password" minLength={8} required />
-          </FormField>
-          <FormField label="Role">
-            <div className="flex flex-wrap gap-3">
-              {visibleRoles.map((role) => (
-                <Checkbox
-                  key={role}
-                  name="roles"
-                  value={role}
-                  label={APP_ROLE_LABELS[role]}
-                  defaultChecked={role === AppRole.PEGAWAI}
-                />
-              ))}
-            </div>
-          </FormField>
-          <div className="sm:col-span-2">
-            <Button type="submit">Buat Akun</Button>
-          </div>
-        </form>
+        <CreateAccountSheet
+          pegawaiId={pegawaiId}
+          defaultName={defaultName}
+          defaultEmail={defaultEmail}
+          roleOptions={visibleRoles.map((role) => ({
+            value: role,
+            label: APP_ROLE_LABELS[role],
+          }))}
+        />
       )}
     </SectionCard>
     </div>
@@ -241,17 +220,36 @@ export default async function PegawaiDetailPage({
   const session = await requirePageRole(HR_READ_ROLES);
   const writable = canWrite(session.user.role);
 
-  const detailResult = await resolveGetDetailPegawaiUseCase().execute({
-    id,
-    riwayatSkip: getPageSkip(riwayatPage, PAGE_SIZE),
-    riwayatTake: PAGE_SIZE,
-  });
+  const [detailResult, opsiResult] = await Promise.all([
+    resolveGetDetailPegawaiUseCase().execute({
+      id,
+      riwayatSkip: getPageSkip(riwayatPage, PAGE_SIZE),
+      riwayatTake: PAGE_SIZE,
+    }),
+    writable
+      ? resolveOpsiFormPegawaiUseCase().execute({ kecualiPegawaiId: id })
+      : Promise.resolve(null),
+  ]);
   // Pegawai terhapus/tidak ada → 404, bukan error boundary.
   if (isErr(detailResult)) notFound();
   const d = detailResult.value;
   const p = d.pegawai;
   const riwayatJabatan = d.riwayatJabatan;
   const totalRiwayatJabatan = d.totalRiwayatJabatan;
+
+  let editFormOptions: PegawaiFormOptions | null = null;
+  if (opsiResult) {
+    const opsi = unwrap(opsiResult);
+    editFormOptions = {
+      unitKerja: opsi.satker.map((s) => ({ id: s.id, nama: s.nama })),
+      jenjang: opsi.jenjang,
+      golongan: opsi.golongan,
+      atasan: opsi.atasan,
+    };
+  }
+  const editInitialValues = writable
+    ? mapApiToFormValues(p as unknown as Record<string, unknown>)
+    : null;
 
   const riwayatPageHref = (target: number) =>
     buildPageHref(
@@ -284,7 +282,16 @@ export default async function PegawaiDetailPage({
             </StatusBadge>
           </>
         }
-        actions={writable ? <PegawaiDetailActions pegawaiId={id} /> : undefined}
+        actions={
+          writable && editFormOptions && editInitialValues ? (
+            <PegawaiDetailActions
+              pegawaiId={id}
+              namaLengkap={p.namaLengkap}
+              initialValues={editInitialValues}
+              options={editFormOptions}
+            />
+          ) : undefined
+        }
       />
 
       <SectionCard title="Ringkasan">

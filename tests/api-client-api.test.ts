@@ -42,16 +42,25 @@ beforeEach(() => {
 describe("GET /api/v1/api-clients", () => {
   it("membatasi ke SUPER_ADMIN", async () => {
     mocks.list.mockResolvedValue(ok([]));
-    await GET();
+    await GET(new NextRequest("http://localhost:3000/api/v1/api-clients"));
     expect(mocks.requireRole).toHaveBeenCalledWith(["SUPER_ADMIN"]);
   });
 
   it("mengembalikan daftar tanpa hash", async () => {
     mocks.list.mockResolvedValue(ok([{ id: "c-1", name: "suaraku", keyPrefix: "mnr_abc" }]));
-    const res = await GET();
+    const res = await GET(new NextRequest("http://localhost:3000/api/v1/api-clients"));
     expect(res.status).toBe(200);
     const body = await res.text();
     expect(body).not.toContain("keyHash");
+  });
+
+  it("meneruskan query q dan status ke use case; status invalid diabaikan", async () => {
+    mocks.list.mockResolvedValue(ok([]));
+    await GET(new NextRequest("http://localhost:3000/api/v1/api-clients?q=suaraku&status=aktif"));
+    expect(mocks.list).toHaveBeenLastCalledWith({ q: "suaraku", status: "AKTIF" });
+
+    await GET(new NextRequest("http://localhost:3000/api/v1/api-clients?status=aneh"));
+    expect(mocks.list).toHaveBeenLastCalledWith(undefined);
   });
 });
 

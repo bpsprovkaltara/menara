@@ -75,8 +75,11 @@ test("perbaikan-ui-kecil: antrean KP, status usulan, atasan, nonaktifkan akun", 
 
   await page.getByRole("link", { name: `Lihat detail ${namaBaru}` }).click();
   await expect(page.getByRole("heading", { name: namaBaru, level: 1 })).toBeVisible();
-  await page.locator('input[name="password"]').fill("SandiSementara123!");
   await page.getByRole("button", { name: "Buat Akun" }).click();
+  const sheetAkun = page.getByRole("dialog", { name: "Buat Akun Login" });
+  await expect(sheetAkun).toBeVisible();
+  await sheetAkun.locator('input[name="password"]').fill("SandiSementara123!");
+  await sheetAkun.getByRole("button", { name: "Buat Akun" }).click();
   await expect(page.getByRole("button", { name: "Nonaktifkan Akun" })).toBeVisible();
   await admin.close();
 

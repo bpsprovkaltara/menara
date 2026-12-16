@@ -487,15 +487,18 @@ describe("PegawaiDetailPage", () => {
     expect(html).toContain("riwayatPage=2");
   });
 
-  it("aksi tulis (writable): ADMIN melihat Edit + bagian hapus; role non-tulis tidak", async () => {
+  it("aksi tulis (writable): ADMIN melihat tombol Edit + bagian hapus; role non-tulis tidak", async () => {
     const html = await renderPage(PegawaiDetailPage, props());
-    expect(html).toContain('href="/pegawai/pg-1/edit"');
+    expect(html).toContain(">Edit<");
+    expect(mocks.opsiForm).toHaveBeenCalledWith({ kecualiPegawaiId: "pg-1" });
     expect(html).toContain("Hapus pegawai dari sistem");
     expect(html).toContain("[hapus:198001012005011001]");
 
+    mocks.opsiForm.mockClear();
     mocks.requirePageRole.mockResolvedValue(sesi("KEPALA"));
     const kepala = await renderPage(PegawaiDetailPage, props());
-    expect(kepala).not.toContain('href="/pegawai/pg-1/edit"');
+    expect(kepala).not.toContain(">Edit<");
+    expect(mocks.opsiForm).not.toHaveBeenCalled();
     expect(kepala).not.toContain("Hapus pegawai dari sistem");
     expect(kepala).not.toContain("[hapus:");
   });
@@ -550,11 +553,11 @@ describe("PegawaiDetailPage", () => {
     expect(superAdmin).toContain(">Pegawai<");
   });
 
-  it("tanpa akun → form buat akun", async () => {
+  it("tanpa akun → pemicu Buat Akun dalam FormSheet", async () => {
     const html = await renderPage(PegawaiDetailPage, props());
+    expect(html).toContain("Pegawai ini belum memiliki akun login.");
     expect(html).toContain("Buat Akun");
-    expect(html).toContain("Password Awal");
-    expect(html).toContain('value="sari.dw@uji.test"'); // default email dari pegawai
+    expect(html).not.toContain("Password Awal"); // form kini di dalam FormSheet tertutup
   });
 
   it("akunWarning dari query dirender sebagai peringatan", async () => {

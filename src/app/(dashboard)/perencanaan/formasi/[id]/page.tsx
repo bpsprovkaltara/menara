@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus, Briefcase } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import {
   resolveGetFormasiDetailPageDataUseCase,
+  resolveGetKebutuhanFormDataUseCase,
+  resolveGetPenugasanFormDataUseCase,
 } from "@/application/composition/perencanaan";
 import { resolveRekomendasiPenugasanUseCase } from "@/application/composition/abk";
 import { resolveOpsiSatkerUseCase } from "@/application/composition/pegawai";
@@ -35,8 +37,12 @@ import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
 import { RekonsiliasiPegawaiPanel } from "./rekonsiliasi-pegawai-panel";
+import {
+  KebutuhanFormSheetButton,
+  PenugasanFormSheetButton,
+} from "./formasi-sheets";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { AppTablePagination, AppLinkButton } from "@/presentation/lib/ds-link";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 10;
 
@@ -68,24 +74,46 @@ export default async function FormasiDetailPage({
   const kebutuhanPage = parsePageParam(sp.kebutuhanPage);
   const penugasanPage = parsePageParam(sp.penugasanPage);
 
-  const [dataResult, satkerResult, rekomendasi] = await Promise.all([
-    resolveGetFormasiDetailPageDataUseCase().execute({
-      formasiId: id,
-      kebutuhanSkip: getPageSkip(kebutuhanPage, PAGE_SIZE),
-      kebutuhanTake: PAGE_SIZE,
-      penugasanSkip: getPageSkip(penugasanPage, PAGE_SIZE),
-      penugasanTake: PAGE_SIZE,
-    }),
-    resolveOpsiSatkerUseCase().execute(),
-    resolveRekomendasiPenugasanUseCase().execute(id, 8),
-  ]);
+  const tahunDefault = new Date().getFullYear();
+  const [dataResult, satkerResult, rekomendasi, kebutuhanFormResult, penugasanFormResult] =
+    await Promise.all([
+      resolveGetFormasiDetailPageDataUseCase().execute({
+        formasiId: id,
+        kebutuhanSkip: getPageSkip(kebutuhanPage, PAGE_SIZE),
+        kebutuhanTake: PAGE_SIZE,
+        penugasanSkip: getPageSkip(penugasanPage, PAGE_SIZE),
+        penugasanTake: PAGE_SIZE,
+      }),
+      resolveOpsiSatkerUseCase().execute(),
+      resolveRekomendasiPenugasanUseCase().execute(id, 8),
+      resolveGetKebutuhanFormDataUseCase().execute({
+        formasiId: id,
+        tahun: tahunDefault,
+      }),
+      resolveGetPenugasanFormDataUseCase().execute({ formasiId: id }),
+    ]);
   const data = unwrap(dataResult);
   const { formasi, kebutuhan, totalKebutuhan, penugasan, totalPenugasan, jabatanKatalog } =
     data;
   const satker = unwrap(satkerResult).satker;
   const rekomendasiRows = unwrap(rekomendasi);
+  const kebutuhanFormData = unwrap(kebutuhanFormResult);
+  const penugasanFormData = unwrap(penugasanFormResult);
 
   if (!formasi) notFound();
+
+  const jenjangOptions = kebutuhanFormData.jenjangOptions;
+  const jenjangIdByNama = new Map(jenjangOptions.map((j) => [j.nama, j.id]));
+  const defaultKebutuhan = kebutuhanFormData.existing ?? {
+    tahun: tahunDefault,
+    kebutuhan: 0,
+    detail: [],
+  };
+  const pegawaiPenugasanOptions = penugasanFormData.pegawaiOptions.map((row) => ({
+    id: row.id,
+    nama: row.namaLengkap,
+    nip: row.nip,
+  }));
 
   const pageHref = (pageParam: string, target: number) =>
     buildPageHref(
@@ -145,14 +173,12 @@ export default async function FormasiDetailPage({
         title="Kebutuhan per Tahun"
         description="Selisih aktual = kebutuhan − pegawai aktif efektif tahun itu."
         action={
-          <AppLinkButton
-            variant="outline"
-            size="sm"
-            iconLeft={<Plus className="h-4 w-4" />}
-            href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
-          >
-            Set Kebutuhan
-          </AppLinkButton>
+          <KebutuhanFormSheetButton
+            formasiId={formasi.id}
+            jabatanNama={formasi.jabatanNama}
+            jenjangOptions={jenjangOptions}
+            defaults={defaultKebutuhan}
+          />
         }
         noPadding
       >
@@ -175,14 +201,12 @@ export default async function FormasiDetailPage({
                   title="Belum ada angka kebutuhan tahunan"
                   description="Tetapkan kebutuhan lewat tombol Set Kebutuhan di atas."
                   action={
-                    <AppLinkButton
-                      size="sm"
-                      variant="outline"
-                      iconLeft={<Plus className="h-4 w-4" />}
-                      href={`/perencanaan/formasi/${formasi.id}/kebutuhan`}
-                    >
-                      Set Kebutuhan
-                    </AppLinkButton>
+                    <KebutuhanFormSheetButton
+                      formasiId={formasi.id}
+                      jabatanNama={formasi.jabatanNama}
+                      jenjangOptions={jenjangOptions}
+                      defaults={defaultKebutuhan}
+                    />
                   }
                 />
               )}
@@ -219,12 +243,26 @@ export default async function FormasiDetailPage({
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link
-                        href={`/perencanaan/formasi/${formasi.id}/kebutuhan?tahun=${k.tahun}`}
-                        className="text-xs text-primary hover:underline"
-                      >
-                        Ubah
-                      </Link>
+                      <KebutuhanFormSheetButton
+                        formasiId={formasi.id}
+                        jabatanNama={formasi.jabatanNama}
+                        jenjangOptions={jenjangOptions}
+                        defaults={{
+                          tahun: k.tahun,
+                          kebutuhan: k.kebutuhan,
+                          detail: k.detail
+                            .map((d) => {
+                              const jenjangJabatanId = jenjangIdByNama.get(d.jenjangNama);
+                              return jenjangJabatanId
+                                ? { jenjangJabatanId, jumlah: d.jumlah }
+                                : null;
+                            })
+                            .filter((d): d is { jenjangJabatanId: string; jumlah: number } => d !== null),
+                        }}
+                        label="Ubah"
+                        triggerVariant="ghost"
+                        showIcon={false}
+                      />
                     </TableCell>
                   </TableRow>
                 );
@@ -256,14 +294,11 @@ export default async function FormasiDetailPage({
         title="Penugasan Jabatan"
         description="Pegawai yang menempati formasi ini."
         action={
-          <AppLinkButton
-            variant="outline"
-            size="sm"
-            iconLeft={<Plus className="h-4 w-4" />}
-            href={`/perencanaan/formasi/${formasi.id}/penugasan`}
-          >
-            Tambah Penugasan
-          </AppLinkButton>
+          <PenugasanFormSheetButton
+            formasiId={formasi.id}
+            jabatanNama={formasi.jabatanNama}
+            pegawaiOptions={pegawaiPenugasanOptions}
+          />
         }
         noPadding
       >
@@ -285,14 +320,11 @@ export default async function FormasiDetailPage({
                   title="Belum ada penugasan"
                   description="Tambahkan penugasan lewat tombol di atas."
                   action={
-                    <AppLinkButton
-                      size="sm"
-                      variant="outline"
-                      iconLeft={<Plus className="h-4 w-4" />}
-                      href={`/perencanaan/formasi/${formasi.id}/penugasan`}
-                    >
-                      Tambah Penugasan
-                    </AppLinkButton>
+                    <PenugasanFormSheetButton
+                      formasiId={formasi.id}
+                      jabatanNama={formasi.jabatanNama}
+                      pegawaiOptions={pegawaiPenugasanOptions}
+                    />
                   }
                 />
               )}

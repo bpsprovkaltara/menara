@@ -22,6 +22,8 @@ const mocks = hoisted(() => ({
   listPeriode: vi.fn(),
   pageData: vi.fn(),
   formasiData: vi.fn(),
+  kebutuhanFormData: vi.fn(),
+  penugasanFormData: vi.fn(),
   saran: vi.fn(),
   rekomendasi: vi.fn(),
   opsiSatker: vi.fn(),
@@ -49,6 +51,8 @@ vi.mock("@/application/composition/periode-perencanaan", () => ({
 vi.mock("@/application/composition/perencanaan", () => ({
   resolveGetRencanaPeriodePageDataUseCase: () => ({ execute: mocks.pageData }),
   resolveGetFormasiDetailPageDataUseCase: () => ({ execute: mocks.formasiData }),
+  resolveGetKebutuhanFormDataUseCase: () => ({ execute: mocks.kebutuhanFormData }),
+  resolveGetPenugasanFormDataUseCase: () => ({ execute: mocks.penugasanFormData }),
 }));
 vi.mock("@/application/composition/abk", () => ({
   resolveSaranPromosiUseCase: () => ({ execute: mocks.saran }),
@@ -83,6 +87,17 @@ vi.mock("../src/app/(dashboard)/perencanaan/formasi/[id]/inline-buttons", () => 
 }));
 vi.mock("../src/app/(dashboard)/perencanaan/formasi/[id]/rekonsiliasi-pegawai-panel", () => ({
   RekonsiliasiPegawaiPanel: () => "[rekonsiliasi]",
+}));
+vi.mock("../src/app/(dashboard)/perencanaan/formasi/[id]/formasi-sheets", () => ({
+  KebutuhanFormSheetButton: ({
+    label = "Set Kebutuhan",
+    defaults,
+  }: {
+    label?: string;
+    defaults: { tahun: number };
+  }) => `[sheet-kebutuhan:${label}:${defaults.tahun}]`,
+  PenugasanFormSheetButton: ({ label = "Tambah Penugasan" }: { label?: string }) =>
+    `[sheet-penugasan:${label}]`,
 }));
 vi.mock("@/presentation/components/layout/set-breadcrumb-label", () => ({
   SetBreadcrumbLabel: () => null,
@@ -249,6 +264,22 @@ beforeEach(() => {
   );
   mocks.pageData.mockResolvedValue(okv(pageDataHasil()));
   mocks.formasiData.mockResolvedValue(okv(formasiDataHasil()));
+  mocks.kebutuhanFormData.mockResolvedValue(
+    okv({
+      formasi: formasiDataHasil().formasi,
+      jenjangOptions: [
+        { id: "jj-1", nama: "Muda" },
+        { id: "jj-2", nama: "Pertama" },
+      ],
+      existing: null,
+    }),
+  );
+  mocks.penugasanFormData.mockResolvedValue(
+    okv({
+      formasi: formasiDataHasil().formasi,
+      pegawaiOptions: [{ id: "p-9", namaLengkap: "Budi", nip: "1990" }],
+    }),
+  );
   mocks.saran.mockResolvedValue(
     okv([
       {
@@ -483,7 +514,8 @@ describe("FormasiDetailPage", () => {
     // 2026: kebutuhan 5, terisi 3 → kekurangan +2; rincian jenjang digabung.
     expect(html).toContain("+2");
     expect(html).toContain("Muda: 3 · Pertama: 2");
-    expect(html).toContain('kebutuhan?tahun=2026');
+    expect(html).toContain("[sheet-kebutuhan:Ubah:2026]");
+    expect(html).toContain("[sheet-penugasan:Tambah Penugasan]");
     // 2027: kebutuhan 4, terisi 6 → kelebihan -2; tanpa rincian → em dash.
     expect(html).toContain("-2");
     expect(html).toContain("—");
@@ -554,6 +586,12 @@ describe("FormasiDetailPage", () => {
     vi.clearAllMocks();
     mocks.requirePageRole.mockResolvedValue({ user: { id: "u-1", role: "ADMIN" } });
     mocks.formasiData.mockResolvedValue(okv(formasiDataHasil()));
+    mocks.kebutuhanFormData.mockResolvedValue(
+      okv({ formasi: formasiDataHasil().formasi, jenjangOptions: [], existing: null }),
+    );
+    mocks.penugasanFormData.mockResolvedValue(
+      okv({ formasi: formasiDataHasil().formasi, pegawaiOptions: [] }),
+    );
     mocks.rekomendasi.mockResolvedValue(okv([]));
     mocks.opsiSatker.mockResolvedValue({ ok: false, error: new Error("opsi satker gagal") });
     await expect(renderPage(FormasiDetailPage, props())).rejects.toThrow("opsi satker gagal");

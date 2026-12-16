@@ -27,6 +27,12 @@ export interface PenggunaRow {
   pegawaiId: string | null;
 }
 
+export interface PenggunaFilter {
+  q?: string;
+  role?: AppRole;
+  isActive?: boolean;
+}
+
 /**
  * Port query read-only halaman sistem (log audit & kelola pengguna).
  * Implementasi Prisma ada di infrastructure/database/repositories/.
@@ -38,5 +44,5 @@ export interface ISistemPageQuery {
   /** Nama user untuk id tertentu — kolom Aktor di Log Audit. */
   findUserNamesByIds(ids: string[]): Promise<Map<string, string>>;
   /** User aktif (belum soft-delete) dengan daftar perannya. */
-  listPengguna(): Promise<PenggunaRow[]>;
+  listPengguna(filter?: PenggunaFilter): Promise<PenggunaRow[]>;
 }

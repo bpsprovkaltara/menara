@@ -27,10 +27,16 @@ export function PegawaiEditForm({
   pegawaiId,
   initialValues,
   options,
+  variant = "page",
+  onSuccess,
+  onCancel,
 }: {
   pegawaiId: string;
   initialValues: PegawaiFormValues;
   options: PegawaiFormOptions;
+  variant?: "page" | "sheet";
+  onSuccess?: () => void;
+  onCancel?: () => void;
 }) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(0);
@@ -51,7 +57,11 @@ export function PegawaiEditForm({
     url: `/api/v1/pegawai/${pegawaiId}`,
     method: "PATCH",
     onSuccess: () => {
-      router.push(`/pegawai/${pegawaiId}`);
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        router.push(`/pegawai/${pegawaiId}`);
+      }
       router.refresh();
     },
   });
@@ -111,14 +121,18 @@ export function PegawaiEditForm({
   const handleCancelClick = (e: React.MouseEvent) => {
     if (isUnsaved && !window.confirm("Perubahan belum disimpan akan hilang. Batalkan?")) {
       e.preventDefault();
+      return;
     }
+    onCancel?.();
   };
+
+  const isSheet = variant === "sheet";
 
   return (
     <form onSubmit={handleSubmit((v) => submit(buildPayload(v, true, options)))}>
       {/* Padding body dikelola di sini (CardContent p-0) agar footer sticky
           flush ke tepi card tanpa negative margin. */}
-      <div className="space-y-6 px-6 pb-4 pt-6">
+      <div className={isSheet ? "space-y-6 pb-4" : "space-y-6 px-6 pb-4 pt-6"}>
         <FormStepper
           steps={[...EDIT_STEPS]}
           currentStep={currentStep}
@@ -156,12 +170,24 @@ export function PegawaiEditForm({
         )}
       </div>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 px-6 py-4 backdrop-blur">
-        <Button variant="outline" asChild>
-          <Link href={`/pegawai/${pegawaiId}`} onClick={handleCancelClick}>
+      <div
+        className={
+          isSheet
+            ? "sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 py-4 backdrop-blur"
+            : "sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/95 px-6 py-4 backdrop-blur"
+        }
+      >
+        {onCancel ? (
+          <Button type="button" variant="outline" onClick={handleCancelClick}>
             Batal
-          </Link>
-        </Button>
+          </Button>
+        ) : (
+          <Button variant="outline" asChild>
+            <Link href={`/pegawai/${pegawaiId}`} onClick={handleCancelClick}>
+              Batal
+            </Link>
+          </Button>
+        )}
         <div className="flex items-center gap-3">
           <span className="hidden text-sm text-content-tertiary sm:inline">
             Langkah {currentStep + 1}/{EDIT_STEPS.length}

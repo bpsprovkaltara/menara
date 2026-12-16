@@ -10,8 +10,13 @@ export type ApiClientCreateInput = {
   createdById: string | null;
 };
 
+export type ApiClientListFilter = {
+  q?: string;
+  status?: "AKTIF" | "DICABUT";
+};
+
 export interface IApiClientRepository {
-  list(): Promise<ApiClient[]>;
+  list(filter?: ApiClientListFilter): Promise<ApiClient[]>;
   findById(id: string): Promise<ApiClient | null>;
   findByName(name: string): Promise<ApiClient | null>;
   findByKeyHash(keyHash: string): Promise<ApiClient | null>;

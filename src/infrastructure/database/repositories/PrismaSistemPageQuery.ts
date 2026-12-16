@@ -9,6 +9,7 @@ import type {
   AuditLogFilter,
   AuditLogRow,
   ISistemPageQuery,
+  PenggunaFilter,
   PenggunaRow,
 } from "@/core/repositories/ISistemPageQuery";
 
@@ -53,9 +54,22 @@ export class PrismaSistemPageQuery implements ISistemPageQuery {
     return new Map(users.map((u) => [u.id, u.name]));
   }
 
-  async listPengguna(): Promise<PenggunaRow[]> {
+  async listPengguna(filter?: PenggunaFilter): Promise<PenggunaRow[]> {
+    const q = filter?.q?.trim();
     const users = await this.prisma.user.findMany({
-      where: { deletedAt: null },
+      where: {
+        deletedAt: null,
+        ...(filter?.isActive !== undefined ? { isActive: filter.isActive } : {}),
+        ...(filter?.role ? { roles: { some: { role: filter.role } } } : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: "insensitive" } },
+                { email: { contains: q, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
       include: { roles: { select: { role: true } } },
     });
