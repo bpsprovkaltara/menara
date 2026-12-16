@@ -38,13 +38,14 @@ test.describe("pemetaan ABK melalui UI", () => {
     test.setTimeout(180_000);
     await page.goto("/perencanaan");
     await page.getByRole("link", { name: "Pemetaan Nama ABK", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah pemetaan", exact: true }).click();
     await page.getByLabel("Satker", { exact: true }).selectOption(satkerId);
     await page.getByLabel("Nama sumber workbook").fill(source);
     await page.getByLabel("Pegawai tujuan").selectOption(pegawaiId);
     await page.getByLabel("Alasan pemetaan", { exact: true }).fill("Ejaan dikonfirmasi secara sintetis");
     await page.getByRole("button", { name: "Simpan pemetaan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Pemetaan disimpan");
-    await expect(page.getByText(source + " → Uji Pemetaan", { exact: true })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: source })).toContainText("Uji Pemetaan");
     await editReason(page, "Peninjauan kedua sintetis");
     const saved = await query("SELECT id,alasan FROM abk_name_mapping WHERE nama_sumber=$1", [source]);
     expect(saved.rows).toHaveLength(1);
