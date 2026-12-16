@@ -1,18 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Network,
   ListTree,
   Info,
-  User,
-  Building2,
-  ExternalLink,
   AlertTriangle,
+  Search,
 } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
+import { Input } from "@/presentation/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { SelectInput } from "@/presentation/components/forms/inputs";
 import {
   EChart,
   hslUntukECharts,
@@ -24,10 +25,7 @@ import type {
   PohonNode,
   PohonUnitKerjaResult,
 } from "@/core/use-cases/unit-kerja/PohonUnitKerja";
-
-type UnitTanpaData = PohonUnitKerjaResult["unitTanpaData"][number];
-
-type Terpilih = { node: PohonNode } | { unit: UnitTanpaData };
+import { PanelDetail, PilihBaris, type Terpilih } from "./panel-detail";
 
 interface WarnaKind {
   SATKER: string;
@@ -44,31 +42,6 @@ interface DatumTree {
   children?: DatumTree[];
   itemStyle: { color: string };
 }
-
-/**
- * Sebab seorang pegawai belum terpetakan. Ditulis dari sudut pandang apa yang
- * harus dikerjakan operator, dan jujur soal apa yang sebenarnya belum ada:
- * baris penugasannya, bukan jabatannya.
- */
-const KETERANGAN_ALASAN: Record<string, string> = {
-  ADA_KURSI_KOSONG:
-    "Ada formasi yang cocok di satker ini dan masih kosong — tinggal dibuatkan penugasannya lewat Peta Jabatan.",
-  TANPA_KURSI_KOSONG:
-    "Formasi yang cocok di satker ini sudah terisi semua, atau belum ada sama sekali. Butuh formasi baru, bukan penempatan.",
-  JABATAN_TIDAK_DIKENAL:
-    "Teks jabatan pegawai ini belum tertaut ke katalog jabatan — biasanya karena isinya keterangan umum seperti \"Staf\". Jabatan sebenarnya perlu ditetapkan lebih dulu.",
-};
-
-const KETERANGAN_LUAR_FORMASI: Record<string, string> = {
-  "Belum terpetakan":
-    "Pegawai aktif yang belum punya baris penugasan ke formasi mana pun di satker ini. Jabatannya bisa saja sudah tercatat — yang belum ada adalah penugasannya.",
-  Konflik:
-    "Penugasan pegawai ini bertabrakan dengan formasi satker lain; sumber konflik tercantum di Peta Jabatan.",
-  "Tugas belajar":
-    "Pegawai sedang tugas belajar sehingga tidak ditempatkan pada formasi.",
-  "Status tidak lengkap":
-    "Data kepegawaian belum lengkap sehingga belum bisa dipetakan.",
-};
 
 // Warna node pada bagan DAN titik pada daftar — dua view berbagi satu kosakata
 // (satu sumber: token --chart-1..5). Bagan memakai triplet HSL mentah (parser
@@ -106,39 +79,20 @@ function Titik({ kelas }: { kelas: string }) {
   return <span className={`h-2 w-2 shrink-0 rounded-full ${kelas}`} aria-hidden />;
 }
 
-function PilihBaris({
-  aktif,
-  children,
-  onClick,
-}: {
-  aktif: boolean;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={aktif}
-      className={`w-full rounded-md px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
-        aktif
-          ? "bg-brand-primary/10 text-content-primary"
-          : "text-content-secondary hover:bg-muted/60 hover:text-content-primary"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 function DaftarNode({
   node,
   terpilihId,
   onPilih,
+  terbuka = false,
+  atensi = [],
 }: {
   node: PohonNode;
   terpilihId: string | null;
   onPilih: (node: PohonNode) => void;
+  /** Buka semua cabang (mis. saat hasil pencarian). */
+  terbuka?: boolean;
+  /** Hanya node SATKER — penanda yang perlu ditindaklanjuti. */
+  atensi?: string[];
 }) {
   const [satkerId, isSatker] = node.kind === "SATKER"
     ? [node.id.slice("satker:".length), true]
@@ -164,7 +118,7 @@ function DaftarNode({
 
   return (
     <li>
-      <details open={isSatker}>
+      <details open={isSatker || terbuka}>
         <summary
           id={isSatker ? `unit-${satkerId}` : undefined}
           onClick={() => onPilih(node)}
@@ -181,6 +135,11 @@ function DaftarNode({
           <span className="ml-2 text-xs text-muted-foreground">
             {node.jumlahPegawai} pegawai
           </span>
+          {atensi.map((teks) => (
+            <StatusBadge key={teks} variant="pending" className="ml-2 align-middle">
+              {teks}
+            </StatusBadge>
+          ))}
         </summary>
         {node.anak.length > 0 && (
           <ul className="ml-3 border-l border-border pl-2">
@@ -190,6 +149,7 @@ function DaftarNode({
                 node={anak}
                 terpilihId={terpilihId}
                 onPilih={onPilih}
+                terbuka={terbuka}
               />
             ))}
           </ul>
@@ -199,281 +159,50 @@ function DaftarNode({
   );
 }
 
-function PanelDetail({
-  terpilih,
-  satkerMeta,
-  onPilih,
-}: {
-  terpilih: Terpilih | null;
-  satkerMeta: PohonUnitKerjaResult["satkerMeta"];
-  onPilih: (node: PohonNode) => void;
-}) {
-  if (!terpilih) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Pilih node pada daftar untuk melihat detail.
-      </p>
-    );
-  }
-
-  if ("unit" in terpilih) {
-    const unit = terpilih.unit;
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden />
-          <h3 className="text-sm font-semibold text-content-primary">
-            {unit.name}
-          </h3>
-        </div>
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Kode</dt>
-            <dd className="text-content-primary">{unit.code}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Level</dt>
-            <dd className="text-content-primary">{unit.level}</dd>
-          </div>
-        </dl>
-        <p className="text-xs text-muted-foreground">
-          Unit ini tidak punya pegawai aktif maupun kode BPS sehingga tidak
-          muncul pada bagan organisasi.
-        </p>
-      </div>
-    );
-  }
-
-  const node = terpilih.node;
-
-  if (node.kind === "SATKER") {
-    const unitKerjaId = node.id.slice("satker:".length);
-    const meta = satkerMeta[unitKerjaId];
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden />
-          <h3 className="text-sm font-semibold text-content-primary">
-            {node.label}
-          </h3>
-        </div>
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Kode satker</dt>
-            <dd className="text-content-primary">{node.keterangan ?? "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Jumlah pegawai</dt>
-            <dd className="text-content-primary">{node.jumlahPegawai}</dd>
-          </div>
-        </dl>
-        <dl className="space-y-1 border-t border-border pt-3 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Kepala satker</dt>
-            <dd className="text-content-primary">
-              {meta?.kepalaNama ? (
-                <span>{meta.kepalaNama}</span>
-              ) : (
-                <StatusBadge variant="outline">Belum ditetapkan</StatusBadge>
-              )}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Jabatan kepala</dt>
-            <dd className="text-content-primary">{meta?.namaSlot ?? "—"}</dd>
-          </div>
-        </dl>
-        {meta?.drift && (
-          <p className="flex items-start gap-1.5 text-xs text-content-secondary">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
-            <span>
-              Kepala tercatat bukan pengisi jabatan kepala saat ini.
-            </span>
-          </p>
-        )}
-        <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
-          <Link
-            href="/perencanaan/peta-jabatan"
-            className="inline-flex items-center gap-1 text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-          >
-            Kelola penetapan kepala di Peta Jabatan
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          </Link>
-          {meta && (
-            <Link
-              href={`/unit-kerja/${meta.unitKerjaId}`}
-              className="inline-flex items-center gap-1 text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-            >
-              Buka profil unit kerja
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (node.kind === "PITA") {
-    return (
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-content-primary">
-          {node.label}
-        </h3>
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Jumlah formasi</dt>
-            <dd className="text-content-primary">{node.anak.length}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Jumlah pegawai</dt>
-            <dd className="text-content-primary">{node.jumlahPegawai}</dd>
-          </div>
-        </dl>
-      </div>
-    );
-  }
-
-  if (node.kind === "FORMASI") {
-    return (
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-content-primary">
-          {node.label}
-        </h3>
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Pengisian</dt>
-            <dd className="text-content-primary">{node.keterangan}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Jumlah pegawai</dt>
-            <dd className="text-content-primary">{node.jumlahPegawai}</dd>
-          </div>
-        </dl>
-        {node.anak.length > 0 && (
-          <div className="space-y-1 border-t border-border pt-3">
-            <p className="text-xs font-medium text-muted-foreground">Pengisi</p>
-            <ul className="space-y-1">
-              {node.anak.map((anak) => (
-                <li key={anak.id}>
-                  <PilihBaris
-                    aktif={false}
-                    onClick={() => onPilih(anak)}
-                  >
-                    <span className="font-medium">{anak.label}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {anak.keterangan}
-                    </span>
-                  </PilihBaris>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (node.kind === "PEGAWAI") {
-    const pegawaiId = node.id.split(":").at(-1) ?? "";
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <User className="h-4 w-4 text-muted-foreground" aria-hidden />
-          <h3 className="text-sm font-semibold text-content-primary">
-            {node.label}
-          </h3>
-        </div>
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Jabatan</dt>
-            <dd className="text-content-primary">{node.keterangan ?? "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">NIP</dt>
-            <dd className="font-mono text-content-primary">{node.nip ?? "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Status pemetaan</dt>
-            <dd>
-              {node.statusPemetaan ? (
-                <StatusBadge variant="outline">
-                  {node.statusPemetaan.replaceAll("_", " ").toLowerCase()}
-                </StatusBadge>
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-        </dl>
-        {node.alasanBelumTerpetakan &&
-          KETERANGAN_ALASAN[node.alasanBelumTerpetakan] && (
-            <p className="rounded-lg bg-surface-sunken p-3 text-sm text-content-secondary">
-              {KETERANGAN_ALASAN[node.alasanBelumTerpetakan]}
-            </p>
-          )}
-        {node.alasanBelumTerpetakan === "ADA_KURSI_KOSONG" && (
-          <Link
-            href="/perencanaan/peta-jabatan"
-            className="inline-flex items-center gap-1 text-sm text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-          >
-            Buka Peta Jabatan untuk menempatkan
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          </Link>
-        )}
-        <Link
-          href={`/pegawai/${pegawaiId}`}
-          className="inline-flex items-center gap-1 text-sm text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-        >
-          Buka detail pegawai
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-content-primary">
-        {node.label}
-      </h3>
-      <dl className="space-y-1 text-sm">
-        <div className="flex justify-between gap-2">
-          <dt className="text-muted-foreground">Jumlah pegawai</dt>
-          <dd className="text-content-primary">{node.jumlahPegawai}</dd>
-        </div>
-      </dl>
-      <p className="text-xs text-muted-foreground">
-        {KETERANGAN_LUAR_FORMASI[node.label] ??
-          "Pegawai berada di luar formasi jabatan."}
-      </p>
-      {node.anak.length > 0 && (
-        <ul className="space-y-1 border-t border-border pt-3">
-          {node.anak.map((anak) => (
-            <li key={anak.id}>
-              <PilihBaris aktif={false} onClick={() => onPilih(anak)}>
-                <span className="font-medium">{anak.label}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {anak.keterangan}
-                </span>
-              </PilihBaris>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+/** Hal yang perlu ditindaklanjuti pada satu satker; kosong berarti aman. */
+function atensiSatker(
+  node: PohonNode,
+  satkerMeta: PohonUnitKerjaResult["satkerMeta"]
+): string[] {
+  const atensi: string[] = [];
+  const kosong = node.kekuranganFormasi ?? 0;
+  if (kosong > 0) atensi.push(`${kosong} kursi kosong`);
+  const luar = node.anak
+    .filter((anak) => anak.kind === "LUAR_FORMASI")
+    .reduce((sum, anak) => sum + anak.jumlahPegawai, 0);
+  if (luar > 0) atensi.push(`${luar} luar formasi`);
+  if (satkerMeta[node.id.slice("satker:".length)]?.drift) atensi.push("Kepala tidak sesuai");
+  return atensi;
 }
 
 /**
- * Struktur satker → pita → formasi → pegawai. Daftar `<details>` adalah
- * representasi utama (keyboard, screen reader, dan target anchor deep link
- * `/unit-kerja#unit-<id>`); bagan ECharts tersedia lewat toggle "Lihat bagan"
- * untuk eksplorasi visual dengan mouse (zoom/pan, mekar per cabang).
+ * Subtree yang memuat kata kunci (label, keterangan, atau NIP) beserta
+ * leluhurnya; node yang cocok membawa seluruh anaknya. `null` bila tak ada.
+ */
+function saringPohon(node: PohonNode, kunci: string): PohonNode | null {
+  const cocok = [node.label, node.keterangan, node.nip].some((teks) =>
+    teks?.toLowerCase().includes(kunci)
+  );
+  if (cocok) return node;
+  const anak = node.anak
+    .map((n) => saringPohon(n, kunci))
+    .filter((n): n is PohonNode => n !== null);
+  return anak.length > 0 ? { ...node, anak } : null;
+}
+
+/**
+ * Struktur satker → pita → formasi → pegawai dalam satu kartu dengan dua
+ * tampilan bergantian. Daftar `<details>` adalah representasi utama (keyboard,
+ * screen reader, dan target anchor deep link `/unit-kerja#unit-<id>`); bagan
+ * ECharts untuk eksplorasi visual dengan mouse (zoom/pan, mekar per cabang).
  */
 export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
+  const router = useRouter();
   const [warna, setWarna] = useState<WarnaKind | null>(null);
   const [terpilih, setTerpilih] = useState<Terpilih | null>(null);
-  const [tampilkanBagan, setTampilkanBagan] = useState(false);
+  const [tampilan, setTampilan] = useState("daftar");
+  const [cari, setCari] = useState("");
+  const [hanyaAtensi, setHanyaAtensi] = useState(false);
 
   useEffect(() => {
     // getComputedStyle butuh DOM (SSR-guard) — lihat top-skor-chart.tsx
@@ -497,6 +226,24 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
     return peta;
   }, [hasil]);
 
+  const atensiPerSatker = useMemo(
+    () => new Map(hasil.pohon.map((node) => [node.id, atensiSatker(node, hasil.satkerMeta)])),
+    [hasil]
+  );
+  const jumlahAtensi = hasil.pohon.filter(
+    (node) => (atensiPerSatker.get(node.id)?.length ?? 0) > 0
+  ).length;
+
+  const kunci = cari.trim().toLowerCase();
+  const pohonTampil = useMemo(
+    () =>
+      hasil.pohon
+        .filter((node) => !hanyaAtensi || (atensiPerSatker.get(node.id)?.length ?? 0) > 0)
+        .map((node) => (kunci ? saringPohon(node, kunci) : node))
+        .filter((node): node is PohonNode => node !== null),
+    [hasil, hanyaAtensi, atensiPerSatker, kunci]
+  );
+
   const terpilihId = terpilih && "node" in terpilih ? terpilih.node.id : null;
 
   const option = useMemo<EChartOption | null>(() => {
@@ -514,6 +261,9 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
           type: "tree",
           data: [akar],
           layout: "orthogonal",
+          // Ruang untuk label akar (di kiri) dan daun (di kanan) agar tidak terpotong.
+          left: 120,
+          right: 200,
           orient: "LR",
           initialTreeDepth: 1,
           roam: true,
@@ -528,16 +278,127 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
     };
   }, [warna, hasil]);
 
+  const pilihTahun =
+    hasil.tahunTersedia.length > 1 ? (
+      <SelectInput
+        aria-label="Tahun ABK"
+        value={String(hasil.tahun)}
+        onChange={(e) => router.push(`/unit-kerja?tahun=${e.target.value}`)}
+        className="h-9 min-h-9 w-24"
+      >
+        {hasil.tahunTersedia.map((t) => (
+          <option key={t} value={String(t)}>
+            {t}
+          </option>
+        ))}
+      </SelectInput>
+    ) : null;
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="min-w-0 space-y-6">
-        {tampilkanBagan && (
-          <SectionCard
-            title="Bagan organisasi"
-            description="Klik node untuk memekarkan cabang dan membuka detail. Gulir untuk zoom dan geser."
-            icon={<Network />}
-            noPadding
-          >
+      <Tabs value={tampilan} onValueChange={setTampilan} className="min-w-0">
+        <SectionCard
+          title={tampilan === "bagan" ? "Bagan organisasi" : "Daftar unit kerja"}
+          description={
+            tampilan === "bagan"
+              ? "Klik node untuk memekarkan cabang dan membuka detail. Gulir untuk zoom dan geser."
+              : "Struktur satker → pita jabatan → formasi → pegawai."
+          }
+          icon={tampilan === "bagan" ? <Network /> : <ListTree />}
+          noPadding
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {pilihTahun}
+              <TabsList aria-label="Tampilan unit kerja">
+                <TabsTrigger value="daftar" className="gap-1.5">
+                  <ListTree aria-hidden className="size-4" />
+                  Daftar
+                </TabsTrigger>
+                <TabsTrigger value="bagan" className="gap-1.5">
+                  <Network aria-hidden className="size-4" />
+                  Bagan
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          }
+        >
+          <TabsContent value="daftar" className="mt-0 px-4 pb-4 sm:px-6 sm:pb-6">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div className="relative min-w-0 flex-1 basis-56">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  aria-label="Cari pegawai, formasi, atau satker"
+                  placeholder="Cari pegawai, NIP, formasi, atau satker…"
+                  value={cari}
+                  onChange={(e) => setCari(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant={hanyaAtensi ? "default" : "outline"}
+                aria-pressed={hanyaAtensi}
+                onClick={() => setHanyaAtensi((v) => !v)}
+                disabled={jumlahAtensi === 0 && !hanyaAtensi}
+              >
+                <AlertTriangle aria-hidden />
+                Perlu perhatian ({jumlahAtensi})
+              </Button>
+            </div>
+            {pohonTampil.length === 0 ? (
+              <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+                Tidak ada unit, formasi, atau pegawai yang cocok.
+              </p>
+            ) : (
+              // Remount saat kata kunci berubah agar cabang yang cocok terbuka.
+              <ul key={kunci} className="space-y-1">
+                {pohonTampil.map((node) => (
+                  <DaftarNode
+                    key={node.id}
+                    node={node}
+                    terpilihId={terpilihId}
+                    onPilih={(n) => setTerpilih({ node: n })}
+                    terbuka={kunci !== ""}
+                    atensi={atensiPerSatker.get(node.id) ?? []}
+                  />
+                ))}
+              </ul>
+            )}
+            {!kunci && !hanyaAtensi && hasil.unitTanpaData.length > 0 && (
+              <div className="mt-4 border-t border-border pt-4">
+                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <Info className="h-3.5 w-3.5" aria-hidden />
+                  Tanpa pegawai dan tanpa kode BPS
+                </h3>
+                <ul className="space-y-1">
+                  {hasil.unitTanpaData.map((unit) => (
+                    <li
+                      key={unit.id}
+                      id={`unit-${unit.id}`}
+                      className="scroll-mt-24 rounded-md target:ring-2 target:ring-brand-accent/40"
+                    >
+                      <PilihBaris
+                        aktif={Boolean(terpilih && "unit" in terpilih && terpilih.unit.id === unit.id)}
+                        onClick={() => setTerpilih({ unit })}
+                      >
+                        <span className="font-medium">{unit.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {unit.code} · level {unit.level}
+                        </span>
+                      </PilihBaris>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="bagan" className="mt-0">
             <div className="overflow-x-auto">
               {option ? (
                 <EChart
@@ -566,64 +427,9 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
                 </span>
               ))}
             </div>
-          </SectionCard>
-        )}
-
-        <SectionCard
-          title="Daftar unit kerja"
-          description="Struktur satker → pita jabatan → formasi → pegawai."
-          icon={<ListTree />}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setTampilkanBagan((v) => !v)}
-            >
-              <Network aria-hidden />
-              {tampilkanBagan ? "Sembunyikan bagan" : "Lihat bagan"}
-            </Button>
-          }
-        >
-          <ul className="space-y-1">
-            {hasil.pohon.map((node) => (
-              <DaftarNode
-                key={node.id}
-                node={node}
-                terpilihId={terpilihId}
-                onPilih={(n) => setTerpilih({ node: n })}
-              />
-            ))}
-          </ul>
-          {hasil.unitTanpaData.length > 0 && (
-            <div className="mt-4 border-t border-border pt-4">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <Info className="h-3.5 w-3.5" aria-hidden />
-                Tanpa pegawai dan tanpa kode BPS
-              </h3>
-              <ul className="space-y-1">
-                {hasil.unitTanpaData.map((unit) => (
-                  <li
-                    key={unit.id}
-                    id={`unit-${unit.id}`}
-                    className="scroll-mt-24 rounded-md target:ring-2 target:ring-brand-accent/40"
-                  >
-                    <PilihBaris
-                      aktif={Boolean(terpilih && "unit" in terpilih && terpilih.unit.id === unit.id)}
-                      onClick={() => setTerpilih({ unit })}
-                    >
-                      <span className="font-medium">{unit.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {unit.code} · level {unit.level}
-                      </span>
-                    </PilihBaris>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          </TabsContent>
         </SectionCard>
-      </div>
+      </Tabs>
 
       <div className="lg:sticky lg:top-24 lg:self-start">
         <SectionCard title="Detail" description="Node yang dipilih">

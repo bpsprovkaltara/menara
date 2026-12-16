@@ -2,20 +2,12 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  UserPlus,
-  Send,
-  ClipboardList,
-  ArrowLeftRight,
-  TriangleAlert,
-  CircleCheck,
-  type LucideIcon,
-} from "lucide-react";
+import { TriangleAlert, CircleCheck } from "lucide-react";
 import { cn } from "@/presentation/lib/utils";
 import { SatkerFilterChips, type SatkerChipItem } from "@/presentation/components/app/satker-filter-chips";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { STATUS_KEPEGAWAIAN_LABELS } from "@/shared/constants";
-import { swapContent, staggerContainer, staggerItem, tapScale } from "@/shared/lib/motion";
+import { swapContent } from "@/shared/lib/motion";
 import {
   hitungPemenuhan,
   ringkasAtensiPemenuhan,
@@ -23,7 +15,6 @@ import {
   type SegmenPemenuhan,
 } from "./dashboard-presenters";
 import type { SatkerAgregat, SatkerInfo } from "@/core/use-cases/dashboard/RingkasanStatistikSDM";
-import { AppLinkButton } from "@/presentation/lib/ds-link";
 
 // Urutan tetap 2×2 (baris 1: PNS, CPNS — baris 2: PPPK, PNS TB), bukan urutan
 // kemunculan di data (Map bisa datang dalam urutan apa saja).
@@ -191,16 +182,6 @@ function StatusKolom({ perStatusKepegawaian }: { perStatusKepegawaian: SatkerAgr
   );
 }
 
-// Didefinisikan di modul client (LucideIcon tidak bisa diserialisasi
-// server→client) — page hanya mengirim flag showQuickActions. Rute Master
-// Unit Kerja belum punya halaman — diganti Mutasi Pegawai.
-const QUICK_ACTIONS: { label: string; href: string; icon: LucideIcon }[] = [
-  { label: "Kelola Pegawai", href: "/pegawai", icon: UserPlus },
-  { label: "Usulan KP", href: "/kenaikan-pangkat/usulan", icon: Send },
-  { label: "Rekap ABK", href: "/perencanaan", icon: ClipboardList },
-  { label: "Mutasi Pegawai", href: "/mutasi/pegawai", icon: ArrowLeftRight },
-];
-
 /**
  * Hero band: "Saya melihat apa?" — konteks satker ditetapkan di satu tempat
  * (chips), semua section di bawah mengikuti pilihan ini.
@@ -222,7 +203,6 @@ export function DashboardHero({
   agregat,
   pemenuhan,
   tahunAbk,
-  showQuickActions,
 }: {
   sapaan: string;
   namaUser: string;
@@ -232,7 +212,6 @@ export function DashboardHero({
   agregat: SatkerAgregat;
   pemenuhan: PemenuhanSlice | null;
   tahunAbk: number | null;
-  showQuickActions?: boolean;
 }) {
   const totalDisplay = useCountUp(agregat.total);
   const lk = agregat.perJenisKelamin.find((k) => k.kode === "LK")?.jumlah ?? 0;
@@ -275,8 +254,8 @@ export function DashboardHero({
       </div>
 
       {/* Satu momen motion untuk seluruh region yang bergantung slice — bukan
-          tiga entrance identik seperti versi sebelumnya. Chips dan aksi cepat
-          di luar: keduanya tidak berubah saat satker diganti. */}
+          tiga entrance identik seperti versi sebelumnya. Chips di luar: tidak
+          berubah saat satker diganti. */}
       <AnimatePresence mode="wait">
         <motion.div
           key={sliceKey}
@@ -349,31 +328,6 @@ export function DashboardHero({
         </motion.div>
       </AnimatePresence>
 
-      {showQuickActions && (
-        <nav
-          aria-label="Aksi cepat"
-          className="mt-4 border-t border-[hsl(var(--warm-cream))]/15 pt-4"
-        >
-          <motion.div
-            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-            variants={staggerContainer}
-            initial="hidden"
-            animate="visible"
-          >
-            {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
-              <motion.div key={href} variants={staggerItem} whileTap={tapScale}>
-                <AppLinkButton
-                  href={href}
-                  iconLeft={<Icon className="h-4 w-4 shrink-0 text-[hsl(var(--warm-accent))]" />}
-                  className="min-h-11 w-full justify-center whitespace-normal sm:w-auto sm:justify-start border border-[hsl(var(--warm-cream))]/15 bg-[hsl(var(--warm-cream))]/10 px-3 py-2 text-center leading-tight text-[hsl(var(--warm-fg))] transition-colors hover:border-[hsl(var(--warm-cream))]/25 hover:bg-[hsl(var(--warm-cream))]/20 focus-visible:ring-2 focus-visible:ring-[hsl(var(--warm-accent))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--warm-900))]"
-                >
-                  {label}
-                </AppLinkButton>
-              </motion.div>
-            ))}
-          </motion.div>
-        </nav>
-      )}
     </div>
   );
 }

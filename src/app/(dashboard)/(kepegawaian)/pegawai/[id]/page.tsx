@@ -1,16 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Award,
-  Briefcase,
-  CalendarClock,
-  GraduationCap,
-  History,
-  IdCard,
-  KeyRound,
-  User,
-} from "lucide-react";
+import { Briefcase, History, IdCard, KeyRound } from "lucide-react";
 import { requirePageRole } from "@/shared/lib/authz";
 import { resolveGetDetailPegawaiUseCase } from "@/application/composition/pegawai";
 import { isErr } from "@/shared-kernel/result";
@@ -32,7 +23,6 @@ import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
-import { KpiCard } from "@/presentation/components/ui/kpi-card";
 import { DetailHero } from "@/presentation/components/app/detail-hero";
 import { resolveHeroTheme } from "@/presentation/components/app/detail-hero-theme";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
@@ -45,9 +35,9 @@ import { RiwayatTimPanel } from "../../../riwayat-tim-panel";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   createPegawaiAccountAction,
-  togglePegawaiAccountStatusAction,
   updatePegawaiAccountRolesAction,
 } from "./account-actions";
+import { AccountStatusButton } from "./account-status-button";
 
 const PAGE_SIZE = 10;
 
@@ -67,6 +57,29 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
       <dd className="mt-0.5 text-sm font-medium text-content-primary">
         {value ?? "-"}
       </dd>
+    </div>
+  );
+}
+
+/** Satu angka ringkas; helper opsional di bawahnya. */
+function Metrik({
+  label,
+  value,
+  helper,
+}: {
+  label: string;
+  value: ReactNode;
+  helper?: ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-content-tertiary">{label}</dt>
+      <dd className="mt-0.5 truncate text-base font-semibold text-content-primary">
+        {value}
+      </dd>
+      {helper && (
+        <dd className="mt-0.5 truncate text-xs text-content-tertiary">{helper}</dd>
+      )}
     </div>
   );
 }
@@ -144,18 +157,12 @@ function AccountAccessPanel({
             />
           </dl>
 
-          <form action={togglePegawaiAccountStatusAction}>
-            <input type="hidden" name="pegawaiId" value={pegawaiId} />
-            <input type="hidden" name="userId" value={account.id} />
-            <input
-              type="hidden"
-              name="isActive"
-              value={account.isActive ? "false" : "true"}
-            />
-            <Button type="submit">
-              {account.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun"}
-            </Button>
-          </form>
+          <AccountStatusButton
+            pegawaiId={pegawaiId}
+            userId={account.id}
+            isActive={account.isActive}
+            nama={account.name}
+          />
 
           <form action={updatePegawaiAccountRolesAction} className="space-y-3">
             <input type="hidden" name="pegawaiId" value={pegawaiId} />
@@ -258,7 +265,7 @@ export default async function PegawaiDetailPage({
   const usia = hitungUsia(p.tanggalLahir);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SetBreadcrumbLabel label={p.namaLengkap} />
       <DetailHero
         title={p.namaLengkap}
@@ -280,36 +287,34 @@ export default async function PegawaiDetailPage({
         actions={writable ? <PegawaiDetailActions pegawaiId={id} /> : undefined}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          title="Masa Kerja"
-          value={formatDurasi(masaKerja)}
-          helper={`TMT CPNS ${fmtDate(p.tmtCpns)}`}
-          icon={<CalendarClock />}
-        />
-        <KpiCard
-          title="Golongan"
-          value={p.golongan || "-"}
-          helper={`TMT Golongan ${fmtDate(p.tmtGolongan)}`}
-          icon={<Award />}
-        />
-        <KpiCard
-          title="Usia"
-          value={usia != null ? `${usia} tahun` : "-"}
-          helper={
-            p.tempatLahir || p.tanggalLahir
-              ? `${p.tempatLahir ?? "-"}, ${fmtDate(p.tanggalLahir)}`
-              : undefined
-          }
-          icon={<User />}
-        />
-        <KpiCard
-          title="Pendidikan"
-          value={p.pendidikanTerakhir || "-"}
-          helper={`Ijazah ${fmtDate(p.tglIjazah)}`}
-          icon={<GraduationCap />}
-        />
-      </div>
+      <SectionCard title="Ringkasan">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+          <Metrik
+            label="Masa Kerja"
+            value={formatDurasi(masaKerja)}
+            helper={`TMT CPNS ${fmtDate(p.tmtCpns)}`}
+          />
+          <Metrik
+            label="Golongan"
+            value={p.golongan || "-"}
+            helper={`TMT Golongan ${fmtDate(p.tmtGolongan)}`}
+          />
+          <Metrik
+            label="Usia"
+            value={usia != null ? `${usia} tahun` : "-"}
+            helper={
+              p.tempatLahir || p.tanggalLahir
+                ? `${p.tempatLahir ?? "-"}, ${fmtDate(p.tanggalLahir)}`
+                : undefined
+            }
+          />
+          <Metrik
+            label="Pendidikan"
+            value={p.pendidikanTerakhir || "-"}
+            helper={`Ijazah ${fmtDate(p.tglIjazah)}`}
+          />
+        </dl>
+      </SectionCard>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -403,7 +408,7 @@ export default async function PegawaiDetailPage({
               value={
                 d.atasan ? (
                   <Link
-                    href={`/pegawai/`}
+                    href={`/pegawai/${d.atasan.id}`}
                     className="text-primary hover:underline"
                   >
                     {d.atasan.namaLengkap}

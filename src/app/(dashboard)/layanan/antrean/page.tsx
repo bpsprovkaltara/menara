@@ -2,8 +2,6 @@ import { redirect } from "next/navigation";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
-import { FilterChips } from "@/presentation/components/patterns/filter-chips";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   Table,
@@ -22,7 +20,8 @@ import {
   resolveListAntreanTiketUseCase,
 } from "@/application/composition/layanan";
 import { UKURAN_HALAMAN } from "@/core/use-cases/layanan/ListTiketSaya";
-import { AppTablePagination, RowDetail, renderNavLink } from "@/presentation/lib/ds-link";
+import { AppTablePagination, RowDetail } from "@/presentation/lib/ds-link";
+import { KelompokTiketFilterBar } from "../kelompok-filter-bar";
 import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
 import { labelSingkatSatker } from "@/shared/utils/satker";
 import {
@@ -50,24 +49,15 @@ export default async function AntreanLayananPage({ searchParams }: { searchParam
   const kelompokParam = kelompok === "DITUTUP" ? "ditutup" : undefined;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Antrean Layanan"
-          description="Tiket pegawai yang menunggu tanggapan petugas, diurutkan dari yang paling lama menunggu."
-        />
-        {kapasitas.adminProvinsi && (
-          <p className="text-sm text-muted-foreground">{TEKS_BANTUAN_ADMIN_PROVINSI}</p>
-        )}
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Kelompok tiket"
-          items={[
-            { href: "/layanan/antrean", label: "Terbuka", active: kelompok === "TERBUKA" },
-            { href: "/layanan/antrean?kelompok=ditutup", label: "Ditutup", active: kelompok === "DITUTUP" },
-          ]}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Antrean Layanan</h1>
+      {kapasitas.adminProvinsi && (
+        <p className="text-sm text-muted-foreground">{TEKS_BANTUAN_ADMIN_PROVINSI}</p>
+      )}
+      <KelompokTiketFilterBar
+        basePath="/layanan/antrean"
+        summary={`${total} tiket ${kelompok === "TERBUKA" ? "terbuka · paling lama menunggu di atas" : "ditutup"}`}
+      />
 
       <DataTableCard
         footer={

@@ -3,12 +3,17 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "bun:test";
 import {
   buildSidebarGroups,
+  findActiveIconKey,
   findActiveNavId,
   parseStoredCollapsed,
   serializeCollapsed,
   SIDEBAR_COOKIE,
 } from "../src/presentation/components/layout/dashboard-shell-helpers";
-import type { NavItem } from "../src/presentation/components/layout/nav-config";
+import {
+  buildNavItemsForRole,
+  type NavItem,
+} from "../src/presentation/components/layout/nav-config";
+import { AppRole } from "../src/generated/prisma/enums";
 
 const items: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "ringkasan" },
@@ -67,5 +72,90 @@ describe("dashboard shell adapters", () => {
     assert.equal(parseStoredCollapsed(null), false);
     assert.equal(serializeCollapsed(true), "true");
     assert.equal(serializeCollapsed(false), "false");
+  });
+
+  it("K3: Kepegawaian tetap sejajar sementara modul proses bertingkat untuk ADMIN", () => {
+    const adminItems = buildNavItemsForRole(AppRole.ADMIN, { bolehAntrean: true });
+    const kepegawaian = adminItems.filter((item) => item.group === "kepegawaian");
+
+    assert.deepEqual(
+      kepegawaian.map((item) => item.href),
+      ["/pegawai", "/unit-kerja", "/pegawai/status-data", "/layanan"],
+    );
+    assert.equal(kepegawaian[0]?.children, undefined);
+    assert.equal(kepegawaian[1]?.children, undefined);
+    assert.equal(kepegawaian[2]?.children, undefined);
+    // Layanan punya sub-item bila pengguna punya akses Antrean atau Petugas Layanan.
+    assert.deepEqual(
+      kepegawaian[3]?.children?.map((c) => c.href),
+      ["/layanan", "/layanan/antrean", "/layanan/petugas"],
+    );
+
+    const perencanaan = adminItems.find((item) => item.href === "/perencanaan");
+    assert.ok(perencanaan?.children && perencanaan.children.length === 7);
+    assert.equal(
+      perencanaan.children.some((c) => c.href === "/perencanaan/formasi"),
+      false,
+    );
+    const idxRencana = perencanaan.children.findIndex((c) => c.href === "/perencanaan/rencana");
+    const idxProyeksi = perencanaan.children.findIndex((c) => c.href === "/perencanaan/proyeksi");
+    assert.ok(idxRencana < idxProyeksi);
+  });
+
+  it("memfilter anak navigasi per peran (KEPALA & PEGAWAI)", () => {
+    const kepalaItems = buildNavItemsForRole(AppRole.KEPALA);
+    const perencanaanKepala = kepalaItems.find((item) => item.href === "/perencanaan");
+    assert.deepEqual(
+      perencanaanKepala?.children?.map((c) => c.href),
+      ["/perencanaan/antrean", "/perencanaan/rencana", "/perencanaan/proyeksi"],
+    );
+    assert.equal(kepalaItems.find((item) => item.href === "/kenaikan-pangkat"), undefined);
+    assert.equal(kepalaItems.find((item) => item.href === "/layanan")?.children, undefined);
+
+    const pegawaiBiasa = buildNavItemsForRole(AppRole.PEGAWAI);
+    assert.equal(pegawaiBiasa.find((item) => item.href === "/layanan")?.children, undefined);
+
+    const pegawaiPetugas = buildNavItemsForRole(AppRole.PEGAWAI, { bolehAntrean: true });
+    assert.deepEqual(
+      pegawaiPetugas.find((item) => item.href === "/layanan")?.children?.map((c) => c.href),
+      ["/layanan", "/layanan/antrean"],
+    );
+  });
+
+  it("memetakan item bertingkat ke AppSidebar dengan ID induk terpisah dari anak pertama", () => {
+    const adminItems = buildNavItemsForRole(AppRole.ADMIN, { bolehAntrean: true });
+    const groups = buildSidebarGroups(adminItems);
+    const proses = groups.find((g) => g.title === "Proses");
+    const perencanaan = proses?.items.find((i) => i.label === "Perencanaan");
+
+    assert.equal(perencanaan?.id, "group:/perencanaan");
+    assert.equal(perencanaan?.href, undefined);
+    assert.equal(perencanaan?.children?.[0]?.id, "/perencanaan");
+    assert.equal(perencanaan?.children?.[0]?.href, "/perencanaan");
+  });
+
+  it("findActiveNavId menyinkronkan sub-navigasi, tautan konten utama, matchPrefixes, dan ?dari=antrean", () => {
+    const adminItems = buildNavItemsForRole(AppRole.ADMIN, { bolehAntrean: true });
+
+    // Kepegawaian sejajar: /pegawai/status-data tidak boleh menyalakan /pegawai
+    assert.equal(findActiveNavId("/pegawai/status-data", adminItems), "/pegawai/status-data");
+    assert.equal(findActiveNavId("/pegawai/abc123", adminItems), "/pegawai");
+
+    // Modul proses: Ringkasan vs sub-halaman yang dibuka dari tautan di konten utama
+    assert.equal(findActiveNavId("/perencanaan", adminItems), "/perencanaan");
+    assert.equal(findActiveNavId("/perencanaan/peta-jabatan", adminItems), "/perencanaan/peta-jabatan");
+    assert.equal(findActiveNavId("/perencanaan/formasi/abc123", adminItems), "/perencanaan/peta-jabatan");
+    assert.equal(findActiveNavId("/perencanaan/formasi/abc123/kebutuhan", adminItems), "/perencanaan/peta-jabatan");
+    assert.equal(findActiveNavId("/perencanaan/rencana/2026", adminItems), "/perencanaan/rencana");
+    assert.equal(findActiveNavId("/kenaikan-pangkat/usulan", adminItems), "/kenaikan-pangkat/usulan");
+    assert.equal(findActiveNavId("/mutasi/pegawai", adminItems), "/mutasi/pegawai");
+
+    // Layanan: detail tiket dari Antrean tetap menyalakan Antrean
+    assert.equal(findActiveNavId("/layanan/tiket-1", adminItems), "/layanan");
+    assert.equal(findActiveNavId("/layanan/tiket-1", adminItems, "antrean"), "/layanan/antrean");
+
+    // Ikon breadcrumb mengikuti item aktif
+    assert.equal(findActiveIconKey("/perencanaan/formasi/abc", adminItems), "perencanaan");
+    assert.equal(findActiveIconKey("/unit-kerja", adminItems), "unitKerja");
   });
 });

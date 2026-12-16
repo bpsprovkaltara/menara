@@ -104,10 +104,7 @@ export function PenugasanForm({
         </FormField>
       </div>
 
-      <div className="flex gap-2">
-        <SubmitButton isSubmitting={status === "loading"}>
-          Simpan Penugasan
-        </SubmitButton>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"
@@ -115,6 +112,9 @@ export function PenugasanForm({
         >
           Batal
         </Button>
+        <SubmitButton isSubmitting={status === "loading"}>
+          Simpan Penugasan
+        </SubmitButton>
       </div>
     </form>
   );

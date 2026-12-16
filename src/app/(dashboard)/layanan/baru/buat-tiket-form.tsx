@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/presentation/components/ui/button";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { Checkbox, Textarea, TextInput } from "@/presentation/components/forms/inputs";
@@ -174,7 +175,17 @@ export function BuatTiketForm({ opsiPegawai }: { opsiPegawai: PegawaiSearchOptio
           />
           <p className="text-xs text-muted-foreground">{TEKS_KIRIM_PROVINSI}</p>
         </div>
-        <SubmitButton isSubmitting={status === "loading"}>Kirim</SubmitButton>
+        <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={status === "loading"}
+            onClick={() => router.push("/layanan")}
+          >
+            Batal
+          </Button>
+          <SubmitButton isSubmitting={status === "loading"}>Kirim</SubmitButton>
+        </div>
       </form>
     </SectionCard>
   );

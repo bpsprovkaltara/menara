@@ -9,14 +9,7 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { requirePageRole } from "@/shared/lib/authz";
 import { AppRole } from "@/generated/prisma/enums";
 import { validateGateSiapUsul } from "@/shared/lib/usulan-gate";
-import { BarChart3, TrendingUp, Award, CalendarCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/presentation/components/ui/card";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
   Table,
@@ -28,8 +21,7 @@ import {
 } from "@/presentation/components/ui/table";
 import { RiwayatTimPanel } from "../riwayat-tim-panel";
 import { PageHeader } from "@/presentation/components/ui/page-header";
-
-import { KpiCard } from "@/presentation/components/ui/kpi-card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
 import {
   statusUsulanLabel,
@@ -138,282 +130,240 @@ export default async function DataSayaPage({
     );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="mx-auto max-w-4xl space-y-4">
       <PageHeader
         title="Data Saya"
         description="Informasi kepegawaian Anda (read-only)"
       />
 
       {/* Status Usulan Kenaikan Pangkat */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            Status Usulan Kenaikan Pangkat
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!usulanTerbaru ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada usulan kenaikan pangkat yang diajukan untuk Anda.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <StatusBadge variant={statusUsulanVariant(usulanTerbaru.statusUsulan)}>
-                  {statusUsulanLabel(usulanTerbaru.statusUsulan)}
-                </StatusBadge>
-                {usulanTerbaru.periodeNamaSnapshot && (
-                  <span className="text-xs text-muted-foreground">
-                    Periode {usulanTerbaru.periodeNamaSnapshot}
-                  </span>
-                )}
-              </div>
-              {gateBlocker && (
-                <Alert variant="warning">
+      <SectionCard title="Status Usulan Kenaikan Pangkat">
+        {!usulanTerbaru ? (
+          <p className="text-sm text-muted-foreground">
+            Belum ada usulan kenaikan pangkat yang diajukan untuk Anda.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <StatusBadge variant={statusUsulanVariant(usulanTerbaru.statusUsulan)}>
+                {statusUsulanLabel(usulanTerbaru.statusUsulan)}
+              </StatusBadge>
+              {usulanTerbaru.periodeNamaSnapshot && (
+                <span className="text-xs text-muted-foreground">
+                  Periode {usulanTerbaru.periodeNamaSnapshot}
+                </span>
+              )}
+            </div>
+            {gateBlocker && (
+              <Alert variant="warning">
+                <AlertDescription>
+                  <span className="font-medium">Belum siap diusulkan.</span>{" "}
+                  {gateBlocker}
+                </AlertDescription>
+              </Alert>
+            )}
+            {usulanTerbaru.statusUsulan === "DITOLAK" &&
+              usulanTerbaru.catatanVerifikator && (
+                <Alert variant="danger">
                   <AlertDescription>
-                    <span className="font-medium">Belum siap diusulkan.</span>{" "}
-                    {gateBlocker}
+                    <span className="font-medium">Catatan verifikator:</span>{" "}
+                    {usulanTerbaru.catatanVerifikator}
                   </AlertDescription>
                 </Alert>
               )}
-              {usulanTerbaru.statusUsulan === "DITOLAK" &&
-                usulanTerbaru.catatanVerifikator && (
-                  <Alert variant="danger">
-                    <AlertDescription>
-                      <span className="font-medium">Catatan verifikator:</span>{" "}
-                      {usulanTerbaru.catatanVerifikator}
-                    </AlertDescription>
-                  </Alert>
-                )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </SectionCard>
 
       {/* Profil */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Profil Pegawai</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3">
-            <Field label="Nama Lengkap" value={pegawai.namaLengkap} />
-            <Field label="NIP" value={pegawai.nip} />
-            <Field label="NIP BPS" value={pegawai.nipBps} />
-            <Field label="Jabatan" value={pegawai.jabatan} />
-            <Field label="Unit Kerja" value={pegawai.unitKerjaNama} />
-            <Field
-              label="Golongan"
-              value={pegawai.golonganKode ?? pegawai.golongan}
-            />
-            <Field label="Jenjang Jabatan" value={pegawai.jenjangNama} />
-            <Field
-              label="Status Kepegawaian"
-              value={pegawai.statusKepegawaian ?? "-"}
-            />
-            <Field label="Status" value={pegawai.status} />
-            <Field label="Tempat Lahir" value={pegawai.tempatLahir} />
-            <Field label="Tanggal Lahir" value={fmtDate(pegawai.tanggalLahir)} />
-            <Field label="Jenis Kelamin" value={pegawai.jenisKelamin} />
-            <Field label="Agama" value={pegawai.agama} />
-            <Field
-              label="Pendidikan Terakhir"
-              value={pegawai.pendidikanTerakhir}
-            />
-            <Field label="TMT CPNS" value={fmtDate(pegawai.tmtCpns)} />
-            <Field label="TMT Golongan" value={fmtDate(pegawai.tmtGolongan)} />
-            <Field label="TMT Jabatan" value={fmtDate(pegawai.tmtJabatan)} />
-            <Field label="Tanggal Masuk" value={fmtDate(pegawai.tanggalMasuk)} />
-          </dl>
-        </CardContent>
-      </Card>
+      <SectionCard title="Profil Pegawai">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3">
+          <Field label="Nama Lengkap" value={pegawai.namaLengkap} />
+          <Field label="NIP" value={pegawai.nip} />
+          <Field label="NIP BPS" value={pegawai.nipBps} />
+          <Field label="Jabatan" value={pegawai.jabatan} />
+          <Field label="Unit Kerja" value={pegawai.unitKerjaNama} />
+          <Field
+            label="Golongan"
+            value={pegawai.golonganKode ?? pegawai.golongan}
+          />
+          <Field label="Jenjang Jabatan" value={pegawai.jenjangNama} />
+          <Field
+            label="Status Kepegawaian"
+            value={pegawai.statusKepegawaian ?? "-"}
+          />
+          <Field label="Status" value={pegawai.status} />
+          <Field label="Tempat Lahir" value={pegawai.tempatLahir} />
+          <Field label="Tanggal Lahir" value={fmtDate(pegawai.tanggalLahir)} />
+          <Field label="Jenis Kelamin" value={pegawai.jenisKelamin} />
+          <Field label="Agama" value={pegawai.agama} />
+          <Field
+            label="Pendidikan Terakhir"
+            value={pegawai.pendidikanTerakhir}
+          />
+          <Field label="TMT CPNS" value={fmtDate(pegawai.tmtCpns)} />
+          <Field label="TMT Golongan" value={fmtDate(pegawai.tmtGolongan)} />
+          <Field label="TMT Jabatan" value={fmtDate(pegawai.tmtJabatan)} />
+          <Field label="Tanggal Masuk" value={fmtDate(pegawai.tanggalMasuk)} />
+        </dl>
+      </SectionCard>
 
       {/* Riwayat Jabatan */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Riwayat Jabatan</CardTitle>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {totalRiwayatJabatan === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada riwayat jabatan.
-            </p>
-          ) : (
-            <>
-              <Table className="table-polished">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Jabatan</TableHead>
-                    <TableHead>Unit Kerja</TableHead>
-                    <TableHead>Mulai</TableHead>
-                    <TableHead>Selesai</TableHead>
+      <SectionCard title="Riwayat Jabatan" contentClassName="overflow-x-auto">
+        {totalRiwayatJabatan === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Belum ada riwayat jabatan.
+          </p>
+        ) : (
+          <>
+            <Table className="table-polished">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Jabatan</TableHead>
+                  <TableHead>Unit Kerja</TableHead>
+                  <TableHead>Mulai</TableHead>
+                  <TableHead>Selesai</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {riwayatJabatan.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>{r.jabatan}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {r.unitKerjaNama}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {fmtDate(r.tglMulai)}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {fmtDate(r.tglSelesai) === "-"
+                        ? "Sekarang"
+                        : fmtDate(r.tglSelesai)}
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {riwayatJabatan.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>{r.jabatan}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {r.unitKerjaNama}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {fmtDate(r.tglMulai)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {fmtDate(r.tglSelesai) === "-"
-                          ? "Sekarang"
-                          : fmtDate(r.tglSelesai)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <AppTablePagination
-                hideWhenSinglePage
-                page={riwayatPage}
-                total={totalRiwayatJabatan}
-                pageSize={PAGE_SIZE}
-                hrefForPage={(target) => pageHref("riwayatPage", target)}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </TableBody>
+            </Table>
+            <AppTablePagination
+              hideWhenSinglePage
+              page={riwayatPage}
+              total={totalRiwayatJabatan}
+              pageSize={PAGE_SIZE}
+              hrefForPage={(target) => pageHref("riwayatPage", target)}
+            />
+          </>
+        )}
+      </SectionCard>
 
       {/* Proyeksi PAK */}
       {proyeksi && proyeksi.lengkap && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">
-              Proyeksi Angka Kredit {tahunSekarang}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <KpiCard
-                title="AK Awal Tahun"
-                value={proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
-                icon={<BarChart3 />}
-                accent="brand"
+        <SectionCard title={`Proyeksi Angka Kredit ${tahunSekarang}`}>
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+            <Field
+              label="AK Awal Tahun"
+              value={proyeksi.nilaiPakAwal?.toFixed(2) ?? "-"}
+            />
+            <Field
+              label="Perolehan/Tahun"
+              value={
+                proyeksi.pakAkhirTahun != null && proyeksi.nilaiPakAwal != null
+                  ? (proyeksi.pakAkhirTahun - proyeksi.nilaiPakAwal).toFixed(2)
+                  : "-"
+              }
+            />
+            <Field
+              label="PAK Akhir Tahun"
+              value={proyeksi.pakAkhirTahun?.toFixed(2) ?? "-"}
+            />
+            {proyeksi.bulanKenaikanPangkat !== null && (
+              <Field
+                label="Est. Kenaikan Pangkat"
+                value={NAMA_BULAN[proyeksi.bulanKenaikanPangkat ?? 1] ?? "-"}
               />
-              <KpiCard
-                title="Perolehan/Tahun"
-                value={
-                  proyeksi.pakAkhirTahun != null && proyeksi.nilaiPakAwal != null
-                    ? (proyeksi.pakAkhirTahun - proyeksi.nilaiPakAwal).toFixed(2)
-                    : "-"
-                }
-                icon={<TrendingUp />}
-                accent="success"
-              />
-              <KpiCard
-                title="PAK Akhir Tahun"
-                value={proyeksi.pakAkhirTahun?.toFixed(2) ?? "-"}
-                icon={<Award />}
-                accent="info"
-              />
-              {proyeksi.bulanKenaikanPangkat !== null && (
-                <KpiCard
-                  title="Est. Kenaikan Pangkat"
-                  value={NAMA_BULAN[proyeksi.bulanKenaikanPangkat ?? 1] ?? "-"}
-                  icon={<CalendarCheck />}
-                  accent="warning"
-                />
-              )}
-            </div>
-          </CardContent>
-        </Card>
+            )}
+          </dl>
+        </SectionCard>
       )}
 
       {/* Penetapan PAK */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Riwayat Penetapan PAK</CardTitle>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {totalPenetapan === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada penetapan PAK.
-            </p>
-          ) : (
-            <>
-              <Table className="table-polished">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tanggal</TableHead>
-                    <TableHead>Golongan</TableHead>
-                    <TableHead className="text-right">Nilai PAK Lama</TableHead>
-                    <TableHead className="text-right">AK Integrasi</TableHead>
+      <SectionCard title="Riwayat Penetapan PAK" contentClassName="overflow-x-auto">
+        {totalPenetapan === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Belum ada penetapan PAK.
+          </p>
+        ) : (
+          <>
+            <Table className="table-polished">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tanggal</TableHead>
+                  <TableHead>Golongan</TableHead>
+                  <TableHead className="text-right">Nilai PAK Lama</TableHead>
+                  <TableHead className="text-right">AK Integrasi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {penetapan.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {p.golonganKode ?? "-"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {p.nilaiPakLama.toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {p.nilaiAkIntegrasi.toFixed(2)}
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {penetapan.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell>{fmtDate(p.tanggalPak)}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {p.golonganKode ?? "-"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {p.nilaiPakLama.toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {p.nilaiAkIntegrasi.toFixed(2)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <AppTablePagination
-                hideWhenSinglePage
-                page={penetapanPage}
-                total={totalPenetapan}
-                pageSize={PAGE_SIZE}
-                hrefForPage={(target) => pageHref("penetapanPage", target)}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </TableBody>
+            </Table>
+            <AppTablePagination
+              hideWhenSinglePage
+              page={penetapanPage}
+              total={totalPenetapan}
+              pageSize={PAGE_SIZE}
+              hrefForPage={(target) => pageHref("penetapanPage", target)}
+            />
+          </>
+        )}
+      </SectionCard>
 
       {/* Dokumen */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Dokumen Kepegawaian</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {dokumen.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada dokumen kepegawaian.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {dokumen.map((d) => (
-                <li
-                  key={d.id}
-                  className="flex items-center justify-between py-2"
+      <SectionCard title="Dokumen Kepegawaian">
+        {dokumen.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Belum ada dokumen kepegawaian.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {dokumen.map((d) => (
+              <li
+                key={d.id}
+                className="flex items-center justify-between py-2"
+              >
+                <div>
+                  <span className="text-sm font-medium text-foreground">
+                    {d.nama}
+                  </span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {d.jenis}
+                  </span>
+                </div>
+                <a
+                  href={d.fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-primary hover:underline"
                 >
-                  <div>
-                    <span className="text-sm font-medium text-foreground">
-                      {d.nama}
-                    </span>
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {d.jenis}
-                    </span>
-                  </div>
-                  <a
-                    href={d.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-primary hover:underline"
-                  >
-                    Lihat
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                  Lihat
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
 
       <RiwayatTimPanel
         penampil={{ role: session.user.role, pegawaiId, scope: null }}

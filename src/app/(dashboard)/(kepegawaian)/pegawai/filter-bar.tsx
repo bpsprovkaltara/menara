@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { SelectInput } from "@/presentation/components/forms/inputs";
+import { Label } from "@/presentation/components/ui/label";
 import {
   JENIS_JABATAN_LABELS,
   STATUS_KEPEGAWAIAN_LABELS,
 } from "@/shared/constants";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { FilterBar } from "@/presentation/components/ui/filter-bar";
+import { ListToolbar, type ListToolbarActiveFilter } from "@/presentation/components/patterns/list-toolbar";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
@@ -18,13 +19,17 @@ interface SatkerOption {
   nama: string;
 }
 
+/** Kartu filter daftar pegawai di atas kartu tabel; filter hidup di URL. */
 export function PegawaiFilterBar({
   satkerOptions,
+  summary,
+  actions,
 }: {
   satkerOptions: SatkerOption[];
+  summary?: ReactNode;
+  actions?: ReactNode;
 }) {
   const { navigate, reset, hasFilter, sp } = useFilterNavigation("/pegawai");
-  const [search, setSearch] = useState(sp.get("search") ?? "");
 
   // Param satker di halaman ini bernama `unitKerjaId` (bukan `satkerId`).
   // Kontrak server tidak diubah; hanya tampilannya yang diseragamkan ke chips.
@@ -34,43 +39,72 @@ export function PegawaiFilterBar({
     ...satkerOptions.map((s) => ({ id: s.id, nama: s.nama })),
   ];
 
+  const jenis = sp.get("jenisJabatan") ?? "";
+  const status = sp.get("statusKepegawaian") ?? "";
+  const search = sp.get("search") ?? "";
+  const activeFilters: ListToolbarActiveFilter[] = [];
+  if (search) activeFilters.push({ key: "search", label: `Cari: ${search}`, onRemove: () => navigate({ search: "" }) });
+  if (jenis) activeFilters.push({ key: "jenis", label: `Jenis: ${JENIS_JABATAN_LABELS[jenis as keyof typeof JENIS_JABATAN_LABELS] ?? jenis}`, onRemove: () => navigate({ jenisJabatan: "" }) });
+  if (status) activeFilters.push({ key: "status", label: `Status: ${STATUS_KEPEGAWAIAN_LABELS[status as keyof typeof STATUS_KEPEGAWAIAN_LABELS] ?? status}`, onRemove: () => navigate({ statusKepegawaian: "" }) });
+
   const filterActive = hasFilter("search", "unitKerjaId", "jenisJabatan", "statusKepegawaian");
 
   return (
-    <>
-      <SatkerFilterChips
-        label="Satuan Kerja"
-        items={satkerChips}
-        selectedId={satkerIdParam}
-        onSelect={(id) => navigate({ unitKerjaId: id ?? "" })}
-      />
-      <FilterBar variant="surface" columns={3} onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
-        { type: "search", id: "pegawai-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP / jabatan…" },
-        { type: "custom", id: "pegawai-jenis", label: "Jenis Jabatan", content: <SelectInput
-          aria-label="Jenis Jabatan"
-          value={sp.get("jenisJabatan") ?? ""}
-          onChange={(e) => navigate({ jenisJabatan: e.target.value })}
-        >
-          <option value="">Semua Jenis</option>
-          {Object.entries(JENIS_JABATAN_LABELS).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </SelectInput> },
-        { type: "custom", id: "pegawai-status", label: "Status", content: <SelectInput
-          aria-label="Status"
-          value={sp.get("statusKepegawaian") ?? ""}
-          onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
-        >
-          <option value="">Semua Status</option>
-          {Object.entries(STATUS_KEPEGAWAIAN_LABELS).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </SelectInput> },
-      ]} />
-    </>
+    <ListToolbar
+      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
+      key={search}
+      summary={summary}
+      actions={actions}
+      chips={
+        <SatkerFilterChips
+          nowrap
+          items={satkerChips}
+          selectedId={satkerIdParam}
+          onSelect={(id) => navigate({ unitKerjaId: id ?? "" })}
+        />
+      }
+      search={{
+        label: "Cari pegawai",
+        placeholder: "Cari nama / NIP / jabatan…",
+        defaultValue: search,
+        onSubmit: (value) => navigate({ search: value }),
+      }}
+      activeFilters={activeFilters}
+      onReset={filterActive ? reset : undefined}
+      filters={
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor="pegawai-jenis">Jenis jabatan</Label>
+            <SelectInput
+              id="pegawai-jenis"
+              value={jenis}
+              onChange={(e) => navigate({ jenisJabatan: e.target.value })}
+            >
+              <option value="">Semua jenis</option>
+              {Object.entries(JENIS_JABATAN_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </SelectInput>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pegawai-status">Status kepegawaian</Label>
+            <SelectInput
+              id="pegawai-status"
+              value={status}
+              onChange={(e) => navigate({ statusKepegawaian: e.target.value })}
+            >
+              <option value="">Semua status</option>
+              {Object.entries(STATUS_KEPEGAWAIAN_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </SelectInput>
+          </div>
+        </>
+      }
+    />
   );
 }

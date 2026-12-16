@@ -4,7 +4,7 @@ import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveGetKebutuhanFormDataUseCase } from "@/application/composition/perencanaan";
 import { KebutuhanForm } from "./kebutuhan-form";
-import { Card, CardContent } from "@/presentation/components/ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { PageHeader } from "@/presentation/components/ui/page-header";
 import { SetBreadcrumbLabel } from "@/presentation/components/layout/set-breadcrumb-label";
 
@@ -42,23 +42,21 @@ export default async function KebutuhanPage({
         description={`${formasi.satkerNama} · Menyimpan ulang dengan tahun yang sama akan menimpa angka sebelumnya.`}
       />
 
-      <Card>
-        <CardContent className="pt-6">
-          <KebutuhanForm
-            formasiId={id}
-            jenjangOptions={jenjangOptions}
-            defaults={{
-              tahun: existing?.tahun ?? tahunDefault,
-              kebutuhan: existing?.kebutuhan ?? 0,
-              detail:
-                existing?.detail.map((d) => ({
-                  jenjangJabatanId: d.jenjangJabatanId,
-                  jumlah: d.jumlah,
-                })) ?? [],
-            }}
-          />
-        </CardContent>
-      </Card>
+      <SectionCard className="max-w-3xl">
+        <KebutuhanForm
+          formasiId={id}
+          jenjangOptions={jenjangOptions}
+          defaults={{
+            tahun: existing?.tahun ?? tahunDefault,
+            kebutuhan: existing?.kebutuhan ?? 0,
+            detail:
+              existing?.detail.map((d) => ({
+                jenjangJabatanId: d.jenjangJabatanId,
+                jumlah: d.jumlah,
+              })) ?? [],
+          }}
+        />
+      </SectionCard>
     </div>
   );
 }

@@ -12,11 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
-import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 
 import { SearchX } from "lucide-react";
@@ -34,10 +32,11 @@ import {
   statusDokumenVariant,
   statusUjiKompetensiVariant,
 } from "./status-variants";
-import { AppTablePagination, renderNavLink } from "@/presentation/lib/ds-link";
+import { AppTablePagination } from "@/presentation/lib/ds-link";
+import { UsulanFilterBar } from "./filter-bar";
 import {
   DeleteUsulanButton,
-  EditUsulanDialog,
+  EditUsulanSheet,
   UbahStatusDialog,
 } from "./usulan-actions";
 
@@ -62,11 +61,13 @@ export default async function UsulanKenaikanPangkatPage({
 
   const sp = await searchParams;
   const statusFilter =
-    typeof sp.status === "string" && sp.status ? sp.status : undefined;
+    typeof sp.status === "string" && Object.hasOwn(StatusUsulan, sp.status)
+      ? (sp.status as StatusUsulan)
+      : undefined;
   const page = parsePageParam(sp.page);
   const data = unwrap(
     await resolveGetUsulanPageDataUseCase().execute({
-      ...(statusFilter && { statusUsulan: statusFilter as never }),
+      ...(statusFilter && { statusUsulan: statusFilter }),
       skip: getPageSkip(page, PAGE_SIZE),
       take: PAGE_SIZE,
       actorRole: session.user.role,
@@ -96,29 +97,21 @@ export default async function UsulanKenaikanPangkatPage({
     { label: "Draft / ditolak", value: totalDraftDitolak },
   ];
 
-  const statusChipItems = STATUS_FILTER_OPTIONS.map((opt) => {
+  const statusOptions = STATUS_FILTER_OPTIONS.map((opt) => {
     const n = opt.value
       ? statusCount.find((s) => s.statusUsulan === opt.value)?.count
       : totalUsulan;
     return {
-      href: opt.value
-        ? `/kenaikan-pangkat/usulan?status=${opt.value}`
-        : "/kenaikan-pangkat/usulan",
+      value: opt.value,
       label: n != null ? `${opt.label} (${n})` : opt.label,
-      active: statusFilter === (opt.value || undefined),
+      badge: opt.label,
     };
   });
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Usulan Kenaikan Pangkat"
-          description={`Kelola workflow usulan kenaikan pangkat dari draft hingga diusulkan — ${total} usulan.`}
-        />
-
-        <FilterChips renderLink={renderNavLink} label="Filter Status" showLabel items={statusChipItems} />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Usulan Kenaikan Pangkat</h1>
+      <UsulanFilterBar statusOptions={statusOptions} summary={`${total} usulan`} />
 
       <DataTableCard
         summary={summary}
@@ -153,7 +146,7 @@ export default async function UsulanKenaikanPangkatPage({
                 title="Belum ada usulan"
                 description={
                   statusFilter
-                    ? `Tidak ada usulan dengan status ${statusUsulanLabel(statusFilter as never)}. Coba status lain atau reset filter.`
+                    ? `Tidak ada usulan dengan status ${statusUsulanLabel(statusFilter)}. Coba status lain atau reset filter.`
                     : "Buat usulan dari halaman PAK pegawai yang sudah memenuhi syarat."
                 }
               />
@@ -200,7 +193,7 @@ export default async function UsulanKenaikanPangkatPage({
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-3">
-                    <EditUsulanDialog
+                    <EditUsulanSheet
                       id={u.id}
                       defaultValues={{
                         periodeId: u.periodeId,

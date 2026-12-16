@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { resolveProfilKenaikanPangkatUseCase } from "@/application/composition/pak";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 import { buildPageHref, parsePageParam } from "@/shared/utils/pagination";
-import { PenetapanPakDialog } from "./penetapan-pak-form";
-import { AkBulananDialog } from "./ak-bulanan-form";
+import { PenetapanPakSheet } from "./penetapan-pak-form";
+import { AkBulananSheet } from "./ak-bulanan-form";
 import { requirePageRole } from "@/shared/lib/authz";
 import { canWrite, HR_READ_ROLES } from "@/shared/lib/roles";
 import { DeletePenetapanButton, DeleteAkBulananButton } from "./pak-actions";
@@ -30,8 +30,8 @@ import { TableEmpty } from "@/presentation/components/ui/table-empty";
 
 import { BarChart2 } from "lucide-react";
 import {
-  BuatUsulanDialog,
-  EditUsulanDialog,
+  BuatUsulanSheet,
+  EditUsulanSheet,
   UbahStatusDialog,
   DeleteUsulanButton,
 } from "../../usulan/usulan-actions";
@@ -141,6 +141,16 @@ export default async function PakPegawaiDetailPage({
             )}
           </>
         }
+        actions={
+          <AppLinkButton
+            href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
+            size="sm"
+            variant="outline"
+            iconLeft={<BarChart2 className="h-4 w-4" />}
+          >
+            Buka Simulasi
+          </AppLinkButton>
+        }
       />
 
       <DetailTabs
@@ -155,7 +165,7 @@ export default async function PakPegawaiDetailPage({
               }
               action={
                 writable && (
-                  <PenetapanPakDialog
+                  <PenetapanPakSheet
                     pegawaiId={pegawai.id}
                     golonganOptions={golonganOptions}
                   />
@@ -184,7 +194,7 @@ export default async function PakPegawaiDetailPage({
                           description="Tambahkan penetapan pertama untuk mengaktifkan proyeksi."
                           action={
                             writable && (
-                              <PenetapanPakDialog
+                              <PenetapanPakSheet
                                 pegawaiId={pegawai.id}
                                 golonganOptions={golonganOptions}
                               />
@@ -295,13 +305,13 @@ export default async function PakPegawaiDetailPage({
                       {writable && (needsPak || needsAk) && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           {needsPak && (
-                            <PenetapanPakDialog
+                            <PenetapanPakSheet
                               pegawaiId={pegawai.id}
                               golonganOptions={golonganOptions}
                             />
                           )}
                           {needsAk && (
-                            <AkBulananDialog
+                            <AkBulananSheet
                               pegawaiId={pegawai.id}
                               tahun={tahun}
                               predikatOptions={predikatOptions}
@@ -430,7 +440,7 @@ export default async function PakPegawaiDetailPage({
                   </AppLinkButton>
                 ))}
                 {writable && (
-                  <AkBulananDialog
+                  <AkBulananSheet
                     pegawaiId={pegawai.id}
                     tahun={tahun}
                     predikatOptions={predikatOptions}
@@ -447,7 +457,7 @@ export default async function PakPegawaiDetailPage({
                       title={`Belum ada capaian AK bulanan untuk ${tahun}`}
                       action={
                         writable && (
-                          <AkBulananDialog
+                          <AkBulananSheet
                             pegawaiId={pegawai.id}
                             tahun={tahun}
                             predikatOptions={predikatOptions}
@@ -557,7 +567,7 @@ export default async function PakPegawaiDetailPage({
               title="Usulan KP"
               action={
                 writable && (
-                  <BuatUsulanDialog
+                  <BuatUsulanSheet
                     pegawaiId={pegawai.id}
                     periodeOptions={periodeAktif}
                     golonganOptions={golonganOptions}
@@ -589,7 +599,7 @@ export default async function PakPegawaiDetailPage({
                           description='Klik "Buat Usulan" untuk memulai.'
                           action={
                             writable && (
-                              <BuatUsulanDialog
+                              <BuatUsulanSheet
                                 pegawaiId={pegawai.id}
                                 periodeOptions={periodeAktif}
                                 golonganOptions={golonganOptions}
@@ -654,7 +664,7 @@ export default async function PakPegawaiDetailPage({
                           <TableCell className="text-right">
                             {writable && (
                               <div className="flex items-center justify-end gap-3">
-                                <EditUsulanDialog
+                                <EditUsulanSheet
                                   id={u.id}
                                   defaultValues={{
                                     periodeId: u.periodeId,
@@ -687,25 +697,6 @@ export default async function PakPegawaiDetailPage({
                   </div>
             </SectionCard>
 
-            {/* ── Simulasi Skenario ── */}
-            <SectionCard
-              title="Simulasi Skenario"
-              action={
-                <AppLinkButton
-                  href={`/kenaikan-pangkat/pegawai/${pegawai.id}/simulasi`}
-                  size="sm"
-                  variant="outline"
-                  iconLeft={<BarChart2 className="h-4 w-4" />}
-                >
-                  Buka Simulasi
-                </AppLinkButton>
-              }
-            >
-                <p className="text-sm text-muted-foreground">
-                  Proyeksikan kapan pegawai naik pangkat berdasarkan berbagai
-                  asumsi predikat SKP (multi-skenario, lintas tahun).
-                </p>
-            </SectionCard>
           </>
         }
       />

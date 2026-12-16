@@ -26,15 +26,16 @@ Preconditions:
 - Seed demo: 3 pegawai aktif, satu di BPS Kabupaten Malinau.
 
 - **Daftar.** `page.goto("/pegawai")`. `getByRole("heading", { name:
-  "Pegawai", level: 1 })` tampil; teks `<n> pegawai terdaftar` dengan n =
+  "Pegawai", level: 1 })` ada (kelas `sr-only`: tab aktif menamai halaman); teks `<n> pegawai terdaftar` dengan n =
   `count(*)` pegawai tanpa `deleted_at`; baris di rowgroup terakhir tabel = n.
 - **Filter satker.** `getByRole("navigation", { name: "Satuan Kerja"
   }).getByRole("button", { name: "Malinau" })` lalu tombol itu
   `aria-pressed="true"` dan tabel tinggal 1 baris `BPS Kabupaten Malinau`.
 - **Cari.** Kembali ke `Seluruh Kaltara`, tunggu tombol itu `aria-pressed` dan
-  tabel kembali n baris, lalu isi `getByRole("search", { name:
-  "Filter data" }).getByRole("textbox", { name: "Cari" })` dengan `Nadya`,
-  tekan Enter; URL memuat `search=Nadya` dan tabel tinggal 1 baris.
+  tabel kembali n baris, lalu isi `getByRole("searchbox", { name: "Cari pegawai" })` di kartu filter
+  (di atas kartu tabel) dengan `Nadya`, tekan Enter; URL memuat `search=Nadya`, tabel tinggal
+  1 baris, dan badge `Cari: Nadya` muncul. Tombol `Filter` membuka popover
+  berisi combobox `Jenis jabatan` dan `Status kepegawaian`.
 - **Detail.** `getByRole("link", { name: "Lihat detail Nadya Prameswari, SST"
   })`; URL `/pegawai/10000000-0000-0000-0000-000000000002`, heading level 1
   `Nadya Prameswari, SST`, NIP `199203152014102001` tampil.

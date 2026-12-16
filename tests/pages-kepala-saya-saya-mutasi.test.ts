@@ -34,21 +34,15 @@ vi.mock("@/application/composition/pegawai", () => ({
 }));
 // Komponen klien (filter/form/dialog/aksi, submit API): bukan isi halaman server.
 vi.mock("../src/app/(dashboard)/mutasi/pegawai/filter-bar", () => ({
-  MutasiPegawaiFilterBar: ({ satkerOptions }: { satkerOptions: { id: string }[] }) =>
-    `[filter:${satkerOptions.length}]`,
+  MutasiPegawaiFilterBar: ({ satkerOptions, summary }: { satkerOptions: { id: string }[]; summary?: string }) =>
+    `[filter:${satkerOptions.length}] ${summary ?? ""}`,
 }));
 vi.mock("../src/app/(dashboard)/mutasi/pegawai/[id]/profil-form", () => ({
-  ProfilPengembanganForm: ({
-    pegawaiId,
-    readOnly,
-  }: {
-    pegawaiId: string;
-    readOnly: boolean;
-  }) => `[profil:${pegawaiId}:${readOnly ? "ro" : "rw"}]`,
+  ProfilPengembanganSheet: ({ pegawaiId }: { pegawaiId: string }) => `[profil:${pegawaiId}]`,
 }));
 vi.mock("../src/app/(dashboard)/mutasi/pegawai/[id]/score-forms", () => ({
-  HitungMutasiDialog: ({ pegawaiId }: { pegawaiId: string }) => `[hitung-mutasi:${pegawaiId}]`,
-  HitungTugasBelajarDialog: ({ pegawaiId }: { pegawaiId: string }) => `[hitung-tb:${pegawaiId}]`,
+  HitungMutasiSheet: ({ pegawaiId }: { pegawaiId: string }) => `[hitung-mutasi:${pegawaiId}]`,
+  HitungTugasBelajarSheet: ({ pegawaiId }: { pegawaiId: string }) => `[hitung-tb:${pegawaiId}]`,
 }));
 vi.mock("../src/app/(dashboard)/mutasi/pegawai/[id]/score-actions", () => ({
   DeletePenilaianMutasiButton: ({ id }: { id: string }) => `[hapus-mutasi:${id}]`,
@@ -464,7 +458,7 @@ describe("MutasiPegawaiListPage", () => {
 
   it("baris pegawai: tautan detail, jenjang kosong → '-', badge profil terisi/belum, jumlah penilaian", async () => {
     const html = await renderPage(MutasiPegawaiListPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("2 pegawai · isi profil pengembangan dan hitung skor per periode.");
+    expect(html).toContain("[filter:2] 2 pegawai");
     expect(html).toContain('href="/mutasi/pegawai/pg-1"');
     expect(html).toContain("Sari Dewi");
     expect(html).toContain("Budi Santoso");
@@ -540,13 +534,13 @@ describe("MutasiPegawaiDetailPage", () => {
     });
   });
 
-  it("ADMIN (writable): form profil rw, dialog hitung, tombol hapus per baris, tabel terisi", async () => {
+  it("ADMIN (writable): sheet ubah profil, sheet hitung, tombol hapus per baris, tabel terisi", async () => {
     mocks.requirePageRole.mockResolvedValue(sesi("ADMIN"));
     const html = await renderPage(MutasiPegawaiDetailPage, props());
     expect(html).toContain("Sari Dewi");
     expect(html).toContain("BPS Kota Tarakan");
     expect(html).toContain("Ahli Pertama");
-    expect(html).toContain("[profil:pg-1:rw]");
+    expect(html).toContain("[profil:pg-1]");
     expect(html).toContain("2026-S1");
     expect(html).toContain("Anak satker");
     expect(html).toContain(">-<"); // keterangan null
@@ -558,13 +552,14 @@ describe("MutasiPegawaiDetailPage", () => {
     expect(html).toContain("[hitung-tb:pg-1]");
   });
 
-  it("peran non-write: form read-only, tanpa dialog hitung/tombol hapus, aksi empty state kosong", async () => {
+  it("peran non-write: ringkasan profil tanpa sheet ubah, tanpa sheet hitung/tombol hapus, aksi empty state kosong", async () => {
     mocks.requirePageRole.mockResolvedValue(sesi("KEPALA")); // guard dimock; uji cabang canWrite
     mocks.detailPegawai.mockResolvedValue(
       okv(detailPegawaiData({ mutasi: { rows: [], total: 0 } })),
     );
     const html = await renderPage(MutasiPegawaiDetailPage, props());
-    expect(html).toContain("[profil:pg-1:ro]");
+    expect(html).not.toContain("[profil:");
+    expect(html).toContain("Status Pasangan");
     expect(html).not.toContain("[hitung-mutasi");
     expect(html).not.toContain("[hitung-tb");
     expect(html).not.toContain("[hapus-mutasi");
@@ -587,7 +582,7 @@ describe("MutasiPegawaiDetailPage", () => {
     );
     const html = await renderPage(MutasiPegawaiDetailPage, props());
     expect(html).toContain("Sari Dewi");
-    expect(html).toContain("[profil:pg-1:rw]");
+    expect(html).toContain("[profil:pg-1]");
   });
 
   it("banyak halaman penilaian → tautan halaman membawa parameter lain", async () => {

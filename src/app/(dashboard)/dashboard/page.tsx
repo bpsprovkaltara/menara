@@ -82,7 +82,6 @@ export default async function DashboardPage() {
         pemenuhanTotal={pemenuhanTotal}
         pemenuhanPerSatker={pemenuhanPerSatker}
         tahunAbk={rekap.tahunDipilih}
-        showQuickActions={session.user.role !== AppRole.KEPALA}
       />
 
       {/* "Apa yang akan datang?" */}

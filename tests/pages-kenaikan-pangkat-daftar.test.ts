@@ -54,14 +54,19 @@ vi.mock("../src/app/(dashboard)/kenaikan-pangkat/distribusi-bulan-chart", () => 
   DistribusiBulanChart: () => "[chart]",
 }));
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/usulan/usulan-actions", () => ({
-  EditUsulanDialog: () => "[edit-usulan]",
+  EditUsulanSheet: () => "[edit-usulan]",
   UbahStatusDialog: (p: { transitions: Array<{ value: string }> }) =>
     `[ubah:${p.transitions.map((t) => t.value).join("|")}]`,
   DeleteUsulanButton: (p: { id: string }) => `[hapus:${p.id}]`,
 }));
+// Filter bar usulan memakai router klien; di-stub, opsi status & ringkasan tetap dirender.
+vi.mock("../src/app/(dashboard)/kenaikan-pangkat/usulan/filter-bar", () => ({
+  UsulanFilterBar: (p: { statusOptions: Array<{ value: string; label: string }>; summary?: string }) =>
+    `[filter-status:${p.statusOptions.map((o) => `${o.value}=${o.label}`).join("|")}] ${p.summary ?? ""}`,
+}));
 vi.mock("../src/app/(dashboard)/kenaikan-pangkat/periode/periode-actions", () => ({
-  TambahPeriodeDialog: () => "[tambah-periode]",
-  EditPeriodeDialog: (p: { tanggalEfektif: string; aktif: boolean }) =>
+  TambahPeriodeSheet: () => "[tambah-periode]",
+  EditPeriodeSheet: (p: { tanggalEfektif: string; aktif: boolean }) =>
     `[edit-periode:${p.tanggalEfektif}:${p.aktif ? "aktif" : "nonaktif"}]`,
   DeletePeriodeButton: (p: { id: string }) => `[hapus-periode:${p.id}]`,
 }));
@@ -200,9 +205,12 @@ describe("PakPage (/kenaikan-pangkat)", () => {
     expect(html).toContain("Layak ≤ 3 Bln=2");
     expect(html).toContain("Data Belum Lengkap=9");
     expect(html).toContain(`href="/kenaikan-pangkat?tahun=${TAHUN - 1}"`);
-    expect(html).toContain(`href="/kenaikan-pangkat/usulan?statusDokumen=BELUM_LENGKAP&amp;tahun=${TAHUN}"`);
-    expect(html).toContain('href="/kenaikan-pangkat/usulan?statusUsulan=SIAP_USUL"');
-    expect(html).toContain('href="/kenaikan-pangkat/usulan?statusUsulan=DIUSULKAN"');
+    // Daftar usulan hanya membaca `status`; "Perlu Dokumen" adalah kohort pegawai
+    // (sebagian belum punya usulan), jadi tidak di-deep-link ke daftar usulan.
+    expect(html).toContain('href="/kenaikan-pangkat/usulan?status=SIAP_USUL"');
+    expect(html).toContain('href="/kenaikan-pangkat/usulan?status=DIUSULKAN"');
+    expect(html).not.toContain("statusDokumen=");
+    expect(html).not.toContain("statusUsulan=");
     expect(html).toContain("Perlu Dokumen");
     expect(html).toContain("Perlu Uji Kompetensi");
     expect(html).toContain("Total JF"); // KpPipeline nyata
@@ -291,16 +299,14 @@ describe("UsulanPage (/kenaikan-pangkat/usulan)", () => {
     expect(mocks.usulanPageData.mock.calls[2][0].statusUsulan).toBeUndefined();
   });
 
-  it("ringkasan per status dan chip berhitung (status tanpa entri tanpa angka)", async () => {
+  it("ringkasan per status dan opsi filter berhitung (status tanpa entri tanpa angka)", async () => {
     const html = await renderPage(UsulanPage, { searchParams: searchParamsOf() });
     expect(html).toContain("2 usulan");
     expect(html).toContain("Draft / ditolak");
-    expect(html).toContain("Semua Status (7)");
-    expect(html).toContain("Draft (2)");
-    expect(html).toContain("Siap Usul (3)");
-    expect(html).toContain("Siap Verifikasi</"); // tanpa count, label polos
-    expect(html).toContain('href="/kenaikan-pangkat/usulan?status=DRAFT"');
-    expect(html).toContain('href="/kenaikan-pangkat/usulan"'); // reset semua status
+    expect(html).toContain("=Semua Status (7)");
+    expect(html).toContain("DRAFT=Draft (2)");
+    expect(html).toContain("SIAP_USUL=Siap Usul (3)");
+    expect(html).toContain("SIAP_VERIFIKASI=Siap Verifikasi|"); // tanpa count, label polos
   });
 
   it("baris usulan: identitas, golongan, badge AK/dokumen/uji/status + tooltip, aksi", async () => {
@@ -346,6 +352,16 @@ describe("UsulanPage (/kenaikan-pangkat/usulan)", () => {
     const html = await renderPage(UsulanPage, { searchParams: searchParamsOf({ status: "DRAFT", page: "2" }) });
     expect(html).toContain("page=2");
     expect(html).toContain("status=DRAFT");
+  });
+
+  it("status tak dikenal diabaikan (tidak diteruskan ke query enum)", async () => {
+    mocks.usulanPageData.mockResolvedValue(
+      okv({ rows: [], total: 0, countByStatus: [], periodeAktif: [], golongan: [] }),
+    );
+    const html = await renderPage(UsulanPage, { searchParams: searchParamsOf({ status: "BOGUS" }) });
+    const input = mocks.usulanPageData.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(input).not.toHaveProperty("statusUsulan");
+    expect(html).not.toContain("status=BOGUS");
   });
 
   it("error domain dari use case tidak ditelan", async () => {

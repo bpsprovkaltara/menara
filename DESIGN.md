@@ -159,11 +159,15 @@ AppShell (design system)
 
 <a id="navigasi"></a>
 
-1. **Sidebar** navigates between modules.
-2. **SectionTabs** navigates between sibling routes via Next.js `<Link>` and `src/presentation/lib/ds-link.tsx`. The longest matching href selects one tab and keeps it selected on descendant pages.
-3. **AppBreadcrumb** orients users on nested pages and links back through the parent crumb.
+1. **Nested sidebar (`AppSidebar`)** is the single primary navigation source (`src/presentation/components/layout/nav-config.tsx`, filtered by role on the server).
+   - **Kepegawaian** stays flat (`Pegawai`, `Unit Kerja`, `Status Data`, `Layanan Kepegawaian`); `Layanan Kepegawaian` expands one level (`Tiket Saya`, `Antrean`, `Petugas Layanan`) only when the user has access to more than one sub-page.
+   - **Process modules** (`Perencanaan`, `Kenaikan Pangkat`, `Mutasi & Tugas Belajar`) use one-level nested `children` with `Ringkasan` as the first child and per-child role filtering.
+   - `findActiveNavId` matches `pathname` (plus `matchPrefixes` such as `/perencanaan/formasi/*` → `Peta Jabatan` and `?dari=antrean` on `/layanan/[id]`) using longest-prefix wins, so navigating via main-page links or sub-navigation always updates the active sidebar item and auto-expands its parent.
+   - In the collapsed desktop rail, nested parents open a `DropdownMenu` flyout beside the icon.
+2. **AppBreadcrumb** (`src/presentation/components/layout/app-breadcrumb.tsx`) renders once inside `DashboardShell` with the active module icon, orienting users on every route and providing the back link on detail pages.
+3. **SectionTabs** is reserved strictly for view or period switchers on the same dataset (e.g., `PeriodeTabs` in `/perencanaan/rencana/[periodeId]`), never for module-level navigation.
 
-`SECTION_TAB_GROUPS` in `src/presentation/components/layout/section-tab-config.ts` defines labels and role filters for Kepegawaian, Kenaikan Pangkat, Mutasi and Perencanaan. Hide the breadcrumb when `isSectionTabPath(pathname, role)` finds an exact tab href and the role-filtered group has more than one tab. The tab strip already identifies that location. Enforce authorization independently with `requirePageRole()`.
+Enforce authorization independently on every route with `requirePageRole()` / `requireScopedPage()`.
 
 ### Page layouts
 
@@ -172,13 +176,26 @@ AppShell (design system)
 #### List
 
 ```
-PageHeader
-[FilterChips]
-[filter bar]
+AppBreadcrumb                     (h1 sr-only bila item sidebar + breadcrumb sudah menamai halaman)
+ListToolbar  (kartu filter sendiri)
+  baris 1: chip cakupan (geser)
+  baris 2: cari (melebar) · Filter (n) ▾ · aksi halaman
+  baris 3: ringkasan jumlah · badge filter aktif (×) · Reset
 DataTableCard
+  Table
 ```
 
-Put counts in `DataTableCard.summary`. A separate KPI grid pushes the table below the initial viewport.
+`ListToolbar` (`src/presentation/components/patterns/list-toolbar.tsx`) menggantikan tumpukan lama `PageHeader → FilterChips → filter bar → DataTableCard`, yang mendorong tabel di bawah lipatan. Ia kartu tersendiri di atas `DataTableCard` (jarak `space-y-4`): percobaan menaruhnya di kepala kartu tabel ditolak pemilik karena kontrol dan data tampak menyatu dan kurang rapi. Aturannya:
+
+- **Judul visual dihapus bila item aktif sidebar dan breadcrumb sudah menamai halaman**; `<h1 className="sr-only">` wajib tetap ada untuk pembaca layar dan semantik dokumen. Halaman detail atau halaman tunggal tetap memakai `PageHeader` atau `DetailHero`.
+- **Chip cakupan satu baris** (`SatkerFilterChips nowrap`) di baris sendiri, di dalam wadah geser horizontal dengan pudar di tepi kanan.
+- **Cari selalu terlihat**; filter sekunder (jenis, status, dst.) masuk popover `Filter (n)` dan langsung berlaku (URL), tanpa tombol Terapkan.
+- **Filter aktif selalu terbaca** sebagai badge yang bisa dihapus satu per satu, plus `Reset` saat ada filter (termasuk chip) yang aktif. Ini menutup kelemahan popover: filter tidak tersembunyi.
+- **Tanpa celah kosong di baris 2**: kolom cari `flex-1` mengisi sisa lebar, tombol Filter selebar `w-44` dengan chevron seperti kontrol pilih, lalu aksi halaman (Tambah, Sinkron) di kanan.
+
+Dipakai di Pegawai, Status Data, PAK per Pegawai, Profil Mutasi per Pegawai, Peta Jabatan, Penempatan, Proyeksi, dan Rencana. Halaman tanpa cari/filter (Penempatan, Proyeksi) hanya memakai baris chip dan ringkasan; baris kedua tidak dirender. Switcher periode atau tampilan data (mis. `PeriodeTabs` di Rencana) berada di atas kartu filter. Pola ini kandidat registry design system; sampai masuk ke sana, salinan app ini yang berlaku.
+
+Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableCard`, bukan grid `StatCard` setinggi ~130px yang mendorong tabel keluar viewport.
 
 #### Summary
 
@@ -325,7 +342,7 @@ Target WCAG 2.2 Level AA.
 - Use a warm off-white canvas, white cards, subtle borders and light elevation.
 - Use IBM Plex Sans for page titles and Fraunces only for editorial headlines.
 - Highlight active items in amber in the dark navy navigation.
-- Check that a selected SectionTabs page uses only the tab strip for location.
+- Check that nested process modules auto-expand and highlight the active sub-item (including when navigated from main-page links) without a duplicate module tab strip above the page.
 - Confirm the top of the table is visible at 1440×900 and the page body has no horizontal overflow at 390 px.
 - Use `DataTableCard` for tables and `FilterChips` or `SatkerFilterChips` for filter chip rows.
 - Check empty, loading and error states.

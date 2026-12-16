@@ -317,3 +317,11 @@ select {
 .table-polished.table-compact [data-slot="table-cell"] {
   padding-block: 0.5rem;
 }
+
+/* Input cmdk (pencarian top bar, combobox) sudah ditandai fokus oleh
+   pembungkusnya. Outline global :focus-visible di bps-tokens.css unlayered,
+   jadi mengalahkan utilitas outline-none dan menggambar kotak kedua di dalam
+   cincin fokus. Hapus bila perbaikan DS sudah ditarik. */
+[data-slot="command-input"]:focus-visible {
+  outline: none;
+}

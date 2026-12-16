@@ -12,7 +12,7 @@ import { SelectInput } from "@/presentation/components/forms/inputs";
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import { useApiSubmit } from "@/presentation/components/forms/useApiSubmit";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 
 type FormValues = z.infer<typeof updateFormasiJabatanSchema>;
 
@@ -52,7 +52,7 @@ export function FormasiEditForm({
   return (
     <form
       onSubmit={handleSubmit((data) => submit(data))}
-      className="space-y-4"
+      className="space-y-6"
     >
       <StatusBanner
         status={status}
@@ -60,7 +60,7 @@ export function FormasiEditForm({
         successMessage="Formasi diperbarui."
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-4">
         <FormField label="Satuan Kerja" error={errors.satkerId?.message}>
           <SelectInput {...register("satkerId")}>
             {satkerOptions.map((s) => (
@@ -82,14 +82,21 @@ export function FormasiEditForm({
         </FormField>
       </div>
 
-      <SubmitButton isSubmitting={status === "loading"}>
-        Simpan Perubahan
-      </SubmitButton>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        {onCompleted ? (
+          <Button type="button" variant="outline" onClick={onCompleted}>
+            Batal
+          </Button>
+        ) : null}
+        <SubmitButton isSubmitting={status === "loading"}>
+          Simpan Perubahan
+        </SubmitButton>
+      </div>
     </form>
   );
 }
 
-/** Modal-triggered variant, reused by the detail page and by list row actions. */
+/** Drawer-triggered variant, reused by the detail page and by list row actions. */
 export function FormasiEditDialog({
   trigger,
   ...props
@@ -102,7 +109,7 @@ export function FormasiEditDialog({
   trigger?: ReactNode;
 }) {
   return (
-    <FormDialog
+    <FormSheet
       title="Edit Formasi"
       description="Perbarui detail formasi jabatan."
       trigger={
@@ -114,6 +121,6 @@ export function FormasiEditDialog({
       }
     >
       {(close) => <FormasiEditForm {...props} onCompleted={close} />}
-    </FormDialog>
+    </FormSheet>
   );
 }

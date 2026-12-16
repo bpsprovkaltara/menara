@@ -1,5 +1,3 @@
-import { EmptyState } from "@/presentation/components/patterns/empty-state";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveListKatalogJabatanUseCase } from "@/application/composition/jabatan";
 import { requirePageRole } from "@/shared/lib/authz";
@@ -37,30 +35,15 @@ export default async function KatalogJabatanPage({
   const nonaktif = daftar.filter((row) => !row.aktif).length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Katalog Jabatan"
-        description={`${daftar.length} jabatan · ${totalAlias} ejaan alternatif${
+    <div className="space-y-4">
+      <h1 className="sr-only">Katalog Jabatan</h1>
+      <KatalogJabatanView
+        daftar={daftar}
+        search={search ?? ""}
+        summary={`${daftar.length} jabatan · ${totalAlias} ejaan alternatif${
           nonaktif > 0 ? ` · ${nonaktif} nonaktif` : ""
         }`}
       />
-
-      {daftar.length === 0 ? (
-        <div className="rounded-lg border border-border-subtle bg-card py-10">
-          <EmptyState
-            illustration="empty"
-            title={search ? "Tidak ada jabatan yang cocok" : "Katalog masih kosong"}
-            description={
-              search
-                ? "Coba kata kunci lain, atau cari lewat ejaan alternatifnya."
-                : "Jalankan pengisian awal dari workbook ABK, atau tambahkan jabatan pertama secara manual."
-            }
-            compact
-          />
-        </div>
-      ) : (
-        <KatalogJabatanView daftar={daftar} search={search ?? ""} />
-      )}
     </div>
   );
 }

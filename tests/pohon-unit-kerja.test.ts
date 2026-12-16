@@ -250,6 +250,12 @@ function assertKonservasi(node: PohonNode): number {
 }
 
 describe("pohon unit kerja", () => {
+  it("menjumlahkan kursi formasi kosong per satker, termasuk formasi tanpa pegawai", async () => {
+    const hasil = await jalankan();
+    // madya 2-1, muda 3-2, pelaksana 2-1, pengelola sarana 1-0
+    assert.equal(cariSatker(hasil, satkerA.id).kekuranganFormasi, 4);
+  });
+
   it("melebur JPT, ADMINISTRATOR, dan PENGAWAS menjadi satu pita Struktural", async () => {
     const hasil = await jalankan();
     const a = cariSatker(hasil, satkerA.id);

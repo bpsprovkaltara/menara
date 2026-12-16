@@ -2,7 +2,6 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { WRITE_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveBacaStatusSinkronTimUseCase } from "@/application/composition/kinara-tim-sync";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { SinkronkanButton } from "./sinkronkan-button";
@@ -16,11 +15,8 @@ export default async function SinkronisasiTimPage() {
   const waktu = (d: Date | null) => (d ? `${waktuId.format(d)} WITA` : "Belum ada");
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Sinkronisasi Tim dari Kinara"
-        description="Keanggotaan tim kerja dikelola di Kinara. Menara hanya menyimpan salinan baca untuk riwayat tim pegawai."
-      />
+    <div className="space-y-4">
+      <h1 className="sr-only">Sinkronisasi Tim dari Kinara</h1>
 
       {!s.dikonfigurasi ? (
         <Alert variant="warning">
@@ -30,7 +26,10 @@ export default async function SinkronisasiTimPage() {
         </Alert>
       ) : null}
 
-      <SectionCard title="Status">
+      <SectionCard
+        title="Status"
+        description="Keanggotaan tim kerja dikelola di Kinara. Menara hanya menyimpan salinan baca untuk riwayat tim pegawai."
+      >
         <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
           <div><dt className="text-sm text-muted-foreground">Status terakhir</dt><dd className="font-medium">{STATUS_TEKS[s.status]}</dd></div>
           <div><dt className="text-sm text-muted-foreground">Berhasil terakhir</dt><dd className="font-medium">{waktu(s.lastSuccessAt)}</dd></div>

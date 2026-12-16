@@ -49,6 +49,11 @@ export interface PohonNode {
    * terus terang.
    */
   alasanBelumTerpetakan?: AlasanBelumTerpetakan | null;
+  /**
+   * Hanya untuk node SATKER — jumlah kursi formasi yang belum terisi, termasuk
+   * formasi tanpa pegawai yang tidak digambar sebagai node.
+   */
+  kekuranganFormasi?: number;
 }
 
 export interface PohonSatkerMeta {
@@ -245,6 +250,7 @@ function bangunSatker(
     keterangan: satker.kode,
     jumlahPegawai: anakSatker.reduce((sum, anak) => sum + anak.jumlahPegawai, 0),
     anak: anakSatker,
+    kekuranganFormasi: satker.formasi.reduce((sum, row) => sum + Math.max(0, -row.gapAktual), 0),
   };
   return { node, totalFormasi, totalLuarFormasi };
 }

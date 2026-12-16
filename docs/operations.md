@@ -153,7 +153,7 @@ The operator verifies these data prerequisites before opening production service
 
 The `petugas_layanan` migration creates an empty table and removes the old team assignments. Every satker remains closed until staff are assigned, so tickets display "belum dibuka" and cannot be created or answered. Menara requires explicit assignments and never imports them from Kinara.
 
-1. Sign in as ADMIN or SUPER_ADMIN and open `/petugas-layanan`.
+1. Sign in as ADMIN or SUPER_ADMIN and open `/layanan/petugas`.
 2. For each open satker, select the satker and one of its active employees and set a start date in WITA. The end date is optional. Only assignments effective today grant read access.
 3. Verify the three prerequisites above.
 4. For the provincial satker, set Kepala Bagian Umum on the unit detail page (`jabatan-kabag-umum`) so the app recognizes Kabag Umum when checking ticket access.

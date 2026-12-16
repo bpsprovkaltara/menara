@@ -27,6 +27,21 @@ test("unit-kerja: pohon satker, detail node, profil unit", async ({ page }) => {
   await expect(profil).toBeVisible();
   await bukti.layar(page, "03-node-malinau");
 
+  // Pencarian membuka cabang yang cocok dan menyembunyikan yang lain.
+  await page.getByRole("searchbox", { name: "Cari pegawai, formasi, atau satker" }).fill("Nadya");
+  await expect(page.getByText("Nadya Prameswari, SST").first()).toBeVisible();
+  await expect(page.locator("summary").filter({ hasText: "BPS Kabupaten Malinau" })).toHaveCount(0);
+  await bukti.layar(page, "03b-cari-nadya");
+  await page.getByRole("searchbox", { name: "Cari pegawai, formasi, atau satker" }).fill("");
+
+  // Daftar dan bagan bergantian di kartu yang sama.
+  await page.getByRole("tab", { name: "Bagan" }).click();
+  await expect(page.getByText("Bagan organisasi", { exact: true })).toBeVisible();
+  await expect(page.locator("summary")).toHaveCount(0);
+  await bukti.layar(page, "03c-bagan");
+  await page.getByRole("tab", { name: "Daftar" }).click();
+  await page.locator("summary").filter({ hasText: "BPS Kabupaten Malinau" }).click();
+
   await profil.click();
   await expect(page).toHaveURL(/\/unit-kerja\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Malinau");

@@ -1,31 +1,29 @@
+import { Card } from "@/presentation/components/ui/card";
 import { Skeleton } from "@/presentation/components/ui/skeleton";
 
 /**
  * Skeleton lokal, bukan `PageSkeleton`: varian `cards` menggambar grid dua kartu
  * dan deret `KpiCard` yang tidak ada di halaman ini, dan tidak punya baris chip
  * tahun yang justru selalu tampil di sini. Bentuknya mengikuti layout nyata —
- * PageHeader, chip tahun, InsightBand (angka + kalimat + satu deret chip
+ * kartu ListToolbar (chip tahun + aksi), InsightBand (angka + kalimat + satu deret chip
  * komposisi dan chip kebocoran), lalu kartu tabel tanpa header —
  * supaya tidak melompat saat data selesai dimuat.
  */
 export default function PerencanaanLoading() {
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-72" />
-            <Skeleton className="h-4 w-96" />
-          </div>
-          <Skeleton className="h-9 w-32 shrink-0 rounded-md" />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <Card variant="surface" className="space-y-3 p-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-4 w-28" />
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-8 w-16 rounded-md" />
           ))}
         </div>
-      </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Skeleton className="h-8 w-36 rounded-md" />
+          <Skeleton className="h-8 w-28 rounded-md" />
+        </div>
+      </Card>
 
       {/* InsightBand: kicker + persen + kalimat takeaway, lalu satu deret chip
           komposisi + chip kebocoran. Tanpa kolom aside. */}

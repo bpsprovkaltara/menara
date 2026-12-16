@@ -57,6 +57,11 @@ vi.mock("../src/app/(dashboard)/sistem/pengguna/user-management", () => ({
   }) =>
     `[user-mgmt:${users.map((u) => `${u.name}(${u.email})`).join(",")}|${roleOptions.map((r) => r.label).join(",")}]`,
 }));
+// Filter bar klien memakai router/searchParams; stub memuat summary dan opsi.
+vi.mock("../src/app/(dashboard)/sistem/audit/audit-filter-bar", () => ({
+  AuditFilterBar: ({ summary, entitasOptions }: { summary: string; entitasOptions: unknown[] }) =>
+    `[audit-filter:${summary}|${entitasOptions.length}]`,
+}));
 vi.mock("../src/app/(dashboard)/sistem/api-client/api-client-manager", () => ({
   ApiClientManager: ({
     clients,
@@ -71,11 +76,10 @@ vi.mock("../src/app/(dashboard)/dashboard/dashboard-client", () => ({
   DashboardClient: (p: {
     sapaan: string;
     namaUser: string;
-    showQuickActions: boolean;
     tahunAbk: number | null;
     pemenuhanPerSatker: Record<string, unknown>;
   }) =>
-    `[dash:${p.sapaan}|${p.namaUser}|quick=${String(p.showQuickActions)}|tahun=${String(p.tahunAbk)}|pemenuhan=${Object.keys(p.pemenuhanPerSatker).join(",")}]`,
+    `[dash:${p.sapaan}|${p.namaUser}|tahun=${String(p.tahunAbk)}|pemenuhan=${Object.keys(p.pemenuhanPerSatker).join(",")}]`,
 }));
 vi.mock("../src/app/(dashboard)/dashboard/agenda-card", () => ({
   AgendaSection: ({
@@ -246,6 +250,15 @@ describe("LogAuditPage (/sistem/audit)", () => {
     mocks.logAudit.mockResolvedValue(okv({ rows: [], total: 45, actorNames: new Map() }));
     const html = await renderPage(LogAuditPage, { searchParams: searchParamsOf() });
     expect(html).toContain("/sistem/audit?page=2");
+    expect(html).toContain("[audit-filter:45 catatan|9]");
+  });
+
+  it("pagination mempertahankan filter entity/action", async () => {
+    mocks.logAudit.mockResolvedValue(okv({ rows: [], total: 45, actorNames: new Map() }));
+    const html = await renderPage(LogAuditPage, {
+      searchParams: searchParamsOf({ entity: "tiket", action: "CREATE" }),
+    });
+    expect(html).toContain("/sistem/audit?entity=tiket&amp;action=CREATE&amp;page=2");
   });
 
   it("error domain dari use case tidak ditelan", async () => {
@@ -362,7 +375,7 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.statsSdm).not.toHaveBeenCalled();
   });
 
-  it("non-KEPALA: scope null → tanpa batas, aksi cepat + lini masa aktivitas tampil", async () => {
+  it("non-KEPALA: scope null → tanpa batas, lini masa aktivitas tampil", async () => {
     const html = await renderPage(DashboardPage);
     expect(mocks.scopeUntukSession).toHaveBeenCalledTimes(1);
     expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: undefined });
@@ -370,12 +383,11 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.aktivitas).toHaveBeenCalledTimes(1);
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: undefined });
     expect(html).toContain("[dash:");
-    expect(html).toContain("|quick=true|");
     expect(html).toContain("[aktivitas:1]");
     expect(html).toContain("[agenda:2/1]");
   });
 
-  it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil, tanpa aksi cepat", async () => {
+  it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil", async () => {
     mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
     mocks.scopeUntukSession.mockResolvedValue(["s-1", "s-2"]);
     const html = await renderPage(DashboardPage);
@@ -383,7 +395,6 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.agenda).toHaveBeenCalledWith({ unitKerjaIds: ["s-1", "s-2"] });
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: ["s-1", "s-2"] });
     expect(mocks.aktivitas).not.toHaveBeenCalled();
-    expect(html).toContain("|quick=false|");
     expect(html).not.toContain("[aktivitas:");
   });
 

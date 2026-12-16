@@ -10,7 +10,10 @@ detailnya, lalu membuka profil unit kerja.
 - `unit-pohon` menampilkan satker beserta jumlah pegawai.
 - `unit-detail-node` mengisi panel `Detail` saat node dipilih.
 - `unit-profil` membuka `/unit-kerja/<id>`.
-- `unit-bagan` menampilkan bagan lewat tombol `Lihat bagan` (belum dijourney).
+- `unit-cari` menyaring pohon dengan kotak cari dan membuka cabang yang cocok.
+- `unit-atensi` menandai satker dengan kursi kosong, pegawai luar formasi, atau
+  kepala tidak sesuai; tombol `Perlu perhatian` menyaring ke satker itu.
+- `unit-bagan` mengganti daftar dengan bagan lewat tab `Bagan` di kartu yang sama.
 
 ## How to get to it (user POV)
 
@@ -30,10 +33,14 @@ Preconditions:
 - **Pilih satker.** `page.locator("summary").filter({ hasText: "BPS Kabupaten
   Malinau" }).click()`. Teks petunjuk hilang dan `getByRole("link", { name:
   "Buka profil unit kerja" })` tampil.
+- **Cari.** `getByRole("searchbox", { name: "Cari pegawai, formasi, atau satker" })`
+  diisi `Nadya`; pegawai itu tampil dan summary Malinau hilang.
+- **Bagan.** `getByRole("tab", { name: "Bagan" })`; judul kartu `Bagan organisasi`
+  dan tidak ada `<summary>`. Kembali lewat tab `Daftar`.
 - **Profil.** Klik tautan itu; URL `/unit-kerja/<uuid>` dan heading level 1
   memuat `Malinau`.
 - **Bukti.** `-g unit-kerja` menulis `01-satker.db.json`, `02-pohon`,
-  `03-node-malinau`, `04-profil-malinau`.
+  `03-node-malinau`, `03b-cari-nadya`, `03c-bagan`, `04-profil-malinau`.
 
 ## Gotchas
 

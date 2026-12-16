@@ -3,7 +3,6 @@ import { Activity, Building2, ScrollText, Database } from "lucide-react";
 import { AppRole } from "@/generated/prisma/enums";
 import { requirePageRole } from "@/shared/lib/authz";
 import { Card, CardContent } from "@/presentation/components/ui/card";
-import { PageHeader } from "@/presentation/components/ui/page-header";
 
 const LINKS = [
   {
@@ -36,11 +35,8 @@ export default async function KesehatanSistemPage() {
   await requirePageRole([AppRole.SUPER_ADMIN]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Kesehatan Sistem"
-        description="Pusat pemantauan data dan master data aplikasi."
-      />
+    <div className="space-y-4">
+      <h1 className="sr-only">Kesehatan Sistem</h1>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {LINKS.map(({ href, icon: Icon, title, desc }) => (

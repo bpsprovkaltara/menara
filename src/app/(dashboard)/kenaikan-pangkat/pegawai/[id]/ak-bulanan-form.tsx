@@ -9,7 +9,7 @@ import { NumberInput, SelectInput, Checkbox } from "@/presentation/components/fo
 import { SubmitButton } from "@/presentation/components/forms/SubmitButton";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
 import type { SubmitStatus } from "@/presentation/components/forms/StatusBanner";
-import { FormDialog } from "@/presentation/components/ui/form-dialog";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 
 interface Props {
@@ -17,6 +17,7 @@ interface Props {
   tahun: number;
   predikatOptions: { id: string; nama: string }[];
   onCompleted?: () => void;
+  onCancel?: () => void;
 }
 
 /**
@@ -28,6 +29,7 @@ export function AkBulananForm({
   tahun,
   predikatOptions,
   onCompleted,
+  onCancel,
 }: Props) {
   const router = useRouter();
   const [bulan, setBulan] = useState(1);
@@ -98,7 +100,7 @@ export function AkBulananForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {/* Network / server errors and success shown in banner; role="alert" is
           already set inside the Alert component from the design system. */}
       <StatusBanner
@@ -107,7 +109,7 @@ export function AkBulananForm({
         successMessage="Capaian AK tersimpan."
       />
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <section className="space-y-4">
         <FormField label="Bulan" required>
           <SelectInput
             value={String(bulan)}
@@ -123,14 +125,14 @@ export function AkBulananForm({
         </FormField>
 
         {/* ── Capaian AK group: exactly one of predikat or manual is required ── */}
-        <div className="md:col-span-2 space-y-2">
+        <div className="space-y-2">
           <p className="text-sm font-medium text-foreground">
             Capaian AK{" "}
             <span className="text-destructive" aria-hidden="true">
               *
             </span>
           </p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="space-y-3">
             <FormField label="Predikat SKP">
               <SelectInput
                 value={predikatSkpId}
@@ -175,29 +177,36 @@ export function AkBulananForm({
             </p>
           )}
         </div>
+
+        <Checkbox
+          checked={semuaBulan}
+          onChange={(e) => setSemuaBulan(e.target.checked)}
+          label="Terapkan asumsi ini ke semua bulan (1–12)"
+        />
+      </section>
+
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        {onCancel ? (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Batal
+          </Button>
+        ) : null}
+        <SubmitButton isSubmitting={status === "loading"}>
+          {semuaBulan ? "Simpan ke 12 Bulan" : "Simpan Bulan Ini"}
+        </SubmitButton>
       </div>
-
-      <Checkbox
-        checked={semuaBulan}
-        onChange={(e) => setSemuaBulan(e.target.checked)}
-        label="Terapkan asumsi ini ke semua bulan (1–12)"
-      />
-
-      <SubmitButton isSubmitting={status === "loading"}>
-        {semuaBulan ? "Simpan ke 12 Bulan" : "Simpan Bulan Ini"}
-      </SubmitButton>
     </form>
   );
 }
 
-/** Modal-triggered variant for detail pages. */
-export function AkBulananDialog(props: {
+/** Drawer kanan untuk halaman detail. */
+export function AkBulananSheet(props: {
   pegawaiId: string;
   tahun: number;
   predikatOptions: { id: string; nama: string }[];
 }) {
   return (
-    <FormDialog
+    <FormSheet
       title="Input Capaian AK Bulanan"
       description="Isi predikat SKP atau AK manual per bulan (upsert)."
       trigger={
@@ -206,7 +215,7 @@ export function AkBulananDialog(props: {
         </Button>
       }
     >
-      {(close) => <AkBulananForm {...props} onCompleted={close} />}
-    </FormDialog>
+      {(close) => <AkBulananForm {...props} onCompleted={close} onCancel={close} />}
+    </FormSheet>
   );
 }

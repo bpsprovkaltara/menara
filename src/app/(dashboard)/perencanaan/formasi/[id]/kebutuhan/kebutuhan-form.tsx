@@ -89,9 +89,9 @@ export function KebutuhanForm({
 
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <label className="block text-sm font-medium text-foreground">
+          <span className="block text-sm font-medium text-foreground">
             Rincian per Jenjang
-          </label>
+          </span>
           <Button
             type="button"
             variant="ghost"
@@ -155,10 +155,7 @@ export function KebutuhanForm({
         )}
       </div>
 
-      <div className="flex gap-2">
-        <SubmitButton isSubmitting={status === "loading"}>
-          Simpan Kebutuhan
-        </SubmitButton>
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"
@@ -166,6 +163,9 @@ export function KebutuhanForm({
         >
           Batal
         </Button>
+        <SubmitButton isSubmitting={status === "loading"}>
+          Simpan Kebutuhan
+        </SubmitButton>
       </div>
     </form>
   );

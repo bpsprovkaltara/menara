@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { PageHeader } from "@/presentation/components/ui/page-header";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import {
   DataTableCard,
@@ -60,11 +60,8 @@ export default async function KepalaKandidatPage({
   // `[]` = KEPALA tanpa unit — empty-state eksplisit, bukan layar kosong.
   if (scopeKepalaKosong(unitKerjaIds)) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Kandidat Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin."
-        />
+      <div className="space-y-4">
+        <h1 className="sr-only">Kandidat Mutasi &amp; Tugas Belajar</h1>
         <KepalaScopeEmptyState />
       </div>
     );
@@ -74,11 +71,8 @@ export default async function KepalaKandidatPage({
 
   if (periodes.length === 0) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Kandidat Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin."
-        />
+      <div className="space-y-4">
+        <h1 className="sr-only">Kandidat Mutasi &amp; Tugas Belajar</h1>
         <SectionCard>
           <EmptyState
             illustration="empty"
@@ -134,38 +128,40 @@ export default async function KepalaKandidatPage({
   );
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Kandidat Mutasi & Tugas Belajar"
-          description="Peringkat kelayakan pegawai di unit kerja yang Anda pimpin — beri rekomendasi untuk tim SDM."
-        />
-
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Modul"
-          showLabel
-          items={[
-            { value: "mutasi", label: "Mutasi" },
-            { value: "tugas-belajar", label: "Tugas Belajar" },
-          ].map((opt) => ({
-            href: `/kepala/kandidat?modul=${opt.value}&periode=${periode}`,
-            label: opt.label,
-            active: modul === opt.value,
-          }))}
-        />
-
-        <FilterChips
-          renderLink={renderNavLink}
-          label="Periode"
-          showLabel
-          items={periodes.map((p) => ({
-            href: `/kepala/kandidat?modul=${modul}&periode=${p}`,
-            label: p,
-            active: p === periode,
-          }))}
-        />
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">Kandidat Mutasi &amp; Tugas Belajar</h1>
+      <ListToolbar
+        chips={
+          <div className="space-y-2">
+            <FilterChips
+              renderLink={renderNavLink}
+              label="Modul"
+              showLabel
+              className="flex-nowrap"
+              items={[
+                { value: "mutasi", label: "Mutasi" },
+                { value: "tugas-belajar", label: "Tugas Belajar" },
+              ].map((opt) => ({
+                href: `/kepala/kandidat?modul=${opt.value}&periode=${periode}`,
+                label: opt.label,
+                active: modul === opt.value,
+              }))}
+            />
+            <FilterChips
+              renderLink={renderNavLink}
+              label="Periode"
+              showLabel
+              className="flex-nowrap"
+              items={periodes.map((p) => ({
+                href: `/kepala/kandidat?modul=${modul}&periode=${p}`,
+                label: p,
+                active: p === periode,
+              }))}
+            />
+          </div>
+        }
+        summary={`${rank.baris.length} kandidat · beri rekomendasi untuk tim SDM`}
+      />
 
       <DataTableCard
         title={

@@ -199,65 +199,60 @@ export default async function PeriodePerencanaanDetailPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Rencana Penugasan"
-          description={`${labelPeriode} · ${fmtRentangPeriode(periode.tanggalMulai, periode.tanggalSelesai)} · ${statusPeriode === "final"
-              ? "sudah difinalisasi — rencana terkunci sebagai baseline periode berikutnya."
-              : statusPeriode === "aktif"
-                ? `${rencanaRows.length} rencana — cari pegawai dan buat rencana promosi, mutasi, atau keluar untuk periode ini.`
-                : "periode berikutnya — buat rencana promosi, mutasi, pengadaan, atau keluar untuk persiapan."
-            }`}
-          action={
-            <div className="flex items-center gap-2">
-              {periodeFinalized ? (
-                <span className="rounded-full bg-success/15 px-3 py-1.5 text-xs font-medium text-success">
-                  Sudah difinalisasi
-                </span>
-              ) : (
-                canWrite && (
-                  <>
-                    {formOptions && (
-                      <RencanaFormSheet
-                        options={formOptions}
-                        periodeId={periodeId}
-                        tahunPeriode={periode.tahun}
-                        title="Tambah Rencana Pengadaan"
-                        description="Slot pegawai baru untuk formasi tertentu. Field bertanda * wajib."
-                        initial={{ jenis: JenisRencana.PEGAWAI_BARU }}
-                        trigger={
-                          <Button size="sm" variant="outline">
-                            + Tambah Pengadaan
-                          </Button>
-                        }
-                      />
-                    )}
-                    <FinalisasiPeriodeButton
-                      periodeId={periodeId}
-                      labelPeriode={labelPeriode}
-                    />
-                  </>
-                )
-              )}
-            </div>
-          }
-        />
+    <div className="space-y-4">
+      <h1 className="sr-only">Rencana Penugasan</h1>
+      <PeriodeTabs
+        periodes={periodeTabs}
+        periodeAktifId={periodeAktif.id}
+        periodeTerpilihId={periode.id}
+        basePath="/perencanaan/rencana"
+      />
 
-        <RencanaFilterBar
-          basePath={basePath}
-          satkerOptions={satkerOptions}
-          jabatanOptions={jabatanOptions}
-          headerRight={
-            <PeriodeTabs
-              periodes={periodeTabs}
-              periodeAktifId={periodeAktif.id}
-              periodeTerpilihId={periode.id}
-              basePath="/perencanaan/rencana"
-            />
-          }
-        />
-      </div>
+      <RencanaFilterBar
+        basePath={basePath}
+        satkerOptions={satkerOptions}
+        jabatanOptions={jabatanOptions}
+        summary={`${labelPeriode} · ${fmtRentangPeriode(periode.tanggalMulai, periode.tanggalSelesai)} · ${
+          statusPeriode === "final"
+            ? "terkunci sebagai baseline periode berikutnya"
+            : statusPeriode === "aktif"
+              ? `${rencanaRows.length} rencana`
+              : "periode berikutnya"
+        }`}
+        actions={
+          <div className="flex items-center gap-2">
+            {periodeFinalized ? (
+              <span className="rounded-full bg-success/15 px-3 py-1.5 text-xs font-medium text-success">
+                Sudah difinalisasi
+              </span>
+            ) : (
+              canWrite && (
+                <>
+                  {formOptions && (
+                    <RencanaFormSheet
+                      options={formOptions}
+                      periodeId={periodeId}
+                      tahunPeriode={periode.tahun}
+                      title="Tambah Rencana Pengadaan"
+                      description="Slot pegawai baru untuk formasi tertentu. Field bertanda * wajib."
+                      initial={{ jenis: JenisRencana.PEGAWAI_BARU }}
+                      trigger={
+                        <Button size="sm" variant="outline">
+                          + Tambah Pengadaan
+                        </Button>
+                      }
+                    />
+                  )}
+                  <FinalisasiPeriodeButton
+                    periodeId={periodeId}
+                    labelPeriode={labelPeriode}
+                  />
+                </>
+              )
+            )}
+          </div>
+        }
+      />
 
       <DataTableCard
         footer={

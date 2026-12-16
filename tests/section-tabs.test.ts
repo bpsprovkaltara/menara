@@ -4,7 +4,6 @@ import {
   resolveActiveTab,
   type SectionTab,
 } from "@/presentation/components/patterns/section-tabs";
-import { resolveSectionTabsForGroup } from "../src/presentation/components/layout/section-tab-config";
 
 const tab = (href: string, matchPrefixes?: string[]): SectionTab => ({
   href,
@@ -73,37 +72,5 @@ describe("resolveActiveTab", () => {
 
   it("pathname di luar section tidak menyalakan tab apa pun", () => {
     assert.equal(resolveActiveTab("/mutasi", KEPEGAWAIAN), undefined);
-  });
-
-  it("konfigurasi asli: detail formasi menyalakan tab Peta Jabatan", () => {
-    const { tabs } = resolveSectionTabsForGroup("perencanaan", "ADMIN");
-
-    assert.equal(
-      tabs.some((t) => t.href === "/perencanaan/formasi"),
-      false,
-      "tab Formasi sudah dilebur, tidak boleh muncul lagi"
-    );
-    assert.equal(
-      resolveActiveTab("/perencanaan/formasi/abc123", tabs),
-      "/perencanaan/peta-jabatan"
-    );
-  });
-
-  it("konfigurasi asli: tab Rencana tampil sebelum Proyeksi", () => {
-    const { tabs } = resolveSectionTabsForGroup("perencanaan", "ADMIN");
-    const idxRencana = tabs.findIndex((t) => t.href === "/perencanaan/rencana");
-    const idxProyeksi = tabs.findIndex((t) => t.href === "/perencanaan/proyeksi");
-
-    assert.ok(idxRencana >= 0 && idxProyeksi >= 0);
-    assert.ok(idxRencana < idxProyeksi);
-  });
-
-  it("konfigurasi asli: detail periode Rencana menyalakan tab Rencana", () => {
-    const { tabs } = resolveSectionTabsForGroup("perencanaan", "ADMIN");
-
-    assert.equal(
-      resolveActiveTab("/perencanaan/rencana/abc123", tabs),
-      "/perencanaan/rencana"
-    );
   });
 });

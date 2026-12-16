@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/presentation/components/ui/button";
-import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { FormSheet } from "@/presentation/components/ui/form-sheet";
 import { FormField } from "@/presentation/components/forms/FormField";
 import { Textarea, TextInput } from "@/presentation/components/forms/inputs";
 import { StatusBanner } from "@/presentation/components/forms/StatusBanner";
@@ -31,22 +31,27 @@ export function BukaPermintaan({ tiketId, judulAsal }: { tiketId: string; judulA
   const [galatKlien, setGalatKlien] = useState<string | null>(null);
   const { submit, status, error } = useApiSubmit<BukaPermintaanInput, { id: string }>({
     url: `/api/v1/layanan/tiket/${tiketId}/permintaan`,
-    onSuccess: (data) => router.push(`/layanan/${data.id}`),
+    onSuccess: (data) => {
+      setBuka(false);
+      router.push(`/layanan/${data.id}`);
+    },
   });
 
-  if (!buka) {
-    return (
-      <Button type="button" variant="outline" onClick={() => setBuka(true)}>
-        Buka permintaan perubahan data
-      </Button>
-    );
-  }
-
   return (
-    <SectionCard title="Buka permintaan perubahan data">
+    <FormSheet
+      title="Buka permintaan perubahan data"
+      description="Permintaan baru tertaut ke konsultasi ini dan dapat dibaca orang yang sama."
+      open={buka}
+      onOpenChange={setBuka}
+      trigger={
+        <Button type="button" variant="outline">
+          Buka permintaan perubahan data
+        </Button>
+      }
+    >
       <form
         noValidate
-        className="max-w-2xl space-y-4"
+        className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           const hasil = bukaPermintaanSchema.safeParse({
@@ -74,9 +79,6 @@ export function BukaPermintaan({ tiketId, judulAsal }: { tiketId: string; judulA
             successMessage="Permintaan dibuka."
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          Permintaan baru tertaut ke konsultasi ini dan dapat dibaca orang yang sama.
-        </p>
         <div className="space-y-1">
           <PilihanRadio
             legend="Kategori"
@@ -107,13 +109,13 @@ export function BukaPermintaan({ tiketId, judulAsal }: { tiketId: string; judulA
             onChange={(e) => setUraian(e.target.value)}
           />
         </FormField>
-        <div className="flex flex-wrap gap-2">
-          <SubmitButton isSubmitting={status === "loading"}>Buka permintaan</SubmitButton>
-          <Button type="button" variant="ghost" disabled={status === "loading"} onClick={() => setBuka(false)}>
+        <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <Button type="button" variant="outline" disabled={status === "loading"} onClick={() => setBuka(false)}>
             Batal
           </Button>
+          <SubmitButton isSubmitting={status === "loading"}>Buka permintaan</SubmitButton>
         </div>
       </form>
-    </SectionCard>
+    </FormSheet>
   );
 }

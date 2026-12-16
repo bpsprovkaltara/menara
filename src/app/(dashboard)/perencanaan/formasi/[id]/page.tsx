@@ -112,6 +112,17 @@ export default async function FormasiDetailPage({
       <DetailHero
         title={formasi.jabatanNama}
         icon={<Briefcase />}
+        actions={
+          <FormasiEditDialog
+            formasiId={formasi.id}
+            satkerOptions={satker}
+            jabatanOptions={jabatanOptions}
+            defaults={{
+              satkerId: formasi.satkerId,
+              jabatanId: formasi.jabatanId,
+            }}
+          />
+        }
         badges={
           <>
             <StatusBadge variant="secondary">
@@ -129,26 +140,6 @@ export default async function FormasiDetailPage({
           </>
         }
       />
-
-      <SectionCard
-        title="Informasi Formasi"
-        action={
-          <FormasiEditDialog
-            formasiId={formasi.id}
-            satkerOptions={satker}
-            jabatanOptions={jabatanOptions}
-            defaults={{
-              satkerId: formasi.satkerId,
-              jabatanId: formasi.jabatanId,
-            }}
-          />
-        }
-      >
-        <p className="text-sm text-muted-foreground">
-          Ubah nama jabatan, satuan kerja, jenis, atau jenjang melalui tombol
-          Edit.
-        </p>
-      </SectionCard>
 
       <SectionCard
         title="Kebutuhan per Tahun"

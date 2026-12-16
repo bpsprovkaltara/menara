@@ -1,6 +1,5 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/presentation/lib/utils";
 import { labelSingkatSatker } from "@/shared/utils/satker";
@@ -43,6 +42,7 @@ export function SatkerFilterChips({
   variant = "page",
   label,
   className,
+  nowrap = false,
 }: {
   items: SatkerChipItem[];
   selectedId: string | null;
@@ -50,6 +50,8 @@ export function SatkerFilterChips({
   variant?: "hero" | "page";
   label?: string;
   className?: string;
+  /** Satu baris tanpa wrap — induk yang menyediakan scroll horizontal. */
+  nowrap?: boolean;
 }) {
   if (variant === "hero") {
     return (
@@ -64,7 +66,6 @@ export function SatkerFilterChips({
               aria-pressed={selected}
               aria-label={item.nama}
               variant={selected ? "default" : "outline"}
-              iconLeft={selected ? <Check className="h-4 w-4" /> : undefined}
               className={cn(
                 "min-h-11 shrink-0 rounded-full border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[hsl(var(--warm-accent))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--warm-900))] sm:px-4",
                 selected
@@ -92,7 +93,7 @@ export function SatkerFilterChips({
       aria-labelledby={labelId}
       className={className}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={cn("flex items-center gap-2", nowrap ? "w-max" : "flex-wrap")}>
         {label && (
           <span id={labelId} className="text-sm font-medium text-content-tertiary">
             {label}
@@ -137,12 +138,14 @@ export function SatkerFilterChipsNav({
   selectedId,
   label,
   className,
+  nowrap,
 }: {
   basePath: string;
   items: SatkerChipItem[];
   selectedId: string | null;
   label?: string;
   className?: string;
+  nowrap?: boolean;
 }) {
   const { navigate } = useFilterNavigation(basePath);
   return (
@@ -152,6 +155,7 @@ export function SatkerFilterChipsNav({
       selectedId={selectedId}
       onSelect={(id) => navigate({ satkerId: id ?? "" })}
       className={className}
+      nowrap={nowrap}
     />
   );
 }

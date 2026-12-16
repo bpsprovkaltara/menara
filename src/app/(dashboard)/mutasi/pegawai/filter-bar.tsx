@@ -1,20 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { useFilterNavigation } from "@/presentation/hooks/use-filter-navigation";
-import { FilterBar } from "@/presentation/components/ui/filter-bar";
+import { ListToolbar, type ListToolbarActiveFilter } from "@/presentation/components/patterns/list-toolbar";
 import {
   SatkerFilterChips,
   type SatkerChipItem,
 } from "@/presentation/components/app/satker-filter-chips";
 
+/** Kartu filter profil mutasi per pegawai di atas kartu tabel; filter hidup di URL. */
 export function MutasiPegawaiFilterBar({
   satkerOptions,
+  summary,
 }: {
   satkerOptions: { id: string; nama: string }[];
+  summary?: ReactNode;
 }) {
   const { navigate, reset, hasFilter, sp } = useFilterNavigation("/mutasi/pegawai");
-  const [search, setSearch] = useState(sp.get("search") ?? "");
 
   const satkerIdParam = sp.get("satkerId") ?? null;
   const satkerChips: SatkerChipItem[] = [
@@ -22,19 +24,32 @@ export function MutasiPegawaiFilterBar({
     ...satkerOptions.map((s) => ({ id: s.id, nama: s.nama })),
   ];
 
-  const filterActive = hasFilter("search", "satkerId");
+  const search = sp.get("search") ?? "";
+  const activeFilters: ListToolbarActiveFilter[] = search
+    ? [{ key: "search", label: `Cari: ${search}`, onRemove: () => navigate({ search: "" }) }]
+    : [];
 
   return (
-    <>
-      <SatkerFilterChips
-        label="Satuan Kerja"
-        items={satkerChips}
-        selectedId={satkerIdParam}
-        onSelect={(id) => navigate({ satkerId: id ?? "" })}
-      />
-      <FilterBar variant="surface" onReset={filterActive ? reset : undefined} onSubmit={() => navigate({ search })} filters={[
-        { type: "search", id: "mutasi-search", label: "Cari", value: search, onChange: setSearch, placeholder: "Cari nama / NIP…" },
-      ]} />
-    </>
+    <ListToolbar
+      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
+      key={search}
+      summary={summary}
+      chips={
+        <SatkerFilterChips
+          nowrap
+          items={satkerChips}
+          selectedId={satkerIdParam}
+          onSelect={(id) => navigate({ satkerId: id ?? "" })}
+        />
+      }
+      search={{
+        label: "Cari pegawai",
+        placeholder: "Cari nama / NIP…",
+        defaultValue: search,
+        onSubmit: (value) => navigate({ search: value }),
+      }}
+      activeFilters={activeFilters}
+      onReset={hasFilter("search", "satkerId") ? reset : undefined}
+    />
   );
 }
