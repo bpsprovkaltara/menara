@@ -14,6 +14,13 @@ test.use({
 
 async function potret(page: Page, nama: string): Promise<void> {
   await page.screenshot({ path: test.info().outputPath(`${nama}.png`) });
+  // SEMENTARA (review PR #133): salin tangkapan ke log CI; dihapus sebelum merge.
+  if (process.env.CI) {
+    const b64 = (await page.screenshot({ type: "jpeg", quality: 80 })).toString("base64");
+    for (let i = 0; i * 8000 < b64.length; i++) {
+      console.log(`SHOT|${nama}|${i}|${b64.slice(i * 8000, (i + 1) * 8000)}`);
+    }
+  }
 }
 
 test("username tampil, cari langsung, pilih lintas pencarian, lalu salin", async ({ page, context }) => {
@@ -52,7 +59,7 @@ test("username tampil, cari langsung, pilih lintas pencarian, lalu salin", async
   await potret(page, "04-panel-salin");
 
   await page.getByRole("button", { name: "Salin 2 pegawai" }).click();
-  await expect(page.getByText("2 pegawai disalin")).toBeVisible();
+  await expect(page.getByText("2 pegawai disalin", { exact: true })).toBeVisible();
   const teks = await page.evaluate(() => navigator.clipboard.readText());
   const baris = teks.split("\n");
   expect(baris[0]).toBe("No.\tNama\tNIP\tUsername\tJabatan");
