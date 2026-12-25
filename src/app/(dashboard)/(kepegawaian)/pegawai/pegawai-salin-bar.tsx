@@ -127,11 +127,11 @@ function PanelSalin({ onSelesai }: { onSelesai: () => void }) {
         <RadioGroup value={opsi.bentuk} onValueChange={(v) => ubah({ bentuk: v as BentukSalin })}>
           <div className="flex items-center gap-2">
             <RadioGroupItem id="salin-bentuk-tabel" value="tabel" />
-            <Label htmlFor="salin-bentuk-tabel" className="font-normal">Tabel (Word, Docs, Excel)</Label>
+            <Label htmlFor="salin-bentuk-tabel" className="text-sm font-normal">Tabel (Word, Docs, Excel)</Label>
           </div>
           <div className="flex items-center gap-2">
             <RadioGroupItem id="salin-bentuk-daftar" value="daftar" />
-            <Label htmlFor="salin-bentuk-daftar" className="font-normal">Daftar per baris</Label>
+            <Label htmlFor="salin-bentuk-daftar" className="text-sm font-normal">Daftar per baris</Label>
           </div>
         </RadioGroup>
         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
