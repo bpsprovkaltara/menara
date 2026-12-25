@@ -46,8 +46,7 @@ export function KesehatanDataFilterBar({
 
   return (
     <ListToolbar
-      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
-      key={`${search}|${tahunParam}`}
+      // Tanpa `key`: kotak cari (live) mengikuti URL sendiri saat tidak difokus; remount membuang fokus.
       summary={summary}
       chips={
         <SatkerFilterChips
@@ -61,7 +60,8 @@ export function KesehatanDataFilterBar({
         label: "Cari pegawai",
         placeholder: "Cari nama, NIP, atau jabatan…",
         defaultValue: search,
-        onSubmit: (value) => navigate({ search: value }),
+        live: true,
+        onSubmit: (value, { live }) => navigate({ search: value }, { replace: live }),
       }}
       activeFilters={activeFilters}
       onReset={hasFilter("search", "satkerId", "tahun", "status") ? reset : undefined}

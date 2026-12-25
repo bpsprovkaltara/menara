@@ -354,13 +354,15 @@ export function ApiClientManager({
   const router = useRouter();
   const [clients, setClients] = useState(initialClients);
 
-  function navigate(next: { q?: string; status?: string }) {
+  function navigate(next: { q?: string; status?: string }, opts?: { replace?: boolean }) {
     const merged = { ...initialFilter, ...next };
     const params = new URLSearchParams();
     if (merged.q.trim()) params.set("q", merged.q.trim());
     if (merged.status) params.set("status", merged.status);
     const qs = params.toString();
-    router.push(qs ? `/sistem/api-client?${qs}` : "/sistem/api-client");
+    const href = qs ? `/sistem/api-client?${qs}` : "/sistem/api-client";
+    if (opts?.replace) router.replace(href);
+    else router.push(href);
   }
 
   function upsert(client: ApiClientRow) {
@@ -385,13 +387,15 @@ export function ApiClientManager({
   return (
     <div className="space-y-4">
       <ListToolbar
-        key={`${initialFilter.q}|${initialFilter.status}`}
+        // Tanpa q di key: kotak cari (live) mengikuti URL sendiri; remount membuang fokus.
+        key={initialFilter.status}
         summary={`${clients.length} client · ${clients.filter((c) => statusOf(c) === "aktif").length} aktif`}
         search={{
           label: "Cari nama, deskripsi, atau prefix API client",
           placeholder: "Cari nama atau prefix key…",
           defaultValue: initialFilter.q,
-          onSubmit: (value) => navigate({ q: value }),
+          live: true,
+          onSubmit: (value, { live }) => navigate({ q: value }, { replace: live }),
         }}
         filters={
           <div className="space-y-1.5">
