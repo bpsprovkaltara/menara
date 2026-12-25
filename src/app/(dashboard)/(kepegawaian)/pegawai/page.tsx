@@ -33,6 +33,9 @@ import {
 import { PegawaiCreateButton } from "./pegawai-create-button";
 import { PegawaiSyncButton } from "./pegawai-sync-button";
 import type { PegawaiFormOptions } from "./pegawai-form-shared";
+import { PilihPegawai, PilihSemuaHalaman } from "./pegawai-pilih";
+import { PegawaiSalinBar } from "./pegawai-salin-bar";
+import type { PegawaiTerpilih } from "@/presentation/lib/salin-pegawai";
 import { RowDetail, AppTablePagination } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
@@ -86,6 +89,16 @@ export default async function PegawaiPage({
   const unitNama = new Map(
     unwrap(unitListResult).data.map((u) => [u.id, u.name])
   );
+  // Potret baris untuk pilih-dan-salin: hanya kolom yang memang tampil di tabel.
+  const potret: PegawaiTerpilih[] = rows.map((p) => ({
+    id: p.id,
+    nama: p.namaLengkap,
+    nip: p.nip,
+    username: p.username,
+    jabatan: p.jabatan,
+    satker: unitNama.get(p.unitKerjaId) ?? "",
+    golongan: p.golongan,
+  }));
 
   // Serializable option lists for the create/edit drawer.
   const formOptions: PegawaiFormOptions = {
@@ -138,9 +151,12 @@ export default async function PegawaiPage({
         <Table className="table-polished">
           <TableHeader>
             <TableRow>
+              <TableHead className="w-10">
+                <PilihSemuaHalaman rows={potret} />
+              </TableHead>
               <TableHead>Nama</TableHead>
-              <TableHead>Jabatan</TableHead>
-              <TableHead>Satker</TableHead>
+              <TableHead>Username</TableHead>
+              <TableHead>Jabatan &amp; satker</TableHead>
               <TableHead>Gol.</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Aksi</TableHead>
@@ -149,14 +165,17 @@ export default async function PegawaiPage({
           <TableBody>
             {rows.length === 0 && (
               <TableEmpty
-                colSpan={6}
+                colSpan={7}
                 icon={SearchX}
                 title="Tidak ada pegawai yang cocok"
                 description="Coba kata kunci lain atau reset filter."
               />
             )}
-            {rows.map((p) => (
+            {rows.map((p, i) => (
               <TableRow key={p.id}>
+                <TableCell>
+                  <PilihPegawai pegawai={potret[i]} />
+                </TableCell>
                 <TableCell>
                   <Link
                     href={`/pegawai/${p.id}`}
@@ -166,9 +185,16 @@ export default async function PegawaiPage({
                   </Link>
                   <div className="text-xs text-muted-foreground">{p.nip}</div>
                 </TableCell>
-                <TableCell>{p.jabatan}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {unitNama.get(p.unitKerjaId) ?? "—"}
+                <TableCell className="font-mono text-xs">
+                  {p.username ?? (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div>{p.jabatan}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {unitNama.get(p.unitKerjaId) ?? "—"}
+                  </div>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {p.golongan}
@@ -189,6 +215,7 @@ export default async function PegawaiPage({
           </TableBody>
         </Table>
       </DataTableCard>
+      <PegawaiSalinBar />
     </div>
   );
 }

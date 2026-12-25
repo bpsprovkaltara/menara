@@ -191,6 +191,7 @@ DataTableCard
 - **Chip cakupan satu baris** (`SatkerFilterChips nowrap`) di baris sendiri, di dalam wadah geser horizontal dengan pudar di tepi kanan.
 - **Cari selalu terlihat**; filter sekunder (jenis, status, dst.) masuk popover `Filter (n)` dan langsung berlaku (URL), tanpa tombol Terapkan.
 - **Filter aktif selalu terbaca** sebagai badge yang bisa dihapus satu per satu, plus `Reset` saat ada filter (termasuk chip) yang aktif. Ini menutup kelemahan popover: filter tidak tersembunyi.
+- **Cari langsung (opsional, `search.live`)**: kotak cari mengirim sendiri setelah jeda ±350 ms begitu isi ≥ 2 karakter atau dikosongkan; Enter tetap seketika. Ketikan memakai `replace` (bukan `push`) supaya riwayat Back tidak penuh. Pemanggil yang memakai `live` tidak me-remount toolbar dengan `key={search}`, karena fokus kotak cari akan hilang; kotak cari mengikuti URL sendiri selama tidak difokus. Saat ini aktif di Pegawai.
 - **Tanpa celah kosong di baris 2**: kolom cari `flex-1` mengisi sisa lebar, tombol Filter selebar `w-44` dengan chevron seperti kontrol pilih, lalu aksi halaman (Tambah, Sinkron) di kanan.
 
 Dipakai di Pegawai, Status Data, PAK per Pegawai, Profil Mutasi per Pegawai, Peta Jabatan, Penempatan, Proyeksi, dan Rencana. Halaman tanpa cari/filter (Penempatan, Proyeksi) hanya memakai baris chip dan ringkasan; baris kedua tidak dirender. Switcher periode atau tampilan data (mis. `PeriodeTabs` di Rencana) berada di atas kartu filter. Pola ini kandidat registry design system; sampai masuk ke sana, salinan app ini yang berlaku.
