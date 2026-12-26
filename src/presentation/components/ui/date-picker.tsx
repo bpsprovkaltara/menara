@@ -46,7 +46,7 @@ export function DatePicker({
             variant={'outline'}
             disabled={disabled}
             className={cn(
-              'w-full justify-start text-left font-medium border-border bg-background hover:bg-muted hover:border-border-strong transition-all shadow-sm group',
+              'w-full justify-start text-left font-medium border-border bg-background hover:bg-muted hover:border-border-strong transition-[color,background-color,border-color,box-shadow] duration-fast ease-out shadow-sm group',
               !actualDate && 'text-muted-foreground font-normal',
               showClear && 'pr-8',
               className
@@ -58,10 +58,7 @@ export function DatePicker({
             </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent
-          className="w-auto p-0 border-border shadow-xl animate-in fade-in slide-in-from-top-2 duration-200"
-          align="start"
-        >
+        <PopoverContent className="w-auto p-0 border-border shadow-xl" align="start">
           <Calendar
             mode="single"
             selected={actualDate}
