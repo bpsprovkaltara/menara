@@ -130,14 +130,16 @@ export function UserManagement({
 }) {
   const router = useRouter();
 
-  function navigate(next: { q?: string; role?: string; status?: string }) {
+  function navigate(next: { q?: string; role?: string; status?: string }, opts?: { replace?: boolean }) {
     const merged = { ...initialFilter, ...next };
     const params = new URLSearchParams();
     if (merged.q.trim()) params.set("q", merged.q.trim());
     if (merged.role) params.set("role", merged.role);
     if (merged.status) params.set("status", merged.status);
     const qs = params.toString();
-    router.push(qs ? `/sistem/pengguna?${qs}` : "/sistem/pengguna");
+    const href = qs ? `/sistem/pengguna?${qs}` : "/sistem/pengguna";
+    if (opts?.replace) router.replace(href);
+    else router.push(href);
   }
 
   const activeFilters: ListToolbarActiveFilter[] = [];
@@ -165,13 +167,15 @@ export function UserManagement({
   return (
     <div className="space-y-4">
       <ListToolbar
-        key={`${initialFilter.q}|${initialFilter.role}|${initialFilter.status}`}
+        // Tanpa q di key: kotak cari (live) mengikuti URL sendiri; remount membuang fokus.
+        key={`${initialFilter.role}|${initialFilter.status}`}
         summary={`${users.length} pengguna · ${users.filter((u) => u.isActive).length} aktif`}
         search={{
           label: "Cari nama atau email pengguna",
           placeholder: "Cari nama atau email…",
           defaultValue: initialFilter.q,
-          onSubmit: (value) => navigate({ q: value }),
+          live: true,
+          onSubmit: (value, { live }) => navigate({ q: value }, { replace: live }),
         }}
         filters={
           <div className="space-y-3">

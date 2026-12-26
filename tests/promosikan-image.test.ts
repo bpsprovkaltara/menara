@@ -60,6 +60,7 @@ if [[ -f "$FAKE_LOG/docker.fail" ]] && grep -qx "$1" "$FAKE_LOG/docker.fail"; th
 case "$1" in
   run) echo "cid-uji" ;;
   port) echo "\${FAKE_REGISTRY_PORT-127.0.0.1:41873}" ;;
+  image) [[ "\${2-}" == inspect ]] && printf '%s\\n' "\${FAKE_IMAGE_ID-}" ;;
   push)
     tag="\${2##*:}"
     cp "$FAKE_MANIFEST" "$FAKE_STATE/manifest-$tag"
@@ -272,6 +273,48 @@ describe("promosikan-image.sh — alur promosi", () => {
       const rm = h.logDocker().trim().split("\n").filter((l) => l.startsWith("rm -f "));
       expect(rm).toHaveLength(1);
       expect(rm[0]).toMatch(/^rm -f registry-uji-\S+$/);
+    } finally {
+      rmSync(h.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("memromosikan image dari image store klasik lewat digest config", () => {
+    const h = siapkanHarness();
+    try {
+      // Image store klasik: bukti mencatat ID image (= digest config), sedangkan
+      // docker push menyusun manifest baru dengan digest yang berbeda.
+      const idImage = `sha256:${"ab".repeat(32)}`;
+      writeFileSync(
+        h.manifest,
+        JSON.stringify({
+          schemaVersion: 2,
+          mediaType: "application/vnd.docker.distribution.manifest.v2+json",
+          config: { mediaType: "application/vnd.docker.container.image.v1+json", digest: idImage },
+        }),
+      );
+      const hasil = h.jalankan(h.bukti("klasik.json", { digest: idImage }), { FAKE_IMAGE_ID: idImage });
+      expect(hasil.status).toBe(0);
+      const buktiPromosi = JSON.parse(readFileSync(join(h.dir, "bukti-promosi.json"), "utf8"));
+      expect(buktiPromosi.digest).toBe(idImage);
+      expect(buktiPromosi.digestTujuan).toBe(idImage);
+    } finally {
+      rmSync(h.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("menolak digest config yang cocok bila ID image lokal berbeda", () => {
+    const h = siapkanHarness();
+    try {
+      const idImage = `sha256:${"ab".repeat(32)}`;
+      writeFileSync(
+        h.manifest,
+        JSON.stringify({ schemaVersion: 2, config: { digest: idImage } }),
+      );
+      const hasil = h.jalankan(h.bukti("klasik-lain.json", { digest: idImage }), {
+        FAKE_IMAGE_ID: `sha256:${"ef".repeat(32)}`,
+      });
+      expect(hasil.status).not.toBe(0);
+      expect(existsSync(join(h.dir, "bukti-promosi.json"))).toBe(false);
     } finally {
       rmSync(h.dir, { recursive: true, force: true });
     }

@@ -15,14 +15,14 @@ export function KepalaPegawaiFilterBar({ summary }: { summary?: ReactNode }) {
 
   return (
     <ListToolbar
-      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
-      key={search}
+      // Tanpa `key={search}`: kotak cari (live) mengikuti URL sendiri saat tidak difokus; remount membuang fokus.
       summary={summary}
       search={{
         label: "Cari pegawai",
         placeholder: "Cari nama / NIP…",
         defaultValue: search,
-        onSubmit: (value) => navigate({ search: value }),
+        live: true,
+        onSubmit: (value, { live }) => navigate({ search: value }, { replace: live }),
       }}
       activeFilters={activeFilters}
       onReset={hasFilter("search") ? reset : undefined}
