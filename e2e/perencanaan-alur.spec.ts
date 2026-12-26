@@ -13,7 +13,7 @@ mkdirSync(KELUARAN, { recursive: true });
 test.use({ viewport: { width: 1440, height: 900 } });
 
 async function potret(page: Page, nama: string, fullPage = false): Promise<void> {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(KELUARAN, `${nama}.jpg`), type: "jpeg", quality: 78, fullPage });
 }
@@ -42,6 +42,7 @@ test.describe("sekarang: admin", () => {
 test.describe("sekarang: kepala", () => {
   test.use({ storageState: berkasStatus("kepala@test.local") });
   test("potret sidebar kepala", async ({ page }) => {
+    test.setTimeout(90_000);
     await page.goto("/perencanaan/proyeksi");
     await potret(page, "09-kepala-proyeksi");
     await page.goto("/kepala/abk");
@@ -57,6 +58,7 @@ const MOCKUP = [
   "a3-referensi-abk",
   "b1-tab-gabungan",
   "c1-hub-langkah",
+  "a4-kepala-kondisi",
 ];
 
 test.describe("mockup usulan", () => {
