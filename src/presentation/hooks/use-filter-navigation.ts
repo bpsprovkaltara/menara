@@ -2,17 +2,22 @@
 
 import { useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useRouteTransition } from "@/presentation/components/layout/route-pending";
 
 /**
  * Hook untuk navigasi filter URL.
  * Mengekstrak pola set/delete param + delete("page") yang berulang
  * di 4 filter-bar (pegawai, mutasi/pegawai, kenaikan-pangkat/pegawai, perencanaan/peta-jabatan).
  *
+ * Navigasi berjalan di dalam transition bersama (`RoutePendingProvider`)
+ * sehingga tabel halaman diredupkan selama data baru dimuat.
+ *
  * @param basePath  — path tanpa trailing slash, mis. "/kenaikan-pangkat/pegawai"
  */
 export function useFilterNavigation(basePath: string) {
   const router = useRouter();
   const sp = useSearchParams();
+  const startTransition = useRouteTransition();
 
   const navigate = useCallback(
     /**
@@ -27,15 +32,17 @@ export function useFilterNavigation(basePath: string) {
       }
       params.delete("page");
       const href = `${basePath}?${params.toString()}`;
-      if (opts?.replace) router.replace(href);
-      else router.push(href);
+      startTransition(() => {
+        if (opts?.replace) router.replace(href);
+        else router.push(href);
+      });
     },
-    [basePath, router, sp],
+    [basePath, router, sp, startTransition],
   );
 
   const reset = useCallback(() => {
-    router.push(basePath);
-  }, [basePath, router]);
+    startTransition(() => router.push(basePath));
+  }, [basePath, router, startTransition]);
 
   const hasFilter = useCallback(
     (...keys: string[]) => keys.some((k) => !!sp.get(k)),

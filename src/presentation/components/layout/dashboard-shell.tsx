@@ -11,6 +11,7 @@ import { NotificationBell } from "./notification-bell";
 import { GlobalSearch } from "./global-search";
 import { BreadcrumbLabelProvider } from "./breadcrumb-context";
 import { AppBreadcrumb } from "./app-breadcrumb";
+import { RoutePendingProvider } from "./route-pending";
 import type { NavItem } from "./nav-config";
 import { buildSidebarGroups, findActiveNavId, serializeCollapsed, SIDEBAR_COOKIE } from "./dashboard-shell-helpers";
 
@@ -64,26 +65,28 @@ export function DashboardShell({
 
   return (
     <MotionConfig reducedMotion="user">
-      <BreadcrumbLabelProvider>
-        <AppShell
-          groups={groups}
-          activeId={findActiveNavId(pathname, navItems, dari)}
-          collapsed={collapsed}
-          onCollapsedChange={setCollapsed}
-          renderLink={renderNavLink}
-          logo={<MenaraLogo />}
-          collapsedLogo={<MenaraLogo compact />}
-          sidebarFooter={<SidebarFooter user={user} collapsed={collapsed} />}
-          mobileSidebarFooter={<SidebarFooter user={user} collapsed={false} />}
-          desktopBreakpoint="md"
-          topbarStart={<GlobalSearch navItems={navItems} role={user.role} />}
-          topbarEnd={<NotificationBell role={user.role} />}
-          mainClassName="menara-main-scroll overflow-x-hidden p-4 sm:p-6 lg:p-8"
-        >
-          <AppBreadcrumb navItems={navItems} />
-          {children}
-        </AppShell>
-      </BreadcrumbLabelProvider>
+      <RoutePendingProvider>
+        <BreadcrumbLabelProvider>
+          <AppShell
+            groups={groups}
+            activeId={findActiveNavId(pathname, navItems, dari)}
+            collapsed={collapsed}
+            onCollapsedChange={setCollapsed}
+            renderLink={renderNavLink}
+            logo={<MenaraLogo />}
+            collapsedLogo={<MenaraLogo compact />}
+            sidebarFooter={<SidebarFooter user={user} collapsed={collapsed} />}
+            mobileSidebarFooter={<SidebarFooter user={user} collapsed={false} />}
+            desktopBreakpoint="md"
+            topbarStart={<GlobalSearch navItems={navItems} role={user.role} />}
+            topbarEnd={<NotificationBell role={user.role} />}
+            mainClassName="menara-main-scroll overflow-x-hidden p-4 sm:p-6 lg:p-8"
+          >
+            <AppBreadcrumb navItems={navItems} />
+            {children}
+          </AppShell>
+        </BreadcrumbLabelProvider>
+      </RoutePendingProvider>
     </MotionConfig>
   );
 }

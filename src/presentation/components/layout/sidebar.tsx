@@ -66,7 +66,7 @@ export function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed
                 type="submit"
                 disabled={active}
                 className={cn(
-                  "h-8 w-full rounded-lg px-2 text-xs font-medium transition-colors",
+                  "h-8 w-full rounded-lg px-2 text-xs font-medium transition-colors duration-fast ease-out",
                   active
                     ? "bg-white/10 text-white ring-1 ring-sidebar-active/50"
                     : "text-sidebar-muted hover:bg-white/[0.06] hover:text-white"
@@ -89,7 +89,7 @@ function LogoutButton({ className }: { className?: string }) {
         type="submit"
         aria-label="Keluar"
         className={cn(
-          "flex size-8 items-center justify-center rounded-lg text-sidebar-muted hover:bg-white/10 hover:text-white",
+          "flex size-8 items-center justify-center rounded-lg text-sidebar-muted transition-[color,background-color,transform] duration-fast ease-out hover:bg-white/10 hover:text-white active:scale-95",
           className
         )}
       >

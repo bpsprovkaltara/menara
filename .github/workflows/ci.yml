@@ -295,6 +295,16 @@ jobs:
       - name: E2E against the image
         run: bunx playwright test
 
+      # Video review motion (e2e/motion-recording.spec.ts), juga saat E2E gagal.
+      - name: Upload motion recording
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-recording
+          path: test-results/**/motion-recording-*/video.webm
+          if-no-files-found: warn
+          retention-days: 7
+
       # Image yang sama diuji lagi dari referensi saja, tanpa pegawai/ABK demo.
       - name: Start reference-only installation
         env:

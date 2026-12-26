@@ -76,11 +76,11 @@ function DaftarNode({
 
   return (
     <li>
-      <details open={isSatker || terbuka}>
+      <details open={isSatker || terbuka} className="menara-disclosure">
         <summary
           id={isSatker ? `unit-${satkerId}` : undefined}
           onClick={() => onPilih(node)}
-          className={`scroll-mt-24 list-none cursor-pointer rounded-md px-2.5 py-2 text-sm [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary target:ring-2 target:ring-brand-accent/40 ${
+          className={`scroll-mt-24 list-none cursor-pointer rounded-md px-2.5 py-2 text-sm transition-colors duration-fast ease-out [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary target:ring-2 target:ring-brand-accent/40 ${
             terpilihId === node.id
               ? "bg-brand-primary/10 text-content-primary"
               : "text-content-primary hover:bg-muted/60"

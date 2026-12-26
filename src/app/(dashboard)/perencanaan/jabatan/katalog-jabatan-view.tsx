@@ -175,7 +175,7 @@ function HapusAlias({
           type="button"
           aria-label={`Hapus alias ${alias}`}
           title="Hapus alias"
-          className="rounded p-0.5 text-content-secondary transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          className="rounded p-0.5 text-content-secondary transition-[color,transform] duration-fast ease-out hover:text-destructive active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           <Trash2 className="h-3 w-3" aria-hidden />
         </button>
