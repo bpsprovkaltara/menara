@@ -102,7 +102,7 @@ export function DetailHero({
               className="px-6 pb-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ ...transitionEnter, delay: 0.08 }}
+              transition={{ ...transitionEnter, delay: 0.04 }}
             >
               {/* Scrim bg-card di fg light: badge outline (teks gelap) tetap AA. */}
               <div

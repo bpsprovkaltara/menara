@@ -41,14 +41,18 @@ export function AppBreadcrumb({ navItems }: { navItems: NavItem[] }) {
             <Fragment key={crumb.href}>
               <BreadcrumbItem>
                 {crumb.isLast ? (
-                  <BreadcrumbPage className="font-medium text-foreground">
+                  // Key per label: label dinamis (SetBreadcrumbLabel) masuk dengan fade, bukan muncul tiba-tiba.
+                  <BreadcrumbPage
+                    key={crumb.label}
+                    className="font-medium text-foreground animate-in fade-in-0 duration-200 ease-out"
+                  >
                     {crumb.label}
                   </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink asChild>
                     <Link
                       href={crumb.href}
-                      className="text-content-tertiary transition-colors hover:text-foreground"
+                      className="text-content-tertiary transition-colors duration-fast ease-out hover:text-foreground"
                     >
                       {crumb.label}
                     </Link>

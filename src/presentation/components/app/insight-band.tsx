@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/presentation/lib/utils";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
-import { fadeUp, staggerContainer, staggerItem } from "@/shared/lib/motion";
+import { fadeUp, staggerContainer, staggerItem, transitionEnter } from "@/shared/lib/motion";
 
 const CHIP_TINT = ["bg-brand-primary/10 text-brand-primary", "bg-brand-accent/15 text-content-accent"];
 
@@ -98,7 +98,7 @@ export function InsightBand({
             className="shrink-0"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+            transition={{ ...transitionEnter, delay: 0.04 }}
           >
             {aside}
           </motion.div>

@@ -1,10 +1,14 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { History } from "lucide-react";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { buatKalimatAktivitas } from "./dashboard-presenters";
 import type { AktivitasItem } from "@/core/use-cases/dashboard/AktivitasTerakhir";
+
+/** Stagger standar motion: 40 ms per item, maksimal 6 item yang ditunda (`.menara-stagger`). */
+const jedaMasuk = (i: number) => ({ "--jeda": `${Math.min(i, 5) * 40}ms` }) as CSSProperties;
 
 const formatWaktu = (d: Date | string) =>
   new Intl.DateTimeFormat("id-ID", {
@@ -35,7 +39,8 @@ export function ActivityTimeline({ items }: { items: AktivitasItem[] }) {
               return (
               <li
                 key={`${waktu.getTime()}-${item.nama}-${i}`}
-                className="relative flex gap-3 pb-5 last:pb-0"
+                className="relative flex gap-3 pb-5 last:pb-0 menara-stagger animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-backwards duration-200 ease-out"
+                style={jedaMasuk(i)}
               >
                 {i < items.length - 1 && (
                   <span
