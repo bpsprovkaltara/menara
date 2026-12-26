@@ -7,7 +7,7 @@ import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { PohonUnitKerjaView } from "./pohon-unit-kerja-view";
 
 /**
- * Bagan pohon organisasi unit kerja sebagai pintu masuk profil per unit.
+ * Daftar pohon organisasi unit kerja sebagai pintu masuk profil per unit.
  *
  * Penetapan kepala satker TIDAK ada di sini — panel detail hanya menampilkan
  * keadaan. Penetapan dilakukan dari Peta Jabatan, tempat terlihat jabatan apa
