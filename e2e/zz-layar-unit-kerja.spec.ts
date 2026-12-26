@@ -17,7 +17,6 @@ test("layar unit kerja desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/unit-kerja");
   await expect(page.getByText("Daftar unit kerja", { exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
   await cetak(page, "01-daftar");
   await cetak(page, "01b-daftar-penuh", true);
   await page.locator("summary").filter({ hasText: "BPS Kabupaten Malinau" }).click();
@@ -32,6 +31,5 @@ test("layar unit kerja ponsel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/unit-kerja");
   await expect(page.getByText("Daftar unit kerja", { exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
   await cetak(page, "04-ponsel");
 });
