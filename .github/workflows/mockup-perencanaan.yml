@@ -1,0 +1,111 @@
+# SEMENTARA: cabang mockup/perencanaan-alur saja. Potret modul Perencanaan
+# + mockup usulan alur. Tidak untuk di-merge; cabang dihapus setelah dipakai.
+name: Mockup Perencanaan
+
+on:
+  push:
+    branches: [mockup/perencanaan-alur]
+
+permissions:
+  contents: read
+
+jobs:
+  potret:
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: menara
+          POSTGRES_PASSWORD: menara
+          POSTGRES_DB: menara
+        ports:
+          - 5432/tcp
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -U menara"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Configure isolated PostgreSQL port
+        env:
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          echo "DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/menara" >> "$GITHUB_ENV"
+          echo "TEST_DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Provide unzip using Python when missing
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ci-tools"
+            cat > "$RUNNER_TEMP/ci-tools/unzip" <<'PY'
+          #!/usr/bin/env python3
+          import os, pathlib, sys, zipfile
+          args = sys.argv[1:]
+          archive = next(arg for arg in args if not arg.startswith('-'))
+          dest = pathlib.Path(args[args.index('-d') + 1] if '-d' in args else '.').resolve()
+          with zipfile.ZipFile(archive) as bundle:
+              for entry in bundle.infolist():
+                  path = (dest / entry.filename).resolve()
+                  if not path.is_relative_to(dest) or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError('unsafe ZIP entry')
+              bundle.extractall(dest)
+              for entry in bundle.infolist():
+                  mode = (entry.external_attr >> 16) & 0o777
+                  if mode:
+                      os.chmod(dest / entry.filename, mode)
+          PY
+            chmod +x "$RUNNER_TEMP/ci-tools/unzip"
+            echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Generate Prisma client
+        run: bun run db:generate
+      - name: Build
+        run: bun run build
+      - name: Install Chromium and its missing libraries without sudo
+        run: |
+          bunx playwright install chromium
+          revision="$(node -e 'const fs=require("node:fs"); const b=JSON.parse(fs.readFileSync("node_modules/playwright-core/browsers.json")); console.log(b.browsers.find(x=>x.name==="chromium-headless-shell").revision)')"
+          browser="$HOME/.cache/ms-playwright/chromium_headless_shell-${revision}/chrome-headless-shell-linux64/chrome-headless-shell"
+          test -x "$browser"
+          libdir="$RUNNER_TEMP/menara-libs-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$libdir"
+          image=mcr.microsoft.com/playwright:v1.64.1-noble
+          source_container="$(docker create "$image" /bin/true)"
+          trap 'docker rm "$source_container" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 40); do
+            missing="$(LD_LIBRARY_PATH="$libdir" ldd "$browser" | awk '/=> not found/ {print $1}' | head -n 1)"
+            [ -z "$missing" ] && break
+            case "$missing" in *[!a-zA-Z0-9._+-]*|"") echo "invalid library name"; exit 1;; esac
+            docker cp -L "$source_container:/usr/lib/x86_64-linux-gnu/$missing" "$libdir/$missing"
+          done
+          if LD_LIBRARY_PATH="$libdir" ldd "$browser" | grep -q 'not found'; then echo "Chromium masih memiliki library yang hilang"; exit 1; fi
+          echo "LD_LIBRARY_PATH=$libdir" >> "$GITHUB_ENV"
+
+      - name: Potret
+        env:
+          E2E_SKIP_BUILD: "1"
+          POTRET_DIR: potret-perencanaan
+        run: bunx playwright test e2e/perencanaan-alur.spec.ts
+      - name: Cetak potret (base64)
+        if: always()
+        run: |
+          for f in potret-perencanaan/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "POTRET-MULAI $(basename "$f")"
+            base64 "$f"
+            echo "POTRET-SELESAI"
+          done
