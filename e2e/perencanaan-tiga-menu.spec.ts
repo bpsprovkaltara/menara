@@ -14,7 +14,6 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 async function potret(page: Page, nama: string): Promise<void> {
   mkdirSync(KELUARAN, { recursive: true });
-  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
   await page.screenshot({ path: path.join(KELUARAN, `${nama}.jpg`), type: "jpeg", quality: 78 });
 }
 

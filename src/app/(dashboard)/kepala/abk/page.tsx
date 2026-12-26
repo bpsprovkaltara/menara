@@ -34,7 +34,7 @@ export default async function KepalaAbkPage({
   if (scopeKepalaKosong(unitKerjaIds)) {
     return (
       <div className="space-y-4">
-        <h1 className="sr-only">Kondisi ABK Unit Saya</h1>
+        <h1 className="sr-only">Kondisi Formasi Unit Saya</h1>
         <KepalaScopeEmptyState />
       </div>
     );
@@ -53,7 +53,7 @@ export default async function KepalaAbkPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Kondisi ABK Unit Saya</h1>
+      <h1 className="sr-only">Kondisi Formasi Unit Saya</h1>
       {rekap.tahunTersedia.length > 0 && (
         <ListToolbar
           chips={
@@ -91,7 +91,7 @@ export default async function KepalaAbkPage({
       ) : (
         <>
           <InsightBand
-            kicker={`KONDISI ABK — TAHUN ${rekap.tahunDipilih}`}
+            kicker={`KONDISI FORMASI — TAHUN ${rekap.tahunDipilih}`}
             value={
               rekap.total.kekuranganBruto > 0
                 ? rekap.total.kekuranganBruto

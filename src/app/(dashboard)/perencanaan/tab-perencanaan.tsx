@@ -44,12 +44,16 @@ export function PerencanaanTabs({
   pathname: string;
   label: string;
 }) {
+  // Dibungkus blok supaya tidak bersambung dengan switcher lain di baris yang
+  // sama (mis. tab periode di Rencana).
   return (
-    <SectionTabs
-      label={label}
-      pathname={pathname}
-      tabs={tabs}
-      renderLink={renderNavLink}
-    />
+    <div>
+      <SectionTabs
+        label={label}
+        pathname={pathname}
+        tabs={tabs}
+        renderLink={renderNavLink}
+      />
+    </div>
   );
 }

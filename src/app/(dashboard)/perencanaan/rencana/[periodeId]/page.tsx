@@ -212,12 +212,15 @@ export default async function PeriodePerencanaanDetailPage({
         pathname={basePath}
         label="Rencana dan proyeksi"
       />
-      <PeriodeTabs
-        periodes={periodeTabs}
-        periodeAktifId={periodeAktif.id}
-        periodeTerpilihId={periode.id}
-        basePath="/perencanaan/rencana"
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-content-secondary">Periode</span>
+        <PeriodeTabs
+          periodes={periodeTabs}
+          periodeAktifId={periodeAktif.id}
+          periodeTerpilihId={periode.id}
+          basePath="/perencanaan/rencana"
+        />
+      </div>
 
       <RencanaFilterBar
         basePath={basePath}

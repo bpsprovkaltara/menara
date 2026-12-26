@@ -473,7 +473,7 @@ describe("KepalaAbkPage", () => {
 
   it("kekurangan: ringkasan InsightBand + chip kebutuhan/tersedia/terpetakan + baris satker bersandi & selisih bertanda + chip tahun", async () => {
     const html = await renderPage(AbkPage, { searchParams: searchParamsOf() });
-    expect(html).toContain("KONDISI ABK — TAHUN 2025");
+    expect(html).toContain("KONDISI FORMASI — TAHUN 2025");
     expect(html).toContain("Kekurangan total 3 pegawai di unit kerja Anda.");
     expect(html).toContain("Kebutuhan");
     expect(html).toContain(">12<");
