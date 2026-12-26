@@ -51,8 +51,9 @@ export function PegawaiFilterBar({
 
   return (
     <ListToolbar
-      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
-      key={search}
+      // Tanpa `key={search}`: cari langsung memperbarui URL tiap ketikan, dan
+      // remount akan membuang fokus kotak cari. Kotak cari sendiri mengikuti
+      // URL saat tidak difokus (Reset, hapus badge).
       summary={summary}
       actions={actions}
       chips={
@@ -65,9 +66,10 @@ export function PegawaiFilterBar({
       }
       search={{
         label: "Cari pegawai",
-        placeholder: "Cari nama / NIP / jabatan…",
+        placeholder: "Cari nama / NIP / username / jabatan…",
         defaultValue: search,
-        onSubmit: (value) => navigate({ search: value }),
+        live: true,
+        onSubmit: (value, { live }) => navigate({ search: value }, { replace: live }),
       }}
       activeFilters={activeFilters}
       onReset={filterActive ? reset : undefined}

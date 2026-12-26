@@ -301,7 +301,7 @@ describe("PegawaiPage (daftar)", () => {
     });
   });
 
-  it("baris pegawai: tautan nama + NIP, jabatan, satker (tak dikenal '—'), golongan, badge status", async () => {
+  it("baris pegawai: centang pilih, tautan nama + NIP, username (kosong '—'), jabatan, satker (tak dikenal '—'), golongan, badge status", async () => {
     mocks.listPegawai.mockResolvedValue(
       okv({
         data: [
@@ -314,6 +314,7 @@ describe("PegawaiPage (daftar)", () => {
             unitKerjaId: "s-tak-dikenal",
             golongan: "II/a",
             status: "CUTI",
+            username: null,
           }),
         ],
         total: 2,
@@ -321,6 +322,11 @@ describe("PegawaiPage (daftar)", () => {
     );
     const html = await renderPage(PegawaiPage, { searchParams: searchParamsOf() });
     expect(html).toContain("2 pegawai terdaftar");
+    expect(html).toContain(">Username<");
+    expect(html).toContain(">sari.dw<");
+    expect(html).toContain('aria-label="Pilih Sari Dewi"');
+    expect(html).toContain('aria-label="Pilih Budi Santoso"');
+    expect(html).toContain('aria-label="Pilih semua pegawai di halaman ini"');
     expect(html).toContain('href="/pegawai/pg-1"');
     expect(html).toContain("Sari Dewi");
     expect(html).toContain("198001012005011001");

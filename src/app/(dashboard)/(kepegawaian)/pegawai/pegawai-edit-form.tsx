@@ -142,32 +142,38 @@ export function PegawaiEditForm({
 
         <StatusBanner status={status} error={error} />
 
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold text-content-primary">
-            {currentStepMeta.label}
-          </h2>
-          {currentStepMeta.description && (
-            <p className="text-sm text-content-tertiary">
-              {currentStepMeta.description}
-            </p>
+        {/* Remount per langkah: isi langkah masuk dengan fade + naik tipis (T6). */}
+        <div
+          key={stepId}
+          className="space-y-6 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-out"
+        >
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-content-primary">
+              {currentStepMeta.label}
+            </h2>
+            {currentStepMeta.description && (
+              <p className="text-sm text-content-tertiary">
+                {currentStepMeta.description}
+              </p>
+            )}
+          </div>
+
+          {stepId === "identitas" && (
+            <IdentitasStep
+              {...stepProps}
+              isEdit
+            />
+          )}
+          {stepId === "penempatan" && (
+            <PenempatanStep {...stepProps} />
+          )}
+          {stepId === "status" && (
+            <StatusStep {...stepProps} />
+          )}
+          {stepId === "pendidikan" && (
+            <PendidikanStep {...stepProps} />
           )}
         </div>
-
-        {stepId === "identitas" && (
-          <IdentitasStep
-            {...stepProps}
-            isEdit
-          />
-        )}
-        {stepId === "penempatan" && (
-          <PenempatanStep {...stepProps} />
-        )}
-        {stepId === "status" && (
-          <StatusStep {...stepProps} />
-        )}
-        {stepId === "pendidikan" && (
-          <PendidikanStep {...stepProps} />
-        )}
       </div>
 
       <div

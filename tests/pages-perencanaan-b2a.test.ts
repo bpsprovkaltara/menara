@@ -64,6 +64,9 @@ vi.mock("../src/app/(dashboard)/perencanaan/jabatan/katalog-jabatan-view", () =>
     return "[katalog-view]";
   },
 }));
+vi.mock("@/presentation/components/import/workbook-import-dialog", () => ({
+  WorkbookImportDialog: () => "[import]",
+}));
 vi.mock("@/presentation/components/layout/set-breadcrumb-label", () => ({
   SetBreadcrumbLabel: ({ label }: { label: string }) => `[crumb:${label}]`,
 }));
@@ -310,6 +313,26 @@ describe("AntreanPage (perencanaan/antrean)", () => {
     expect(html).toContain("Buka katalog");
     expect(html).toContain('href="/perencanaan/jabatan"');
     expect(html).toContain("Staf Umum");
+    expect(html).toContain("Kursi per satker");
+  });
+
+  it("KEPALA: baca saja, tanpa tautan papan/katalog yang khusus admin dan tanpa tab saudara", async () => {
+    mocks.requireScopedPage.mockResolvedValue(sesi("KEPALA", ["s-1"]));
+    mocks.antrean.mockResolvedValue(
+      okv({
+        baris: [
+          barisAntrean("a1", "ADA_KURSI_KOSONG", { kursiKosong: 2 }),
+          barisAntrean("a3", "JABATAN_TIDAK_DIKENAL"),
+        ],
+        ringkasan: { ADA_KURSI_KOSONG: 1, TANPA_KURSI_KOSONG: 0, JABATAN_TIDAK_DIKENAL: 1 },
+      }),
+    );
+    const html = await renderPage(AntreanPage, {});
+    expect(html).toContain("Pegawai a1");
+    expect(html).toContain("Ditindaklanjuti admin");
+    expect(html).not.toContain("/perencanaan/penempatan");
+    expect(html).not.toContain('href="/perencanaan/jabatan"');
+    expect(html).not.toContain("Kursi per satker");
   });
 
   it("antrean kosong → empty state sukses", async () => {
@@ -400,6 +423,9 @@ describe("KatalogJabatanPage (perencanaan/jabatan)", () => {
     });
     expect(html).toContain('<h1 class="sr-only">Katalog Jabatan</h1>');
     expect(html).toContain("[katalog-view]");
+    // Sistem › Referensi ABK: tab katalog/pemetaan nama + Import ABK.
+    expect(html).toContain('href="/perencanaan/pemetaan-nama"');
+    expect(html).toContain("[import]");
     expect(mocks.katalogProps.at(-1)?.summary).toBe("2 jabatan · 3 ejaan alternatif · 1 nonaktif");
     expect(mocks.katalogProps.at(-1)?.daftar).toHaveLength(2);
     expect(mocks.katalogProps.at(-1)?.search).toBe("stat");

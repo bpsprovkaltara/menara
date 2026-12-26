@@ -53,7 +53,7 @@ test.describe("pemetaan ABK melalui UI", () => {
     expect(saved.rows).toHaveLength(1);
     expect(saved.rows[0].alasan).toBe("Peninjauan kedua sintetis");
 
-    await page.getByRole("link", { name: "Kembali ke impor ABK" }).click();
+    // Import ABK ada di kepala halaman Referensi ABK yang sama.
     await page.getByRole("button", { name: "Import ABK", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.locator('input[type="file"]').setInputFiles(path.resolve("tests/fixtures/abk-pemetaan.xlsx"));
@@ -77,7 +77,8 @@ test.describe("pemetaan ABK melalui UI", () => {
     expect((await query("SELECT id FROM penugasan_jabatan WHERE pegawai_id=$1", [pegawaiId])).rows).toHaveLength(1);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await page.getByRole("link", { name: "Pemetaan Nama ABK", exact: true }).click();
+    // Sesudah ABK diimpor, pemetaan nama ada di Sistem › Referensi ABK.
+    await page.goto("/perencanaan/pemetaan-nama");
     await page.getByRole("button", { name: "Hapus", exact: true }).click();
     await page.getByRole("textbox", { name: /Alasan penghapusan/ }).fill("Selesai diperiksa");
     await page.getByRole("button", { name: "Hapus pemetaan", exact: true }).click();

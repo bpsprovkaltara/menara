@@ -150,7 +150,7 @@ export function ProyeksiMatrix({
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+              className="text-xs text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground hover:underline"
             >
               Tutup
             </button>

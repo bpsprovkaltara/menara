@@ -175,7 +175,7 @@ function HapusAlias({
           type="button"
           aria-label={`Hapus alias ${alias}`}
           title="Hapus alias"
-          className="rounded p-0.5 text-content-secondary transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          className="rounded p-0.5 text-content-secondary transition-[color,transform] duration-fast ease-out hover:text-destructive active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           <Trash2 className="h-3 w-3" aria-hidden />
         </button>
@@ -211,14 +211,14 @@ export function KatalogJabatanView({
   return (
     <div className="space-y-4">
       <ListToolbar
-        // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
-        key={search}
+        // Tanpa `key={search}`: kotak cari (live) mengikuti URL sendiri saat tidak difokus; remount membuang fokus.
         summary={summary}
         search={{
           label: "Cari jabatan atau ejaannya",
           placeholder: "Statistisi, Pranata Komputer…",
           defaultValue: search,
-          onSubmit: (value) => navigate({ search: value }),
+          live: true,
+          onSubmit: (value, { live }) => navigate({ search: value }, { replace: live }),
         }}
         activeFilters={activeFilters}
         onReset={search ? reset : undefined}

@@ -256,15 +256,16 @@ select {
 }
 
 /* Staggered entrance animations */
+/* Standar motion BPS: entrance 320 ms (slow), jeda ≤ 40 ms per lapis. */
 .login-enter {
-  animation: login-fade-up 600ms var(--motion-ease-out, ease-out) both;
+  animation: login-fade-up var(--motion-duration-slow, 320ms) var(--motion-ease-out, ease-out) both;
 }
-.login-enter-1 { animation-delay: 80ms; }
-.login-enter-2 { animation-delay: 200ms; }
-.login-enter-3 { animation-delay: 340ms; }
+.login-enter-1 { animation-delay: 0ms; }
+.login-enter-2 { animation-delay: 40ms; }
+.login-enter-3 { animation-delay: 80ms; }
 
 @keyframes login-fade-up {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes login-scale-in {
@@ -297,7 +298,7 @@ select {
 }
 .table-polished tbody [data-slot="table-row"] {
   border-color: hsl(var(--border-subtle));
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
 }
 .table-polished tbody [data-slot="table-row"]:hover {
   background-color: hsl(var(--surface-sunken) / 0.55);
@@ -325,4 +326,48 @@ select {
    cincin fokus. Hapus bila perbaikan DS sudah ditarik. */
 [data-slot="command-input"]:focus-visible {
   outline: none;
+}
+
+/* ───────────────────────── Motion (standar T5/T7) ─────────────────────────
+   Navigasi filter/paging yang tertunda (`RoutePendingProvider` →
+   `PageTransition`): tabel diredupkan sampai payload RSC tiba, lalu kembali. */
+.menara-page table {
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+.menara-page[data-route-pending] table {
+  opacity: 0.6;
+}
+
+/* Stagger daftar: jeda dari `--jeda` (≤ 40 ms per item, maks. 6 item).
+   Unlayered agar menang atas shorthand `animate-in`; nol untuk reduced motion
+   karena aturan global DS hanya memendekkan durasi, bukan jeda. */
+.menara-stagger {
+  animation-delay: var(--jeda, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menara-stagger {
+    animation-delay: 0ms;
+  }
+}
+
+/* Disclosure `<details class="menara-disclosure">`: tinggi konten
+   dianimasikan lewat ::details-content (progresif; browser lama tetap
+   membuka/menutup instan). Tanpa animasi untuk reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    .menara-disclosure {
+      interpolate-size: allow-keywords;
+    }
+    .menara-disclosure::details-content {
+      block-size: 0;
+      overflow: clip;
+      overflow-clip-margin: 0.25rem;
+      transition:
+        block-size var(--motion-duration-base) var(--motion-ease-in-out),
+        content-visibility var(--motion-duration-base) allow-discrete;
+    }
+    .menara-disclosure[open]::details-content {
+      block-size: auto;
+    }
+  }
 }

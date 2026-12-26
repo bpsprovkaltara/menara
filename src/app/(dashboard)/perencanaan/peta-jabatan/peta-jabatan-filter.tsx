@@ -49,8 +49,7 @@ export function PetaJabatanFilterBar({
 
   return (
     <ListToolbar
-      // Remount saat URL berubah agar kotak cari mengikuti param (mis. setelah Reset).
-      key={search}
+      // Tanpa `key={search}`: kotak cari (live) mengikuti URL sendiri saat tidak difokus; remount membuang fokus.
       summary={summary}
       actions={actions}
       chips={
@@ -65,7 +64,8 @@ export function PetaJabatanFilterBar({
         label: "Cari peta jabatan",
         placeholder: "Cari pegawai, NIP, atau jabatan…",
         defaultValue: search,
-        onSubmit: (value) => navigate({ search: value }),
+        live: true,
+        onSubmit: (value, { live }) => navigate({ search: value }, { replace: live }),
       }}
       activeFilters={activeFilters}
       onReset={hasFilter("tahun", "search", "status", "jenisJabatan") ? reset : undefined}

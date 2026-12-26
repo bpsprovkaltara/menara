@@ -163,7 +163,7 @@ AppShell (design system)
 1. **Nested sidebar (`AppSidebar`)** is the single primary navigation source (`src/presentation/components/layout/nav-config.tsx`, filtered by role on the server).
    - **Kepegawaian** stays flat (`Pegawai`, `Unit Kerja`, `Status Data`, `Layanan Kepegawaian`); `Layanan Kepegawaian` expands one level (`Tiket Saya`, `Antrean`, `Petugas Layanan`) only when the user has access to more than one sub-page.
    - **Process modules** (`Perencanaan`, `Kenaikan Pangkat`, `Mutasi & Tugas Belajar`) use one-level nested `children` with `Ringkasan` as the first child and per-child role filtering.
-   - `findActiveNavId` matches `pathname` (plus `matchPrefixes` such as `/perencanaan/formasi/*` → `Peta Jabatan` and `?dari=antrean` on `/layanan/[id]`) using longest-prefix wins, so navigating via main-page links or sub-navigation always updates the active sidebar item and auto-expands its parent.
+   - `findActiveNavId` matches `pathname` (plus `matchPrefixes` such as `/perencanaan/formasi/*`, `/perencanaan/penempatan` and `/perencanaan/antrean` → `Formasi & Penempatan`, `/perencanaan/proyeksi` → `Rencana & Proyeksi`, top-level `/perencanaan/pemetaan-nama` → `Referensi ABK`, and `?dari=antrean` on `/layanan/[id]`) using longest-prefix wins, so navigating via main-page links or sub-navigation always updates the active sidebar item and auto-expands its parent.
    - In the collapsed desktop rail, nested parents open a `DropdownMenu` flyout beside the icon.
 2. **AppBreadcrumb** (`src/presentation/components/layout/app-breadcrumb.tsx`) renders once inside `DashboardShell` with the active module icon, orienting users on every route and providing the back link on detail pages.
 3. **SectionTabs** is reserved strictly for view or period switchers on the same dataset (e.g., `PeriodeTabs` in `/perencanaan/rencana/[periodeId]`), never for module-level navigation.
@@ -192,6 +192,7 @@ DataTableCard
 - **Chip cakupan satu baris** (`SatkerFilterChips nowrap`) di baris sendiri, di dalam wadah geser horizontal dengan pudar di tepi kanan.
 - **Cari selalu terlihat**; filter sekunder (jenis, status, dst.) masuk popover `Filter (n)` dan langsung berlaku (URL), tanpa tombol Terapkan.
 - **Filter aktif selalu terbaca** sebagai badge yang bisa dihapus satu per satu, plus `Reset` saat ada filter (termasuk chip) yang aktif. Ini menutup kelemahan popover: filter tidak tersembunyi.
+- **Cari langsung (opsional, `search.live`)**: kotak cari mengirim sendiri setelah jeda ±350 ms begitu isi ≥ 2 karakter atau dikosongkan; Enter tetap seketika. Ketikan memakai `replace` (bukan `push`) supaya riwayat Back tidak penuh. Pemanggil yang memakai `live` tidak me-remount toolbar dengan `key={search}`, karena fokus kotak cari akan hilang; kotak cari mengikuti URL sendiri selama tidak difokus. Aktif di semua daftar yang memakai kotak cari ListToolbar.
 - **Tanpa celah kosong di baris 2**: kolom cari `flex-1` mengisi sisa lebar, tombol Filter selebar `w-44` dengan chevron seperti kontrol pilih, lalu aksi halaman (Tambah, Sinkron) di kanan.
 
 Dipakai di Pegawai, Status Data, PAK per Pegawai, Profil Mutasi per Pegawai, Peta Jabatan, Penempatan, Proyeksi, dan Rencana. Halaman tanpa cari/filter (Penempatan, Proyeksi) hanya memakai baris chip dan ringkasan; baris kedua tidak dirender. Switcher periode atau tampilan data (mis. `PeriodeTabs` di Rencana) berada di atas kartu filter. Pola ini kandidat registry design system; sampai masuk ke sana, salinan app ini yang berlaku.
@@ -311,7 +312,20 @@ Use `src/presentation/components/charts/echart.tsx` for all charts. Route pages 
 
 ## Motion
 
-`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. Login animations stop under `prefers-reduced-motion: reduce`. Shared motion patterns live in `src/shared/lib/motion.ts`. Table hover transitions take 150 ms and need a separate signal when they indicate a status change.
+`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. Login animations stop under `prefers-reduced-motion: reduce`. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
+
+Follow the BPS motion standard: animate only opacity and transform on enter and exit, keep exits shorter than enters, use no bounce on functional UI, and stagger at most 40 ms per item for at most 6 items.
+
+| Pattern | Where |
+| --- | --- |
+| Page entrance (fade + 8 px rise, 200 ms, no exit) | `src/app/(dashboard)/template.tsx` → `PageTransition`. The template remounts only when the first segment changes, so `PageTransition` replays the DS `animate-page-in` keyframes with Web Animations on every pathname change without remounting the page. Query changes do not animate. |
+| Pending filter navigation | `useFilterNavigation` runs `router.push` inside the shared `RoutePendingProvider` transition; tables inside `.menara-page[data-route-pending]` dim to 60 % until the RSC payload arrives |
+| Overlays (dialog, sheet, popover, select, tooltip, toast) | `tw-animate-css` classes in the registry copies, imported by `bps-tokens.css` |
+| Step bodies, validation messages, dynamic breadcrumb label, skeleton → content | `animate-in fade-in-0 …` classes, keyed so they replay |
+| `<details>` disclosure | add `menara-disclosure`; height animates through `::details-content` where supported |
+| List stagger | `menara-stagger` with an inline `--jeda` (see `activity-timeline.tsx`) |
+
+`e2e/motion-recording.spec.ts` records a review video of these transitions; CI uploads it as the `motion-recording` artifact.
 
 ## Accessibility
 

@@ -28,7 +28,7 @@ export function RiwayatTimView(props: RiwayatTimTampilan) {
           </div>
         )}
         {props.keadaan === "galat" && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive animate-in fade-in-0 duration-200 ease-out">
             Riwayat tim tidak dapat dimuat. Muat ulang halaman, atau hubungi administrator bila berlanjut.
           </p>
         )}
@@ -40,7 +40,8 @@ export function RiwayatTimView(props: RiwayatTimTampilan) {
 
 function Isi({ baris, sinkronTerakhir }: { baris: RiwayatTimBaris[]; sinkronTerakhir: Date | null }) {
   return (
-    <div className="space-y-3">
+    // Skeleton → konten: fade, bukan potongan keras (T7).
+    <div className="space-y-3 animate-in fade-in-0 duration-200 ease-out">
       <p className="text-xs text-content-tertiary">
         Sinkron terakhir: {sinkronTerakhir ? fmtWaktu(sinkronTerakhir) : "belum pernah"}
       </p>

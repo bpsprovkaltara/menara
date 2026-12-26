@@ -28,6 +28,7 @@ import {
 } from "./rencana-pegawai-table";
 import { FinalisasiPeriodeButton } from "./finalisasi-periode-button";
 import { AppTablePagination } from "@/presentation/lib/ds-link";
+import { PerencanaanTabs, TAB_RENCANA_PROYEKSI } from "../../tab-perencanaan";
 
 const PAGE_SIZE = 20;
 
@@ -94,6 +95,11 @@ export default async function PeriodePerencanaanDetailPage({
   if (scopeKepalaKosong(scope)) {
     return (
       <div className="space-y-6">
+        <PerencanaanTabs
+          tabs={TAB_RENCANA_PROYEKSI}
+          pathname={`/perencanaan/rencana/${periodeId}`}
+          label="Rencana dan proyeksi"
+        />
         <PageHeader title={labelPeriode} description="Rencana penugasan periode ini." />
         <KepalaScopeEmptyState />
       </div>
@@ -201,12 +207,20 @@ export default async function PeriodePerencanaanDetailPage({
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Rencana Penugasan</h1>
-      <PeriodeTabs
-        periodes={periodeTabs}
-        periodeAktifId={periodeAktif.id}
-        periodeTerpilihId={periode.id}
-        basePath="/perencanaan/rencana"
+      <PerencanaanTabs
+        tabs={TAB_RENCANA_PROYEKSI}
+        pathname={basePath}
+        label="Rencana dan proyeksi"
       />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-content-secondary">Periode</span>
+        <PeriodeTabs
+          periodes={periodeTabs}
+          periodeAktifId={periodeAktif.id}
+          periodeTerpilihId={periode.id}
+          basePath="/perencanaan/rencana"
+        />
+      </div>
 
       <RencanaFilterBar
         basePath={basePath}

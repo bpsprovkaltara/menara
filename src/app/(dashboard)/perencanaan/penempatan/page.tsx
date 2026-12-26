@@ -7,10 +7,14 @@ import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filter-chips";
 import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { AppLinkButton } from "@/presentation/lib/ds-link";
 import { PapanPenempatanView } from "./papan-penempatan-view";
+import { PerencanaanTabs, TAB_FORMASI_PENEMPATAN } from "../tab-perencanaan";
 
 /**
  * Papan penempatan per satker — pengganti kolom "Definitif" di workbook ABK.
+ * Di navigasi ini mode ubah dari menu Formasi & Penempatan: dibuka lewat
+ * tombol di kursi satker (peta jabatan) dan kembali ke sana lewat "Selesai".
  *
  * Seluruh kursi satu satker dan seluruh pegawainya yang belum ditempatkan ada
  * di satu layar, dan penempatan disimpan sekaligus dalam satu transaksi.
@@ -62,7 +66,12 @@ export default async function PenempatanPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Penempatan</h1>
+      <h1 className="sr-only">Ubah Penempatan</h1>
+      <PerencanaanTabs
+        tabs={TAB_FORMASI_PENEMPATAN}
+        pathname="/perencanaan/penempatan"
+        label="Formasi dan penempatan"
+      />
       <ListToolbar
         chips={
           <SatkerFilterChipsNav
@@ -73,6 +82,15 @@ export default async function PenempatanPage({
           />
         }
         summary={`${papan.satker.nama} · ${papan.kursi.length} formasi · ${totalKursiKosong} kursi kosong · ${papan.belumDitempatkan.length} pegawai belum ditempatkan · tahun ${papan.tahun}`}
+        actions={
+          <AppLinkButton
+            size="sm"
+            variant="outline"
+            href={`/perencanaan/peta-jabatan?satkerId=${satkerId}&tahun=${papan.tahun}`}
+          >
+            Selesai, kembali ke kursi
+          </AppLinkButton>
+        }
       />
 
       <PapanPenempatanView papan={papan} />

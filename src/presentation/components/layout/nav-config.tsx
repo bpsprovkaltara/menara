@@ -42,6 +42,8 @@ export type NavItem = {
   group: NavGroupKey;
   /** Bila ada, item ini menjadi tombol disclosure di sidebar dengan sub-item satu tingkat. */
   children?: NavChild[];
+  /** Prefix tambahan yang menyalakan item tanpa anak ini (mis. /perencanaan/pemetaan-nama -> Referensi ABK). */
+  matchPrefixes?: string[];
 };
 
 export type NavGroupKey = "ringkasan" | "kepegawaian" | "proses" | "sistem";
@@ -116,6 +118,7 @@ type NavDef = {
   group: NavGroupKey;
   roles: AppRole[] | null;
   children?: NavChildDef[];
+  matchPrefixes?: string[];
 };
 
 const NAV_DEFS: NavDef[] = [
@@ -136,24 +139,31 @@ const NAV_DEFS: NavDef[] = [
     icon: "perencanaan",
     group: "proses",
     roles: DASHBOARD_ROLES,
+    // Tiga menu mengikuti urutan kerja: cek kondisi → isi kursi → rencanakan.
+    // Halaman persiapan data (katalog, pemetaan nama, import) ada di Sistem ›
+    // Referensi ABK. Tab di tiap halaman menghubungkan halaman saudara
+    // (lihat `perencanaan/tab-perencanaan.ts`).
     children: [
-      { href: "/perencanaan", label: "Ringkasan", roles: HR_ROLES },
+      { href: "/perencanaan", label: "Kondisi Formasi", roles: HR_ROLES },
+      // KEPALA membaca kondisi unitnya sendiri (scoped) di /kepala/abk.
+      {
+        href: "/kepala/abk",
+        label: "Kondisi Formasi",
+        matchPrefixes: ["/perencanaan/antrean"],
+        roles: KEPALA_ONLY,
+      },
       {
         href: "/perencanaan/peta-jabatan",
-        label: "Peta Jabatan",
-        matchPrefixes: ["/perencanaan/formasi"],
+        label: "Formasi & Penempatan",
+        matchPrefixes: ["/perencanaan/formasi", "/perencanaan/penempatan", "/perencanaan/antrean"],
         roles: HR_ROLES,
       },
-      { href: "/perencanaan/penempatan", label: "Penempatan", roles: HR_ROLES },
-      { href: "/perencanaan/antrean", label: "Belum Ditempatkan", roles: DASHBOARD_ROLES },
-      { href: "/perencanaan/jabatan", label: "Katalog Jabatan", roles: HR_ROLES },
       {
         href: "/perencanaan/rencana",
-        label: "Rencana",
-        matchPrefixes: ["/perencanaan/rencana"],
+        label: "Rencana & Proyeksi",
+        matchPrefixes: ["/perencanaan/proyeksi"],
         roles: DASHBOARD_ROLES,
       },
-      { href: "/perencanaan/proyeksi", label: "Proyeksi", roles: DASHBOARD_ROLES },
     ],
   },
   {
@@ -182,9 +192,16 @@ const NAV_DEFS: NavDef[] = [
   },
   { href: "/kepala/persetujuan", label: "Persetujuan", icon: "persetujuan", group: "proses", roles: KEPALA_ONLY },
   { href: "/kepala/kandidat", label: "Kandidat Mutasi & TB", icon: "kandidat", group: "proses", roles: KEPALA_ONLY },
-  { href: "/kepala/abk", label: "Kondisi ABK", icon: "abk", group: "proses", roles: KEPALA_ONLY },
 
   // Sistem
+  {
+    href: "/perencanaan/jabatan",
+    label: "Referensi ABK",
+    icon: "abk",
+    group: "sistem",
+    matchPrefixes: ["/perencanaan/pemetaan-nama"],
+    roles: HR_ROLES,
+  },
   { href: "/sistem/sinkronisasi-tim", label: "Sinkronisasi Tim", icon: "sistem", group: "sistem", roles: HR_ROLES },
   { href: "/sistem/pengguna", label: "Kelola Pengguna", icon: "pengguna", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/api-client", label: "API Client", icon: "apiClient", group: "sistem", roles: SUPERADMIN_ONLY },
@@ -258,6 +275,7 @@ export function buildNavItemsForRole(
       label: def.label,
       icon: def.icon,
       group: def.group,
+      ...(def.matchPrefixes ? { matchPrefixes: def.matchPrefixes } : {}),
     });
   }
 

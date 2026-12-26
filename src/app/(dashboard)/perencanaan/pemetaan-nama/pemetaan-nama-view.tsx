@@ -15,7 +15,6 @@ import { DataTableCard } from "@/presentation/components/patterns/data-table-car
 import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/presentation/components/ui/table";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
-import { AppLinkButton } from "@/presentation/lib/ds-link";
 
 const empty: AbkNameMappingInput = { satkerId: "", namaSumber: "", pegawaiId: "", alasan: "" };
 export function PemetaanNamaView({ rows, options }: { rows: AbkNameMappingRow[]; options: AbkMappingOptions }) {
@@ -52,7 +51,6 @@ export function PemetaanNamaView({ rows, options }: { rows: AbkNameMappingRow[];
     <ListToolbar
       summary={`${rows.length} pemetaan`}
       actions={<>
-        <AppLinkButton href="/perencanaan" variant="outline" size="sm">Kembali ke impor ABK</AppLinkButton>
         <Button size="sm" iconLeft={<Plus className="h-4 w-4" />} onClick={() => openForm()}>Tambah pemetaan</Button>
       </>}
     />

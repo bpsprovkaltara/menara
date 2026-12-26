@@ -1,25 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Network,
-  ListTree,
-  Info,
-  AlertTriangle,
-  Search,
-} from "lucide-react";
+import { ListTree, Info, AlertTriangle, Search } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import { Input } from "@/presentation/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { SelectInput } from "@/presentation/components/forms/inputs";
-import {
-  EChart,
-  hslUntukECharts,
-  readChartColorVar,
-  type EChartOption,
-} from "@/presentation/components/charts/echart";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import type {
   PohonNode,
@@ -27,26 +14,8 @@ import type {
 } from "@/core/use-cases/unit-kerja/PohonUnitKerja";
 import { PanelDetail, PilihBaris, type Terpilih } from "./panel-detail";
 
-interface WarnaKind {
-  SATKER: string;
-  PITA: string;
-  FORMASI: string;
-  PEGAWAI: string;
-  LUAR_FORMASI: string;
-}
-
-/** Datum seri tree ECharts — `id` custom dibawa agar `onNodeClick` bisa memakainya. */
-interface DatumTree {
-  id: string;
-  name: string;
-  children?: DatumTree[];
-  itemStyle: { color: string };
-}
-
-// Warna node pada bagan DAN titik pada daftar — dua view berbagi satu kosakata
-// (satu sumber: token --chart-1..5). Bagan memakai triplet HSL mentah (parser
-// zrender hanya terima sintaks koma), daftar memakai var CSS yang sama.
-type WarnaKindKeys = keyof WarnaKind;
+// Warna titik per jenis node (satu sumber: token --chart-1..5).
+type WarnaKindKeys = "SATKER" | "PITA" | "FORMASI" | "PEGAWAI" | "LUAR_FORMASI";
 
 const WARNA_DOT: Record<WarnaKindKeys, string> = {
   SATKER: "bg-[hsl(var(--chart-1))]",
@@ -63,17 +32,6 @@ const LEGENDA: ReadonlyArray<{ label: string; kelas: string }> = [
   { label: "Pegawai", kelas: WARNA_DOT.PEGAWAI },
   { label: "Luar formasi", kelas: WARNA_DOT.LUAR_FORMASI },
 ];
-
-function keDatum(node: PohonNode, warna: WarnaKind): DatumTree {
-  return {
-    id: node.id,
-    name: node.label,
-    ...(node.anak.length > 0
-      ? { children: node.anak.map((anak) => keDatum(anak, warna)) }
-      : {}),
-    itemStyle: { color: warna[node.kind as keyof WarnaKind] ?? warna.SATKER },
-  };
-}
 
 function Titik({ kelas }: { kelas: string }) {
   return <span className={`h-2 w-2 shrink-0 rounded-full ${kelas}`} aria-hidden />;
@@ -118,11 +76,11 @@ function DaftarNode({
 
   return (
     <li>
-      <details open={isSatker || terbuka}>
+      <details open={isSatker || terbuka} className="menara-disclosure">
         <summary
           id={isSatker ? `unit-${satkerId}` : undefined}
           onClick={() => onPilih(node)}
-          className={`scroll-mt-24 list-none cursor-pointer rounded-md px-2.5 py-2 text-sm [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary target:ring-2 target:ring-brand-accent/40 ${
+          className={`scroll-mt-24 list-none cursor-pointer rounded-md px-2.5 py-2 text-sm transition-colors duration-fast ease-out [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary target:ring-2 target:ring-brand-accent/40 ${
             terpilihId === node.id
               ? "bg-brand-primary/10 text-content-primary"
               : "text-content-primary hover:bg-muted/60"
@@ -191,40 +149,15 @@ function saringPohon(node: PohonNode, kunci: string): PohonNode | null {
 }
 
 /**
- * Struktur satker → pita → formasi → pegawai dalam satu kartu dengan dua
- * tampilan bergantian. Daftar `<details>` adalah representasi utama (keyboard,
- * screen reader, dan target anchor deep link `/unit-kerja#unit-<id>`); bagan
- * ECharts untuk eksplorasi visual dengan mouse (zoom/pan, mekar per cabang).
+ * Struktur satker → pita → formasi → pegawai sebagai daftar `<details>`
+ * bertingkat (keyboard, screen reader, dan target anchor deep link
+ * `/unit-kerja#unit-<id>`).
  */
 export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
   const router = useRouter();
-  const [warna, setWarna] = useState<WarnaKind | null>(null);
   const [terpilih, setTerpilih] = useState<Terpilih | null>(null);
-  const [tampilan, setTampilan] = useState("daftar");
   const [cari, setCari] = useState("");
   const [hanyaAtensi, setHanyaAtensi] = useState(false);
-
-  useEffect(() => {
-    // getComputedStyle butuh DOM (SSR-guard) — lihat top-skor-chart.tsx
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWarna({
-      SATKER: hslUntukECharts(readChartColorVar("--chart-1")),
-      PITA: hslUntukECharts(readChartColorVar("--chart-5")),
-      FORMASI: hslUntukECharts(readChartColorVar("--chart-3")),
-      PEGAWAI: hslUntukECharts(readChartColorVar("--chart-2")),
-      LUAR_FORMASI: hslUntukECharts(readChartColorVar("--chart-4")),
-    });
-  }, []);
-
-  const nodeById = useMemo(() => {
-    const peta = new Map<string, PohonNode>();
-    const kunjungi = (node: PohonNode) => {
-      peta.set(node.id, node);
-      node.anak.forEach(kunjungi);
-    };
-    hasil.pohon.forEach(kunjungi);
-    return peta;
-  }, [hasil]);
 
   const atensiPerSatker = useMemo(
     () => new Map(hasil.pohon.map((node) => [node.id, atensiSatker(node, hasil.satkerMeta)])),
@@ -246,38 +179,6 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
 
   const terpilihId = terpilih && "node" in terpilih ? terpilih.node.id : null;
 
-  const option = useMemo<EChartOption | null>(() => {
-    if (!warna) return null;
-    const akar: DatumTree = {
-      id: "akar",
-      name: `Unit Kerja ${hasil.tahun}`,
-      children: hasil.pohon.map((node) => keDatum(node, warna)),
-      itemStyle: { color: warna.SATKER },
-    };
-    return {
-      tooltip: { trigger: "item", triggerOn: "mousemove" },
-      series: [
-        {
-          type: "tree",
-          data: [akar],
-          layout: "orthogonal",
-          // Ruang untuk label akar (di kiri) dan daun (di kanan) agar tidak terpotong.
-          left: 120,
-          right: 200,
-          orient: "LR",
-          initialTreeDepth: 1,
-          roam: true,
-          expandAndCollapse: true,
-          symbolSize: 8,
-          label: { position: "left", verticalAlign: "middle", align: "right" },
-          leaves: { label: { position: "right", align: "left" } },
-          emphasis: { focus: "descendant" },
-          animationDuration: 400,
-        },
-      ],
-    };
-  }, [warna, hasil]);
-
   const pilihTahun =
     hasil.tahunTersedia.length > 1 ? (
       <SelectInput
@@ -296,33 +197,15 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <Tabs value={tampilan} onValueChange={setTampilan} className="min-w-0">
+      <div className="min-w-0">
         <SectionCard
-          title={tampilan === "bagan" ? "Bagan organisasi" : "Daftar unit kerja"}
-          description={
-            tampilan === "bagan"
-              ? "Klik node untuk memekarkan cabang dan membuka detail. Gulir untuk zoom dan geser."
-              : "Struktur satker → pita jabatan → formasi → pegawai."
-          }
-          icon={tampilan === "bagan" ? <Network /> : <ListTree />}
+          title="Daftar unit kerja"
+          description="Struktur satker → pita jabatan → formasi → pegawai."
+          icon={<ListTree />}
           noPadding
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              {pilihTahun}
-              <TabsList aria-label="Tampilan unit kerja">
-                <TabsTrigger value="daftar" className="gap-1.5">
-                  <ListTree aria-hidden className="size-4" />
-                  Daftar
-                </TabsTrigger>
-                <TabsTrigger value="bagan" className="gap-1.5">
-                  <Network aria-hidden className="size-4" />
-                  Bagan
-                </TabsTrigger>
-              </TabsList>
-            </div>
-          }
+          action={pilihTahun}
         >
-          <TabsContent value="daftar" className="mt-0 px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="px-4 pb-4 sm:px-6 sm:pb-6">
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="relative min-w-0 flex-1 basis-56">
                 <Search
@@ -396,40 +279,20 @@ export function PohonUnitKerjaView({ hasil }: { hasil: PohonUnitKerjaResult }) {
                 </ul>
               </div>
             )}
-          </TabsContent>
-
-          <TabsContent value="bagan" className="mt-0">
-            <div className="overflow-x-auto">
-              {option ? (
-                <EChart
-                  option={option}
-                  className="h-[560px] w-full min-w-[640px]"
-                  ariaLabel={`Bagan organisasi: ${hasil.ringkasan.totalSatker} satker, ${hasil.ringkasan.totalFormasi} formasi, ${hasil.ringkasan.totalPegawai} pegawai`}
-                  onNodeClick={(nodeId) => {
-                    const node = nodeById.get(nodeId);
-                    if (node) setTerpilih({ node });
-                  }}
-                />
-              ) : (
-                <div className="flex h-[560px] min-w-[640px] items-center justify-center text-sm text-muted-foreground">
-                  Memuat bagan…
-                </div>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle px-4 py-3">
-              {LEGENDA.map(({ label, kelas }) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center gap-1.5 text-xs text-content-secondary"
-                >
-                  <Titik kelas={kelas} />
-                  {label}
-                </span>
-              ))}
-            </div>
-          </TabsContent>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle px-4 py-3">
+            {LEGENDA.map(({ label, kelas }) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1.5 text-xs text-content-secondary"
+              >
+                <Titik kelas={kelas} />
+                {label}
+              </span>
+            ))}
+          </div>
         </SectionCard>
-      </Tabs>
+      </div>
 
       <div className="lg:sticky lg:top-24 lg:self-start">
         <SectionCard title="Detail" description="Node yang dipilih">

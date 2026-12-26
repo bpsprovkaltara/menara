@@ -10,7 +10,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   formasi: "Formasi",
   "peta-jabatan": "Peta Jabatan",
   jabatan: "Katalog Jabatan",
-  penempatan: "Penempatan",
+  "pemetaan-nama": "Pemetaan Nama ABK",
+  penempatan: "Ubah Penempatan",
   antrean: "Belum Ditempatkan",
   edit: "Edit",
   kebutuhan: "Kebutuhan",
@@ -34,7 +35,7 @@ const PATH_ALIASES: Record<string, { href: string; label: string }> = {
   "/layanan/petugas": { href: "/layanan/petugas", label: "Petugas Layanan" },
   "/perencanaan/formasi": {
     href: "/perencanaan/peta-jabatan",
-    label: "Peta Jabatan",
+    label: "Formasi & Penempatan",
   },
 };
 

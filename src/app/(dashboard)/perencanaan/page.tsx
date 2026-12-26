@@ -1,5 +1,6 @@
 /**
- * Direction contract — halaman ringkasan modul Perencanaan ABK.
+ * Direction contract — halaman ringkasan modul Perencanaan ABK (menu
+ * "Kondisi Formasi", langkah pertama dari tiga menu Perencanaan).
  *
  * THESIS      Halaman ini rantai rekonsiliasi dari kepala pegawai aktif ke
  *             kursi formasi yang terisi; tiap kebocorannya antrean kerja yang
@@ -15,7 +16,9 @@
  *             bawahnya, drill dari baris satker mana pun ke breakdown per
  *             jabatan di Peta Jabatan.
  * FIRST VIEW  h1 sr-only + ListToolbar (chips tahun, kondisi per
- *             tanggal acuan di ringkasan, aksi Pemetaan Nama/Import ABK), lalu
+ *             tanggal acuan di ringkasan, tautan Referensi ABK; Pemetaan
+ *             Nama dan Import ABK tinggal di empty state ABK belum diimpor dan
+ *             di Sistem › Referensi ABK), lalu
  *             InsightBand: persen pemenuhan, kalimat takeaway dari
  *             `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), chip
  *             komposisi non-nol (terpetakan / kurang) yang disambung — di
@@ -46,7 +49,6 @@ import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { InsightBand } from "@/presentation/components/app/insight-band";
-import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KebocoranChips } from "./rantai-rekonsiliasi";
 import {
   hitungRantaiRekonsiliasi,
@@ -55,6 +57,7 @@ import {
   ringkasKonsolidasiSatker,
 } from "./abk-presenters";
 import { TabelKonsolidasiSatker } from "./tabel-konsolidasi-satker";
+import { ImportAbkDialog } from "./referensi-abk-header";
 import { hitungPemenuhan } from "@/shared/utils/pemenuhan";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { AppLinkButton, renderNavLink } from "@/presentation/lib/ds-link";
@@ -93,7 +96,7 @@ export default async function PerencanaanPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="sr-only">Perencanaan Kebutuhan (ABK)</h1>
+      <h1 className="sr-only">Kondisi Formasi — Perencanaan Kebutuhan (ABK)</h1>
       <ListToolbar
         chips={
           rekap.tahunTersedia.length > 0 ? (
@@ -116,16 +119,9 @@ export default async function PerencanaanPage({
             : undefined
         }
         actions={
-          <>
-            <AppLinkButton href="/perencanaan/pemetaan-nama" variant="outline">Pemetaan Nama ABK</AppLinkButton>
-            <WorkbookImportDialog
-              kind="ABK"
-              title="Import ABK"
-              description="Upload workbook ABK Kepka 182 untuk preview perubahan formasi, kebutuhan, dan penugasan sebelum diterapkan."
-              previewEndpoint="/api/v1/import/abk/preview"
-              applyEndpoint="/api/v1/import/abk/apply"
-            />
-          </>
+          <AppLinkButton href="/perencanaan/jabatan" variant="outline">
+            Referensi ABK
+          </AppLinkButton>
         }
       />
 
@@ -138,6 +134,11 @@ export default async function PerencanaanPage({
             compact
           />
           <div className="flex flex-wrap justify-center gap-2 pb-2">
+            {/* Persiapan awal: pemetaan nama lalu import, langsung dari sini. */}
+            <AppLinkButton size="sm" variant="outline" href="/perencanaan/pemetaan-nama">
+              Pemetaan Nama ABK
+            </AppLinkButton>
+            <ImportAbkDialog />
             <AppLinkButton
               size="sm"
               href="/perencanaan/peta-jabatan"

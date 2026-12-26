@@ -1,24 +1,28 @@
 /**
  * Token motion Menara — product UI (bukan brand/marketing).
- * Durasi 150–250 ms, ease-out expo; hormati reducedMotion via MotionConfig.
+ * Durasi mengikuti token DS (fast 120 ms, base 200 ms, slow 320 ms) dan
+ * ease-out expo DS; hormati reducedMotion via MotionConfig.
  */
 import type { Transition, Variants } from "motion/react";
 
 /** ease-out-expo — decisive, tanpa bounce/elastic */
 export const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 
+/** DS `--motion-duration-fast` */
 export const transitionFast: Transition = {
-  duration: 0.15,
+  duration: 0.12,
   ease: EASE_OUT_EXPO,
 };
 
+/** DS `--motion-duration-base` */
 export const transitionBase: Transition = {
-  duration: 0.22,
+  duration: 0.2,
   ease: EASE_OUT_EXPO,
 };
 
+/** DS `--motion-duration-slow` */
 export const transitionEnter: Transition = {
-  duration: 0.35,
+  duration: 0.32,
   ease: EASE_OUT_EXPO,
 };
 
@@ -46,7 +50,8 @@ export const staggerContainer: Variants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.05,
+      // Standar motion BPS: jeda ≤ 40 ms per item.
+      staggerChildren: 0.04,
       delayChildren: 0.04,
     },
   },
