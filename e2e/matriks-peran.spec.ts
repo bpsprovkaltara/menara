@@ -189,6 +189,14 @@ test.describe("peran lain tidak membuka /kepala/pegawai/[id]", () => {
   }
 });
 
+test("tamu melihat halaman depan lalu menuju login", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Rencanakan orangnya sebelum kursinya kosong." })).toBeVisible();
+  await periksaAksesibilitas(page);
+  await page.getByRole("link", { name: "Masuk ke Menara" }).first().click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
   await masuk(page, "nonaktif@test.local", TEST_PASSWORD);
   await expect(page.getByText("Email atau password salah")).toBeVisible();

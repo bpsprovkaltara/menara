@@ -53,6 +53,7 @@ Menara uses navy for structure, amber for emphasis and warm off-white for its wo
 | Motion | `motion` (Framer Motion), with `MotionConfig reducedMotion="user"` |
 | Charts | ECharts 6 through `src/presentation/components/charts/echart.tsx` |
 | Fonts | IBM Plex Sans, IBM Plex Mono and Fraunces via `next/font/google` |
+| Signed-out landing page (`/`) | `src/presentation/components/landing/`; its colors live in `src/styles/landing.css` and stay out of app screens |
 
 Tailwind discovers components under `src/` without an explicit `@source`. The registry token file contains no separate reset. Keep the Kinara Token Overrides after the import so the local navy and amber scales continue to take precedence.
 
