@@ -59,10 +59,27 @@ digest_header() {
   curl -fsSI -H "Accept: ${ACCEPT}" "http://${REGISTRY}/v2/${REPO}/manifests/$1" \
     | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest" {print $2}'
 }
+config_digest() {
+  curl -fsS -H "Accept: ${ACCEPT}" "http://${REGISTRY}/v2/${REPO}/manifests/$1" \
+    | jq -r '.config.digest // empty' 2>/dev/null || true
+}
 DIGEST_KANDIDAT="$(digest_header "$TAG_KANDIDAT")"
+# Image store containerd (runner self-hosted) mencatat digest manifest, jadi
+# digest registry harus sama persis. Image store klasik (runner GitHub-hosted)
+# mencatat ID image = digest config; `docker push` menyusun ulang manifest
+# sehingga digest manifest berbeda, tetapi config (berisi diff_id setiap layer)
+# tetap identik. Mode config hanya dipakai bila ID image lokal memang sama
+# dengan bukti DAN config manifest di registry juga sama.
+MODE_DIGEST="manifest"
 if [[ "$DIGEST_KANDIDAT" != "$HARAP_DIGEST" ]]; then
-  echo "digest registry kandidat ${DIGEST_KANDIDAT:-<kosong>} berbeda dari bukti ${HARAP_DIGEST}" >&2
-  exit 1
+  ID_LOKAL="$(docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null || true)"
+  CONFIG_KANDIDAT="$(config_digest "$TAG_KANDIDAT")"
+  if [[ "$ID_LOKAL" == "$HARAP_DIGEST" && "$CONFIG_KANDIDAT" == "$HARAP_DIGEST" ]]; then
+    MODE_DIGEST="config"
+  else
+    echo "digest registry kandidat ${DIGEST_KANDIDAT:-<kosong>} berbeda dari bukti ${HARAP_DIGEST}" >&2
+    exit 1
+  fi
 fi
 
 # 4) Promosi: salin manifest di sisi registry, lalu verifikasi digest tag tujuan dari registry.
@@ -72,6 +89,11 @@ CTYPE="$(tr -d '\r' < "$WORKDIR/headers" | awk -F': ' 'tolower($1)=="content-typ
 curl -fsS -X PUT -H "Content-Type: ${CTYPE}" --data-binary "@$WORKDIR/manifest.json" \
   "http://${REGISTRY}/v2/${REPO}/manifests/${TAG_TUJUAN}" >/dev/null
 DIGEST_TUJUAN="$(digest_header "$TAG_TUJUAN")"
+if [[ "$MODE_DIGEST" == "config" ]]; then
+  # Tag tujuan harus menunjuk manifest yang sama dengan kandidat; identitas
+  # yang dibandingkan validator adalah digest config-nya.
+  if [[ "$DIGEST_TUJUAN" != "$DIGEST_KANDIDAT" ]]; then DIGEST_TUJUAN=""; else DIGEST_TUJUAN="$(config_digest "$TAG_TUJUAN")"; fi
+fi
 
 # 5) Keputusan akhir tetap lewat validator; bukti promosi ditulis hanya bila lolos.
 jq -n \

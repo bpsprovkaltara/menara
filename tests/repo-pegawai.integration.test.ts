@@ -146,7 +146,9 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiRepository (DB uji)", () => {
       dtoPegawai({ namaLengkap: "Uji A 2", atasanId: a1.id, unitKerjaId: unitUrutId }),
     );
     await repo.create(dtoPegawai({ namaLengkap: "Uji A 3", unitKerjaId: unitUrutId }));
-    await repo.create(dtoPegawai({ namaLengkap: "Uji A 4", unitKerjaId: unitUrutId }));
+    await repo.create(
+      dtoPegawai({ namaLengkap: "Uji A 4", unitKerjaId: unitUrutId, username: `cari.akun.${akhiranUnik()}` }),
+    );
     const cuti = await repo.create(
       dtoPegawai({ namaLengkap: "Uji A 5", status: "CUTI", unitKerjaId: unitUrutId }),
     );
@@ -168,6 +170,10 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiRepository (DB uji)", () => {
     const cari = await repo.findAll({ unitKerjaId: unitUrutId, search: "uJI a 3" });
     expect(cari.total).toBe(1);
     expect(nama(cari)).toEqual(["Uji A 3"]);
+
+    // Username ikut dicari (permintaan pusat sering berbasis username).
+    const cariUsername = await repo.findAll({ unitKerjaId: unitUrutId, search: "CARI.AKUN" });
+    expect(nama(cariUsername)).toEqual(["Uji A 4"]);
 
     const statusCuti = await repo.findAll({ unitKerjaId: unitUrutId, status: "CUTI" });
     expect(statusCuti.total).toBe(1);
