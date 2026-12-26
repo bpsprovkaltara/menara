@@ -484,6 +484,9 @@ describe("KepalaAbkPage", () => {
     expect(html).toContain(">+3<");
     expect(html).toContain("per 2025-12-31");
     expect(html).toContain("/kepala/abk?tahun=2024");
+    // Menu Kondisi Formasi KEPALA: daftar belum ditempatkan dicapai dari sini.
+    expect(html).toContain('href="/perencanaan/antrean"');
+    expect(html).toContain("Belum terpetakan");
   });
 
   it("kelebihan bruto → headline kelebihan", async () => {

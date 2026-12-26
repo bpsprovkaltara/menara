@@ -1,4 +1,4 @@
-import { MapPinned, Plus } from "lucide-react";
+import { MapPinned, Plus, Users } from "lucide-react";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -16,6 +16,8 @@ import {
 } from "../formasi/formasi-form-drawer";
 import { PetaJabatanFilterBar } from "./peta-jabatan-filter";
 import { PetaJabatanSatker } from "./peta-jabatan-view";
+import { AppLinkButton } from "@/presentation/lib/ds-link";
+import { PerencanaanTabs, TAB_FORMASI_PENEMPATAN } from "../tab-perencanaan";
 
 function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -70,9 +72,23 @@ export default async function PetaJabatanPage({
     (option) => option.id === result.satkerAktif,
   )?.nama;
 
+  // Mode ubah (papan penempatan) hanya untuk satu satker, bukan hasil cari lintas satker.
+  const satkerAktif = result.lintasSatker
+    ? undefined
+    : result.satker.find((s) => s.id === result.satkerAktif);
+  const belumBerkursi = satkerAktif?.belumTerpetakan.length ?? 0;
+  const hrefUbahPenempatan = satkerAktif
+    ? `/perencanaan/penempatan?satkerId=${satkerAktif.id}&tahun=${result.tahun}`
+    : null;
+
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Peta Jabatan</h1>
+      <h1 className="sr-only">Formasi &amp; Penempatan</h1>
+      <PerencanaanTabs
+        tabs={TAB_FORMASI_PENEMPATAN}
+        pathname="/perencanaan/peta-jabatan"
+        label="Formasi dan penempatan"
+      />
       <PetaJabatanFilterBar
         tahunTersedia={result.tahunTersedia}
         satkerOptions={result.satkerOptions.map((s) => ({ id: s.id, nama: s.nama }))}
@@ -85,15 +101,29 @@ export default async function PetaJabatanPage({
               : `Tahun ${result.tahun}`
         }
         actions={
-          <FormasiFormSheet
-            options={formOptions}
-            defaultSatkerId={result.satkerAktif ?? undefined}
-            trigger={
-              <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
-                Tambah Formasi
-              </Button>
-            }
-          />
+          <>
+            {hrefUbahPenempatan && (
+              <AppLinkButton
+                href={hrefUbahPenempatan}
+                size="sm"
+                variant="outline"
+                iconLeft={<Users className="h-4 w-4" />}
+              >
+                {belumBerkursi > 0
+                  ? `Tempatkan ${belumBerkursi} pegawai`
+                  : "Ubah penempatan"}
+              </AppLinkButton>
+            )}
+            <FormasiFormSheet
+              options={formOptions}
+              defaultSatkerId={result.satkerAktif ?? undefined}
+              trigger={
+                <Button size="sm" iconLeft={<Plus className="h-4 w-4" />}>
+                  Tambah Formasi
+                </Button>
+              }
+            />
+          </>
         }
       />
 

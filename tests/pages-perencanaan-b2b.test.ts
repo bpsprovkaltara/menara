@@ -35,6 +35,9 @@ vi.mock("@/application/composition/periode-perencanaan", () => ({
 vi.mock("@/application/composition/unit-kerja", () => ({
   resolvePohonUnitKerjaUseCase: () => ({ execute: mocks.pohonUnit }),
 }));
+vi.mock("@/presentation/components/import/workbook-import-dialog", () => ({
+  WorkbookImportDialog: () => "[import]",
+}));
 // Komponen klien: stub; props row direkam untuk assert passthrough.
 vi.mock("../src/app/(dashboard)/perencanaan/pemetaan-nama/pemetaan-nama-view", () => ({
   PemetaanNamaView: (props: Record<string, unknown>) => {
@@ -130,6 +133,8 @@ describe("PemetaanNamaPage (perencanaan/pemetaan-nama)", () => {
     expect(mocks.pemetaanList).toHaveBeenCalledTimes(1);
     expect(mocks.pemetaanOptions).toHaveBeenCalledTimes(1);
     expect(html).toContain('<h1 class="sr-only">Pemetaan Nama ABK</h1>');
+    expect(html).toContain('href="/perencanaan/jabatan"');
+    expect(html).toContain("[import]");
     expect(html).toContain("[pemetaan-view]");
     expect(mocks.pemetaanProps.at(-1)).toEqual({ rows: [pemetaanRow], options: pemetaanOptions });
   });
