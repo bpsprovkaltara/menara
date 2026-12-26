@@ -96,7 +96,7 @@ function RencanaCard({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="-m-1 flex items-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="-m-1 flex items-center rounded p-1 text-slate-500 transition-[color,background-color,transform] duration-fast ease-out hover:bg-slate-100 hover:text-slate-700 active:scale-95"
                 aria-label={`Jabatan tujuan: ${title}`}
               >
                 <CircleAlert className="h-3.5 w-3.5" />
