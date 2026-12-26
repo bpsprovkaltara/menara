@@ -20,14 +20,22 @@ export function useFilterNavigation(basePath: string) {
   const startTransition = useRouteTransition();
 
   const navigate = useCallback(
-    (patch: Record<string, string>) => {
+    /**
+     * @param opts.replace  ganti entri riwayat alih-alih menambah — dipakai
+     *   pencarian langsung supaya tiap ketikan tidak menumpuk di tombol Back.
+     */
+    (patch: Record<string, string>, opts?: { replace?: boolean }) => {
       const params = new URLSearchParams(sp.toString());
       for (const [k, v] of Object.entries(patch)) {
         if (v) params.set(k, v);
         else params.delete(k);
       }
       params.delete("page");
-      startTransition(() => router.push(`${basePath}?${params.toString()}`));
+      const href = `${basePath}?${params.toString()}`;
+      startTransition(() => {
+        if (opts?.replace) router.replace(href);
+        else router.push(href);
+      });
     },
     [basePath, router, sp, startTransition],
   );
