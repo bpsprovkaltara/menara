@@ -20,7 +20,7 @@ import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { InsightBand } from "@/presentation/components/app/insight-band";
 import { SelisihBadge } from "@/presentation/components/app/selisih-badge";
 import { KepalaScopeEmptyState } from "../scope-empty-state";
-import { renderNavLink } from "@/presentation/lib/ds-link";
+import { AppLinkButton, renderNavLink } from "@/presentation/lib/ds-link";
 
 export default async function KepalaAbkPage({
   searchParams,
@@ -34,7 +34,7 @@ export default async function KepalaAbkPage({
   if (scopeKepalaKosong(unitKerjaIds)) {
     return (
       <div className="space-y-4">
-        <h1 className="sr-only">Kondisi ABK Unit Saya</h1>
+        <h1 className="sr-only">Kondisi Formasi Unit Saya</h1>
         <KepalaScopeEmptyState />
       </div>
     );
@@ -53,7 +53,7 @@ export default async function KepalaAbkPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Kondisi ABK Unit Saya</h1>
+      <h1 className="sr-only">Kondisi Formasi Unit Saya</h1>
       {rekap.tahunTersedia.length > 0 && (
         <ListToolbar
           chips={
@@ -70,6 +70,13 @@ export default async function KepalaAbkPage({
             />
           }
           summary={`Kebutuhan vs ketersediaan pegawai di unit yang Anda pimpin, berbasis Kepka 182/2024`}
+          actions={
+            // Menu Kondisi Formasi untuk KEPALA: daftar belum ditempatkan
+            // (baca saja) dicapai dari sini, bukan item sidebar sendiri.
+            <AppLinkButton size="sm" variant="outline" href="/perencanaan/antrean">
+              Lihat pegawai belum ditempatkan
+            </AppLinkButton>
+          }
         />
       )}
       {rekap.baris.length === 0 ? (
@@ -84,7 +91,7 @@ export default async function KepalaAbkPage({
       ) : (
         <>
           <InsightBand
-            kicker={`KONDISI ABK — TAHUN ${rekap.tahunDipilih}`}
+            kicker={`KONDISI FORMASI — TAHUN ${rekap.tahunDipilih}`}
             value={
               rekap.total.kekuranganBruto > 0
                 ? rekap.total.kekuranganBruto
@@ -116,6 +123,7 @@ export default async function KepalaAbkPage({
                   <TableHead className="text-center">Kebutuhan</TableHead>
                   <TableHead className="text-center">Tersedia</TableHead>
                   <TableHead className="text-center">Selisih</TableHead>
+                  <TableHead className="text-center">Belum terpetakan</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -135,6 +143,9 @@ export default async function KepalaAbkPage({
                     </TableCell>
                     <TableCell className="text-center">
                       <SelisihBadge selisih={b.selisihRiil} />
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">
+                      {b.belumTerpetakan}
                     </TableCell>
                   </TableRow>
                 ))}

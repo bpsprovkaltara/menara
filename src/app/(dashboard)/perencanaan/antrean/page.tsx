@@ -13,11 +13,12 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
-import { DASHBOARD_ROLES } from "@/shared/lib/roles";
+import { DASHBOARD_ROLES, WRITE_ROLES } from "@/shared/lib/roles";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { resolveAntreanBelumDitempatkanUseCase } from "@/application/composition/penugasan-jabatan";
 import { requireScopedPage, scopeKepalaKosong } from "@/shared/lib/authz";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
+import { PerencanaanTabs, TAB_FORMASI_PENEMPATAN } from "../tab-perencanaan";
 
 /**
  * Antrean pegawai yang belum punya penugasan, lintas satker.
@@ -43,7 +44,11 @@ const PENJELASAN_ALASAN = {
 } as const;
 
 export default async function AntreanPage() {
-  const { scope } = await requireScopedPage(DASHBOARD_ROLES);
+  const { session, scope } = await requireScopedPage(DASHBOARD_ROLES);
+  // KEPALA hanya membaca: papan penempatan dan katalog khusus admin, jadi
+  // tautan tindak lanjut dan tab saudara disembunyikan supaya tidak ada
+  // tautan yang langsung memantulkan KEPALA ke dashboard.
+  const bisaMenindaklanjuti = WRITE_ROLES.includes(session.user.role);
   if (scopeKepalaKosong(scope)) {
     return <KepalaScopeEmptyState />;
   }
@@ -55,6 +60,13 @@ export default async function AntreanPage() {
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Belum Ditempatkan</h1>
+      {bisaMenindaklanjuti && (
+        <PerencanaanTabs
+          tabs={TAB_FORMASI_PENEMPATAN}
+          pathname="/perencanaan/antrean"
+          label="Formasi dan penempatan"
+        />
+      )}
       <ListToolbar
         summary={
           <>
@@ -121,19 +133,25 @@ export default async function AntreanPage() {
                   </div>
                 </TableCell>
                 <TableCell className="align-top text-right">
-                  <Link
-                    href={
-                      row.alasan === "JABATAN_TIDAK_DIKENAL"
-                        ? "/perencanaan/jabatan"
-                        : `/perencanaan/penempatan?satkerId=${row.satkerId}`
-                    }
-                    className="inline-flex items-center gap-1 text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-                  >
-                    {row.alasan === "JABATAN_TIDAK_DIKENAL"
-                      ? "Buka katalog"
-                      : "Buka papan penempatan"}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
+                  {bisaMenindaklanjuti ? (
+                    <Link
+                      href={
+                        row.alasan === "JABATAN_TIDAK_DIKENAL"
+                          ? "/perencanaan/jabatan"
+                          : `/perencanaan/penempatan?satkerId=${row.satkerId}`
+                      }
+                      className="inline-flex items-center gap-1 text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                    >
+                      {row.alasan === "JABATAN_TIDAK_DIKENAL"
+                        ? "Buka katalog"
+                        : "Buka papan penempatan"}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                    </Link>
+                  ) : (
+                    <span className="text-xs text-content-secondary">
+                      Ditindaklanjuti admin
+                    </span>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

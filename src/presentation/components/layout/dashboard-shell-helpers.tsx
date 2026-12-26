@@ -60,6 +60,9 @@ function collectMatchCandidates(items: readonly NavItem[]): MatchCandidate[] {
         icon: item.icon,
         exactOnly: item.href === "/dashboard",
       });
+      for (const prefix of item.matchPrefixes ?? []) {
+        candidates.push({ id: item.href, prefix, icon: item.icon });
+      }
     }
   }
   return candidates;

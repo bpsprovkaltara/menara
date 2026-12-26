@@ -225,8 +225,11 @@ test.describe("KEPALA: anak Perencanaan terfilter sesuai peran", () => {
     await page.goto("/perencanaan/proyeksi");
     const sidebar = page.locator("aside").first();
     await expect(sidebar.getByRole("button", { name: "Perencanaan" })).toHaveAttribute("aria-expanded", "true");
-    await expect(sidebar.getByRole("link", { name: "Proyeksi", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(sidebar.getByRole("link", { name: "Peta Jabatan", exact: true })).toHaveCount(0);
-    await expect(sidebar.getByRole("link", { name: "Katalog Jabatan", exact: true })).toHaveCount(0);
+    // Proyeksi adalah tab di bawah menu Rencana & Proyeksi.
+    await expect(sidebar.getByRole("link", { name: "Rencana & Proyeksi", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(sidebar.getByRole("link", { name: "Kondisi Formasi", exact: true })).toHaveAttribute("href", "/kepala/abk");
+    await expect(sidebar.getByRole("link", { name: "Formasi & Penempatan", exact: true })).toHaveCount(0);
+    await expect(sidebar.getByRole("link", { name: "Referensi ABK", exact: true })).toHaveCount(0);
+    await expect(sidebar.getByRole("link", { name: "Kondisi ABK", exact: true })).toHaveCount(0);
   });
 });

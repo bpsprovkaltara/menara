@@ -91,24 +91,37 @@ describe("dashboard shell adapters", () => {
       ["/layanan", "/layanan/antrean", "/layanan/petugas"],
     );
 
+    // Perencanaan: tiga menu sesuai urutan kerja; halaman lain lewat tab.
     const perencanaan = adminItems.find((item) => item.href === "/perencanaan");
-    assert.ok(perencanaan?.children && perencanaan.children.length === 7);
-    assert.equal(
-      perencanaan.children.some((c) => c.href === "/perencanaan/formasi"),
-      false,
+    assert.deepEqual(
+      perencanaan?.children?.map((c) => [c.href, c.label]),
+      [
+        ["/perencanaan", "Kondisi Formasi"],
+        ["/perencanaan/peta-jabatan", "Formasi & Penempatan"],
+        ["/perencanaan/rencana", "Rencana & Proyeksi"],
+      ],
     );
-    const idxRencana = perencanaan.children.findIndex((c) => c.href === "/perencanaan/rencana");
-    const idxProyeksi = perencanaan.children.findIndex((c) => c.href === "/perencanaan/proyeksi");
-    assert.ok(idxRencana < idxProyeksi);
+
+    // Persiapan data ABK pindah ke Sistem › Referensi ABK.
+    const referensi = adminItems.find((item) => item.href === "/perencanaan/jabatan");
+    assert.equal(referensi?.label, "Referensi ABK");
+    assert.equal(referensi?.group, "sistem");
+    assert.deepEqual(referensi?.matchPrefixes, ["/perencanaan/pemetaan-nama"]);
   });
 
   it("memfilter anak navigasi per peran (KEPALA & PEGAWAI)", () => {
     const kepalaItems = buildNavItemsForRole(AppRole.KEPALA);
     const perencanaanKepala = kepalaItems.find((item) => item.href === "/perencanaan");
     assert.deepEqual(
-      perencanaanKepala?.children?.map((c) => c.href),
-      ["/perencanaan/antrean", "/perencanaan/rencana", "/perencanaan/proyeksi"],
+      perencanaanKepala?.children?.map((c) => [c.href, c.label]),
+      [
+        ["/kepala/abk", "Kondisi Formasi"],
+        ["/perencanaan/rencana", "Rencana & Proyeksi"],
+      ],
     );
+    // Kondisi ABK tidak lagi berdiri sendiri; Referensi ABK khusus admin.
+    assert.equal(kepalaItems.some((item) => item.label === "Kondisi ABK"), false);
+    assert.equal(kepalaItems.find((item) => item.href === "/perencanaan/jabatan"), undefined);
     assert.equal(kepalaItems.find((item) => item.href === "/kenaikan-pangkat"), undefined);
     assert.equal(kepalaItems.find((item) => item.href === "/layanan")?.children, undefined);
 
@@ -147,6 +160,17 @@ describe("dashboard shell adapters", () => {
     assert.equal(findActiveNavId("/perencanaan/formasi/abc123", adminItems), "/perencanaan/peta-jabatan");
     assert.equal(findActiveNavId("/perencanaan/formasi/abc123/kebutuhan", adminItems), "/perencanaan/peta-jabatan");
     assert.equal(findActiveNavId("/perencanaan/rencana/2026", adminItems), "/perencanaan/rencana");
+    // Halaman saudara yang dicapai lewat tab menyalakan menu induknya.
+    assert.equal(findActiveNavId("/perencanaan/penempatan", adminItems), "/perencanaan/peta-jabatan");
+    assert.equal(findActiveNavId("/perencanaan/antrean", adminItems), "/perencanaan/peta-jabatan");
+    assert.equal(findActiveNavId("/perencanaan/proyeksi", adminItems), "/perencanaan/rencana");
+    // Item tanpa anak juga bisa punya matchPrefixes (Referensi ABK).
+    assert.equal(findActiveNavId("/perencanaan/jabatan", adminItems), "/perencanaan/jabatan");
+    assert.equal(findActiveNavId("/perencanaan/pemetaan-nama", adminItems), "/perencanaan/jabatan");
+
+    const kepalaItems = buildNavItemsForRole(AppRole.KEPALA);
+    assert.equal(findActiveNavId("/kepala/abk", kepalaItems), "/kepala/abk");
+    assert.equal(findActiveNavId("/perencanaan/antrean", kepalaItems), "/kepala/abk");
     assert.equal(findActiveNavId("/kenaikan-pangkat/usulan", adminItems), "/kenaikan-pangkat/usulan");
     assert.equal(findActiveNavId("/mutasi/pegawai", adminItems), "/mutasi/pegawai");
 

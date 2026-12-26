@@ -7,8 +7,8 @@ This module compares position/unit staffing needs with availability, including m
 A new production installation seeds reference data without sample employees, positions or ABK needs. Operational population proceeds as follows:
 
 1. ADMIN/SUPER_ADMIN uploads an employee roster through **Pegawai → Import Excel**, reviews the preview and applies safe merge. A full snapshot is SUPER_ADMIN-only and requires confirmation; see [Sync API](../sync-api.md) for tombstones.
-2. If needed, manage per-unit source spellings under **Perencanaan → Pemetaan Nama ABK**. The target employee must be active in the same unit; a reason is required and the mutation is audited.
-3. Select **Import ABK**, upload `.xls`/`.xlsx` up to 20 MB, review the preview, and apply only without blockers. Changed mappings or data require a new preview.
+2. If needed, manage per-unit source spellings under **Sistem → Referensi ABK → Pemetaan nama ABK** (also linked from the empty state of Kondisi Formasi). The target employee must be active in the same unit; a reason is required and the mutation is audited.
+3. Select **Import ABK** (in Referensi ABK, or in the Kondisi Formasi empty state), upload `.xls`/`.xlsx` up to 20 MB, review the preview, and apply only without blockers. Changed mappings or data require a new preview.
 4. Inspect formation, yearly needs and assignments in Peta Jabatan. **ABK not yet imported** differs from an imported zero need.
 
 The catalog comes from position references without employee data. A workbook position missing from catalog/aliases is a blocker; add an alias at `/perencanaan/jabatan` rather than automatically creating a catalog entry. Employee names must uniquely match in the same unit or have an explicit mapping. Fuzzy matching does not write; unit conflicts remain warnings. Study assignments appear outside the formation.
@@ -30,6 +30,19 @@ Models: `formasi_jabatan`, `kebutuhan_pegawai`, `kebutuhan_pegawai_detail`, `pen
 Observations are history, not permanent labels. A warning resolves when the employee's unit matches the source, or there is exactly one valid effective assignment in that unit. Occupancy still comes from actual assignments; matching units alone does not fill a seat. Migration trigger `20261110010000_abk_conflict` records transitions in `abk_conflict_transition` with employee/assignment/formation changes, including reopening when a correction is reversed. Readers still calculate current state from unit and effective assignment because effective dates can pass without a write. Resolution does not erase source evidence.
 
 Use cases cover formation CRUD, `SetKebutuhanTahunan`, `RekapSelisih`, `PetaJabatan`, `ProyeksiAbk`, and `RencanaPenugasan`. `RekomendasiPenugasan` suggests active unfilled candidates in the same unit; similarity assists suggestions but an administrator decides explicitly. ABK workbook import creates initial assignments; recommendations are not automatically applied.
+
+## Navigation
+
+The sidebar shows three Perencanaan menus in work order; sibling pages are tabs (`perencanaan/tab-perencanaan.tsx`), not sidebar items.
+
+| Menu | Roles | Pages |
+|---|---|---|
+| Kondisi Formasi | ADMIN/SUPER_ADMIN: `/perencanaan`; KEPALA: `/kepala/abk` (scoped) | Province or unit summary. KEPALA reaches the read-only `/perencanaan/antrean` from here. |
+| Formasi & Penempatan | ADMIN/SUPER_ADMIN | Tabs **Kursi per satker** (`/perencanaan/peta-jabatan`, with `/perencanaan/penempatan` as its edit mode via **Ubah penempatan** / **Selesai**) and **Belum ditempatkan · semua satker** (`/perencanaan/antrean`). |
+| Rencana & Proyeksi | ADMIN/SUPER_ADMIN, KEPALA read-only | Tabs **Rencana** (`/perencanaan/rencana/:periodeId`) and **Proyeksi per tahun** (`/perencanaan/proyeksi`). |
+| Sistem › Referensi ABK | ADMIN/SUPER_ADMIN | Tabs **Katalog jabatan** (`/perencanaan/jabatan`) and **Pemetaan nama ABK** (`/perencanaan/pemetaan-nama`), plus **Import ABK**. |
+
+URLs are unchanged; only grouping and entry points moved.
 
 ## API and interface
 

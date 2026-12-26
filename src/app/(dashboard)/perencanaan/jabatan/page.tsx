@@ -3,6 +3,7 @@ import { resolveListKatalogJabatanUseCase } from "@/application/composition/jaba
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { KatalogJabatanView } from "./katalog-jabatan-view";
+import { ReferensiAbkHeader } from "../referensi-abk-header";
 
 /**
  * Katalog jabatan kanonis.
@@ -37,6 +38,7 @@ export default async function KatalogJabatanPage({
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Katalog Jabatan</h1>
+      <ReferensiAbkHeader pathname="/perencanaan/jabatan" />
       <KatalogJabatanView
         daftar={daftar}
         search={search ?? ""}

@@ -51,7 +51,7 @@ describe("buildCrumbs", () => {
 
     assert.deepEqual(crumbs[1], {
       href: "/perencanaan/peta-jabatan",
-      label: "Peta Jabatan",
+      label: "Formasi & Penempatan",
       isLast: false,
     });
     assert.equal(crumbs[2]?.href, "/perencanaan/formasi/123");
@@ -86,7 +86,15 @@ describe("buildCrumbs", () => {
     );
     assert.deepEqual(
       buildCrumbs("/perencanaan/peta-jabatan", adminItems, {}).map((c) => c.label),
-      ["Perencanaan", "Peta Jabatan"],
+      ["Perencanaan", "Formasi & Penempatan"],
+    );
+    assert.deepEqual(
+      buildCrumbs("/perencanaan/penempatan", adminItems, {}).map((c) => c.label),
+      ["Perencanaan", "Ubah Penempatan"],
+    );
+    assert.deepEqual(
+      buildCrumbs("/perencanaan/pemetaan-nama", adminItems, {}).map((c) => c.label),
+      ["Perencanaan", "Pemetaan Nama ABK"],
     );
     assert.deepEqual(
       buildCrumbs("/kenaikan-pangkat/usulan", adminItems, {}).map((c) => c.label),

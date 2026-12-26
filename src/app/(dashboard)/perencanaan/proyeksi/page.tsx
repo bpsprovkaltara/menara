@@ -10,6 +10,7 @@ import { SatkerFilterChipsNav } from "@/presentation/components/app/satker-filte
 import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { ProyeksiMatrix } from "./proyeksi-matrix";
 import { KepalaScopeEmptyState } from "@/app/(dashboard)/kepala/scope-empty-state";
+import { PerencanaanTabs, TAB_RENCANA_PROYEKSI } from "../tab-perencanaan";
 
 function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -28,6 +29,11 @@ export default async function ProyeksiPerencanaanPage({
   if (scopeKepalaKosong(scope)) {
     return (
       <div className="space-y-6">
+        <PerencanaanTabs
+          tabs={TAB_RENCANA_PROYEKSI}
+          pathname="/perencanaan/proyeksi"
+          label="Rencana dan proyeksi"
+        />
         <PageHeader
           title="Proyeksi Perencanaan"
           description="Proyeksi kebutuhan vs ketersediaan pegawai multi-tahun berdasarkan rencana penugasan."
@@ -52,6 +58,11 @@ export default async function ProyeksiPerencanaanPage({
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Proyeksi Perencanaan</h1>
+      <PerencanaanTabs
+        tabs={TAB_RENCANA_PROYEKSI}
+        pathname="/perencanaan/proyeksi"
+        label="Rencana dan proyeksi"
+      />
       <ListToolbar
         chips={
           <SatkerFilterChipsNav

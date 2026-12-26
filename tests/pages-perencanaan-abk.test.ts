@@ -292,8 +292,11 @@ describe("PerencanaanPage (ringkasan ABK)", () => {
     expect(html).toContain('href="/perencanaan?tahun=2026"');
     expect(html).toContain("Kekurangan 4 pegawai di 1 satker — terbesar di BPS Provinsi Kaltara (+4).");
     expect(html).toContain("95");
-    expect(html).toContain("[import]");
-    expect(html).toContain('href="/perencanaan/pemetaan-nama"');
+    // Persiapan data pindah ke Sistem › Referensi ABK; toolbar cukup satu tautan.
+    expect(html).toContain('href="/perencanaan/jabatan"');
+    expect(html).toContain("Referensi ABK");
+    expect(html).not.toContain("[import]");
+    expect(html).not.toContain('href="/perencanaan/pemetaan-nama"');
     // Chip kebocoran: label + tautan drill ke Peta Jabatan terfilter.
     expect(html).toContain("Tugas belajar");
     expect(html).toContain("Konflik satuan kerja");
@@ -316,6 +319,9 @@ describe("PerencanaanPage (ringkasan ABK)", () => {
     expect(html).toContain("ABK belum diimpor");
     expect(html).toContain("Kelola Formasi di Peta Jabatan");
     expect(html).toContain('href="/perencanaan/peta-jabatan"');
+    // Persiapan awal tetap bisa langsung dari empty state.
+    expect(html).toContain("[import]");
+    expect(html).toContain('href="/perencanaan/pemetaan-nama"');
   });
 
   it("tahun tersedia tapi tanpa baris → pesan khusus, bukan tabel kosong senyap", async () => {
@@ -410,6 +416,21 @@ describe("PetaJabatanPage", () => {
     expect(html).toContain("[form-formasi]");
     expect(html).toContain("[aksi-formasi]");
     expect(html).toContain("[filter-peta]");
+    // Tab saudara + tombol mode ubah penempatan untuk satker aktif.
+    expect(html).toContain("Kursi per satker");
+    expect(html).toContain('href="/perencanaan/antrean"');
+    expect(html).toContain("Tempatkan 1 pegawai");
+    expect(html).toContain('href="/perencanaan/penempatan?satkerId=s-1&amp;tahun=2026"');
+  });
+
+  it("tanpa pegawai belum terpetakan → tombol Ubah penempatan; lintas satker → tanpa tombol", async () => {
+    mocks.peta.mockResolvedValue(okv(petaHasil({ satker: [petaSatker({ belumTerpetakan: [] })] })));
+    const tanpa = await renderPage(PetaJabatanPage, { searchParams: searchParamsOf() });
+    expect(tanpa).toContain("Ubah penempatan");
+
+    mocks.peta.mockResolvedValue(okv(petaHasil({ lintasSatker: true })));
+    const lintas = await renderPage(PetaJabatanPage, { searchParams: searchParamsOf() });
+    expect(lintas).not.toContain("/perencanaan/penempatan?");
   });
 
   it("deskripsi header per cabang: lintas satker, satker aktif tak dikenal, hasil kosong", async () => {
@@ -450,6 +471,10 @@ describe("PenempatanPage", () => {
     expect(mocks.papan).toHaveBeenCalledWith("s-1", 2026);
     expect(html).toContain("[papan]");
     expect(html).toContain("[satker-chips]");
+    // Mode ubah dari Formasi & Penempatan: tab saudara + kembali ke kursi satker.
+    expect(html).toContain("Kursi per satker");
+    expect(html).toContain("Selesai, kembali ke kursi");
+    expect(html).toContain('href="/perencanaan/peta-jabatan?satkerId=s-1&amp;tahun=2026"');
   });
 
   it("satkerId dari query mengalahkan satker aktif; tahun dari query, bukan angka → tanpa batas", async () => {
