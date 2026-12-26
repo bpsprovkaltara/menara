@@ -295,17 +295,6 @@ jobs:
       - name: E2E against the image
         run: bunx playwright test
 
-      # SEMENTARA: potret tinjauan UI Perencanaan; dihapus sebelum review.
-      - name: Cetak potret Perencanaan (base64, sementara)
-        if: always()
-        run: |
-          for f in potret-perencanaan/*.jpg; do
-            [ -f "$f" ] || continue
-            echo "POTRET-MULAI $(basename "$f")"
-            base64 "$f"
-            echo "POTRET-SELESAI"
-          done
-
       # Video review motion (e2e/motion-recording.spec.ts), juga saat E2E gagal.
       - name: Upload motion recording
         if: always()
