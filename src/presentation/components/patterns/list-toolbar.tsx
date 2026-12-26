@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
@@ -17,6 +17,92 @@ export interface ListToolbarActiveFilter {
   /** Teks badge, mis. "Status: PNS". */
   label: string;
   onRemove: () => void;
+}
+
+export interface ListToolbarSearch {
+  label: string;
+  placeholder?: string;
+  /** Nilai dari URL. Perubahan dari luar (Reset, hapus badge) ikut tercermin di kotak. */
+  defaultValue?: string;
+  /** `live` true bila dipicu ketikan (debounce), false bila Enter. */
+  onSubmit: (value: string, opts: { live: boolean }) => void;
+  /**
+   * Cari sambil mengetik: kirim setelah jeda singkat begitu isi ≥ 2 karakter
+   * (atau dikosongkan). Enter tetap mengirim seketika.
+   */
+  live?: boolean;
+}
+
+/** Ambang & jeda pencarian langsung: 1 karakter terlalu lebar untuk daftar ratusan baris. */
+export const CARI_LANGSUNG_MIN_KARAKTER = 2;
+export const CARI_LANGSUNG_JEDA_MS = 350;
+
+/** Kirim pencarian langsung? Hanya bila isi berubah dari kiriman terakhir dan cukup panjang (atau dikosongkan). */
+export function harusCariLangsung(kata: string, terkirim: string): boolean {
+  const v = kata.trim();
+  return v !== terkirim && (v.length === 0 || v.length >= CARI_LANGSUNG_MIN_KARAKTER);
+}
+
+/**
+ * Kotak cari toolbar. Selama kotak difokus, isi ketikan tidak ditimpa oleh
+ * URL yang baru tiba (hasil kiriman sendiri yang tertinggal satu-dua huruf);
+ * di luar fokus, kotak mengikuti URL. Karena itu pemanggil yang memakai
+ * `live` tidak boleh me-remount toolbar lewat `key={search}`: fokus hilang.
+ */
+function KotakCari({ label, placeholder, defaultValue = "", onSubmit, live = false }: ListToolbarSearch) {
+  const [kata, setKata] = useState(defaultValue);
+  const [fokus, setFokus] = useState(false);
+  const [nilaiUrl, setNilaiUrl] = useState(defaultValue);
+  const [terkirim, setTerkirim] = useState(defaultValue);
+
+  if (defaultValue !== nilaiUrl) {
+    setNilaiUrl(defaultValue);
+    if (!fokus) {
+      setKata(defaultValue);
+      setTerkirim(defaultValue);
+    }
+  }
+
+  const kirimLangsung = useEffectEvent((v: string) => {
+    setTerkirim(v);
+    onSubmit(v, { live: true });
+  });
+
+  const v = kata.trim();
+  const perluKirim = live && harusCariLangsung(kata, terkirim);
+
+  useEffect(() => {
+    if (!perluKirim) return;
+    const t = setTimeout(() => kirimLangsung(v), CARI_LANGSUNG_JEDA_MS);
+    return () => clearTimeout(t);
+  }, [perluKirim, v]);
+
+  return (
+    <form
+      role="search"
+      className="relative min-w-48 flex-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setTerkirim(v);
+        onSubmit(v, { live: false });
+      }}
+    >
+      <Search
+        aria-hidden
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={kata}
+        onChange={(e) => setKata(e.target.value)}
+        onFocus={() => setFokus(true)}
+        onBlur={() => setFokus(false)}
+        className="h-8 pl-9"
+      />
+    </form>
+  );
 }
 
 /**
@@ -38,12 +124,7 @@ export function ListToolbar({
 }: {
   /** Deret chip cakupan (mis. SatkerFilterChips `nowrap`); digeser horizontal. */
   chips?: ReactNode;
-  search?: {
-    label: string;
-    placeholder?: string;
-    defaultValue?: string;
-    onSubmit: (value: string) => void;
-  };
+  search?: ListToolbarSearch;
   /** Isi popover Filter; tombol Filter hanya tampil bila ada. */
   filters?: ReactNode;
   activeFilters?: ListToolbarActiveFilter[];
@@ -54,7 +135,6 @@ export function ListToolbar({
   /** Aksi halaman (mis. Tambah) di kanan baris pencarian. */
   actions?: ReactNode;
 }) {
-  const [kata, setKata] = useState(search?.defaultValue ?? "");
   const jumlahAktif = activeFilters.length;
   const adaBarisAtas = Boolean(chips || search || filters || actions);
 
@@ -69,29 +149,7 @@ export function ListToolbar({
       ) : null}
       {search || filters || actions ? (
       <div className="flex flex-wrap items-center gap-2">
-        {search ? (
-          <form
-            role="search"
-            className="relative min-w-48 flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              search.onSubmit(kata.trim());
-            }}
-          >
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              aria-label={search.label}
-              placeholder={search.placeholder}
-              value={kata}
-              onChange={(e) => setKata(e.target.value)}
-              className="h-8 pl-9"
-            />
-          </form>
-        ) : null}
+        {search ? <KotakCari {...search} /> : null}
         {filters ? (
           <Popover>
             <PopoverTrigger asChild>

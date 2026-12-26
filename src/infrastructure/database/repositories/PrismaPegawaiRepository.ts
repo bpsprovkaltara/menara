@@ -110,6 +110,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
         { namaLengkap: { contains: search, mode: "insensitive" } },
         { nip: { contains: search, mode: "insensitive" } },
         { email: { contains: search, mode: "insensitive" } },
+        { username: { contains: search, mode: "insensitive" } },
         { jabatan: { contains: search, mode: "insensitive" } },
       ];
     }
