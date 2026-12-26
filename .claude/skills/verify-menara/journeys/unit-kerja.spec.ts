@@ -34,12 +34,8 @@ test("unit-kerja: pohon satker, detail node, profil unit", async ({ page }) => {
   await bukti.layar(page, "03b-cari-nadya");
   await page.getByRole("searchbox", { name: "Cari pegawai, formasi, atau satker" }).fill("");
 
-  // Daftar dan bagan bergantian di kartu yang sama.
-  await page.getByRole("tab", { name: "Bagan" }).click();
-  await expect(page.getByText("Bagan organisasi", { exact: true })).toBeVisible();
-  await expect(page.locator("summary")).toHaveCount(0);
-  await bukti.layar(page, "03c-bagan");
-  await page.getByRole("tab", { name: "Daftar" }).click();
+  // Hanya tampilan daftar; tidak ada tab bagan.
+  await expect(page.getByRole("tab", { name: "Bagan" })).toHaveCount(0);
   await page.locator("summary").filter({ hasText: "BPS Kabupaten Malinau" }).click();
 
   await profil.click();

@@ -1,7 +1,7 @@
 /**
  * Modul: Core use-cases: PohonUnitKerja.ts
  * Tanggung jawab: Transformasi hasil PetaJabatan + daftar unit kerja menjadi
- *   pohon satker → pita jabatan → formasi → pegawai untuk bagan organisasi.
+ *   pohon satker → pita jabatan → formasi → pegawai untuk daftar unit kerja.
  *   Use case murni: semua akses data masuk lewat loader yang diinjeksi.
  */
 
@@ -26,10 +26,9 @@ export type PohonNodeKind =
 
 export interface PohonNode {
   /**
-   * Unik lintas seluruh pohon — dipakai view sebagai kunci peta `id → node`
-   * saat menerjemahkan klik pada bagan menjadi isi panel detail. Jalur induk
-   * ikut masuk ke id karena satu pegawai bisa muncul di dua cabang sekaligus
-   * (mis. konflik penugasan).
+   * Unik lintas seluruh pohon — dipakai view sebagai kunci baris dan penanda
+   * node terpilih. Jalur induk ikut masuk ke id karena satu pegawai bisa muncul
+   * di dua cabang sekaligus (mis. konflik penugasan).
    */
   id: string;
   kind: PohonNodeKind;
@@ -39,7 +38,7 @@ export interface PohonNode {
   /** Agregat jumlah daun PEGAWAI di subtree node ini. */
   jumlahPegawai: number;
   anak: PohonNode[];
-  /** Hanya untuk node PEGAWAI — panel detail; tidak pernah masuk label bagan. */
+  /** Hanya untuk node PEGAWAI — panel detail dan pencarian; tidak masuk label. */
   nip?: string | null;
   /** Hanya untuk node PEGAWAI — status pemetaan (TERPETAKAN, KONFLIK, dst.). */
   statusPemetaan?: string | null;
@@ -74,7 +73,7 @@ export interface PohonSatkerMeta {
 export interface PohonUnitKerjaResult {
   tahun: number;
   tahunTersedia: number[];
-  /** Satu node SATKER per satker; view membungkusnya dengan akar semu. */
+  /** Satu node SATKER per satker. */
   pohon: PohonNode[];
   /** Diindeks `unitKerjaId`, dipakai panel detail. */
   satkerMeta: Record<string, PohonSatkerMeta>;

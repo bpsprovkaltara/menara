@@ -48,12 +48,15 @@ test.describe("rekaman motion desktop", () => {
     await bukaLewatSidebar(page, "Pegawai", "/pegawai");
     await bukaLewatSidebar(page, "Unit Kerja", "/unit-kerja");
 
-    // Tab klien (Daftar ↔ Bagan).
-    await page.getByRole("tab", { name: "Bagan" }).click();
-    await expect(page.getByRole("tab", { name: "Bagan" })).toHaveAttribute("data-state", "active");
+    // Disclosure daftar unit kerja: satker ditutup lalu dibuka lagi.
+    const malinau = page.locator("details").filter({
+      has: page.locator("summary", { hasText: "BPS Kabupaten Malinau" }),
+    });
+    await malinau.locator("summary").first().click();
+    await expect(malinau.first()).not.toHaveAttribute("open", "");
     await tahan();
-    await page.getByRole("tab", { name: "Daftar" }).click();
-    await expect(page.getByRole("tab", { name: "Daftar" })).toHaveAttribute("data-state", "active");
+    await malinau.locator("summary").first().click();
+    await expect(malinau.first()).toHaveAttribute("open", "");
     await tahan();
 
     await bukaLewatSidebar(page, "Dashboard", "/dashboard");
