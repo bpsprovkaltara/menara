@@ -1,8 +1,9 @@
 # CI runners
 
-Menara CI (`ci.yml`, `docker-build-check.yml`) runs on the self-hosted runner `bps6500`. The runner is registered at the
-`bpsprovkaltara` organization level and is shared with `kinara-app` and `sigura`. This page is the host runbook for adding
-capacity and for switching Menara CI to GitHub-hosted runners in an emergency. It contains no tokens; never write a runner
+Since 2026-12-26 the repository is public, so Menara CI (`ci.yml`, `docker-build-check.yml`) runs on GitHub-hosted
+`ubuntu-24.04` runners by default: they are free for public repositories, and a self-hosted runner must not run pull
+request jobs from a public repository. The self-hosted runner `bps6500` is registered at the `bpsprovkaltara`
+organization level. This page is the host runbook for that runner and for the `CI_RUNNER` override. It contains no tokens; never write a runner
 registration token into a file, commit or chat.
 
 ## Why jobs queue
@@ -73,17 +74,16 @@ gh api repos/bpsprovkaltara/menara/actions/runs/<run-id>/jobs \
 
 Reference before the change (2026-11-19 to 2026-12-06): median wait 33 min, p90 165 min, max 355 min per job.
 
-## Emergency switch: GitHub-hosted runners
+## Runner override: `CI_RUNNER`
 
-Every Menara job takes its runner from the repository variable `CI_RUNNER` and falls back to `bps6500` when it is unset:
+Every Menara job takes its runner from the repository variable `CI_RUNNER` and falls back to GitHub-hosted
+`ubuntu-24.04` when it is unset:
 
 ```yaml
-runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
+runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-24.04"]') }}
 ```
 
-- To switch: repository Settings > Secrets and variables > Actions > Variables > New repository variable `CI_RUNNER` with a
-  JSON value, for example `"ubuntu-latest"` (with the quotes). Delete the variable to go back to `bps6500`.
-- There is no automatic fallback. Use it only while the self-hosted runner is down or badly backed up.
-- The organization is on the Free plan with 2,000 hosted minutes a month shared by all private repositories (Menara used
-  about 1,295 in October, `kinara-app` about 2,090 in November), so hosted runners must not stay the default.
-- `kinara-app` and `sigura` do not have this switch.
+- Leave the variable unset while the repository is public. Setting it to `["self-hosted","bps6500"]` would let any pull
+  request, including one from a fork, run code on the office machine.
+- If the repository goes private again, hosted minutes count against the Free plan's 2,000 a month shared by all private
+  repositories; switch the default back to `bps6500` then.
