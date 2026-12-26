@@ -51,7 +51,7 @@ describe("buildCrumbs", () => {
 
     assert.deepEqual(crumbs[1], {
       href: "/perencanaan/peta-jabatan",
-      label: "Peta Jabatan",
+      label: "Formasi & Penempatan",
       isLast: false,
     });
     assert.equal(crumbs[2]?.href, "/perencanaan/formasi/123");

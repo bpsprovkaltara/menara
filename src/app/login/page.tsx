@@ -77,7 +77,7 @@ function LoginForm() {
       </div>
 
       {error && (
-        <Alert variant="danger">
+        <Alert variant="danger" className="animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}

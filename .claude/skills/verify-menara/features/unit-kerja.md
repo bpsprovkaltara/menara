@@ -13,7 +13,7 @@ detailnya, lalu membuka profil unit kerja.
 - `unit-cari` menyaring pohon dengan kotak cari dan membuka cabang yang cocok.
 - `unit-atensi` menandai satker dengan kursi kosong, pegawai luar formasi, atau
   kepala tidak sesuai; tombol `Perlu perhatian` menyaring ke satker itu.
-- `unit-bagan` mengganti daftar dengan bagan lewat tab `Bagan` di kartu yang sama.
+- Tidak ada tampilan bagan: halaman hanya memakai daftar, tanpa tab.
 
 ## How to get to it (user POV)
 
@@ -35,12 +35,11 @@ Preconditions:
   "Buka profil unit kerja" })` tampil.
 - **Cari.** `getByRole("searchbox", { name: "Cari pegawai, formasi, atau satker" })`
   diisi `Nadya`; pegawai itu tampil dan summary Malinau hilang.
-- **Bagan.** `getByRole("tab", { name: "Bagan" })`; judul kartu `Bagan organisasi`
-  dan tidak ada `<summary>`. Kembali lewat tab `Daftar`.
+- **Tanpa bagan.** `getByRole("tab", { name: "Bagan" })` berjumlah 0.
 - **Profil.** Klik tautan itu; URL `/unit-kerja/<uuid>` dan heading level 1
   memuat `Malinau`.
 - **Bukti.** `-g unit-kerja` menulis `01-satker.db.json`, `02-pohon`,
-  `03-node-malinau`, `03b-cari-nadya`, `03c-bagan`, `04-profil-malinau`.
+  `03-node-malinau`, `03b-cari-nadya`, `04-profil-malinau`.
 
 ## Gotchas
 

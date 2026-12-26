@@ -11,7 +11,7 @@ import { FormasiEditDialog } from "./[id]/formasi-edit-form";
 import { RowDetail } from "@/presentation/lib/ds-link";
 
 const iconBtn =
-  "flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-sunken hover:text-content-primary";
+  "flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-[color,background-color,transform] duration-fast ease-out hover:bg-surface-sunken hover:text-content-primary active:scale-95";
 
 export function FormasiRowActions({
   formasiId,
@@ -62,7 +62,7 @@ export function FormasiRowActions({
             type="button"
             aria-label="Hapus"
             title="Hapus"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-destructive/10 hover:text-destructive"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition-[color,background-color,transform] duration-fast ease-out hover:bg-destructive/10 hover:text-destructive active:scale-95"
           >
             <Trash2 className="h-4 w-4" />
           </button>

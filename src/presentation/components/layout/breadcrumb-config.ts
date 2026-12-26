@@ -35,7 +35,7 @@ const PATH_ALIASES: Record<string, { href: string; label: string }> = {
   "/layanan/petugas": { href: "/layanan/petugas", label: "Petugas Layanan" },
   "/perencanaan/formasi": {
     href: "/perencanaan/peta-jabatan",
-    label: "Peta Jabatan",
+    label: "Formasi & Penempatan",
   },
 };
 

@@ -129,6 +129,7 @@ export function CommandSearch({
         <div
           className={cn(
             'absolute top-full left-0 z-50 mt-2 w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border-subtle bg-popover shadow-elevation-3',
+            'animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-base ease-out',
             panelClassName
           )}
         >

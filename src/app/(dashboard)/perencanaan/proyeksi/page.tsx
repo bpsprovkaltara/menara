@@ -89,7 +89,7 @@ export default async function ProyeksiPerencanaanPage({
       </SectionCard>
 
       {result.rencanaDiabaikan.length > 0 && (
-        <details className="rounded-lg border border-border-subtle bg-card p-4 shadow-elevation-1">
+        <details className="menara-disclosure rounded-lg border border-border-subtle bg-card p-4 shadow-elevation-1">
           <summary className="cursor-pointer text-sm font-semibold text-foreground">
             {result.rencanaDiabaikan.length} rencana diabaikan
           </summary>

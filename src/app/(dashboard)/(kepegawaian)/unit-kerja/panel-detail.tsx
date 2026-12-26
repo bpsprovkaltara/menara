@@ -52,7 +52,7 @@ export function PilihBaris({
       type="button"
       onClick={onClick}
       aria-pressed={aktif}
-      className={`w-full rounded-md px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
+      className={`w-full rounded-md px-2.5 py-2 text-left text-sm transition-colors duration-fast ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
         aktif
           ? "bg-brand-primary/10 text-content-primary"
           : "text-content-secondary hover:bg-muted/60 hover:text-content-primary"
