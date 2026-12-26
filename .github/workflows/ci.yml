@@ -27,7 +27,7 @@ jobs:
   ci:
     # Draft PRs skip this job; `security` still runs so secrets are caught early.
     if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-24.04"]') }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -131,7 +131,7 @@ jobs:
   e2e:
     # Draft PRs skip this job; `security` still runs so secrets are caught early.
     if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-24.04"]') }}
     # Cold image builds on bps6500 take 10-14 min (3 min on ubuntu-latest);
     # tests take ~4 min. 20 min cut off runs that were already promoting.
     timeout-minutes: 30
@@ -419,7 +419,7 @@ jobs:
 
   # Audit dependency, gitleaks CLI, dan zizmor (TESTING.md §8).
   security:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","bps6500"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-24.04"]') }}
     timeout-minutes: 20
 
     steps:
