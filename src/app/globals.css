@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/bps-tokens.css";
+@import "../styles/landing.css";
 
 /* ───────────────────────── Kinara Token Overrides ─────────────────────────
    Override DS primitive scales and semantic tokens to match Kinara visual

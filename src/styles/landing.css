@@ -1,0 +1,78 @@
+/* Halaman depan Menara untuk pengunjung yang belum masuk. Warna di sini hanya dipakai halaman itu; gaya lain dibatasi `.landing`. */
+@theme {
+  --color-espresso: #2b1004;
+  --color-midnight: #120809;
+  --color-ink: #351503;
+  --color-ink-soft: #6d4a37;
+  --color-russet: #78350f;
+  --color-terracotta: #9a3412;
+  --color-lamp: #fbbf24;
+  --color-paper: #fefdfb;
+  --color-sand: #f3e9e0;
+  --color-rule: #e2d3c6;
+  --color-sea: #e9e6e0;
+  --color-shore: #dcd8d0;
+  --color-land: #faf5ee;
+  --color-tide: #6a6259;
+  /* Warna simbol Kinara. */
+  --color-navy: #102a43;
+  --color-clay: #b5674a;
+  --color-dune: #eccdb0;
+  --color-glow: #fbe7d3;
+}
+
+@layer base {
+  .landing :is(h1, h2, h3) {
+    margin: 0;
+    font-family: var(--font-headline);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .landing p {
+    text-wrap: pretty;
+  }
+  .landing :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+  }
+}
+.landing {
+  width: 100%;
+  overflow-x: clip;
+  font-family: var(--font-body);
+  font-synthesis: none;
+}
+.landing :is(h1, h2, h3) {
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.landing {
+  --font-body: var(--font-ibm-plex-sans), system-ui, sans-serif;
+  --font-headline: var(--font-fraunces-opsz), Georgia, serif;
+  --focus: var(--color-terracotta);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+.landing :is(h1, h2) {
+  font-weight: 360;
+  letter-spacing: -0.03em;
+}
+.landing .on-dusk {
+  --focus: var(--color-lamp);
+}
+.landing ::selection {
+  background: var(--color-lamp);
+  color: var(--color-ink);
+}
