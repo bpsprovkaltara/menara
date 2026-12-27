@@ -18,6 +18,7 @@ import {
   ringkasDistribusiBulan,
 } from "../src/app/(dashboard)/kenaikan-pangkat/distribusi-bulan-option";
 import { buildTopSkorOption, potongNama } from "../src/app/(dashboard)/mutasi/top-skor-option";
+import type { RankingBaris } from "../src/core/use-cases/kelayakan/RankingKelayakan";
 
 const NAVY = "211 58% 24%";
 const AMBER = "38 92% 50%";
@@ -117,10 +118,11 @@ describe("distribusi bulan kenaikan pangkat", () => {
 });
 
 describe("top skor mutasi", () => {
-  const baris = (rank: number, nama: string, totalPoin: number) => ({
+  const baris = (rank: number, nama: string, totalPoin: number): RankingBaris => ({
     rank,
     pegawaiId: `pg-${rank}`,
     namaLengkap: nama,
+    nip: `19900101201501100${rank}`,
     jabatan: "Statistisi Ahli Pertama",
     unitKerja: "BPS Provinsi",
     keterangan: null,
