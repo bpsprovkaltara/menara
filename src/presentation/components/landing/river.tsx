@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { createLoop } from "./loop";
+import { createLoop, type Loop } from "./loop";
 import { drawLeaves, houseGeometry, officeGeometry, boatGeometry } from "./river-models";
 import { skyFragment, landVertex, landFragment, sidingVertex, sidingFragment, treeVertex, treeFragment, houseVertex, houseFragment } from "./river-shaders";
 
@@ -457,36 +457,41 @@ export default function River({ night = false }: { night?: boolean }) {
     wake.position.set(-22, 0.03, 0);
     wake.scale.set(38, 1, 17);
 
-    const loop = createLoop(
-      container.current!,
-      (now) => {
-        common.time.value = now;
-        const drift = Math.sin(now * 0.08);
-        camera.position.set(drift * 1.6, 10.5 + Math.cos(now * 0.07) * 0.35, 34);
-        camera.rotation.set(0, -drift * 0.012, 0);
-        // Ketinting menyeberang perlahan, lalu mengulang dari luar pandangan.
-        const way = ((now * 0.022 + 0.42) % 1) * 2 - 1;
-        sailing.position.set(way * 46 - 1, Math.sin(now * 1.3) * 0.05, -58 - way * 10);
-        sailing.rotation.set(Math.sin(now * 1.1) * 0.02, 0.21, 0);
-        for (const { group, d, start, speed } of along) {
-          const z = -20 - ((((start - 20 + now * speed) % 330) + 330) % 330);
-          group.position.set(bend(z) + BANK + d, d > 8 ? 1.05 : 0, z);
-          group.rotation.y = Math.atan2(bend(z - 1) - bend(z + 1), -2) + Math.PI;
-        }
-        ferry.position.y = Math.sin(now * 0.9) * 0.05;
-        moored.position.y = Math.sin(now * 0.8 + 2) * 0.05;
-        loop.renderer.render(scene, camera);
-      },
-      (width, height) => {
-        camera.aspect = width / height;
-        camera.fov = width > height ? 36 : 44;
-        // Cakrawala di sepertiga bawah; langit di atasnya untuk judul.
-        // Layar tegak digeser ke kanan supaya siringnya tetap terlihat.
-        camera.setViewOffset(width, height, width > height ? 0 : width * 0.2, -height * 0.19, width, height);
-        camera.updateProjectionMatrix();
-      },
-      { pixelRatio: 1.5 },
-    );
+    let loop: Loop;
+    try {
+      loop = createLoop(
+        container.current!,
+        (now) => {
+          common.time.value = now;
+          const drift = Math.sin(now * 0.08);
+          camera.position.set(drift * 1.6, 10.5 + Math.cos(now * 0.07) * 0.35, 34);
+          camera.rotation.set(0, -drift * 0.012, 0);
+          // Ketinting menyeberang perlahan, lalu mengulang dari luar pandangan.
+          const way = ((now * 0.022 + 0.42) % 1) * 2 - 1;
+          sailing.position.set(way * 46 - 1, Math.sin(now * 1.3) * 0.05, -58 - way * 10);
+          sailing.rotation.set(Math.sin(now * 1.1) * 0.02, 0.21, 0);
+          for (const { group, d, start, speed } of along) {
+            const z = -20 - ((((start - 20 + now * speed) % 330) + 330) % 330);
+            group.position.set(bend(z) + BANK + d, d > 8 ? 1.05 : 0, z);
+            group.rotation.y = Math.atan2(bend(z - 1) - bend(z + 1), -2) + Math.PI;
+          }
+          ferry.position.y = Math.sin(now * 0.9) * 0.05;
+          moored.position.y = Math.sin(now * 0.8 + 2) * 0.05;
+          loop.renderer.render(scene, camera);
+        },
+        (width, height) => {
+          camera.aspect = width / height;
+          camera.fov = width > height ? 36 : 44;
+          // Cakrawala di sepertiga bawah; langit di atasnya untuk judul.
+          // Layar tegak digeser ke kanan supaya siringnya tetap terlihat.
+          camera.setViewOffset(width, height, width > height ? 0 : width * 0.2, -height * 0.19, width, height);
+          camera.updateProjectionMatrix();
+        },
+        { pixelRatio: 1.5 },
+      );
+    } catch {
+      return; // Konteks WebGL gagal dibuat; gambar diam tetap tampak.
+    }
     return () => {
       loop.dispose();
       leaves.dispose();

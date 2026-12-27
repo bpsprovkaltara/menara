@@ -353,6 +353,26 @@ function Sync() {
   );
 }
 
+/** Sungai bergerak di atas gambar diamnya, sehingga peramban tanpa WebGL tetap menampilkan pemandangannya. */
+function Scenery({ ready, night }: { ready: boolean; night?: boolean }) {
+  const still = `/landing/sungai-${night ? "malam" : "senja"}`;
+  return (
+    <>
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" srcSet={`${still}-tegak.webp`} />
+        {/* Letak 30% pada layar tegak mengikuti geseran kamera di `river.tsx`. */}
+        <img
+          src={`${still}-lebar.webp`}
+          alt=""
+          loading={night ? "lazy" : "eager"}
+          className="absolute inset-0 size-full object-cover portrait:object-[30%_50%]"
+        />
+      </picture>
+      <Suspense>{ready && <River night={night} />}</Suspense>
+    </>
+  );
+}
+
 export function LandingPage() {
   const ready = useWebGL();
 
@@ -366,7 +386,7 @@ export function LandingPage() {
       </header>
       <main>
         <section className="on-dusk relative flex h-dvh min-h-[38rem] flex-col items-center overflow-clip bg-espresso px-5 pt-[17dvh] text-center text-white">
-          <Suspense>{ready && <River />}</Suspense>
+          <Scenery ready={ready} />
           <h1 className="relative max-w-[17ch] text-[clamp(2.75rem,6.6vw,6.25rem)] leading-[1.03]">Rencanakan orangnya sebelum kursinya kosong.</h1>
           <p className="relative mt-6 mb-0 max-w-[46ch] text-lg leading-relaxed text-white sm:text-xl">
             Menara, Manajemen Terencana Kaltara. Sistem kepegawaian BPS Provinsi Kalimantan Utara.
@@ -411,7 +431,7 @@ export function LandingPage() {
         </section>
       </main>
       <footer className="on-dusk relative flex h-dvh min-h-[34rem] flex-col items-center overflow-clip bg-midnight px-5 pt-[18dvh] text-center text-white">
-        <Suspense>{ready && <River night />}</Suspense>
+        <Scenery ready={ready} night />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-midnight from-20% to-transparent" />
         <p className="relative m-0 max-w-[16ch] font-(family-name:--font-headline) text-[clamp(2.5rem,5.6vw,5.25rem)] leading-[1.05] font-light tracking-[-0.035em]">
           Setiap jendela ada orangnya.
