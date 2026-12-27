@@ -74,7 +74,7 @@ export function buildTopSkorOption(
         );
       },
     },
-    grid: { left: 4, right: 36, top: 26, bottom: 26, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
+    grid: { left: 4, right: 36, top: 8, bottom: 26, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
     xAxis: {
       type: "value",
       axisLabel: { show: false },

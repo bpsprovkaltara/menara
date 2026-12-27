@@ -80,7 +80,12 @@ async function tungguGrafikSiap(page: Page): Promise<void> {
   const main = page.locator("main");
   const kartuGrafik = main.getByText(/^(Distribusi Bulan Kenaikan Pangkat|Top 10 Skor)/);
   if ((await kartuGrafik.count()) > 0) {
-    await main.locator("canvas").first().waitFor({ state: "visible" });
+    // Kartu distribusi KP menampilkan keadaan kosong (tanpa canvas) bila tahun itu tanpa proyeksi.
+    await main
+      .locator("canvas")
+      .or(main.getByText(/^Belum ada pegawai yang diproyeksikan naik/))
+      .first()
+      .waitFor({ state: "visible" });
   }
   const font = await page.evaluate(async () => {
     await document.fonts.ready;
