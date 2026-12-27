@@ -4,6 +4,7 @@ import {
   hitungRantaiRekonsiliasi,
   ringkasHeadlineAbk,
   ringkasKomposisiFormasi,
+  skalaRantaiPemenuhan,
   type RantaiTotal,
 } from "../src/app/(dashboard)/perencanaan/abk-presenters";
 
@@ -223,5 +224,41 @@ describe("ringkasKomposisiFormasi", () => {
       k.segmen.map((s) => s.label),
       ["Terpetakan", "Belum terpetakan", "Konflik", "Kurang"],
     );
+  });
+});
+
+describe("skalaRantaiPemenuhan", () => {
+  it("kekurangan: kebutuhan terbesar → penanda 100%, batang proporsional terhadapnya", () => {
+    const s = skalaRantaiPemenuhan(
+      hitungRantaiRekonsiliasi(total({ pegawaiAktif: 150, pegawaiTersedia: 120, terpetakanFormasi: 100, kebutuhan: 200 })),
+    );
+    assert.equal(s.penandaPersen, 100);
+    assert.deepEqual(
+      s.batang.map((b) => [b.kode, b.lebarPersen]),
+      [
+        ["aktif", 75],
+        ["tersedia", 60],
+        ["terpetakan", 50],
+      ],
+    );
+  });
+
+  it("kelebihan: batang aktif terpanjang 100%, penanda kebutuhan jatuh di dalam batang", () => {
+    const s = skalaRantaiPemenuhan(
+      hitungRantaiRekonsiliasi(total({ pegawaiAktif: 250, pegawaiTersedia: 220, terpetakanFormasi: 200, kebutuhan: 200 })),
+    );
+    assert.equal(s.batang[0]!.lebarPersen, 100);
+    assert.equal(s.penandaPersen, 80);
+    assert.equal(s.batang[2]!.lebarPersen, 80);
+  });
+
+  it("kebutuhan 0 → tanpa penanda; semua nol → lebar nol tanpa NaN", () => {
+    const s = skalaRantaiPemenuhan(
+      hitungRantaiRekonsiliasi(
+        total({ pegawaiAktif: 0, pegawaiTersedia: 0, terpetakanFormasi: 0, kebutuhan: 0 }),
+      ),
+    );
+    assert.equal(s.penandaPersen, null);
+    assert.ok(s.batang.every((b) => b.lebarPersen === 0));
   });
 });

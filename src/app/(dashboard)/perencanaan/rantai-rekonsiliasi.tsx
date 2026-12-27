@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import type { RantaiLuruh } from "./abk-presenters";
+import type { RantaiLuruh, SkalaRantaiPemenuhan } from "./abk-presenters";
 
 /**
  * `KebocoranChips` — kebocoran non-nol (tugas belajar, status belum lengkap,
@@ -58,5 +58,64 @@ export function KebocoranChips({
         <LuruhChip key={l.status} luruh={l} tahun={tahun} />
       ))}
     </>
+  );
+}
+
+const WARNA_BATANG: Record<SkalaRantaiPemenuhan["batang"][number]["kode"], string> = {
+  aktif: "bg-[hsl(var(--navy-200))]",
+  tersedia: "bg-[hsl(var(--navy-500))]",
+  terpetakan: "bg-chart-1",
+};
+
+/**
+ * `RantaiPemenuhan` — infografis di slot `aside` InsightBand: tiga batang dari
+ * pegawai aktif, ke pegawai tersedia, ke kursi formasi yang terisi, dengan
+ * penanda amber putus-putus di posisi kebutuhan. Jarak antara ujung batang
+ * "Mengisi formasi" dan penanda adalah gap yang dibaca persen di kiri; jarak
+ * antarbatang adalah kebocoran yang chipnya bisa diklik di deret chip.
+ *
+ * Murni CSS (Server Component, tanpa ECharts) supaya tampil tanpa JavaScript
+ * dan tidak bergeser saat hidrasi. Nilai ada di teks, bukan hanya di lebar
+ * batang, jadi pembaca layar mendapat angka yang sama.
+ */
+export function RantaiPemenuhan({ skala }: { skala: SkalaRantaiPemenuhan }) {
+  const penanda = skala.penandaPersen;
+  return (
+    <figure className="w-full rounded-xl bg-surface-sunken/70 p-4 sm:w-80">
+      <figcaption className="text-xs font-medium text-content-secondary">
+        Dari pegawai ke kursi formasi
+      </figcaption>
+      <ul className="mt-3 space-y-3">
+        {skala.batang.map((b) => (
+          <li key={b.kode}>
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <span className="text-content-secondary">{b.label}</span>
+              <span className="font-semibold tabular-nums text-content-primary">{b.nilai}</span>
+            </div>
+            <div className="relative mt-1 h-2.5 w-full rounded-full bg-[hsl(var(--surface-raised))]">
+              <div
+                className={`h-full rounded-full ${WARNA_BATANG[b.kode]}`}
+                style={{ width: `${b.nilai > 0 ? Math.max(2, b.lebarPersen) : 0}%` }}
+              />
+              {penanda !== null && (
+                <span
+                  className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-chart-2"
+                  style={{ left: `${penanda}%` }}
+                  aria-hidden
+                />
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {penanda !== null && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-content-secondary">
+          <span className="h-3 w-0.5 rounded-full bg-chart-2" aria-hidden />
+          Kebutuhan
+          <span className="font-semibold tabular-nums text-content-primary">{skala.kebutuhan}</span>
+          <span className="text-content-tertiary">pegawai</span>
+        </p>
+      )}
+    </figure>
   );
 }

@@ -45,42 +45,65 @@ import { AppTablePagination, AppLinkButton, renderNavLink } from "@/presentation
 
 const PAGE_SIZE = 20;
 
-/** Podium top-3 — tint navy/amber di surface terang, slot `aside` InsightBand. */
+/** Warna lencana podium: emas, navy, terakota — tanpa emoji medali. */
+const LENCANA_PODIUM = [
+  "bg-brand-accent text-brand-accent-fg",
+  "bg-brand-primary text-[hsl(var(--primary-foreground))]",
+  "bg-[hsl(var(--warm-800))] text-[hsl(var(--warm-fg))]",
+];
+
+/**
+ * Podium top-3 di slot `aside` InsightBand. Tiap baris membawa batang tipis
+ * skor relatif terhadap peringkat 1, jadi jarak antarpemenang terbaca tanpa
+ * membuka grafik di bawahnya.
+ */
 function Podium({ baris }: { baris: RankingBaris[] }) {
   const top3 = baris.slice(0, 3);
   if (top3.length === 0) return null;
+  const tertinggi = Math.max(1, top3[0]?.totalPoin ?? 0);
 
   return (
-    <div className="flex w-full flex-col gap-2 sm:w-80">
-      {top3.map((b) => (
-        <div
+    <ol className="flex w-full flex-col gap-2 sm:w-80" aria-label="Tiga skor tertinggi">
+      {top3.map((b, i) => (
+        <li
           key={b.pegawaiId}
-          className="flex items-center gap-3 rounded-xl bg-surface-sunken px-3 py-2"
+          className={cn(
+            "rounded-xl border px-3 py-2.5",
+            i === 0
+              ? "border-brand-accent/40 bg-brand-accent/10"
+              : "border-transparent bg-surface-sunken"
+          )}
         >
-          <span
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-              b.rank === 1
-                ? "bg-brand-accent text-brand-accent-fg"
-                : "bg-brand-primary/10 text-brand-primary"
-            )}
-          >
-            {b.rank}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-content-primary">
-              {b.namaLengkap}
-            </p>
-            <p className="truncate text-xs text-content-tertiary">
-              {b.unitKerja}
-            </p>
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums",
+                LENCANA_PODIUM[i]
+              )}
+            >
+              {b.rank}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-content-primary">
+                {b.namaLengkap}
+              </p>
+              <p className="truncate text-xs text-content-tertiary">
+                {b.unitKerja}
+              </p>
+            </div>
+            <span className="ml-auto shrink-0 font-display text-lg font-semibold tabular-nums text-content-primary">
+              {b.totalPoin}
+            </span>
           </div>
-          <span className="ml-auto shrink-0 tabular-nums text-sm font-semibold text-content-primary">
-            {b.totalPoin}
-          </span>
-        </div>
+          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[hsl(var(--surface-raised))]" aria-hidden>
+            <div
+              className={cn("h-full rounded-full", i === 0 ? "bg-brand-accent" : "bg-brand-primary/70")}
+              style={{ width: `${Math.max(4, (b.totalPoin / tertinggi) * 100)}%` }}
+            />
+          </div>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 

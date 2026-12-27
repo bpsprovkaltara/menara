@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  EChart,
-  hslUntukECharts,
-  readChartColorVar,
-  type EChartOption,
-} from "@/presentation/components/charts/echart";
+import { useMemo } from "react";
+import { EChart } from "@/presentation/components/charts/echart";
+import { fmtAngka } from "@/presentation/components/charts/chart-theme";
+import { useChartTokens } from "@/presentation/components/charts/use-chart-tokens";
 import type { RankingBaris } from "@/core/use-cases/kelayakan/RankingKelayakan";
+import { buildTopSkorOption } from "./top-skor-option";
+
+const TINGGI_BARIS = 34;
 
 /**
- * Horizontal bar top-10 skor kelayakan — rank 1 di atas (yAxis inverse).
- * Podium (rank ≤ 3) diberi warna amber, sisanya navy. Garis putus-putus
- * menandai rata-rata skor seluruh pegawai dinilai pada periode ini.
+ * Horizontal bar top-10 skor kelayakan. Tinggi mengikuti jumlah baris;
+ * aria-label menyebut pegawai teratas dan rata-rata untuk pembaca layar.
  */
 export function TopSkorChart({
   baris,
@@ -21,70 +20,19 @@ export function TopSkorChart({
   baris: RankingBaris[];
   rataRata: number;
 }) {
-  const [colors, setColors] = useState<{
-    navy: string;
-    amber: string;
-    garis: string;
-  } | null>(null);
-
-  useEffect(() => {
-    // getComputedStyle butuh DOM (SSR-guard) — lihat golongan-stacked-chart.tsx
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setColors({
-      navy: readChartColorVar("--chart-1"),
-      amber: readChartColorVar("--chart-2"),
-      garis: readChartColorVar("--chart-4"),
-    });
-  }, []);
-
+  const tokens = useChartTokens();
   const top10 = useMemo(() => baris.filter((b) => b.rank <= 10), [baris]);
+  const option = useMemo(
+    () => (tokens ? buildTopSkorOption(top10, rataRata, tokens) : null),
+    [top10, rataRata, tokens],
+  );
+  const tinggi = Math.max(220, top10.length * TINGGI_BARIS + 40);
+  const teratas = top10[0];
+  const aria = teratas
+    ? `Top ${top10.length} skor kelayakan. Tertinggi ${teratas.namaLengkap} dengan ${teratas.totalPoin} poin; rata-rata ${fmtAngka(rataRata, 1)}.`
+    : "Top skor kelayakan kosong.";
 
-  const option = useMemo<EChartOption | null>(() => {
-    if (!colors) return null;
+  if (!option) return <div style={{ height: tinggi }} aria-hidden />;
 
-    return {
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow" },
-        formatter: (params) => {
-          const items = Array.isArray(params) ? params : [params];
-          return items.map((p) => `${p.name}: ${p.value}`).join("<br/>");
-        },
-      },
-      grid: { left: 140, right: 24, top: 8, bottom: 24 },
-      xAxis: {
-        type: "value",
-        axisLine: { lineStyle: { color: "hsl(var(--border-default))" } },
-      },
-      yAxis: {
-        type: "category",
-        inverse: true,
-        data: top10.map((b) => `#${b.rank} ${b.namaLengkap}`),
-        axisTick: { show: false },
-      },
-      series: [
-        {
-          type: "bar",
-          barMaxWidth: 20,
-          data: top10.map((b) => ({
-            value: b.totalPoin,
-            itemStyle: {
-              color: hslUntukECharts(b.rank <= 3 ? colors.amber : colors.navy),
-            },
-          })),
-          markLine: {
-            symbol: "none",
-            silent: true,
-            lineStyle: { type: "dashed", color: hslUntukECharts(colors.garis) },
-            label: { formatter: "Rata-rata" },
-            data: [{ xAxis: rataRata }],
-          },
-        },
-      ],
-    };
-  }, [top10, colors, rataRata]);
-
-  if (!option) return <div style={{ height: 320 }} />;
-
-  return <EChart option={option} style={{ height: Math.max(220, top10.length * 32 + 40), width: "100%" }} />;
+  return <EChart option={option} ariaLabel={aria} style={{ height: tinggi, width: "100%" }} />;
 }

@@ -242,3 +242,41 @@ export function ringkasKomposisiFormasi(total: {
 
   return { kebutuhan: total.kebutuhan, segmen };
 }
+
+/** Satu batang infografis rantai pemenuhan di `aside` InsightBand. */
+export interface BatangRantai {
+  kode: RantaiTahap["kode"];
+  label: string;
+  nilai: number;
+  /** nilai / skala * 100; 0 bila skala 0. */
+  lebarPersen: number;
+}
+
+export interface SkalaRantaiPemenuhan {
+  batang: BatangRantai[];
+  kebutuhan: number;
+  /** Posisi penanda kebutuhan di sepanjang batang (0–100); `null` bila kebutuhan 0. */
+  penandaPersen: number | null;
+}
+
+/**
+ * Skala bersama tiga batang rantai (pegawai aktif → tersedia → mengisi
+ * formasi) dan penanda kebutuhan. `skala = max(aktif, tersedia, terpetakan,
+ * kebutuhan)` supaya batang terpanjang atau penanda kebutuhan tepat 100% —
+ * kasus kekurangan menampilkan penanda di kanan ujung batang, kasus kelebihan
+ * menampilkannya di dalam batang.
+ */
+export function skalaRantaiPemenuhan(rantai: RantaiRekonsiliasi): SkalaRantaiPemenuhan {
+  const skala = Math.max(rantai.kebutuhan, ...rantai.tahap.map((t) => t.nilai), 0);
+  const persen = (n: number) => (skala === 0 ? 0 : Math.min(100, (Math.max(0, n) / skala) * 100));
+  return {
+    batang: rantai.tahap.map((t) => ({
+      kode: t.kode,
+      label: t.label,
+      nilai: t.nilai,
+      lebarPersen: persen(t.nilai),
+    })),
+    kebutuhan: rantai.kebutuhan,
+    penandaPersen: rantai.kebutuhan > 0 ? persen(rantai.kebutuhan) : null,
+  };
+}

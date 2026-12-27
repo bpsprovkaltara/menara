@@ -213,9 +213,11 @@ DataTableCard  [optional header]
 
 `InsightBand` and `StatCard` are reserved for this layout. The band is about 200 px tall and uses `text-5xl` for the primary figure. Show the unit or meaning with the figure, such as fulfillment percentage or projected count. Aggregate from the table as needed and use the remaining space for information a single row cannot convey, such as direction, the largest gap or the work queue.
 
-`/perencanaan` uses a single column. It shows `PEMENUHAN FORMASI — TAHUN N`, an animated fulfillment percentage and the takeaway from `ringkasHeadlineAbk`, including the satker with the largest gap. A single row holds the Terpetakan and Kurang counts, a subtle divider and links for nonzero gaps. Each link opens the filtered `peta-jabatan?status=…&tahun=…` work page. An outline and chevron distinguish links as well as color.
+`/perencanaan` shows `PEMENUHAN FORMASI — TAHUN N`, an animated fulfillment percentage and the takeaway from `ringkasHeadlineAbk`, including the satker with the largest gap. A single row holds the Terpetakan and Kurang counts, a subtle divider and links for nonzero gaps. Each link opens the filtered `peta-jabatan?status=…&tahun=…` work page. An outline and chevron distinguish links as well as color. The `aside` holds `RantaiPemenuhan`: three CSS bars (pegawai aktif → tersedia → mengisi formasi) on one scale from `skalaRantaiPemenuhan`, with an amber marker at the requirement, so the gap behind the percentage reads as a distance. Values stay in text next to each bar.
 
-Use `chipsExtra` for additional chips and reserve `aside` for a full column such as the `Podium` on `/mutasi`. Show Belum Terpetakan and Konflik once in the chip row. Additional table counts can use `summary` or `action`.
+`/kenaikan-pangkat` pairs `KpPipeline` (numbered stages, share of all JF, blocker pills) with the monthly distribution chart, whose busiest month is amber. `/mutasi` puts the top-3 `Podium` (gold, navy and terracotta rank badges with a bar relative to rank 1) in the band's `aside` and the top-10 chart below it, with podium bars in amber and a coral dashed average line.
+
+Use `chipsExtra` for additional chips and reserve `aside` for a full column such as the `Podium` on `/mutasi` or `RantaiPemenuhan` on `/perencanaan`. Show Belum Terpetakan and Konflik once in the chip row. Additional table counts can use `summary` or `action`.
 
 `tabel-konsolidasi-satker.tsx` combines satker gaps and staffing validation in a flat table. Its row actions link to the filtered Peta Jabatan, where the position breakdown lives. The card omits `title`, `description` and `action` because the rows explain its contents. Other modules can use hierarchical rows, a descriptive header or a conditional table when needed.
 
@@ -309,6 +311,8 @@ The summary wraps as a `<dl>` with `text-xs text-content-tertiary` for `<dt>` an
 <a id="chart"></a>
 
 Use `src/presentation/components/charts/echart.tsx` for all charts. Route pages and feature components use the wrapper instead of direct ECharts imports. Series colors use `--chart-1` through `--chart-5`.
+
+Summary-page charts share `chart-theme.ts`: read tokens once with `useChartTokens()` (canvas cannot resolve `hsl(var(--token))`), then build options in a pure, tested module (`*-option.ts`). The theme gives a white tooltip card with a subtle border and the app font (`tooltipMenara`, `isiTooltip`, which escapes names), dashed split lines in `--border-subtle`, bars with rounded ends over a `--surface-sunken` lane and a light gradient (`gradienBatang`), and value labels printed on the bars instead of a value axis. Use amber only for the one thing to notice (peak month, podium). Give every chart an `ariaLabel` sentence with its main figure. `e2e/ringkasan-screenshot.spec.ts` captures the three summary pages at 1440 px and 390 px; the `UI screenshots` workflow uploads them as the `ringkasan-screenshots` artifact, draft PRs included.
 
 ## Motion
 

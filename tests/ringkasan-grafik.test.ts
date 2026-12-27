@@ -1,0 +1,167 @@
+/**
+ * Builder option grafik halaman ringkasan (Kenaikan Pangkat, Mutasi) dan
+ * helper tema bersama: murni, tanpa DOM/ECharts runtime.
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "bun:test";
+import {
+  escapeHtml,
+  fmtAngka,
+  gradienBatang,
+  isiTooltip,
+  tooltipMenara,
+  type ChartTokens,
+} from "../src/presentation/components/charts/chart-theme";
+import { hslUntukECharts } from "../src/presentation/components/charts/chart-color";
+import {
+  buildDistribusiBulanOption,
+  ringkasDistribusiBulan,
+} from "../src/app/(dashboard)/kenaikan-pangkat/distribusi-bulan-option";
+import { buildTopSkorOption, potongNama } from "../src/app/(dashboard)/mutasi/top-skor-option";
+
+const NAVY = "211 58% 24%";
+const AMBER = "38 92% 50%";
+
+const tokens: ChartTokens = {
+  seri: ["hsl(211,58%,24%)", "hsl(38,92%,50%)", "hsl(173,58%,39%)", "hsl(12,76%,61%)", "hsl(197,37%,24%)"],
+  teks: "hsl(210,50%,10%)",
+  teksSekunder: "hsl(210,15%,45%)",
+  teksTersier: "hsl(210,15%,55%)",
+  garis: "hsl(30,20%,88%)",
+  permukaan: "hsl(0,0%,100%)",
+  permukaanCekung: "hsl(30,29%,94%)",
+  navyTriplet: NAVY,
+  amberTriplet: AMBER,
+  font: "IBM Plex Sans",
+};
+
+type Item = { value: number; itemStyle: { color: { colorStops: { color: string }[] } }; label: { show: boolean } };
+type Fmt = (p: unknown) => string;
+
+describe("tema grafik", () => {
+  it("hslUntukECharts memakai sintaks koma yang dibaca zrender", () => {
+    assert.equal(hslUntukECharts(NAVY), "hsl(211,58%,24%)");
+    assert.equal(hslUntukECharts(NAVY, 0.5), "hsla(211,58%,24%,0.5)");
+  });
+
+  it("escapeHtml menetralkan markup dan kutip", () => {
+    assert.equal(escapeHtml(`<b onclick="x">A&B's</b>`), "&lt;b onclick=&quot;x&quot;&gt;A&amp;B&#39;s&lt;/b&gt;");
+  });
+
+  it("isiTooltip meng-escape judul, label, nilai, dan catatan", () => {
+    const html = isiTooltip("<img src=x>", [{ warna: "red", label: "<i>", nilai: "<u>" }], "<s>");
+    assert.ok(!html.includes("<img"));
+    assert.ok(!html.includes("<i>"));
+    assert.ok(html.includes("&lt;img src=x&gt;"));
+    assert.ok(html.includes("&lt;s&gt;"));
+  });
+
+  it("tooltip berlatar kartu putih, border halus, font aplikasi", () => {
+    const t = tooltipMenara(tokens);
+    assert.equal(t.backgroundColor, tokens.permukaan);
+    assert.equal(t.borderColor, tokens.garis);
+    assert.equal((t.textStyle as { fontFamily: string }).fontFamily, "IBM Plex Sans");
+  });
+
+  it("gradien batang: vertikal dari atas, horizontal ke kanan, ujung pekat", () => {
+    const v = gradienBatang(NAVY, "vertikal");
+    assert.deepEqual([v.x2, v.y2], [0, 1]);
+    assert.equal(v.colorStops[0]!.color, "hsl(211,58%,24%)");
+    const h = gradienBatang(NAVY, "horizontal");
+    assert.deepEqual([h.x2, h.y2], [1, 0]);
+    assert.equal(h.colorStops[1]!.color, "hsl(211,58%,24%)");
+  });
+
+  it("fmtAngka memakai koma desimal Indonesia", () => {
+    assert.equal(fmtAngka(12.25, 1), "12,3");
+    assert.equal(fmtAngka(1500), "1.500");
+  });
+});
+
+describe("distribusi bulan kenaikan pangkat", () => {
+  const counts = [0, 2, 5, 1, 0, 0, 0, 0, 0, 0, 3, 0];
+
+  it("bulan puncak amber, lainnya navy; label hanya untuk batang non-nol", () => {
+    const opt = buildDistribusiBulanOption(counts, 2027, tokens);
+    const data = (opt.series as { data: Item[] }[])[0]!.data;
+    assert.equal(data.length, 12);
+    assert.equal(data[2]!.itemStyle.color.colorStops[0]!.color, hslUntukECharts(AMBER));
+    assert.equal(data[1]!.itemStyle.color.colorStops[0]!.color, hslUntukECharts(NAVY));
+    assert.equal(data[0]!.label.show, false);
+    assert.equal(data[10]!.label.show, true);
+  });
+
+  it("tooltip menyebut bulan, tahun, jumlah, dan menandai bulan tersibuk", () => {
+    const opt = buildDistribusiBulanOption(counts, 2027, tokens);
+    const fmt = (opt.tooltip as { formatter: Fmt }).formatter;
+    const puncak = fmt([{ dataIndex: 2 }]);
+    assert.ok(puncak.includes("Maret 2027"));
+    assert.ok(puncak.includes("5 pegawai"));
+    assert.ok(puncak.includes("Bulan tersibuk"));
+    assert.ok(!fmt([{ dataIndex: 1 }]).includes("Bulan tersibuk"));
+  });
+
+  it("semua nol → tidak ada bulan amber", () => {
+    const opt = buildDistribusiBulanOption(Array(12).fill(0), 2027, tokens);
+    const data = (opt.series as { data: Item[] }[])[0]!.data;
+    assert.ok(data.every((d) => d.itemStyle.color.colorStops[0]!.color === hslUntukECharts(NAVY)));
+  });
+
+  it("ringkasan aria menyebut total dan bulan terbanyak", () => {
+    assert.equal(
+      ringkasDistribusiBulan(counts, 2027),
+      "11 pegawai diproyeksikan naik pangkat pada 2027; terbanyak Maret (5).",
+    );
+    assert.equal(ringkasDistribusiBulan(Array(12).fill(0), 2027), "Belum ada proyeksi kenaikan pangkat pada 2027.");
+  });
+});
+
+describe("top skor mutasi", () => {
+  const baris = (rank: number, nama: string, totalPoin: number) => ({
+    rank,
+    pegawaiId: `pg-${rank}`,
+    namaLengkap: nama,
+    jabatan: "Statistisi Ahli Pertama",
+    unitKerja: "BPS Provinsi",
+    keterangan: null,
+    totalPoin,
+  });
+  const top = [
+    baris(1, "Sari Dewi", 90),
+    baris(2, "Budi Santoso", 70),
+    baris(3, "Rina", 65),
+    baris(4, "<script>alert(1)</script>", 40),
+  ];
+
+  it("lencana podium untuk rank ≤ 3, lencana netral setelahnya", () => {
+    const opt = buildTopSkorOption(top, 66.2, tokens);
+    const label = (opt.yAxis as { data: string[] }).data;
+    assert.equal(label[0], "{rp|1} {nama|Sari Dewi}");
+    assert.ok(label[3]!.startsWith("{rn|4}"));
+  });
+
+  it("batang podium amber, sisanya navy; garis rata-rata di nilai rata-rata", () => {
+    const opt = buildTopSkorOption(top, 66.2, tokens);
+    const seri = (opt.series as { data: Item[]; markLine: { data: { xAxis: number }[]; label: { formatter: string } } }[])[0]!;
+    assert.equal(seri.data[0]!.itemStyle.color.colorStops[1]!.color, hslUntukECharts(AMBER));
+    assert.equal(seri.data[3]!.itemStyle.color.colorStops[1]!.color, hslUntukECharts(NAVY));
+    assert.equal(seri.markLine.data[0]!.xAxis, 66.2);
+    assert.equal(seri.markLine.label.formatter, "Rata-rata 66,2");
+  });
+
+  it("tooltip meng-escape nama dan menyebut selisih terhadap rata-rata", () => {
+    const opt = buildTopSkorOption(top, 66.2, tokens);
+    const fmt = (opt.tooltip as { formatter: Fmt }).formatter;
+    const html = fmt({ dataIndex: 3 });
+    assert.ok(!html.includes("<script>"));
+    assert.ok(html.includes("&lt;script&gt;"));
+    assert.ok(html.includes("−26,2"));
+    assert.ok(fmt({ dataIndex: 0 }).includes("+23,8"));
+  });
+
+  it("potongNama memotong dengan elipsis dan membuang sintaks rich text", () => {
+    assert.equal(potongNama("Nama|Dengan{Kurung}"), "NamaDenganKurung");
+    assert.equal(potongNama("Abcdefghijklmnopqrstuvwxyz", 10), "Abcdefghi…");
+    assert.equal(potongNama("Pendek"), "Pendek");
+  });
+});

@@ -26,10 +26,13 @@
  *             yang bisa diklik (tugas belajar, status belum lengkap, belum
  *             terpetakan, konflik).
  *             Kebocoran tidak dipasang di kolom `aside` karena dua chip di
- *             tepi kanan menyisakan lubang selebar setengah kartu. Di bawahnya
+ *             tepi kanan menyisakan lubang selebar setengah kartu; kolom itu
+ *             diisi infografis `RantaiPemenuhan` (pegawai aktif → tersedia →
+ *             mengisi formasi, dengan penanda kebutuhan) yang menggambar
+ *             persen di kiri sebagai jarak. Di bawahnya
  *             satu kartu tabel tanpa judul: baris satker dengan agregat gap,
  *             tautan drill ke Peta Jabatan untuk breakdown per jabatan. Tanpa
- *             chart, tanpa tabel validasi terpisah.
+ *             chart ECharts, tanpa tabel validasi terpisah.
  *             Multi-tahun di /perencanaan/proyeksi.
  * FORM        InsightBand di atas, satu kartu tabel di bawah — pola yang sama
  *             dipakai modul lain. Komposisi kebutuhan dan kebocoran rantai
@@ -49,12 +52,13 @@ import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { InsightBand } from "@/presentation/components/app/insight-band";
-import { KebocoranChips } from "./rantai-rekonsiliasi";
+import { KebocoranChips, RantaiPemenuhan } from "./rantai-rekonsiliasi";
 import {
   hitungRantaiRekonsiliasi,
   ringkasHeadlineAbk,
   ringkasKomposisiFormasi,
   ringkasKonsolidasiSatker,
+  skalaRantaiPemenuhan,
 } from "./abk-presenters";
 import { TabelKonsolidasiSatker } from "./tabel-konsolidasi-satker";
 import { ImportAbkDialog } from "./referensi-abk-header";
@@ -89,6 +93,7 @@ export default async function PerencanaanPage({
       konflik: total.konflik,
     })?.persen ?? 0;
   const rantai = hitungRantaiRekonsiliasi(total);
+  const skalaRantai = skalaRantaiPemenuhan(rantai);
   const komposisi = ringkasKomposisiFormasi(total);
   const headline = ringkasHeadlineAbk(rekap.baris, tahun);
   const adaKebocoran = rantai.luruh.some((l) => l.nilai > 0);
@@ -170,6 +175,7 @@ export default async function PerencanaanPage({
                 <KebocoranChips luruh={rantai.luruh} tahun={tahun} />
               ) : undefined
             }
+            aside={<RantaiPemenuhan skala={skalaRantai} />}
           />
 
           <TabelKonsolidasiSatker rows={konsolidasi} tahun={tahun} />

@@ -6,7 +6,8 @@ import { Skeleton } from "@/presentation/components/ui/skeleton";
  * dan deret `KpiCard` yang tidak ada di halaman ini, dan tidak punya baris chip
  * tahun yang justru selalu tampil di sini. Bentuknya mengikuti layout nyata —
  * kartu ListToolbar (chip tahun + aksi), InsightBand (angka + kalimat + satu deret chip
- * komposisi dan chip kebocoran), lalu kartu tabel tanpa header —
+ * komposisi dan chip kebocoran, dengan infografis rantai di kolom kanan), lalu
+ * kartu tabel tanpa header —
  * supaya tidak melompat saat data selesai dimuat.
  */
 export default function PerencanaanLoading() {
@@ -26,21 +27,24 @@ export default function PerencanaanLoading() {
       </Card>
 
       {/* InsightBand: kicker + persen + kalimat takeaway, lalu satu deret chip
-          komposisi + chip kebocoran. Tanpa kolom aside. */}
-      <div className="rounded-2xl border border-border-subtle bg-surface-raised p-6 shadow-elevation-1 sm:p-8">
-        <Skeleton className="h-3 w-56" />
-        <Skeleton className="mt-2 h-12 w-28" />
-        <Skeleton className="mt-3 h-4 w-full max-w-md" />
-        {/* Satu deret: chip komposisi, pemisah, lalu chip kebocoran. */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-7 w-28 rounded-full" />
-          ))}
-          <span className="mx-1 h-5 w-px bg-border-subtle" aria-hidden />
-          {[0, 1].map((i) => (
-            <Skeleton key={i} className="h-7 w-32 rounded-full" />
-          ))}
+          komposisi + chip kebocoran; kolom aside berisi infografis rantai. */}
+      <div className="flex flex-col gap-6 rounded-2xl border border-border-subtle bg-surface-raised p-6 shadow-elevation-1 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-3 w-56" />
+          <Skeleton className="mt-2 h-12 w-28" />
+          <Skeleton className="mt-3 h-4 w-full max-w-md" />
+          {/* Satu deret: chip komposisi, pemisah, lalu chip kebocoran. */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-7 w-28 rounded-full" />
+            ))}
+            <span className="mx-1 h-5 w-px bg-border-subtle" aria-hidden />
+            {[0, 1].map((i) => (
+              <Skeleton key={i} className="h-7 w-32 rounded-full" />
+            ))}
+          </div>
         </div>
+        <Skeleton className="h-44 w-full rounded-xl sm:w-80" />
       </div>
 
       {/* Kartu tabel tanpa header: breakdown per satuan kerja ada di barisnya. */}
