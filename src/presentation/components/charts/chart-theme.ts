@@ -19,6 +19,8 @@ export interface ChartTokens {
   garis: string;
   permukaan: string;
   permukaanCekung: string;
+  /** `--warm-800`, lencana peringkat 3 (sama dengan podium). */
+  terakota: string;
   /** Triplet mentah navy & amber untuk gradien dan versi transparan. */
   navyTriplet: string;
   amberTriplet: string;
@@ -40,6 +42,7 @@ export function bacaChartTokens(): ChartTokens {
     garis: warna("--border-subtle"),
     permukaan: warna("--surface-raised"),
     permukaanCekung: warna("--surface-sunken"),
+    terakota: warna("--warm-800"),
     navyTriplet: readChartColorVar("--chart-1"),
     amberTriplet: readChartColorVar("--chart-2"),
     font,

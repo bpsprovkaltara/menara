@@ -130,14 +130,25 @@ export default async function PakPage({
         >
           <KpPipeline ringkasan={ringkasan} />
         </SectionCard>
-        {distribusiBulan.some((n) => n > 0) && (
-          <SectionCard
-            title="Distribusi Bulan Kenaikan Pangkat"
-            description={`Jumlah pegawai per bulan proyeksi — tahun ${tahun}.`}
-          >
+        {/* Kartu tetap tampil walau kosong supaya dua kolom seimbang dan
+            pembaca tahu grafik ini ada untuk tahun lain. */}
+        <SectionCard
+          title="Distribusi Bulan Kenaikan Pangkat"
+          description={`Jumlah pegawai per bulan proyeksi — tahun ${tahun}.`}
+        >
+          {distribusiBulan.some((n) => n > 0) ? (
             <DistribusiBulanChart counts={distribusiBulan} tahun={tahun} />
-          </SectionCard>
-        )}
+          ) : (
+            <div className="flex h-[240px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-surface-sunken/50 px-6 text-center">
+              <p className="text-sm font-medium text-content-secondary">
+                Belum ada pegawai yang diproyeksikan naik pada {tahun}
+              </p>
+              <p className="text-xs text-content-tertiary">
+                Pilih tahun lain di atas atau lengkapi capaian AK bulanan.
+              </p>
+            </div>
+          )}
+        </SectionCard>
       </div>
 
       {/* Antrean tindak lanjut — deep-link ke daftar usulan terfilter */}

@@ -85,7 +85,7 @@ export function RantaiPemenuhan({ skala }: { skala: SkalaRantaiPemenuhan }) {
       <figcaption className="text-xs font-medium text-content-secondary">
         Dari pegawai ke kursi formasi
       </figcaption>
-      <ul className="mt-3 space-y-3">
+      <ul className="mt-3 flex list-none flex-col gap-3 p-0 [&>li]:m-0">
         {skala.batang.map((b) => (
           <li key={b.kode}>
             <div className="flex items-baseline justify-between gap-3 text-xs">

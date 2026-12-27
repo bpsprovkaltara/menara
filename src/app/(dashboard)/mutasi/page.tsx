@@ -63,7 +63,7 @@ function Podium({ baris }: { baris: RankingBaris[] }) {
   const tertinggi = Math.max(1, top3[0]?.totalPoin ?? 0);
 
   return (
-    <ol className="flex w-full flex-col gap-2 sm:w-80" aria-label="Tiga skor tertinggi">
+    <ol className="flex w-full list-none flex-col gap-2 p-0 sm:w-80 [&>li]:m-0" aria-label="Tiga skor tertinggi">
       {top3.map((b, i) => (
         <li
           key={b.pegawaiId}
@@ -339,7 +339,7 @@ export default async function MutasiPage({
       {rank.baris.length >= 2 && (
         <SectionCard
           title={`Top 10 Skor — ${periode}`}
-          description="Distribusi skor kelayakan tertinggi, garis putus-putus menandai rata-rata."
+          description="Garis putus-putus: rata-rata semua pegawai."
         >
           <TopSkorChart baris={rank.baris} rataRata={rataRata} />
         </SectionCard>

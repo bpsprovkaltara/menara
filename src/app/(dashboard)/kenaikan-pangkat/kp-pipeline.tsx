@@ -39,7 +39,7 @@ export function KpPipeline({
 
   return (
     <div>
-      <ol className="space-y-4">
+      <ol className="flex list-none flex-col gap-4 p-0 [&>li]:m-0">
         {TAHAPAN.map((t, i) => {
           const jumlah = ringkasan[t.kunci];
           const persen = i === 0 ? null : persenDariJf(jumlah, ringkasan.totalJf);

@@ -31,6 +31,7 @@ const tokens: ChartTokens = {
   garis: "hsl(30,20%,88%)",
   permukaan: "hsl(0,0%,100%)",
   permukaanCekung: "hsl(30,29%,94%)",
+  terakota: "hsl(15,79%,34%)",
   navyTriplet: NAVY,
   amberTriplet: AMBER,
   font: "IBM Plex Sans",
@@ -135,17 +136,20 @@ describe("top skor mutasi", () => {
     baris(4, "<script>alert(1)</script>", 40),
   ];
 
-  it("lencana podium untuk rank ≤ 3, lencana netral setelahnya", () => {
-    const opt = buildTopSkorOption(top, 66.2, tokens);
-    const label = (opt.yAxis as { data: string[] }).data;
-    assert.equal(label[0], "{rp|1} {nama|Sari Dewi}");
+  it("lencana peringkat 1–3 berwarna podium, netral setelahnya; nama bisa dipendekkan", () => {
+    const label = (buildTopSkorOption(top, 66.2, tokens).yAxis as { data: string[] }).data;
+    assert.equal(label[0], "{r1|1} {nama|Sari Dewi}");
+    assert.ok(label[2]!.startsWith("{r3|3}"));
     assert.ok(label[3]!.startsWith("{rn|4}"));
+    const sempit = (buildTopSkorOption(top, 66.2, tokens, { panjangNama: 8 }).yAxis as { data: string[] }).data;
+    assert.equal(sempit[1], "{r2|2} {nama|Budi Sa…}");
   });
 
-  it("batang podium amber, sisanya navy; garis rata-rata di nilai rata-rata", () => {
+  it("hanya rank 1 amber, sisanya navy; garis rata-rata di nilai rata-rata", () => {
     const opt = buildTopSkorOption(top, 66.2, tokens);
     const seri = (opt.series as { data: Item[]; markLine: { data: { xAxis: number }[]; label: { formatter: string } } }[])[0]!;
     assert.equal(seri.data[0]!.itemStyle.color.colorStops[1]!.color, hslUntukECharts(AMBER));
+    assert.equal(seri.data[1]!.itemStyle.color.colorStops[1]!.color, hslUntukECharts(NAVY));
     assert.equal(seri.data[3]!.itemStyle.color.colorStops[1]!.color, hslUntukECharts(NAVY));
     assert.equal(seri.markLine.data[0]!.xAxis, 66.2);
     assert.equal(seri.markLine.label.formatter, "Rata-rata 66,2");
