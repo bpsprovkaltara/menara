@@ -20,7 +20,7 @@ import {
   kumulatifBulanan,
   ringkasDistribusiBulan,
 } from "../src/app/(dashboard)/kenaikan-pangkat/distribusi-bulan-option";
-import { buildSebaranSkorOption, kelompokkanSkor } from "../src/app/(dashboard)/mutasi/sebaran-skor-option";
+import { buildSebaranSkorOption, kelompokkanSkor, median } from "../src/app/(dashboard)/mutasi/sebaran-skor-option";
 import {
   buildAlurPegawaiOption,
   buildSelisihSatkerOption,
@@ -223,7 +223,26 @@ describe("sebaran skor mutasi", () => {
   });
 });
 
+describe("median", () => {
+  it("ganjil, genap, dan kosong", () => {
+    assert.equal(median([1, 3, 9]), 3);
+    assert.equal(median([1, 3, 9, 11]), 6);
+    assert.equal(median([]), 0);
+  });
+});
+
 describe("grafik perencanaan", () => {
+  it("label sumbu air terjun dipendekkan di kartu sempit", () => {
+    const langkah = [
+      { label: "Pegawai aktif", jenis: "total" as const, nilai: 10, dasar: 0 },
+      { label: "Mengisi formasi", jenis: "total" as const, nilai: 8, dasar: 0 },
+    ];
+    const biasa = (buildAlurPegawaiOption(langkah, 12, tokens).xAxis as { data: string[] }).data;
+    const ringkas = (buildAlurPegawaiOption(langkah, 12, tokens, { ringkas: true }).xAxis as { data: string[] }).data;
+    assert.deepEqual(biasa, ["Pegawai\naktif", "Mengisi\nformasi"]);
+    assert.deepEqual(ringkas, ["Aktif", "Formasi"]);
+  });
+
   it("labelDuaBaris menurunkan kata terakhir", () => {
     assert.equal(labelDuaBaris("Pegawai aktif"), "Pegawai\naktif");
     assert.equal(labelDuaBaris("Konflik"), "Konflik");

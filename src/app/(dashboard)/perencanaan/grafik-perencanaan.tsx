@@ -1,20 +1,32 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EChart } from "@/presentation/components/charts/echart";
 import { useChartTokens } from "@/presentation/components/charts/use-chart-tokens";
 import type { LangkahAlur, SelisihSatker } from "./abk-presenters";
 import { buildAlurPegawaiOption, buildSelisihSatkerOption } from "./grafik-perencanaan-option";
 
 const TINGGI_ALUR = 260;
+/** Di bawah lebar ini label sumbu air terjun dipendekkan. */
+const LEBAR_SEMPIT = 520;
 const TINGGI_BARIS_SATKER = 34;
 
 /** Air terjun alur pegawai aktif → mengisi formasi, dengan garis kebutuhan. */
 export function AlurPegawaiChart({ langkah, kebutuhan }: { langkah: LangkahAlur[]; kebutuhan: number }) {
   const tokens = useChartTokens();
+  const wadahRef = useRef<HTMLDivElement>(null);
+  const [sempit, setSempit] = useState(false);
+  useEffect(() => {
+    const el = wadahRef.current;
+    if (!el) return;
+    // ResizeObserver memanggil callback sekali saat observe().
+    const observer = new ResizeObserver(() => setSempit(el.clientWidth < LEBAR_SEMPIT));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const option = useMemo(
-    () => (tokens ? buildAlurPegawaiOption(langkah, kebutuhan, tokens) : null),
-    [langkah, kebutuhan, tokens],
+    () => (tokens ? buildAlurPegawaiOption(langkah, kebutuhan, tokens, { ringkas: sempit }) : null),
+    [langkah, kebutuhan, tokens, sempit],
   );
   const akhir = langkah[langkah.length - 1];
   const aria = `Alur pegawai: ${langkah
@@ -38,7 +50,7 @@ export function AlurPegawaiChart({ langkah, kebutuhan }: { langkah: LangkahAlur[
           Kebutuhan
         </li>
       </ul>
-      <div data-grafik style={{ height: TINGGI_ALUR }}>
+      <div ref={wadahRef} data-grafik style={{ height: TINGGI_ALUR }}>
         {option && <EChart option={option} ariaLabel={aria} style={{ height: TINGGI_ALUR, width: "100%" }} />}
       </div>
     </div>

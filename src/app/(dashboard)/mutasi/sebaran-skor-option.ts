@@ -16,6 +16,13 @@ export interface RentangSkor {
   jumlah: number;
 }
 
+/** Median dari daftar yang sudah terurut naik; 0 bila kosong. */
+export function median(urut: number[]): number {
+  if (urut.length === 0) return 0;
+  const tengah = Math.floor(urut.length / 2);
+  return urut.length % 2 === 1 ? urut[tengah]! : ((urut[tengah - 1] ?? 0) + (urut[tengah] ?? 0)) / 2;
+}
+
 /**
  * Kelompokkan skor ke rentang selebar `lebar` poin, dari 0 sampai skor
  * tertinggi. Rentang kosong di tengah tetap ada supaya jarak terbaca.

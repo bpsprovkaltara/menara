@@ -45,47 +45,51 @@ export function Podium({ baris }: { baris: RankingBaris[] }) {
   if (top3.length === 0) return null;
 
   return (
-    <ol
-      className="grid w-full list-none grid-cols-3 items-end gap-2 p-0 sm:w-80 [&>li]:m-0"
-      aria-label="Tiga skor tertinggi"
-    >
-      {urutanPodium(top3).map((b) => {
-        const gaya = GAYA[b.rank] ?? GAYA[3]!;
-        return (
-          <li key={b.pegawaiId} className="flex min-w-0 flex-col items-center text-center">
-            <span
-              className={cn(
-                "flex items-center justify-center rounded-full font-semibold ring-4 ring-[hsl(var(--surface-raised))]",
-                b.rank === 1 ? "h-12 w-12 text-sm" : "h-10 w-10 text-xs",
-                gaya.avatar
-              )}
-              aria-hidden
-            >
-              {inisial(b.namaLengkap)}
-            </span>
-            <p className="mt-1.5 w-full truncate text-xs font-medium text-content-primary" title={b.namaLengkap}>
-              {b.namaLengkap}
-            </p>
-            <p className="w-full truncate text-[11px] text-content-tertiary" title={b.unitKerja}>
-              {b.unitKerja}
-            </p>
-            <div
-              className={cn(
-                "mt-2 flex w-full flex-col items-center justify-start rounded-t-lg border border-b-0 pt-1.5",
-                gaya.tinggi,
-                gaya.blok
-              )}
-            >
-              <span className="font-display text-lg font-semibold leading-none text-content-primary">
-                {b.totalPoin}
+    <div className="w-full sm:w-80">
+      <ol
+        className="grid w-full list-none grid-cols-3 items-end gap-2 p-0 [&>li]:m-0"
+        aria-label="Tiga skor tertinggi"
+      >
+        {urutanPodium(top3).map((b) => {
+          const gaya = GAYA[b.rank] ?? GAYA[3]!;
+          return (
+            <li key={b.pegawaiId} className="flex min-w-0 flex-col items-center text-center">
+              <span
+                className={cn(
+                  "flex items-center justify-center rounded-full font-semibold ring-4 ring-[hsl(var(--surface-raised))]",
+                  b.rank === 1 ? "h-12 w-12 text-sm" : "h-10 w-10 text-xs",
+                  gaya.avatar
+                )}
+                aria-hidden
+              >
+                {inisial(b.namaLengkap)}
               </span>
-              <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-content-tertiary">
-                #{b.rank}
-              </span>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+              <p className="mt-1.5 w-full truncate text-xs font-medium text-content-primary" title={b.namaLengkap}>
+                {b.namaLengkap}
+              </p>
+              <p className="w-full truncate text-[11px] text-content-tertiary" title={b.unitKerja}>
+                {b.unitKerja}
+              </p>
+              <div
+                className={cn(
+                  "mt-2 flex w-full flex-col items-center justify-start rounded-t-lg border border-b-0 pt-1.5",
+                  gaya.tinggi,
+                  gaya.blok
+                )}
+              >
+                <span className="font-display text-lg font-semibold leading-none text-content-primary">
+                  {b.totalPoin}
+                </span>
+                <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-content-tertiary">
+                  #{b.rank}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {/* Lantai podium: menutup blok supaya tidak terbaca terpotong. */}
+      <div className="h-1.5 w-full rounded-full bg-border-strong" aria-hidden />
+    </div>
   );
 }

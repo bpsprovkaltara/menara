@@ -8,7 +8,13 @@
  */
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { BasisAngkaKredit, JenisJabatan, SumberDataPak } from "../src/generated/prisma/enums";
+import {
+  BasisAngkaKredit,
+  JenisJabatan,
+  StatusKepegawaian,
+  StatusPengisian,
+  SumberDataPak,
+} from "../src/generated/prisma/enums";
 
 const TAHUN_PAK = 2025;
 const TARGET_AK = 100;
@@ -70,6 +76,28 @@ export async function tanamRingkasan(databaseUrl: string): Promise<void> {
       return g;
     };
 
+    // Formasi dulu, supaya pegawai Statistisi Ahli Pertama bisa dipetakan ke kursinya.
+    const statistisi = jabatanRef("Statistisi Ahli Pertama");
+    const formasiStatistisi = new Map<string, string>();
+    for (const [kode, kebutuhan] of KEBUTUHAN) {
+      const formasi = await prisma.formasiJabatan.create({
+        data: { satkerId: satkerId(kode), jabatanId: statistisi.id },
+      });
+      formasiStatistisi.set(kode, formasi.id);
+      for (const tahun of [2025, 2026, 2027]) {
+        await prisma.kebutuhanPegawai.create({
+          data: {
+            formasiJabatanId: formasi.id,
+            tahun,
+            kebutuhan,
+            ...(statistisi.jenjangJabatanId
+              ? { detail: { create: { jenjangJabatanId: statistisi.jenjangJabatanId, jumlah: kebutuhan } } }
+              : {}),
+          },
+        });
+      }
+    }
+
     for (const [i, [nama, kode, namaJabatan, bulan, skor]] of PEGAWAI.entries()) {
       const no = String(i + 1).padStart(2, "0");
       const id = `e2e-rk-${no}`;
@@ -86,12 +114,27 @@ export async function tanamRingkasan(databaseUrl: string): Promise<void> {
           jabatan: namaJabatan,
           jabatanId: j.id,
           jenisJabatan: JenisJabatan.FUNGSIONAL,
+          statusKepegawaian: StatusKepegawaian.PNS,
           jenjangJabatanId: j.jenjangJabatanId,
           golongan: g.kode,
           golonganId: g.id,
           tanggalMasuk: new Date("2020-01-01T00:00:00Z"),
         },
       });
+
+      // Statistisi Ahli Pertama mengisi kursi formasi di satkernya (terpetakan);
+      // jabatan lain tetap tersedia tetapi belum terpetakan.
+      const formasiId = formasiStatistisi.get(kode);
+      if (namaJabatan === "Statistisi Ahli Pertama" && formasiId) {
+        await prisma.penugasanJabatan.create({
+          data: {
+            formasiJabatanId: formasiId,
+            pegawaiId: id,
+            statusPengisian: StatusPengisian.DEFINITIF,
+            tglMulai: new Date("2024-01-01T00:00:00Z"),
+          },
+        });
+      }
 
       // Sisa AK menuju batas atas: tercapai tepat di bulan `bulan` tahun berikutnya.
       const nilaiAk = bulan === 0 ? TARGET_AK + 2 : TARGET_AK - bulan + 0.5;
@@ -123,24 +166,6 @@ export async function tanamRingkasan(databaseUrl: string): Promise<void> {
       });
     }
 
-    const statistisi = jabatanRef("Statistisi Ahli Pertama");
-    for (const [kode, kebutuhan] of KEBUTUHAN) {
-      const formasi = await prisma.formasiJabatan.create({
-        data: { satkerId: satkerId(kode), jabatanId: statistisi.id },
-      });
-      for (const tahun of [2025, 2026, 2027]) {
-        await prisma.kebutuhanPegawai.create({
-          data: {
-            formasiJabatanId: formasi.id,
-            tahun,
-            kebutuhan,
-            ...(statistisi.jenjangJabatanId
-              ? { detail: { create: { jenjangJabatanId: statistisi.jenjangJabatanId, jumlah: kebutuhan } } }
-              : {}),
-          },
-        });
-      }
-    }
   } finally {
     await prisma.$disconnect();
   }

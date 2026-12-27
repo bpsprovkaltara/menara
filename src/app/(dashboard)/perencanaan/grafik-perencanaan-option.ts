@@ -18,6 +18,17 @@ export function labelDuaBaris(label: string): string {
   return `${kata.slice(0, -1).join(" ")}\n${kata[kata.length - 1]}`;
 }
 
+/** Label pendek sumbu untuk kartu sempit; nama lengkap tetap di tooltip. */
+const LABEL_RINGKAS: Record<string, string> = {
+  "Pegawai aktif": "Aktif",
+  "Tugas belajar": "Tugas\nbelajar",
+  "Status belum lengkap": "Status\nbelum",
+  "Pegawai tersedia": "Tersedia",
+  "Belum terpetakan": "Belum\npetakan",
+  "Konflik satuan kerja": "Konflik",
+  "Mengisi formasi": "Formasi",
+};
+
 /**
  * Option murni grafik air terjun alur pegawai → formasi. Tiga total berdiri
  * dari nol (slate, navy sedang, navy pekat); kebocoran melayang turun dalam
@@ -28,7 +39,10 @@ export function buildAlurPegawaiOption(
   langkah: LangkahAlur[],
   kebutuhan: number,
   t: ChartTokens,
+  opsi: { ringkas?: boolean } = {},
 ): EChartOption {
+  const labelSumbu = (label: string) =>
+    opsi.ringkas ? (LABEL_RINGKAS[label] ?? label.split(" ")[0] ?? label) : labelDuaBaris(label);
   const warnaTotal = [t.seri[4], hslUntukECharts(t.navyTriplet, 0.7), t.seri[0]];
   let iTotal = 0;
   const warna = langkah.map((l) => (l.jenis === "total" ? warnaTotal[Math.min(iTotal++, 2)]! : t.seri[3]));
@@ -59,10 +73,10 @@ export function buildAlurPegawaiOption(
     grid: { left: 4, right: 8, top: 28, bottom: 4, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
     xAxis: {
       type: "category",
-      data: langkah.map((l) => labelDuaBaris(l.label)),
+      data: langkah.map((l) => labelSumbu(l.label)),
       axisTick: { show: false },
       axisLine: { lineStyle: { color: t.garis } },
-      axisLabel: { color: t.teksTersier, fontSize: 10, lineHeight: 13, interval: 0 },
+      axisLabel: { color: t.teksTersier, fontSize: opsi.ringkas ? 9 : 10, lineHeight: 12, interval: 0 },
     },
     yAxis: {
       type: "value",
