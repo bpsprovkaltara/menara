@@ -156,7 +156,7 @@ export default async function PakPage({
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-content-tertiary">
           Antrean Tindak Lanjut
         </p>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {/* Kohort pegawai (sebagian belum punya usulan) — tidak ada daftar
               terfilter yang setara, jadi kartu ini tidak berupa tautan. */}
           <KpiCard
