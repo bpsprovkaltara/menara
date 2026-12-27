@@ -26,6 +26,22 @@ export function createLoop(
   renderer.domElement.className = "absolute inset-0 size-full";
   container.append(renderer.domElement);
 
+  // Kanvas hanya terlihat setelah berhasil menggambar; selain itu gambar diam di bawahnya yang tampak.
+  let usable = true;
+  const show = (visible: boolean) => void (renderer.domElement.style.visibility = visible ? "" : "hidden");
+  show(false);
+  renderer.debug.onShaderError = (gl, program) => {
+    usable = false;
+    console.error("Shader halaman depan gagal:", gl.getProgramInfoLog(program));
+  };
+  renderer.domElement.addEventListener("webglcontextlost", () => {
+    show((usable = false));
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    usable = true;
+    pending = 2;
+  });
+
   let pending = 2;
   let last = performance.now();
   let request = 0;
@@ -49,6 +65,7 @@ export function createLoop(
       measure();
     }
     frame(still ? 0 : time / 1000, still ? 60 : delta);
+    show(usable);
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(container);

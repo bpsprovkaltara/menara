@@ -1,4 +1,5 @@
 /** Halaman `/`: tamu melihat halaman depan, pengguna yang sudah masuk langsung ke dashboard. */
+import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "bun:test";
 import { hoisted } from "./helpers/bun-compat";
 import { RedirectSignal, renderPage } from "./helpers/render-page";
@@ -22,6 +23,14 @@ describe("halaman depan", () => {
     expect(html).toContain("Rencanakan orangnya sebelum kursinya kosong.");
     expect(html.match(/href="\/login"/g)).toHaveLength(3);
     expect(html).toContain("adalah contoh.");
+  });
+
+  it("menyertakan gambar diam sungai untuk peramban tanpa WebGL", async () => {
+    mocks.auth.mockResolvedValueOnce(null);
+    const html = await renderPage(Home);
+    const files = html.match(/\/landing\/sungai-[a-z-]+\.webp/g) ?? [];
+    expect(new Set(files).size).toBe(4);
+    for (const file of files) expect(existsSync(`public${file}`)).toBe(true);
   });
 
   it("mengalihkan pengguna yang sudah masuk ke dashboard", async () => {
