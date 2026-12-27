@@ -6,10 +6,10 @@ import type { RingkasanKenaikanPangkatResult } from "@/core/use-cases/pak/Ringka
  * Sama dengan `--chart-*` yang dipakai grafik ECharts di halaman ini.
  */
 const TAHAPAN = [
-  { kunci: "totalJf", label: "Total JF", bar: "bg-[hsl(var(--navy-300))]", titik: "bg-[hsl(var(--navy-300))]" },
-  { kunci: "memenuhiAk", label: "Memenuhi AK", bar: "bg-chart-1", titik: "bg-chart-1" },
-  { kunci: "siapUsul", label: "Siap Diusulkan", bar: "bg-chart-2", titik: "bg-chart-2" },
-  { kunci: "sudahDiusulkan", label: "Sudah Diusulkan", bar: "bg-chart-3", titik: "bg-chart-3" },
+  { kunci: "totalJf", label: "Total JF", isi: "bg-[hsl(var(--navy-300))]" },
+  { kunci: "memenuhiAk", label: "Memenuhi AK", isi: "bg-chart-1" },
+  { kunci: "siapUsul", label: "Siap Diusulkan", isi: "bg-chart-2" },
+  { kunci: "sudahDiusulkan", label: "Sudah Diusulkan", isi: "bg-chart-3" },
 ] as const;
 
 /** Persen terhadap total JF, dibulatkan; `null` bila tidak ada JF. */
@@ -20,17 +20,17 @@ export function persenDariJf(jumlah: number, totalJf: number): number | null {
 
 /**
  * Server component murni CSS/div (tanpa ECharts) — 4 tahapan JF menuju
- * usulan KP. Judul "Tahapan" (bukan funnel): angka tidak strictly nested,
- * mis. siapUsul bisa melampaui memenuhiAk (usulan lama masih menunggu).
- * Tiap baris: nomor tahap, label, angka Fraunces, porsi dari total JF, dan
- * batang membulat di atas lajur hangat.
+ * usulan KP sebagai kolom berdiri berdampingan: tinggi kolom sebanding
+ * jumlahnya terhadap total JF, angka di atas, nama dan porsi JF di bawah.
+ * Judul "Tahapan" (bukan funnel): angka tidak strictly nested, mis. siapUsul
+ * bisa melampaui memenuhiAk (usulan lama masih menunggu).
  */
 export function KpPipeline({
   ringkasan,
 }: {
   ringkasan: RingkasanKenaikanPangkatResult;
 }) {
-  const skala = Math.max(1, ringkasan.totalJf);
+  const skala = Math.max(1, ...TAHAPAN.map((t) => ringkasan[t.kunci]));
   const hambatan = [
     { label: "Perlu Dokumen", nilai: ringkasan.perluDokumen },
     { label: "Perlu Uji Kompetensi", nilai: ringkasan.perluUjiKompetensi },
@@ -39,39 +39,34 @@ export function KpPipeline({
 
   return (
     <div>
-      <ol className="flex list-none flex-col gap-4 p-0 [&>li]:m-0">
+      <ol className="grid list-none grid-cols-4 items-end gap-3 p-0 sm:gap-5 [&>li]:m-0">
         {TAHAPAN.map((t, i) => {
           const jumlah = ringkasan[t.kunci];
           const persen = i === 0 ? null : persenDariJf(jumlah, ringkasan.totalJf);
+          const tinggi = jumlah > 0 ? Math.max(4, (jumlah / skala) * 100) : 0;
           return (
-            <li key={t.kunci} className="grid grid-cols-[1.75rem_1fr] items-start gap-x-3">
-              <span
-                className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-surface-sunken text-xs font-semibold tabular-nums text-content-secondary"
-                aria-hidden
-              >
-                {i + 1}
+            <li key={t.kunci} className="flex min-w-0 flex-col items-stretch">
+              <span className="text-center font-display text-2xl font-semibold text-content-primary">
+                {jumlah}
               </span>
-              <div className="min-w-0">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-sm text-content-secondary">{t.label}</span>
-                  <span className="flex shrink-0 items-baseline gap-2">
-                    {persen !== null && (
-                      <span className="text-xs tabular-nums text-content-tertiary">
-                        {persen}% JF
-                      </span>
-                    )}
-                    <span className="font-display text-xl font-semibold tabular-nums text-content-primary">
-                      {jumlah}
-                    </span>
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken">
-                  <div
-                    className={`h-full rounded-full ${t.bar}`}
-                    style={{ width: `${jumlah > 0 ? Math.max(3, Math.min(100, (jumlah / skala) * 100)) : 0}%` }}
-                  />
-                </div>
+              <div className="mt-2 flex h-28 items-end overflow-hidden rounded-md bg-surface-sunken">
+                <div
+                  className={`w-full rounded-t-[4px] ${t.isi}`}
+                  style={{ height: `${tinggi}%` }}
+                />
               </div>
+              <span className="mt-2 flex items-center gap-1.5 text-xs font-medium text-content-secondary">
+                <span
+                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-[10px] font-semibold tabular-nums text-content-tertiary"
+                  aria-hidden
+                >
+                  {i + 1}
+                </span>
+                <span className="min-w-0 leading-tight">{t.label}</span>
+              </span>
+              <span className="mt-0.5 pl-[22px] text-[11px] tabular-nums text-content-tertiary">
+                {persen === null ? "dasar" : `${persen}% JF`}
+              </span>
             </li>
           );
         })}

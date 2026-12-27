@@ -33,6 +33,8 @@ import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
+import { KalenderKenaikan } from "./kalender-kenaikan";
+import { KomposisiJenjang } from "./komposisi-jenjang";
 
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import {
@@ -121,6 +123,7 @@ export default async function PakPage({
           { label: "Layak 4–6 Bln", value: ringkasan.layak6Bulan },
           { label: "Data Belum Lengkap", value: ringkasan.dataTidakLengkap },
         ]}
+        aside={<KalenderKenaikan counts={distribusiBulan} tahun={tahun} />}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -137,7 +140,10 @@ export default async function PakPage({
           description={`Jumlah pegawai per bulan proyeksi — tahun ${tahun}.`}
         >
           {distribusiBulan.some((n) => n > 0) ? (
-            <DistribusiBulanChart counts={distribusiBulan} tahun={tahun} />
+            <>
+              <DistribusiBulanChart counts={distribusiBulan} tahun={tahun} />
+              <KomposisiJenjang baris={hasil.baris} />
+            </>
           ) : (
             <div className="flex h-[240px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-surface-sunken/50 px-6 text-center">
               <p className="text-sm font-medium text-content-secondary">

@@ -1,7 +1,8 @@
 import type { EChartOption } from "@/presentation/components/charts/echart";
 import {
   fmtAngka,
-  gradienBatang,
+  garisBantu,
+  garisReferensi,
   isiTooltip,
   tooltipMenara,
   type ChartTokens,
@@ -9,6 +10,8 @@ import {
 import type { RankingBaris } from "@/core/use-cases/kelayakan/RankingKelayakan";
 
 const PANJANG_NAMA = 22;
+/** Panjang nama di label sumbu: lebih pendek di layar sempit supaya batang tetap terbaca. */
+export const PANJANG_NAMA_SEMPIT = 12;
 
 /** Potong nama panjang supaya label sumbu tidak memakan lebar batang di layar sempit. */
 export function potongNama(nama: string, maks = PANJANG_NAMA): string {
@@ -17,16 +20,13 @@ export function potongNama(nama: string, maks = PANJANG_NAMA): string {
   return bersih.length > maks ? `${bersih.slice(0, maks - 1).trimEnd()}…` : bersih;
 }
 
-/** Panjang nama di label sumbu: lebih pendek di layar sempit supaya batang tetap terbaca. */
-export const PANJANG_NAMA_SEMPIT = 12;
-
 /**
- * Option murni (tanpa DOM) top-10 skor kelayakan — rank 1 di atas (yAxis
- * inverse). Hanya rank 1 yang amber (satu hal untuk dilihat); sisanya navy,
- * bergradien dengan ujung membulat di atas lajur hangat. Lencana peringkat
- * di label sumbu memakai warna podium InsightBand (emas, navy, terakota);
- * skor tercetak di ujung batang. Garis putus coral menandai rata-rata seluruh
- * pegawai dinilai.
+ * Option murni (tanpa DOM) top-10 skor kelayakan sebagai lollipop: tangkai
+ * tipis dari nol dan titik bercincin di skor, rank 1 di atas (yAxis
+ * inverse). Hanya rank 1 yang amber (satu hal untuk dilihat); sisanya navy.
+ * Lencana peringkat di label sumbu memakai warna podium (emas, navy,
+ * terakota); skor tercetak di kanan titik. Garis referensi putus-putus
+ * berwarna teks sekunder menandai rata-rata seluruh pegawai dinilai.
  */
 export function buildTopSkorOption(
   top10: RankingBaris[],
@@ -46,6 +46,9 @@ export function buildTopSkorOption(
     fontSize: 10,
     fontWeight: 700,
   });
+  const warnaRank = (rank: number) => (rank === 1 ? t.seri[1] : t.seri[0]);
+  const label = top10.map((b) => `{${lencana(b.rank)}|${b.rank}} {nama|${potongNama(b.namaLengkap, panjangNama)}}`);
+
   return {
     textStyle: { fontFamily: t.font },
     tooltip: {
@@ -59,13 +62,9 @@ export function buildTopSkorOption(
         return isiTooltip(
           `#${b.rank} ${b.namaLengkap}`,
           [
+            { warna: warnaRank(b.rank), label: "Total poin", nilai: fmtAngka(b.totalPoin) },
             {
-              warna: b.rank === 1 ? t.seri[1] : t.seri[0],
-              label: "Total poin",
-              nilai: fmtAngka(b.totalPoin),
-            },
-            {
-              warna: t.seri[3],
+              warna: t.teksSekunder,
               label: "Terhadap rata-rata",
               nilai: `${selisih >= 0 ? "+" : "−"}${fmtAngka(Math.abs(selisih), 1)}`,
             },
@@ -74,19 +73,20 @@ export function buildTopSkorOption(
         );
       },
     },
-    grid: { left: 4, right: 36, top: 8, bottom: 26, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
+    grid: { left: 4, right: 32, top: 8, bottom: 26, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
     xAxis: {
       type: "value",
+      min: 0,
       axisLabel: { show: false },
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: t.garis, type: "dashed" } },
+      splitLine: garisBantu(t),
       splitNumber: 4,
     },
     yAxis: {
       type: "category",
       inverse: true,
-      data: top10.map((b) => `{${lencana(b.rank)}|${b.rank}} {nama|${potongNama(b.namaLengkap, panjangNama)}}`),
+      data: label,
       axisTick: { show: false },
       axisLine: { show: false },
       axisLabel: {
@@ -103,41 +103,35 @@ export function buildTopSkorOption(
     },
     series: [
       {
+        // Tangkai lollipop: batang 2 px dari nol ke skor.
+        name: "tangkai",
         type: "bar",
-        barMaxWidth: 16,
-        showBackground: true,
-        backgroundStyle: { color: t.permukaanCekung, borderRadius: 8 },
-        data: top10.map((b) => ({
-          value: b.totalPoin,
-          itemStyle: {
-            color: gradienBatang(b.rank === 1 ? t.amberTriplet : t.navyTriplet, "horizontal"),
-            borderRadius: 8,
-          },
+        barWidth: 2,
+        silent: true,
+        data: top10.map((b) => ({ value: b.totalPoin, itemStyle: { color: warnaRank(b.rank), opacity: 0.55 } })),
+        markLine: { ...garisReferensi(t, `Rata-rata ${fmtAngka(rataRata, 1)}`), data: [{ xAxis: rataRata }] },
+        animationDuration: 600,
+      },
+      {
+        // Kepala lollipop: titik 12 px bercincin permukaan 2 px.
+        name: "Total poin",
+        type: "scatter",
+        symbolSize: 12,
+        data: top10.map((b, i) => ({
+          value: [b.totalPoin, label[i] ?? ""],
+          itemStyle: { color: warnaRank(b.rank), borderColor: t.permukaan, borderWidth: 2 },
         })),
         label: {
           show: true,
           position: "right",
-          distance: 6,
+          distance: 8,
           color: t.teks,
           fontWeight: 600,
           fontSize: 12,
-          formatter: (p) => fmtAngka(Number(p.value)),
+          formatter: (p) => fmtAngka(Number(Array.isArray(p.value) ? p.value[0] : p.value)),
         },
-        markLine: {
-          symbol: "none",
-          silent: true,
-          lineStyle: { type: "dashed", color: t.seri[3], width: 1.5 },
-          label: {
-            // yAxis inverse: ujung "end" garis vertikal ada di bawah plot.
-            position: "end",
-            formatter: `Rata-rata ${fmtAngka(rataRata, 1)}`,
-            color: t.teksSekunder,
-            fontSize: 11,
-          },
-          data: [{ xAxis: rataRata }],
-        },
+        z: 3,
         animationDuration: 600,
-        animationEasing: "cubicOut",
       },
     ],
   };

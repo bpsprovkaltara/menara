@@ -54,6 +54,10 @@ vi.mock("../src/app/(dashboard)/perencanaan/penempatan/papan-penempatan-view", (
 vi.mock("../src/app/(dashboard)/perencanaan/proyeksi/proyeksi-matrix", () => ({
   ProyeksiMatrix: () => "[matrix]",
 }));
+vi.mock("../src/app/(dashboard)/perencanaan/grafik-perencanaan", () => ({
+  AlurPegawaiChart: () => "[alur]",
+  SelisihSatkerChart: () => "[selisih]",
+}));
 
 import PerencanaanPage from "../src/app/(dashboard)/perencanaan/page";
 import PetaJabatanPage from "../src/app/(dashboard)/perencanaan/peta-jabatan/page";
@@ -301,6 +305,10 @@ describe("PerencanaanPage (ringkasan ABK)", () => {
     expect(html).toContain("Tugas belajar");
     expect(html).toContain("Konflik satuan kerja");
     expect(html).toContain('href="/perencanaan/peta-jabatan?status=TUGAS_BELAJAR&amp;tahun=2026"');
+    // Infografis: batang tersegmen kursi di hero, air terjun alur, dan selisih per satker.
+    expect(html).toContain("Kursi kebutuhan");
+    expect(html).toContain("[alur]");
+    expect(html).toContain("[selisih]");
   });
 
   it("tabel konsolidasi: baris satker urut gap terbesar, selisih bertanda, drill ke Peta Jabatan", async () => {

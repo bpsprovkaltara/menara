@@ -125,3 +125,28 @@ export function fmtAngka(n: number, desimal = 0): string {
     maximumFractionDigits: desimal,
   });
 }
+
+/** Sudut ujung data batang (px): membulat di ujung data, persegi di garis dasar. */
+export const RADIUS_UJUNG = 4;
+
+/** Garis bantu: hairline solid satu langkah dari permukaan, tidak bersaing dengan data. */
+export function garisBantu(t: ChartTokens) {
+  return { lineStyle: { color: t.garis, width: 1, type: "solid" as const } };
+}
+
+/**
+ * Garis referensi (rata-rata, kebutuhan, target): 1,5 px putus-putus dalam
+ * warna teks sekunder, bukan warna seri, berujung nama dan angka.
+ */
+export function garisReferensi(
+  t: ChartTokens,
+  label: string,
+  posisi: "end" | "insideEndTop" | "insideStartTop" = "end",
+) {
+  return {
+    symbol: "none" as const,
+    silent: true,
+    lineStyle: { type: [6, 4] as number[], color: t.teksSekunder, width: 1.5 },
+    label: { position: posisi, formatter: label, color: t.teksSekunder, fontSize: 11 },
+  };
+}

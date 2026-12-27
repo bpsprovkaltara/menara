@@ -21,24 +21,19 @@
  *             di Sistem › Referensi ABK), lalu
  *             InsightBand: persen pemenuhan, kalimat takeaway dari
  *             `ringkasHeadlineAbk` (arah + satker dengan gap terbesar), chip
- *             komposisi non-nol (terpetakan / kurang) yang disambung — di
- *             baris yang sama, sesudah pemisah tipis — chip kebocoran non-nol
- *             yang bisa diklik (tugas belajar, status belum lengkap, belum
- *             terpetakan, konflik).
- *             Kebocoran tidak dipasang di kolom `aside` karena dua chip di
- *             tepi kanan menyisakan lubang selebar setengah kartu; kolom itu
- *             diisi infografis `RantaiPemenuhan` (pegawai aktif → tersedia →
- *             mengisi formasi, dengan penanda kebutuhan) yang menggambar
- *             persen di kiri sebagai jarak. Di bawahnya
- *             satu kartu tabel tanpa judul: baris satker dengan agregat gap,
- *             tautan drill ke Peta Jabatan untuk breakdown per jabatan. Tanpa
- *             chart ECharts, tanpa tabel validasi terpisah.
+ *             kebocoran non-nol yang bisa diklik (tugas belajar, status belum
+ *             lengkap, belum terpetakan, konflik), dan di kolom `aside`
+ *             batang tersegmen `KomposisiKursi` (terisi formasi, belum
+ *             terpetakan, konflik, kursi kosong berarsir) yang menggantikan
+ *             chip komposisi. Di bawahnya dua grafik berdampingan: air terjun
+ *             alur pegawai aktif → mengisi formasi dengan garis kebutuhan,
+ *             dan batang divergen selisih per satker. Lalu satu kartu tabel
+ *             tanpa judul: baris satker dengan agregat gap, tautan drill ke
+ *             Peta Jabatan untuk breakdown per jabatan.
  *             Multi-tahun di /perencanaan/proyeksi.
- * FORM        InsightBand di atas, satu kartu tabel di bawah — pola yang sama
- *             dipakai modul lain. Komposisi kebutuhan dan kebocoran rantai
- *             rekonsiliasi berbagi satu deret chip; tabel selisih per satker
- *             flat, tanpa judul kartu karena breakdown per jabatan sudah
- *             dipindah ke Peta Jabatan.
+ * FORM        InsightBand di atas, dua grafik, satu kartu tabel di bawah.
+ *             Tabel selisih per satker flat, tanpa judul kartu karena
+ *             breakdown per jabatan sudah dipindah ke Peta Jabatan.
  * FINISH      unreviewed and undocumented is unfinished; this build ends with
  *             the finish review, the verdict, and DESIGN.md
  */
@@ -52,13 +47,17 @@ import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { InsightBand } from "@/presentation/components/app/insight-band";
-import { KebocoranChips, RantaiPemenuhan } from "./rantai-rekonsiliasi";
+import { KebocoranChips, KomposisiKursi } from "./rantai-rekonsiliasi";
+import { AlurPegawaiChart, SelisihSatkerChart } from "./grafik-perencanaan";
+import { labelSingkatSatker } from "@/shared/utils/satker";
 import {
   hitungRantaiRekonsiliasi,
   ringkasHeadlineAbk,
   ringkasKomposisiFormasi,
   ringkasKonsolidasiSatker,
-  skalaRantaiPemenuhan,
+  blokKursiKebutuhan,
+  langkahAlurPegawai,
+  selisihPerSatker,
 } from "./abk-presenters";
 import { TabelKonsolidasiSatker } from "./tabel-konsolidasi-satker";
 import { ImportAbkDialog } from "./referensi-abk-header";
@@ -93,11 +92,13 @@ export default async function PerencanaanPage({
       konflik: total.konflik,
     })?.persen ?? 0;
   const rantai = hitungRantaiRekonsiliasi(total);
-  const skalaRantai = skalaRantaiPemenuhan(rantai);
   const komposisi = ringkasKomposisiFormasi(total);
   const headline = ringkasHeadlineAbk(rekap.baris, tahun);
   const adaKebocoran = rantai.luruh.some((l) => l.nilai > 0);
   const konsolidasi = ringkasKonsolidasiSatker(rekap.baris);
+  const blokKursi = blokKursiKebutuhan(komposisi);
+  const langkahAlur = langkahAlurPegawai(rantai);
+  const selisihSatker = selisihPerSatker(rekap.baris, labelSingkatSatker);
 
   return (
     <div className="space-y-6">
@@ -160,23 +161,32 @@ export default async function PerencanaanPage({
             value={persenTerpenuhi}
             valueSuffix="% terpenuhi"
             headline={headline.teks}
-            // Segmen `belum` dan `konflik` sengaja tidak jadi chip statis:
-            // angkanya persis sama dengan chip kebocoran yang bisa diklik di
-            // deret yang sama, jadi menampilkan keduanya berarti dua chip
-            // berlabel dan berangka identik bersebelahan.
-            chips={komposisi.segmen
-              .filter(
-                (s) =>
-                  s.jumlah > 0 && (s.kode === "terpetakan" || s.kode === "kurang"),
-              )
-              .map((s) => ({ label: s.label, value: s.jumlah }))}
+            // Komposisi kursi pindah ke batang tersegmen di `aside`; deret chip
+            // tinggal kebocoran yang bisa diklik ke Peta Jabatan.
             chipsExtra={
               adaKebocoran ? (
-                <KebocoranChips luruh={rantai.luruh} tahun={tahun} />
+                <KebocoranChips luruh={rantai.luruh} tahun={tahun} pemisah={false} />
               ) : undefined
             }
-            aside={<RantaiPemenuhan skala={skalaRantai} />}
+            aside={<KomposisiKursi blok={blokKursi} kebutuhan={total.kebutuhan} />}
           />
+
+          <div className="grid gap-4 lg:grid-cols-5">
+            <SectionCard
+              className="lg:col-span-3"
+              title="Alur Pegawai ke Formasi"
+              description="Dari pegawai aktif sampai kursi formasi yang terisi."
+            >
+              <AlurPegawaiChart langkah={langkahAlur} kebutuhan={total.kebutuhan} />
+            </SectionCard>
+            <SectionCard
+              className="lg:col-span-2"
+              title="Selisih per Satker"
+              description="Kebutuhan dikurangi pegawai tersedia."
+            >
+              <SelisihSatkerChart data={selisihSatker} />
+            </SectionCard>
+          </div>
 
           <TabelKonsolidasiSatker rows={konsolidasi} tahun={tahun} />
         </>

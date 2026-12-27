@@ -2,18 +2,25 @@ import type { EChartOption } from "@/presentation/components/charts/echart";
 import { hslUntukECharts } from "@/presentation/components/charts/chart-color";
 import {
   fmtAngka,
-  gradienBatang,
+  garisBantu,
   isiTooltip,
+  RADIUS_UJUNG,
   tooltipMenara,
   type ChartTokens,
 } from "@/presentation/components/charts/chart-theme";
 import { NAMA_BULAN } from "@/shared/utils/pak";
 
+/** Jumlah berjalan per bulan: berapa pegawai sudah mencapai batas atas sampai bulan itu. */
+export function kumulatifBulanan(counts: number[]): number[] {
+  let jalan = 0;
+  return counts.map((n) => (jalan += n));
+}
+
 /**
- * Option murni (tanpa DOM) untuk distribusi bulan kenaikan pangkat. Batang
- * navy bergradien dengan sudut atas membulat di atas lajur abu hangat; bulan
- * puncak diberi amber supaya bulan tersibuk langsung terlihat. Angka tercetak
- * di atas batang non-nol, jadi label sumbu Y tidak perlu tampil.
+ * Option murni (tanpa DOM) distribusi bulan kenaikan pangkat: kolom navy per
+ * bulan dan garis amber kumulatif pada sumbu yang sama (keduanya jumlah
+ * pegawai, jadi satu sumbu). Hanya kolom bulan tersibuk dan ujung garis yang
+ * diberi label; sisanya lewat tooltip, supaya angka tidak memenuhi tiap titik.
  */
 export function buildDistribusiBulanOption(
   counts: number[],
@@ -21,7 +28,8 @@ export function buildDistribusiBulanOption(
   t: ChartTokens,
 ): EChartOption {
   const puncak = Math.max(0, ...counts);
-  const adalahPuncak = (n: number) => puncak > 0 && n === puncak;
+  const iPuncak = puncak > 0 ? counts.indexOf(puncak) : -1;
+  const kumulatif = kumulatifBulanan(counts);
   const bulanPendek = NAMA_BULAN.slice(1).map((b) => b.slice(0, 3));
 
   return {
@@ -36,21 +44,17 @@ export function buildDistribusiBulanOption(
       formatter: (params) => {
         const p = Array.isArray(params) ? params[0] : params;
         const i = p?.dataIndex ?? 0;
-        const jumlah = counts[i] ?? 0;
         return isiTooltip(
           `${NAMA_BULAN[i + 1]} ${tahun}`,
           [
-            {
-              warna: adalahPuncak(jumlah) ? t.seri[1] : t.seri[0],
-              label: "Diproyeksikan naik",
-              nilai: `${fmtAngka(jumlah)} pegawai`,
-            },
+            { warna: t.seri[0], label: "Naik bulan ini", nilai: `${fmtAngka(counts[i] ?? 0)} pegawai` },
+            { warna: t.seri[1], label: "Kumulatif", nilai: `${fmtAngka(kumulatif[i] ?? 0)} pegawai` },
           ],
-          adalahPuncak(jumlah) ? "Bulan tersibuk" : undefined,
+          i === iPuncak ? "Bulan tersibuk" : undefined,
         );
       },
     },
-    grid: { left: 4, right: 4, top: 24, bottom: 4, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
+    grid: { left: 4, right: 16, top: 28, bottom: 4, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
     xAxis: {
       type: "category",
       data: bulanPendek,
@@ -60,37 +64,54 @@ export function buildDistribusiBulanOption(
     },
     yAxis: {
       type: "value",
-      axisLabel: { show: false },
+      axisLabel: { color: t.teksTersier, fontSize: 11 },
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: t.garis, type: "dashed" } },
-      splitNumber: 3,
+      splitLine: garisBantu(t),
+      splitNumber: 4,
       minInterval: 1,
     },
     series: [
       {
+        name: "Naik bulan ini",
         type: "bar",
-        barMaxWidth: 28,
-        barCategoryGap: "38%",
-        showBackground: true,
-        backgroundStyle: { color: t.permukaanCekung, borderRadius: [6, 6, 0, 0] },
-        data: counts.map((n) => ({
+        barMaxWidth: 20,
+        data: counts.map((n, i) => ({
           value: n,
-          itemStyle: {
-            color: gradienBatang(adalahPuncak(n) ? t.amberTriplet : t.navyTriplet, "vertikal"),
-            borderRadius: [6, 6, 0, 0],
-          },
+          itemStyle: { color: t.seri[0], borderRadius: [RADIUS_UJUNG, RADIUS_UJUNG, 0, 0] },
           label: {
-            show: n > 0,
+            show: i === iPuncak,
             position: "top",
             distance: 4,
-            color: adalahPuncak(n) ? t.teks : t.teksSekunder,
-            fontWeight: adalahPuncak(n) ? 600 : 500,
+            color: t.teks,
+            fontWeight: 600,
             fontSize: 11,
           },
         })),
         animationDuration: 600,
         animationEasing: "cubicOut",
+      },
+      {
+        name: "Kumulatif",
+        type: "line",
+        data: kumulatif.map((n, i) => ({
+          value: n,
+          label: {
+            show: i === kumulatif.length - 1 && n > 0,
+            position: "top",
+            color: t.teks,
+            fontWeight: 600,
+            fontSize: 11,
+          },
+        })),
+        smooth: 0.25,
+        symbol: "circle",
+        symbolSize: 8,
+        lineStyle: { width: 2, color: t.seri[1], cap: "round", join: "round" },
+        itemStyle: { color: t.seri[1], borderColor: t.permukaan, borderWidth: 2 },
+        areaStyle: { color: hslUntukECharts(t.amberTriplet, 0.1) },
+        z: 3,
+        animationDuration: 600,
       },
     ],
   };

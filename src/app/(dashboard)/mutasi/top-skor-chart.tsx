@@ -52,7 +52,7 @@ export function TopSkorChart({
     : "Top skor kelayakan kosong.";
 
   return (
-    <div ref={wadahRef} style={{ height: tinggi }}>
+    <div ref={wadahRef} data-grafik style={{ height: tinggi }}>
       {option && <EChart option={option} ariaLabel={aria} style={{ height: tinggi, width: "100%" }} />}
     </div>
   );

@@ -7,7 +7,11 @@ import { buildDistribusiBulanOption, ringkasDistribusiBulan } from "./distribusi
 
 const TINGGI = 240;
 
-/** Vertical bar jumlah pegawai per bulan proyeksi kenaikan pangkat (1–12). */
+/**
+ * Kolom pegawai per bulan proyeksi kenaikan pangkat (1–12) dengan garis
+ * kumulatif. Legenda HTML di atas grafik: dua seri, jadi identitas tidak
+ * bergantung pada warna saja.
+ */
 export function DistribusiBulanChart({
   counts,
   tahun,
@@ -21,13 +25,27 @@ export function DistribusiBulanChart({
     [counts, tahun, tokens],
   );
 
-  if (!option) return <div style={{ height: TINGGI }} aria-hidden />;
-
   return (
-    <EChart
-      option={option}
-      ariaLabel={`Distribusi bulan kenaikan pangkat. ${ringkasDistribusiBulan(counts, tahun)}`}
-      style={{ height: TINGGI, width: "100%" }}
-    />
+    <div>
+      <ul className="mb-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-content-secondary [&>li]:m-0">
+        <li className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-chart-1" aria-hidden />
+          Naik per bulan
+        </li>
+        <li className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-4 rounded-full bg-chart-2" aria-hidden />
+          Kumulatif
+        </li>
+      </ul>
+      <div data-grafik style={{ height: TINGGI }}>
+        {option && (
+          <EChart
+            option={option}
+            ariaLabel={`Distribusi bulan kenaikan pangkat. ${ringkasDistribusiBulan(counts, tahun)}`}
+            style={{ height: TINGGI, width: "100%" }}
+          />
+        )}
+      </div>
+    </div>
   );
 }

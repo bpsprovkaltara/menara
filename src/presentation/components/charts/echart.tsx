@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import * as echarts from "echarts/core";
-import { BarChart, LineChart, PieChart } from "echarts/charts";
+import { BarChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
@@ -15,15 +15,17 @@ import type {
   BarSeriesOption,
   LineSeriesOption,
   PieSeriesOption,
+  ScatterSeriesOption,
 } from "echarts/charts";
 import type { GridComponentOption, TooltipComponentOption } from "echarts/components";
 
-// Modul minimal saja (bukan echarts/all) — bar + line + pie + markline +
+// Modul minimal saja (bukan echarts/all) — bar + line + pie + scatter + markline +
 // grid + tooltip + canvas, jauh di bawah bundle penuh.
 echarts.use([
   BarChart,
   LineChart,
   PieChart,
+  ScatterChart,
   GridComponent,
   TooltipComponent,
   MarkLineComponent,
@@ -34,6 +36,7 @@ export type EChartOption = ComposeOption<
   | BarSeriesOption
   | LineSeriesOption
   | PieSeriesOption
+  | ScatterSeriesOption
   | GridComponentOption
   | TooltipComponentOption
 >;

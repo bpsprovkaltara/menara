@@ -6,8 +6,8 @@ import { Skeleton } from "@/presentation/components/ui/skeleton";
  * dan deret `KpiCard` yang tidak ada di halaman ini, dan tidak punya baris chip
  * tahun yang justru selalu tampil di sini. Bentuknya mengikuti layout nyata —
  * kartu ListToolbar (chip tahun + aksi), InsightBand (angka + kalimat + satu deret chip
- * komposisi dan chip kebocoran, dengan infografis rantai di kolom kanan), lalu
- * kartu tabel tanpa header —
+ * chip kebocoran, dengan batang kursi kebutuhan di kolom kanan), dua grafik,
+ * lalu kartu tabel tanpa header —
  * supaya tidak melompat saat data selesai dimuat.
  */
 export default function PerencanaanLoading() {
@@ -27,7 +27,7 @@ export default function PerencanaanLoading() {
       </Card>
 
       {/* InsightBand: kicker + persen + kalimat takeaway, lalu satu deret chip
-          komposisi + chip kebocoran; kolom aside berisi infografis rantai. */}
+          chip kebocoran; kolom aside berisi batang kursi kebutuhan. */}
       <div className="flex flex-col gap-6 rounded-2xl border border-border-subtle bg-surface-raised p-6 shadow-elevation-1 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div className="min-w-0 flex-1">
           <Skeleton className="h-3 w-56" />
@@ -45,6 +45,12 @@ export default function PerencanaanLoading() {
           </div>
         </div>
         <Skeleton className="h-44 w-full rounded-xl sm:w-80" />
+      </div>
+
+      {/* Dua grafik: air terjun alur pegawai dan selisih per satker. */}
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Skeleton className="h-80 rounded-2xl lg:col-span-3" />
+        <Skeleton className="h-80 rounded-2xl lg:col-span-2" />
       </div>
 
       {/* Kartu tabel tanpa header: breakdown per satuan kerja ada di barisnya. */}

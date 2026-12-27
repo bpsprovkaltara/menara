@@ -15,6 +15,8 @@ on:
       - "src/presentation/components/charts/**"
       - "src/presentation/components/app/insight-band.tsx"
       - "e2e/ringkasan-screenshot.spec.ts"
+      - "e2e/tanam-ringkasan.ts"
+      - "e2e/siapkan-db.ts"
       - "playwright.config.ts"
       - ".github/workflows/ui-screenshots.yml"
   workflow_dispatch:
@@ -101,12 +103,16 @@ jobs:
       - name: Generate Prisma client
         run: bun run db:generate
 
-      # Gambar dari build yang rusak tidak berguna; ci.yml tetap menjadi gate penuh.
+      # Gambar dari build yang rusak tidak berguna; ci.yml tetap menjadi gate penuh
+      # (coverage, integrasi, E2E) saat PR siap.
       - name: Typecheck
         run: bun run typecheck
 
       - name: Lint
         run: bun run lint --max-warnings 0
+
+      - name: Unit tests
+        run: bun run test:unit
 
       - name: Install Chromium and its missing libraries without sudo
         run: |
@@ -142,6 +148,19 @@ jobs:
           path: test-results/ringkasan-screenshots/*.png
           if-no-files-found: warn
           retention-days: 14
+
+      # Sementara: cetak PNG sebagai base64 di log supaya bisa diambil tanpa
+      # mengunduh artefak. Dihapus sebelum PR siap.
+      - name: Print screenshots as base64
+        if: always()
+        run: |
+          for f in test-results/ringkasan-screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "BEGIN-PNG $(basename "$f")"
+            base64 -w 0 "$f"
+            echo
+            echo "END-PNG"
+          done
 
       - name: Upload failure trace
         if: failure()

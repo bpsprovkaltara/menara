@@ -243,40 +243,84 @@ export function ringkasKomposisiFormasi(total: {
   return { kebutuhan: total.kebutuhan, segmen };
 }
 
-/** Satu batang infografis rantai pemenuhan di `aside` InsightBand. */
-export interface BatangRantai {
-  kode: RantaiTahap["kode"];
+/** Satu langkah grafik air terjun alur pegawai → formasi. */
+export interface LangkahAlur {
   label: string;
+  /** "total" berdiri dari nol; "kurang" melayang turun dari total berjalan. */
+  jenis: "total" | "kurang";
   nilai: number;
-  /** nilai / skala * 100; 0 bila skala 0. */
-  lebarPersen: number;
-}
-
-export interface SkalaRantaiPemenuhan {
-  batang: BatangRantai[];
-  kebutuhan: number;
-  /** Posisi penanda kebutuhan di sepanjang batang (0–100); `null` bila kebutuhan 0. */
-  penandaPersen: number | null;
+  /** Pangkal batang (0 untuk total, total berjalan − nilai untuk kurang). */
+  dasar: number;
 }
 
 /**
- * Skala bersama tiga batang rantai (pegawai aktif → tersedia → mengisi
- * formasi) dan penanda kebutuhan. `skala = max(aktif, tersedia, terpetakan,
- * kebutuhan)` supaya batang terpanjang atau penanda kebutuhan tepat 100% —
- * kasus kekurangan menampilkan penanda di kanan ujung batang, kasus kelebihan
- * menampilkannya di dalam batang.
+ * Langkah grafik air terjun dari rantai rekonsiliasi: pegawai aktif, dikurangi
+ * tugas belajar dan status belum lengkap, menjadi tersedia; dikurangi belum
+ * terpetakan dan konflik, menjadi mengisi formasi. Total memakai angka tahap
+ * apa adanya; kebocoran melayang dari total sebelumnya.
  */
-export function skalaRantaiPemenuhan(rantai: RantaiRekonsiliasi): SkalaRantaiPemenuhan {
-  const skala = Math.max(rantai.kebutuhan, ...rantai.tahap.map((t) => t.nilai), 0);
-  const persen = (n: number) => (skala === 0 ? 0 : Math.min(100, (Math.max(0, n) / skala) * 100));
-  return {
-    batang: rantai.tahap.map((t) => ({
-      kode: t.kode,
-      label: t.label,
-      nilai: t.nilai,
-      lebarPersen: persen(t.nilai),
-    })),
-    kebutuhan: rantai.kebutuhan,
-    penandaPersen: rantai.kebutuhan > 0 ? persen(rantai.kebutuhan) : null,
+export function langkahAlurPegawai(rantai: RantaiRekonsiliasi): LangkahAlur[] {
+  const [aktif, tersedia, terpetakan] = rantai.tahap;
+  const luruh = (antara: RantaiLuruh["antara"]) => rantai.luruh.filter((l) => l.antara === antara);
+  const langkah: LangkahAlur[] = [];
+  const tambahTotal = (t: RantaiTahap | undefined) => {
+    if (t) langkah.push({ label: t.label, jenis: "total", nilai: t.nilai, dasar: 0 });
+    return t?.nilai ?? 0;
   };
+  const tambahKurang = (daftar: RantaiLuruh[], mulai: number) => {
+    let jalan = mulai;
+    for (const l of daftar) {
+      const nilai = Math.min(Math.max(0, l.nilai), jalan);
+      jalan -= nilai;
+      langkah.push({ label: l.label, jenis: "kurang", nilai, dasar: jalan });
+    }
+  };
+  tambahKurang(luruh("aktif-tersedia"), tambahTotal(aktif));
+  tambahKurang(luruh("tersedia-terpetakan"), tambahTotal(tersedia));
+  tambahTotal(terpetakan);
+  return langkah;
+}
+
+/** Satu blok batang tersegmen kursi kebutuhan di `aside` InsightBand. */
+export interface BlokKursi {
+  kode: SegmenKomposisi["kode"];
+  label: string;
+  jumlah: number;
+  /** Porsi dari seluruh batang (0–100), dibulatkan. */
+  persen: number;
+}
+
+/**
+ * Blok batang tersegmen dari komposisi kebutuhan: terisi formasi, diisi
+ * pegawai yang belum terpetakan, konflik, dan kursi yang masih kurang. Segmen
+ * nol dibuang. Keseluruhan = max(kebutuhan, pegawai tersedia), mengikuti
+ * `ringkasKomposisiFormasi`.
+ */
+export function blokKursiKebutuhan(komposisi: KomposisiFormasi): BlokKursi[] {
+  const label: Record<SegmenKomposisi["kode"], string> = {
+    terpetakan: "Terisi formasi",
+    belum: "Belum terpetakan",
+    konflik: "Konflik",
+    kurang: "Kursi kosong",
+  };
+  return komposisi.segmen
+    .filter((s) => s.jumlah > 0)
+    .map((s) => ({ kode: s.kode, label: label[s.kode], jumlah: s.jumlah, persen: Math.round(s.lebarPersen) }));
+}
+
+/** Satu baris grafik selisih per satker (positif = kekurangan). */
+export interface SelisihSatker {
+  satkerId: string;
+  label: string;
+  selisih: number;
+}
+
+/** Selisih per satker untuk grafik divergen, kekurangan terbesar di atas. */
+export function selisihPerSatker(
+  baris: ReadonlyArray<{ satkerId: string; satkerNama: string; selisihRiil: number }>,
+  singkat: (nama: string) => string = (n) => n,
+): SelisihSatker[] {
+  return [...baris]
+    .sort((a, b) => b.selisihRiil - a.selisihRiil || a.satkerNama.localeCompare(b.satkerNama))
+    .map((b) => ({ satkerId: b.satkerId, label: singkat(b.satkerNama), selisih: b.selisihRiil }));
 }

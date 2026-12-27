@@ -3,11 +3,12 @@
  * Tugas Belajar) di desktop dan layar sempit, untuk review visual grafik dan
  * infografis. Bukan uji regresi piksel: gambar disimpan ke
  * `test-results/ringkasan-screenshots/` dan diunggah workflow
- * `ui-screenshots.yml` sebagai artefak. Hanya data demo sintetis dari seed;
- * tidak ada yang disimpan.
+ * `ui-screenshots.yml` sebagai artefak. Hanya data demo dan data sintetis;
+ * tidak ada yang disimpan dari UI.
  *
  * Dijalankan hanya bila `E2E_SCREENSHOTS=1` (lihat playwright.config.ts),
- * supaya suite E2E biasa tidak bertambah lama.
+ * supaya suite E2E biasa tidak bertambah lama. Mode itu juga menanam data
+ * sintetis tambahan (`tanam-ringkasan.ts`) supaya setiap grafik berisi.
  */
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -57,7 +58,7 @@ const HALAMAN: {
       await page.goto("/perencanaan");
     },
     judul: "Kondisi Formasi — Perencanaan Kebutuhan (ABK)",
-    siap: (page) => page.getByText(/Dari pegawai ke kursi formasi|ABK belum diimpor|Belum ada kebutuhan ABK/).first(),
+    siap: (page) => page.getByText(/Kursi kebutuhan|ABK belum diimpor|Belum ada kebutuhan ABK/).first(),
   },
   {
     kode: "kenaikan-pangkat",
@@ -75,30 +76,16 @@ const HALAMAN: {
   },
 ];
 
-/** Tunggu grafik ECharts melukis canvas dan font selesai dimuat. */
+/** Tunggu setiap grafik ECharts (`[data-grafik]`) melukis canvas-nya dan font selesai dimuat. */
 async function tungguGrafikSiap(page: Page): Promise<void> {
-  const main = page.locator("main");
-  const kartuGrafik = main.getByText(/^(Distribusi Bulan Kenaikan Pangkat|Top 10 Skor)/);
-  if ((await kartuGrafik.count()) > 0) {
-    // Kartu distribusi KP menampilkan keadaan kosong (tanpa canvas) bila tahun itu tanpa proyeksi.
-    await main
-      .locator("canvas")
-      .or(main.getByText(/^Belum ada pegawai yang diproyeksikan naik/))
-      .first()
-      .waitFor({ state: "visible" });
-  }
-  const font = await page.evaluate(async () => {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("[data-grafik]")].every((el) => el.querySelector("canvas")),
+  );
+  await page.evaluate(async () => {
     await document.fonts.ready;
     // Dua frame: ECharts melukis pada frame setelah setOption.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return {
-      body: getComputedStyle(document.body).fontFamily,
-      plexSiap: document.fonts.check('16px "IBM Plex Sans"'),
-      termuat: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family),
-    };
   });
-  // Diagnostik font di log CI: gambar dengan font cadangan menyesatkan review.
-  console.log(`font: ${JSON.stringify(font)}`);
 }
 
 test.describe("screenshot halaman ringkasan", () => {
