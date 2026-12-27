@@ -57,6 +57,7 @@ jobs:
         env:
           PG_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
+          echo "DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/menara" >> "$GITHUB_ENV"
           echo "TEST_DATABASE_URL=postgresql://menara:menara@127.0.0.1:${PG_PORT}/" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
