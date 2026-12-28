@@ -64,7 +64,7 @@ export default async function PesanWaPage({
                   <TableCell className="tabular-nums">{kodePendek(r.tiketId)}</TableCell>
                   <TableCell>{r.pemilikNama}</TableCell>
                   <TableCell>{r.statusTiket ? `Status: ${statusTiketLabel(r.statusTiket)}` : "Balasan petugas"}</TableCell>
-                  <TableCell>{alasanPesanWa(r.alasan, r.status)}</TableCell>
+                  <TableCell className="whitespace-normal">{alasanPesanWa(r.alasan, r.status)}</TableCell>
                 </TableRow>
               ))
             )}
