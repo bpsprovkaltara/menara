@@ -29,7 +29,8 @@ describeRunIf(databaseUrlUji)("antrean WhatsApp tiket (DB uji)", () => {
   });
 
   beforeEach(async () => {
-    await prisma.pesanWaTiket.deleteMany({ where: { tiket: { satkerId } } });
+    // Antrean dibaca se-database: pesan sisa berkas tes lain ikut terambil bila tidak dikosongkan.
+    await prisma.pesanWaTiket.deleteMany();
     ({ id: tiketId } = await new PrismaTiketStore(prisma, { catatPesanWa: true }).buatTiket({
       laci: "KONSULTASI", judul: "Uji", uraian: "Isi", pemilikPegawaiId: pemilik, dibuatOlehPegawaiId: pemilik, satkerId,
       jalur: "SATKER", dikecualikanPegawaiIds: [], lampiran: [], pada: new Date(),
