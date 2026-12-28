@@ -45,7 +45,7 @@ export function Podium({ baris }: { baris: RankingBaris[] }) {
   if (top3.length === 0) return null;
 
   return (
-    <div className="w-full sm:w-80">
+    <div className="w-full @2xl:w-80">
       <ol
         className="grid w-full list-none grid-cols-3 items-end gap-2 p-0 [&>li]:m-0"
         aria-label="Tiga skor tertinggi"

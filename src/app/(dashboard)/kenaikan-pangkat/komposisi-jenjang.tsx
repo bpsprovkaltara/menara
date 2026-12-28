@@ -22,11 +22,10 @@ export function KomposisiJenjang({ baris }: { baris: ReadonlyArray<{ jenjangNama
   const puncak = Math.max(...data.map((d) => d.jumlah));
 
   return (
-    <div className="mt-5 border-t border-border-subtle pt-4">
-      <p className="text-xs font-medium text-content-secondary">Menurut jenjang</p>
-      <ul className="mt-2 flex list-none flex-col gap-2 p-0 [&>li]:m-0">
+    <div>
+      <ul className="flex list-none flex-col gap-3 p-0 [&>li]:m-0">
         {data.map((d) => (
-          <li key={d.jenjang} className="grid grid-cols-[7.5rem_1fr_2rem] items-center gap-3 text-xs">
+          <li key={d.jenjang} className="grid grid-cols-[8.5rem_1fr_2.5rem] items-center gap-3 text-sm">
             <span className="truncate text-content-secondary">{d.jenjang}</span>
             <span className="h-2 overflow-hidden rounded-full bg-surface-sunken">
               <span

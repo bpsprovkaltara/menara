@@ -14,6 +14,8 @@ on:
       - "src/app/(dashboard)/mutasi/**"
       - "src/presentation/components/charts/**"
       - "src/presentation/components/app/insight-band.tsx"
+      - "src/presentation/components/app/panel-grafik.tsx"
+      - "src/presentation/components/patterns/list-toolbar.tsx"
       - "e2e/ringkasan-screenshot.spec.ts"
       - "e2e/tanam-ringkasan.ts"
       - "e2e/siapkan-db.ts"
@@ -149,6 +151,19 @@ jobs:
           path: test-results/ringkasan-screenshots/*.png
           if-no-files-found: warn
           retention-days: 14
+
+      # Sementara: cetak PNG sebagai base64 di log supaya bisa diambil tanpa
+      # mengunduh artefak. Dihapus sebelum PR siap.
+      - name: Print screenshots as base64
+        if: always()
+        run: |
+          for f in test-results/ringkasan-screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "BEGIN-PNG $(basename "$f")"
+            base64 -w 0 "$f"
+            echo
+            echo "END-PNG"
+          done
 
       - name: Upload failure trace
         if: failure()

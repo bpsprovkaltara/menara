@@ -89,7 +89,7 @@ const PERSEN_MIN_LABEL = 12;
 export function KomposisiKursi({ blok, kebutuhan }: { blok: BlokKursi[]; kebutuhan: number }) {
   const aria = blok.map((b) => `${b.label} ${b.jumlah} (${b.persen}%)`).join(", ");
   return (
-    <figure className="w-full rounded-xl bg-surface-sunken/70 p-4 sm:w-80">
+    <figure className="w-full rounded-xl bg-surface-sunken/70 p-4 @2xl:w-80">
       <figcaption className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium text-content-secondary">Kursi kebutuhan</span>
         <span className="tabular-nums text-content-tertiary">{kebutuhan} kursi</span>

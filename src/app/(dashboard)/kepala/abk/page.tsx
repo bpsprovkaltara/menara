@@ -56,6 +56,7 @@ export default async function KepalaAbkPage({
       <h1 className="sr-only">Kondisi Formasi Unit Saya</h1>
       {rekap.tahunTersedia.length > 0 && (
         <ListToolbar
+          rapat
           chips={
             <FilterChips
               renderLink={renderNavLink}

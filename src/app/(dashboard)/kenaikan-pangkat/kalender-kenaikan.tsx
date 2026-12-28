@@ -30,7 +30,7 @@ export function KalenderKenaikan({ counts, tahun }: { counts: number[]; tahun: n
   const total = counts.reduce((s, n) => s + n, 0);
 
   return (
-    <figure className="w-full rounded-xl bg-surface-sunken/70 p-4 sm:w-80">
+    <figure className="w-full rounded-xl bg-surface-sunken/70 p-4 @2xl:w-80">
       <figcaption className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium text-content-secondary">Kalender kenaikan {tahun}</span>
         <span className="tabular-nums text-content-tertiary">{total} pegawai</span>

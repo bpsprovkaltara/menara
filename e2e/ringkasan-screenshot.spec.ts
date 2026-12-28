@@ -21,10 +21,12 @@ const UKURAN = [
   { kode: "sempit", viewport: { width: 390, height: 844 } },
 ] as const;
 
-/** Jumlah pegawai di ringkasan toolbar Kenaikan Pangkat ("… · N pegawai diproyeksikan …"). */
+/** Jumlah pegawai di kalender kenaikan pada kartu pembuka ("Kalender kenaikan 2026 · N pegawai"). */
 async function jumlahProyeksi(page: Page): Promise<number> {
-  const teks = await page.getByText(/pegawai diproyeksikan naik pangkat$/).first().textContent();
-  return Number(/(\d+) pegawai diproyeksikan/.exec(teks ?? "")?.[1] ?? 0);
+  const kalender = page.locator("figure", { hasText: "Kalender kenaikan" }).first();
+  if ((await kalender.count()) === 0) return 0;
+  const teks = await kalender.locator("figcaption").textContent();
+  return Number(/(\d+) pegawai/.exec(teks ?? "")?.[1] ?? 0);
 }
 
 /**
@@ -116,6 +118,27 @@ test.describe("screenshot halaman ringkasan", () => {
         const berkas = path.join(FOLDER, `${halaman.kode}-${ukuran.kode}.png`);
         await page.screenshot({ path: berkas, animations: "disabled" });
         await testInfo.attach(`${halaman.kode}-${ukuran.kode}`, { path: berkas, contentType: "image/png" });
+
+        // Di desktop, potret juga panel grafik untuk setiap tab, supaya semua
+        // grafik (bukan hanya tab pertama) ikut ditinjau.
+        if (ukuran.kode === "desktop") {
+          const panel = page.locator("[data-panel-grafik]").first();
+          if ((await panel.count()) > 0) {
+            const tab = panel.getByRole("tab");
+            const jumlahTab = await tab.count();
+            for (let i = 0; i < jumlahTab; i++) {
+              await tab.nth(i).click();
+              await expect(tab.nth(i)).toHaveAttribute("data-state", "active");
+              await tungguGrafikSiap(page);
+              const berkasTab = path.join(FOLDER, `${halaman.kode}-tab-${i + 1}.png`);
+              await panel.screenshot({ path: berkasTab, animations: "disabled" });
+              await testInfo.attach(`${halaman.kode}-tab-${i + 1}`, {
+                path: berkasTab,
+                contentType: "image/png",
+              });
+            }
+          }
+        }
 
         // DESIGN.md: tidak ada isi yang melebar ke samping di 390 px. <main>
         // memakai overflow-x-hidden, jadi luapan akan terpotong diam-diam.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { RingkasanKenaikanPangkatResult } from "@/core/use-cases/pak/RingkasanKenaikanPangkat";
 
 /**
@@ -27,8 +28,11 @@ export function persenDariJf(jumlah: number, totalJf: number): number | null {
  */
 export function KpPipeline({
   ringkasan,
+  hrefTahap = {},
 }: {
   ringkasan: RingkasanKenaikanPangkatResult;
+  /** Tautan per tahap ke daftar usulan terfilter (mis. siapUsul → status=SIAP_USUL). */
+  hrefTahap?: Partial<Record<(typeof TAHAPAN)[number]["kunci"], string>>;
 }) {
   const skala = Math.max(1, ...TAHAPAN.map((t) => ringkasan[t.kunci]));
   const hambatan = [
@@ -49,7 +53,7 @@ export function KpPipeline({
               <span className="text-center text-2xl font-semibold text-content-primary">
                 {jumlah}
               </span>
-              <div className="mt-2 flex h-28 items-end overflow-hidden rounded-md bg-surface-sunken">
+              <div className="mt-2 flex h-32 items-end overflow-hidden rounded-md bg-surface-sunken">
                 <div
                   className={`w-full rounded-t-[4px] ${t.isi}`}
                   style={{ height: `${tinggi}%` }}
@@ -62,7 +66,16 @@ export function KpPipeline({
                 >
                   {i + 1}
                 </span>
-                <span className="min-w-0 leading-tight">{t.label}</span>
+                {hrefTahap[t.kunci] ? (
+                  <Link
+                    href={hrefTahap[t.kunci]!}
+                    className="min-w-0 leading-tight text-primary underline-offset-2 hover:underline"
+                  >
+                    {t.label}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 leading-tight">{t.label}</span>
+                )}
               </span>
               <span className="mt-0.5 pl-[22px] text-[11px] tabular-nums text-content-tertiary">
                 {persen === null ? "dasar" : `${persen}% JF`}

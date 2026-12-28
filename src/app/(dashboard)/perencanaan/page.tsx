@@ -15,7 +15,7 @@
  *             dan mendarat di Peta Jabatan terfilter — lalu, di kartu tepat di
  *             bawahnya, drill dari baris satker mana pun ke breakdown per
  *             jabatan di Peta Jabatan.
- * FIRST VIEW  h1 sr-only + ListToolbar (chips tahun, kondisi per
+ * FIRST VIEW  h1 sr-only + ListToolbar rapat satu baris (chips tahun, kondisi per
  *             tanggal acuan di ringkasan, tautan Referensi ABK; Pemetaan
  *             Nama dan Import ABK tinggal di empty state ABK belum diimpor dan
  *             di Sistem › Referensi ABK), lalu
@@ -25,13 +25,13 @@
  *             lengkap, belum terpetakan, konflik), dan di kolom `aside`
  *             batang tersegmen `KomposisiKursi` (terisi formasi, belum
  *             terpetakan, konflik, kursi kosong berarsir) yang menggantikan
- *             chip komposisi. Di bawahnya dua grafik berdampingan: air terjun
- *             alur pegawai aktif → mengisi formasi dengan garis kebutuhan,
- *             dan batang divergen selisih per satker. Lalu satu kartu tabel
+ *             chip komposisi. Di sebelahnya (layar lebar) satu PanelGrafik
+ *             bertab: air terjun alur pegawai aktif → mengisi formasi dengan
+ *             garis kebutuhan, dan batang divergen selisih per satker. Lalu satu kartu tabel
  *             tanpa judul: baris satker dengan agregat gap, tautan drill ke
  *             Peta Jabatan untuk breakdown per jabatan.
  *             Multi-tahun di /perencanaan/proyeksi.
- * FORM        InsightBand di atas, dua grafik, satu kartu tabel di bawah.
+ * FORM        InsightBand + PanelGrafik dalam satu baris, satu kartu tabel di bawah.
  *             Tabel selisih per satker flat, tanpa judul kartu karena
  *             breakdown per jabatan sudah dipindah ke Peta Jabatan.
  * FINISH      unreviewed and undocumented is unfinished; this build ends with
@@ -47,6 +47,7 @@ import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { InsightBand } from "@/presentation/components/app/insight-band";
+import { PanelGrafik } from "@/presentation/components/app/panel-grafik";
 import { KebocoranChips, KomposisiKursi } from "./rantai-rekonsiliasi";
 import { AlurPegawaiChart, SelisihSatkerChart } from "./grafik-perencanaan";
 import { labelSingkatSatker } from "@/shared/utils/satker";
@@ -104,6 +105,7 @@ export default async function PerencanaanPage({
     <div className="space-y-6">
       <h1 className="sr-only">Kondisi Formasi — Perencanaan Kebutuhan (ABK)</h1>
       <ListToolbar
+        rapat
         chips={
           rekap.tahunTersedia.length > 0 ? (
             <FilterChips
@@ -156,36 +158,42 @@ export default async function PerencanaanPage({
         </SectionCard>
       ) : (
         <>
-          <InsightBand
-            kicker={`Pemenuhan formasi · ${tahun}`}
-            value={persenTerpenuhi}
-            valueSuffix="% terpenuhi"
-            headline={headline.teks}
-            // Komposisi kursi pindah ke batang tersegmen di `aside`; deret chip
-            // tinggal kebocoran yang bisa diklik ke Peta Jabatan.
-            chipsExtra={
-              adaKebocoran ? (
-                <KebocoranChips luruh={rantai.luruh} tahun={tahun} pemisah={false} />
-              ) : undefined
-            }
-            aside={<KomposisiKursi blok={blokKursi} kebutuhan={total.kebutuhan} />}
-          />
-
-          <div className="grid gap-4 lg:grid-cols-5">
-            <SectionCard
-              className="lg:col-span-3"
-              title="Alur Pegawai ke Formasi"
-              description="Dari pegawai aktif sampai kursi formasi yang terisi."
-            >
-              <AlurPegawaiChart langkah={langkahAlur} kebutuhan={total.kebutuhan} />
-            </SectionCard>
-            <SectionCard
-              className="lg:col-span-2"
-              title="Selisih per Satker"
-              description="Kebutuhan dikurangi pegawai tersedia."
-            >
-              <SelisihSatkerChart data={selisihSatker} />
-            </SectionCard>
+          {/* Kartu pembuka dan panel grafik bertab berdampingan, supaya
+              tabel satker langsung terlihat. */}
+          <div className="grid gap-4 lg:grid-cols-12">
+            <InsightBand
+              className="lg:col-span-5"
+              kicker={`Pemenuhan formasi · ${tahun}`}
+              value={persenTerpenuhi}
+              valueSuffix="% terpenuhi"
+              headline={headline.teks}
+              // Komposisi kursi pindah ke batang tersegmen di `aside`; deret chip
+              // tinggal kebocoran yang bisa diklik ke Peta Jabatan.
+              chipsExtra={
+                adaKebocoran ? (
+                  <KebocoranChips luruh={rantai.luruh} tahun={tahun} pemisah={false} />
+                ) : undefined
+              }
+              aside={<KomposisiKursi blok={blokKursi} kebutuhan={total.kebutuhan} />}
+            />
+            <PanelGrafik
+              className="lg:col-span-7"
+              judul="Analisis formasi"
+              tab={[
+                {
+                  id: "alur",
+                  label: "Alur pegawai",
+                  keterangan: "Dari pegawai aktif sampai kursi formasi yang terisi.",
+                  isi: <AlurPegawaiChart langkah={langkahAlur} kebutuhan={total.kebutuhan} />,
+                },
+                {
+                  id: "satker",
+                  label: "Selisih per satker",
+                  keterangan: "Kebutuhan dikurangi pegawai tersedia.",
+                  isi: <SelisihSatkerChart data={selisihSatker} />,
+                },
+              ]}
+            />
           </div>
 
           <TabelKonsolidasiSatker rows={konsolidasi} tahun={tahun} />
