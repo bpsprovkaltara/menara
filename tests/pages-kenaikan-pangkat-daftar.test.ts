@@ -200,7 +200,7 @@ describe("PakPage (/kenaikan-pangkat)", () => {
     const html = await renderPage(PakPage, { searchParams: searchParamsOf() });
     expect(mocks.daftar).toHaveBeenCalledWith(TAHUN);
     expect(mocks.ringkasan).toHaveBeenCalledWith(TAHUN);
-    expect(html).toContain(`[band]KENAIKAN PANGKAT — ${TAHUN}|2|`);
+    expect(html).toContain(`[band]Kenaikan pangkat · ${TAHUN}|2|`);
     expect(html).toContain("Memenuhi AK=7");
     expect(html).toContain("Layak ≤ 3 Bln=2");
     expect(html).toContain("Data Belum Lengkap=9");

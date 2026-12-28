@@ -46,7 +46,7 @@ export function KpPipeline({
           const tinggi = jumlah > 0 ? Math.max(4, (jumlah / skala) * 100) : 0;
           return (
             <li key={t.kunci} className="flex min-w-0 flex-col items-stretch">
-              <span className="text-center font-display text-2xl font-semibold text-content-primary">
+              <span className="text-center text-2xl font-semibold text-content-primary">
                 {jumlah}
               </span>
               <div className="mt-2 flex h-28 items-end overflow-hidden rounded-md bg-surface-sunken">

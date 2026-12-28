@@ -72,7 +72,7 @@ const HALAMAN: {
       await page.goto("/mutasi");
     },
     judul: "Mutasi & Tugas Belajar",
-    siap: (page) => page.getByText(/PERIODE|Belum ada penilaian kelayakan/).first(),
+    siap: (page) => page.getByText(/Skor tertinggi|Belum ada penilaian untuk periode ini|Belum ada penilaian kelayakan/).first(),
   },
 ];
 

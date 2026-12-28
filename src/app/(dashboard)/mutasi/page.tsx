@@ -252,7 +252,7 @@ export default async function MutasiPage({
       />
 
       <InsightBand
-        kicker={`${modul === "mutasi" ? "MUTASI" : "TUGAS BELAJAR"} — PERIODE ${periode}`}
+        kicker={`${modul === "mutasi" ? "Mutasi" : "Tugas belajar"} · periode ${periode}`}
         value={teratas ? teratas.totalPoin : 0}
         headline={
           teratas ? (

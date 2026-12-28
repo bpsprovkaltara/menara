@@ -6,13 +6,13 @@ import { cn } from "@/presentation/lib/utils";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { fadeUp, staggerContainer, staggerItem, transitionEnter } from "@/shared/lib/motion";
 
-const CHIP_TINT = ["bg-brand-primary/10 text-brand-primary", "bg-brand-accent/15 text-content-accent"];
-
 /**
- * Babak pembuka tiap modul: kicker + angka besar count-up + kalimat takeaway,
- * dengan chip ringkasan dan slot aside opsional (podium, dsb). Varian card
- * terang beraksen amber — beda dari gradient gelap DashboardHero, supaya
- * hero dashboard utama tetap paling "spesial".
+ * Babak pembuka tiap halaman ringkasan modul. Kartu putih polos (tanpa garis
+ * aksen di tepi): label kecil bertitik amber, angka utama dalam IBM Plex Sans
+ * yang sama dengan teks lain (bukan font display), kalimat takeaway, tautan
+ * kerja opsional, dan kolom `aside` untuk infografis. Angka pendukung tidak
+ * lagi berupa pil warna-warni, melainkan satu strip statistik di kaki kartu:
+ * label di atas, angka di bawah, dipisah garis tipis.
  */
 export function InsightBand({
   kicker,
@@ -24,79 +24,56 @@ export function InsightBand({
   aside,
   className,
 }: {
+  /** Label kecil di atas angka, dalam sentence case (mis. "Pemenuhan formasi · 2026"). */
   kicker: string;
   value: number;
   valueSuffix?: string;
   headline: ReactNode;
+  /** Angka pendukung; tampil sebagai strip statistik di kaki kartu. */
   chips?: { label: string; value: ReactNode }[];
   /**
-   * Elemen tambahan di deret chip yang sama — mis. chip yang bisa diklik ke
-   * antrean kerja. Dipisahkan sendiri dari `chips` karena `chips` adalah angka
-   * statis bertint, sedangkan slot ini boleh membawa markup sendiri (tautan,
-   * pemisah). Dipakai kalau chip tambahan itu satu napas dengan chip angka;
-   * kalau isinya blok tersendiri, pakai `aside`.
+   * Elemen tambahan di bawah kalimat takeaway — mis. tautan ke antrean kerja.
+   * Boleh membawa markup sendiri (tautan, pemisah).
    */
   chipsExtra?: ReactNode;
   aside?: ReactNode;
   className?: string;
 }) {
   const display = useCountUp(value);
+  const adaStatistik = Boolean(chips && chips.length > 0);
 
   return (
-    <motion.div
+    <motion.section
+      aria-label={kicker}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border-subtle bg-[hsl(var(--surface-raised))] p-6 shadow-elevation-1 sm:p-8",
+        "overflow-hidden rounded-2xl border border-border-subtle bg-[hsl(var(--surface-raised))] shadow-elevation-1",
         className
       )}
       variants={fadeUp}
       initial="hidden"
       animate="visible"
     >
-      <span className="absolute inset-y-0 left-0 w-1 bg-brand-accent" aria-hidden />
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+          <p className="inline-flex items-center gap-2 text-sm font-medium text-content-secondary">
+            <span className="h-2 w-2 rounded-full bg-brand-accent" aria-hidden />
             {kicker}
           </p>
-          <p className="mt-1 font-display text-5xl font-semibold tabular-nums text-content-primary">
-            {display}
+          <p className="mt-3 flex items-baseline gap-2 font-sans text-content-primary">
+            <span className="text-6xl font-semibold leading-none tracking-tight">{display}</span>
             {valueSuffix && (
-              <span className="ml-1.5 text-lg font-medium text-content-tertiary">
-                {valueSuffix}
-              </span>
+              <span className="text-xl font-medium text-content-secondary">{valueSuffix}</span>
             )}
           </p>
-          <p className="mt-2 max-w-prose text-sm text-content-secondary">
+          <p className="mt-3 max-w-prose text-sm leading-relaxed text-content-secondary">
             {headline}
           </p>
-          {((chips && chips.length > 0) || chipsExtra) && (
-            <motion.div
-              className="mt-4 flex flex-wrap gap-2"
-              variants={staggerContainer}
-              initial="hidden"
-              animate="visible"
-            >
-              {chips?.map((c, i) => (
-                <motion.span
-                  key={c.label}
-                  variants={staggerItem}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-                    CHIP_TINT[i % CHIP_TINT.length]
-                  )}
-                >
-                  {c.label}
-                  <span className="tabular-nums font-semibold">{c.value}</span>
-                </motion.span>
-              ))}
-              {chipsExtra}
-            </motion.div>
-          )}
+          {chipsExtra && <div className="mt-4 flex flex-wrap items-center gap-2">{chipsExtra}</div>}
         </div>
         {aside && (
           <motion.div
             className="shrink-0"
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ ...transitionEnter, delay: 0.04 }}
           >
@@ -104,6 +81,31 @@ export function InsightBand({
           </motion.div>
         )}
       </div>
-    </motion.div>
+      {adaStatistik && (
+        <motion.dl
+          className="grid grid-cols-2 border-t border-border-subtle bg-surface-sunken/40 sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+        >
+          {chips?.map((c, i) => (
+            <motion.div
+              key={c.label}
+              variants={staggerItem}
+              className={cn(
+                "min-w-0 px-6 py-4 sm:px-8",
+                // Garis pemisah: kolom kanan di layar sempit, setiap kolom setelah pertama di layar lebar.
+                i % 2 === 1 && "border-l border-border-subtle",
+                i >= 2 && "border-t border-border-subtle sm:border-t-0",
+                i > 0 && "sm:border-l"
+              )}
+            >
+              <dt className="truncate text-xs text-content-tertiary">{c.label}</dt>
+              <dd className="mt-1 text-xl font-semibold text-content-primary">{c.value}</dd>
+            </motion.div>
+          ))}
+        </motion.dl>
+      )}
+    </motion.section>
   );
 }

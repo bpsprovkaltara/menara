@@ -77,7 +77,7 @@ export function Podium({ baris }: { baris: RankingBaris[] }) {
                   gaya.blok
                 )}
               >
-                <span className="font-display text-lg font-semibold leading-none text-content-primary">
+                <span className="text-lg font-semibold leading-none text-content-primary">
                   {b.totalPoin}
                 </span>
                 <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-content-tertiary">

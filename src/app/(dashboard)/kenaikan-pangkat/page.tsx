@@ -114,7 +114,7 @@ export default async function PakPage({
       />
 
       <InsightBand
-        kicker={`KENAIKAN PANGKAT — ${tahun}`}
+        kicker={`Kenaikan pangkat · ${tahun}`}
         value={hasil.baris.length}
         headline={`diproyeksikan naik pangkat pada ${tahun}; ${ringkasan.siapUsul} siap diusulkan sekarang.`}
         chips={[

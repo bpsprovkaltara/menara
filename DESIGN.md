@@ -122,9 +122,9 @@ The frontmatter is the tooling summary. Update this guide against `globals.css` 
 | --- | --- | --- |
 | IBM Plex Sans | `--font-sans` | Interface text, controls, tables, prose and page titles |
 | IBM Plex Mono | `--font-mono` | Numbers, IDs and technical values |
-| Fraunces | `--font-display` | Opt-in editorial headlines such as login, the `DashboardHero` employee total, `InsightBand` figures and KP pipeline stats |
+| Fraunces | `--font-display` | Opt-in editorial headlines such as login and the `DashboardHero` employee total. Summary-page figures (`InsightBand`, KP stages, podium) use IBM Plex Sans |
 
-`.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard hero and `InsightBand` (`text-5xl`).
+`.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard hero (`text-5xl`) and `InsightBand` (`text-6xl`, IBM Plex Sans semibold, proportional figures).
 
 ## Layout
 
@@ -211,9 +211,9 @@ DataTableCard  [optional header]
 [conditional DataTableCard for actionable items]
 ```
 
-`InsightBand` and `StatCard` are reserved for this layout. The band is about 200 px tall and uses `text-5xl` for the primary figure. Show the unit or meaning with the figure, such as fulfillment percentage or projected count. Aggregate from the table as needed and use the remaining space for information a single row cannot convey, such as direction, the largest gap or the work queue.
+`InsightBand` and `StatCard` are reserved for this layout. The band is a plain white card (no edge accent): a small sentence-case label with an amber dot, the primary figure in IBM Plex Sans `text-6xl`, the takeaway, optional work links, and an `aside` for the infographic. `chips` render as a stat strip across the card's foot (label above value, hairline dividers), not as colored pills. Show the unit or meaning with the figure, such as fulfillment percentage or projected count. Aggregate from the table as needed and use the remaining space for information a single row cannot convey, such as direction, the largest gap or the work queue.
 
-`/perencanaan` shows `PEMENUHAN FORMASI — TAHUN N`, an animated fulfillment percentage and the takeaway from `ringkasHeadlineAbk`, including the satker with the largest gap. The chip row holds only the clickable leak links (no divider); each opens the filtered `peta-jabatan?status=…&tahun=…` work page, with an outline and chevron as well as color. The `aside` holds `KomposisiKursi`, a tall segmented bar of the requirement (terisi formasi, belum terpetakan, konflik, and hatched kursi kosong) with its share printed in blocks wide enough and a legend with counts. Below the band, two charts side by side: a waterfall from pegawai aktif to mengisi formasi with leaks floating down and a dashed requirement line, and a diverging bar of the gap per satker (shortage coral to the right, surplus teal to the left, as `SelisihBadge`).
+`/perencanaan` shows `Pemenuhan formasi · N`, an animated fulfillment percentage and the takeaway from `ringkasHeadlineAbk`, including the satker with the largest gap. The chip row holds only the clickable leak links (no divider); each opens the filtered `peta-jabatan?status=…&tahun=…` work page, with an outline and chevron as well as color. The `aside` holds `KomposisiKursi`, a tall segmented bar of the requirement (terisi formasi, belum terpetakan, konflik, and hatched kursi kosong) with its share printed in blocks wide enough and a legend with counts. Below the band, two charts side by side: a waterfall from pegawai aktif to mengisi formasi with leaks floating down and a dashed requirement line, and a diverging bar of the gap per satker (shortage coral to the right, surplus teal to the left, as `SelisihBadge`).
 
 `/kenaikan-pangkat` puts a 12-month `KalenderKenaikan` in the band's `aside` (one navy hue, darker means more staff reaching the upper limit, amber ring on the busiest month, counts printed in tiles). `KpPipeline` shows the four stages as standing columns with their share of all JF and blocker pills. The monthly card plots columns per month with an amber cumulative line on the same axis, plus a meter list by jenjang. `/mutasi` puts a standing podium (2 – 1 – 3, initials, gold, navy and terracotta blocks) in the `aside`, then a top-10 lollipop chart with a labelled average line beside a histogram of all scores in 5-point bins.
 
@@ -276,7 +276,7 @@ Shared primitives come from the registry. Menara composites live under `src/pres
 | `SatkerFilterChips` / `SatkerFilterChipsNav` | Satuan Kerja filters | `items`, `selectedId`, `onSelect`, `variant`. Use the warm `hero` variant in `DashboardHero` and the `page` variant with `size="sm"` on lists. `SatkerFilterChipsNav` takes `basePath` and uses `useFilterNavigation` for URL-driven Server Component pages such as Peta Jabatan and projections. Labels use `labelSingkatSatker`. |
 | `SectionTabs` | Sibling route navigation | Rectangular controls styled like design-system `Tabs`. |
 | `PeriodeTabs` | Planning period switcher | Server Component using database periods in `/perencanaan/rencana/{periodeId}`. `/perencanaan/rencana` redirects to active detail like `/perencanaan/formasi`. `periodeAktifId` sets the first item and `periodeTerpilihId` sets the highlight. Pass it via `RencanaFilterBar.headerRight`. `flex-wrap` and `ml-auto` keep it right-aligned when it wraps. The suffix `· Final` identifies a locked period. |
-| `InsightBand` | Summary opener | Light card with an amber accent. `DashboardHero` uses the dark gradient. |
+| `InsightBand` | Summary opener | White card, sans figure, stat strip at the foot. `DashboardHero` uses the dark gradient. |
 | `KpiCard` | Compact metric | Registry component with accents such as `brand` and `success`. |
 | `FilterBar variant="surface"` | Filter row | Uses `useFilterNavigation`. |
 | `PageSkeleton` | Loading | Registry variants `table`, `cards` and `detail`. |

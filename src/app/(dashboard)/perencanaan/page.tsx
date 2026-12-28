@@ -8,7 +8,7 @@
  *             + tabel paginasi yang menyajikan angka tanpa arah.
  * OWN-WORLD   Dunia visual Menara tidak berubah (DESIGN.md): kanvas off-white
  *             hangat, kartu putih border halus + shadow-elevation-1, IBM Plex
- *             Sans, Fraunces hanya di InsightBand. Warna gap disatukan lewat
+ *             Sans (angka InsightBand juga Sans). Warna gap disatukan lewat
  *             SelisihBadge: kekurangan --chart-4, kelebihan --chart-3.
  * STORY       Operator membaca satu persen pemenuhan dan satu kalimat yang
  *             menyebut arah beserta satker terberatnya, mengklik chip kebocoran
@@ -157,7 +157,7 @@ export default async function PerencanaanPage({
       ) : (
         <>
           <InsightBand
-            kicker={`PEMENUHAN FORMASI — TAHUN ${tahun}`}
+            kicker={`Pemenuhan formasi · ${tahun}`}
             value={persenTerpenuhi}
             valueSuffix="% terpenuhi"
             headline={headline.teks}
