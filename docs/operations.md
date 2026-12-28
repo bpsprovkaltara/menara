@@ -21,7 +21,8 @@ Deployment guidance records `main` as the production branch. Confirm the staging
 | `AUTH_TRUST_HOST` | Set to `true` behind the production reverse proxy. |
 | `INTERNAL_API_KEY` | Legacy integration secret. Generate with `openssl rand -hex 32`. New consumers use a Bearer ApiClient. |
 | `KINARA_BASE_URL` / `KINARA_SYNC_API_KEY` | Optional team Sync API URL and Bearer key scoped to `tim:read`. If either is empty, team sync makes no outbound call and `/sistem/sinkronisasi-tim` shows that it has not been configured. Create the key in Kinara. |
-| `CRON_SECRET` | Optional Bearer secret for `POST /api/cron/sinkronisasi-tim`. Generate with `openssl rand -hex 32`. An empty secret makes the route always return 401. |
+| `NEW_REMINDER_BASE_URL` / `NEW_REMINDER_API_KEY` / `NEW_REMINDER_WEBHOOK_SECRET` | Optional. Turn on WhatsApp messages to ticket owners. If any is empty, or the URL is not HTTPS, no message is recorded or sent and `/sistem/pesan-wa` says so. See [setup](#ticket-whatsapp-messages). |
+| `CRON_SECRET` | Optional Bearer secret for `POST /api/cron/sinkronisasi-tim` and `POST /api/cron/pesan-wa-tiket`. Generate with `openssl rand -hex 32`. An empty secret makes the route always return 401. |
 | `NODE_ENV` / `PORT` | `development` in development, `production` and port 3001 in the runner. |
 | `POSTGRES_USER/PASSWORD/DB` | Compose DB settings. Change the default password before deployment. |
 | `SEED_ADMIN_EMAIL/PASSWORD` | Bootstrap admin overrides. The production seed requires a password. |
@@ -94,6 +95,27 @@ curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/c
 ```
 
 The route sits outside `proxy.ts` and uses Bearer authentication. A missing or invalid secret, including an empty configured secret, returns 401. If Kinara is unconfigured it returns 200 `DILEWATI/BELUM_DIKONFIGURASI` without an outbound call. A lease held by a manual run returns 200 `DILEWATI/SEDANG_BERJALAN`. A sync failure returns 200 with `status: "GAGAL"`. Monitor `/sistem/sinkronisasi-tim`.
+
+### Ticket WhatsApp messages
+
+<a id="pesan-wa-tiket"></a>
+
+Menara sends right after an officer replies or changes a status. The scheduled call retries what failed, so run it every five minutes:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/pesan-wa-tiket
+```
+
+Turn the feature on only after employee services open in production (#19):
+
+1. In `new-reminder`, open **Pengaturan → Profil Aplikasi & API Keys** and create a key with code `menara`, label `MENARA`, scopes `read` and `write`, its own webhook secret, and default callback URL `https://<domain>/api/webhook/new-reminder`.
+2. Set the three `NEW_REMINDER_*` variables and `CRON_SECRET`, then redeploy.
+3. Add the scheduled task above.
+4. Reply to a test ticket and confirm the message arrives. SUPER_ADMIN sees failures at `/sistem/pesan-wa`.
+
+A temporary failure is retried with growing delays, up to eight attempts over about two hours. `recipient_missing_phone` fails at once: fix the employee's phone number in Menara. A failed message is not sent again; the next reply or status change creates a new one. A message still waiting is dropped when a newer one exists for the same ticket, or after 24 hours.
+
+The page also lists messages that `new-reminder` accepted but reported nothing about for an hour. Many of these at once usually mean a wrong webhook secret or a missing callback URL.
 
 The repo defines no deployment cron or application scheduler. Earlier guidance proposed a daily 02:00 host backup. Confirm the active schedule, retention, storage, encryption, failure alerts and owner with the operator. Run backups outside app requests and monitor failures.
 

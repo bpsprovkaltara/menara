@@ -55,6 +55,7 @@ describe("BalasTiket", () => {
     assert.deepEqual(fake.tulis[0].entri, { jenis: "PESAN", isi: "Terima kasih." });
     assert.equal(fake.tulis[0].pada, JAM_TETAP);
     assert.equal(fake.tulis[0].audit, undefined);
+    assert.equal(fake.tulis[0].beriTahuPemilik, false);
   });
 
   it("penjawab membalas: antrean dikosongkan, stempel petugas", async () => {
@@ -65,6 +66,7 @@ describe("BalasTiket", () => {
       menungguPetugasSejak: null,
       aktivitasPetugasTerakhir: "now",
     });
+    assert.equal(fake.tulis[0].beriTahuPemilik, true);
   });
 
   it("ADMIN provinsi di jalur SATKER hanya pembaca: 403 AKTOR", async () => {

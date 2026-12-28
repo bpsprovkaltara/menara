@@ -8,6 +8,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/shared/lib/authz";
 import { resolveUnggahNaskahFinalUseCase } from "@/application/composition/layanan";
+import { kirimPesanWaDiLatar } from "@/interface-adapters/http/kirim-pesan-wa";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { created } from "@/interface-adapters/http/api-response";
@@ -29,8 +30,10 @@ export async function POST(req: NextRequest, ctx: Params) {
     if (Object.keys(bidang).length > 0) {
       throw new ValidationError("Hanya bidang lampiran yang diterima.");
     }
-    return created(
-      unwrap(await resolveUnggahNaskahFinalUseCase().execute({ userId: session.user.id, tiketId: id, lampiran })),
+    const hasil = unwrap(
+      await resolveUnggahNaskahFinalUseCase().execute({ userId: session.user.id, tiketId: id, lampiran }),
     );
+    kirimPesanWaDiLatar();
+    return created(hasil);
   });
 }

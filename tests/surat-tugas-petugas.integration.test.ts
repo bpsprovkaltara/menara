@@ -47,7 +47,7 @@ describeRunIf(databaseUrl)("naskah surat tugas oleh petugas (DB uji)", () => {
   beforeAll(async () => {
     prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl! }) });
     deps = {
-      tiket: new PrismaTiketStore(prisma),
+      tiket: new PrismaTiketStore(prisma, { catatPesanWa: true }),
       pembaca: new PrismaPembacaTiketQuery(prisma),
       gerbang: new PrismaGerbangLayananQuery(prisma),
     };
@@ -319,6 +319,9 @@ describeRunIf(databaseUrl)("naskah surat tugas oleh petugas (DB uji)", () => {
       expect((await unggah(id)).ok).toBe(false);
       expect((await buka(id)).ok).toBe(false);
       expect(await jumlahLampiran(id)).toBe(1);
+      // Dua entri utas, satu WhatsApp ke pemohon; kunci naskah tidak memberi tahu.
+      const wa = await prisma.pesanWaTiket.findMany({ where: { tiketId: id, statusTiket: "DIKABULKAN" } });
+      expect(wa).toHaveLength(1);
     });
 
     it("naskah belum dikunci, pemohon, atau bukan PDF: ditolak dan tiket tidak berubah", async () => {
