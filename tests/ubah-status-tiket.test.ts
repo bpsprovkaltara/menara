@@ -197,6 +197,7 @@ describe("UbahStatusTiket (R2 permintaan)", () => {
       status: "DIBATALKAN",
       ditutupPada: "now",
     });
+    assert.equal(fake.tulis[0].beriTahuPemilik, false);
   });
 
   it("penjawab tidak boleh membatalkan: 403 AKTOR", async () => {

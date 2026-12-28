@@ -45,6 +45,7 @@ export class BalasTiket {
       entri: { jenis: "PESAN", isi: input.isi },
       lampiran,
       set,
+      beriTahuPemilik: peranSaya !== "PEMILIK",
       pada: jamSekarang(this.deps),
     });
     return hasil ? ok({ id: hasil.entriId }) : ditutup();

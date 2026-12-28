@@ -330,6 +330,14 @@ Primary key and unique fields: `id         String   @id @default(uuid())`.
 
 Explicit constraints and indexes: `@@unique([entriId, urutan])` (`urutan` is the zero-based upload position. `created_at` can tie within one transaction.), CHECK `tiket_lampiran_urutan`: `urutan BETWEEN 0 AND 2`; `@@index([tiketId])`; CHECK `tiket_lampiran_ukuran`: `ukuran BETWEEN 1 AND 5242880 AND octet_length(isi) = ukuran`; CHECK `tiket_lampiran_mime_type`: `mime_type IN ('application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')` (`mime_type` grew from `VARCHAR(40)` to `VARCHAR(100)` for DOCX in the 2026-12-10 amendment to ADR 0015).
 
+### `pesan_wa_tiket` — `PesanWaTiket`
+
+Send queue for WhatsApp messages to the ticket owner. `PrismaTiketStore` inserts the row in the ticket transaction, only when `new-reminder` is configured. `status_tiket` is the new ticket status, or null for an officer reply. `status` moves from `MENUNGGU` to `DITERIMA`, then `TERKIRIM`, `GAGAL` or `KEDALUWARSA`. `DIGANTI` marks a message that was not sent because a newer one exists for the same ticket. `alasan` holds an error code, never free text. The table stores no message text or phone number.
+
+Primary key and unique fields: `id String @id`; `notifikasi_id` unique, the ID in `new-reminder` that matches callbacks.
+
+Explicit constraints and indexes: `@@index([status, cobaLagiPada])`; `@@index([tiketId])`; FK `tiket_id` RESTRICT.
+
 ### `tiket_bacaan` — `TiketBacaan`
 
 Last read time per employee and ticket. The notification count compares it with ticket activity. `POST .../dibaca` and entry writers update it.

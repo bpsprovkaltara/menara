@@ -81,6 +81,7 @@ export class UbahStatusTiket {
         // DIPROSES masih terbuka (surat tugas spec §4).
         ...(STATUS_AKHIR.has(input.ke) ? { ditutupPada: "now" as const } : {}),
       },
+      beriTahuPemilik: !olehPemilik,
       pada: jamSekarang(this.deps),
       audit: {
         actorUserId: input.userId,
