@@ -93,6 +93,29 @@ async function tungguGrafikSiap(page: Page): Promise<void> {
 test.describe("screenshot halaman ringkasan", () => {
   test.use({ storageState: berkasStatus("admin@test.local"), reducedMotion: "reduce" });
 
+  // Panel grafik bertab hanya merender tab aktif; potret panel untuk setiap
+  // tab (desktop) supaya semua grafik ikut ditinjau, bukan hanya tab pertama.
+  for (const halaman of HALAMAN) {
+    test(`${halaman.kode} — tab grafik`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 1440, height: 1200 });
+      await halaman.buka(page);
+      await expect(halaman.siap(page)).toBeVisible();
+      const panel = page.locator("[data-panel-grafik]").first();
+      await expect(panel).toBeVisible();
+      const tab = panel.getByRole("tab");
+      const jumlahTab = await tab.count();
+      expect(jumlahTab).toBeGreaterThan(1);
+      for (let i = 0; i < jumlahTab; i++) {
+        await tab.nth(i).click();
+        await expect(tab.nth(i)).toHaveAttribute("data-state", "active");
+        await tungguGrafikSiap(page);
+        const berkasTab = path.join(FOLDER, `${halaman.kode}-tab-${i + 1}.png`);
+        await panel.screenshot({ path: berkasTab, animations: "disabled" });
+        await testInfo.attach(`${halaman.kode}-tab-${i + 1}`, { path: berkasTab, contentType: "image/png" });
+      }
+    });
+  }
+
   for (const ukuran of UKURAN) {
     for (const halaman of HALAMAN) {
       test(`${halaman.kode} — ${ukuran.kode}`, async ({ page }, testInfo) => {
@@ -119,26 +142,6 @@ test.describe("screenshot halaman ringkasan", () => {
         await page.screenshot({ path: berkas, animations: "disabled" });
         await testInfo.attach(`${halaman.kode}-${ukuran.kode}`, { path: berkas, contentType: "image/png" });
 
-        // Di desktop, potret juga panel grafik untuk setiap tab, supaya semua
-        // grafik (bukan hanya tab pertama) ikut ditinjau.
-        if (ukuran.kode === "desktop") {
-          const panel = page.locator("[data-panel-grafik]").first();
-          if ((await panel.count()) > 0) {
-            const tab = panel.getByRole("tab");
-            const jumlahTab = await tab.count();
-            for (let i = 0; i < jumlahTab; i++) {
-              await tab.nth(i).click();
-              await expect(tab.nth(i)).toHaveAttribute("data-state", "active");
-              await tungguGrafikSiap(page);
-              const berkasTab = path.join(FOLDER, `${halaman.kode}-tab-${i + 1}.png`);
-              await panel.screenshot({ path: berkasTab, animations: "disabled" });
-              await testInfo.attach(`${halaman.kode}-tab-${i + 1}`, {
-                path: berkasTab,
-                contentType: "image/png",
-              });
-            }
-          }
-        }
 
         // DESIGN.md: tidak ada isi yang melebar ke samping di 390 px. <main>
         // memakai overflow-x-hidden, jadi luapan akan terpotong diam-diam.
