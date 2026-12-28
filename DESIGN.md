@@ -122,9 +122,9 @@ The frontmatter is the tooling summary. Update this guide against `globals.css` 
 | --- | --- | --- |
 | IBM Plex Sans | `--font-sans` | Interface text, controls, tables, prose and page titles |
 | IBM Plex Mono | `--font-mono` | Numbers, IDs and technical values |
-| Fraunces | `--font-display` | Opt-in editorial headlines such as login, the `DashboardHero` employee total, `InsightBand` figures and KP pipeline stats |
+| Fraunces | `--font-display` | Opt-in editorial headlines such as login and the `DashboardHero` employee total. Summary-page figures (`InsightBand`, KP stages, podium) use IBM Plex Sans |
 
-`.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard hero and `InsightBand` (`text-5xl`).
+`.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard hero (`text-5xl`) and `InsightBand` (`text-5xl`/`text-6xl`, IBM Plex Sans semibold, proportional figures).
 
 ## Layout
 
@@ -195,6 +195,8 @@ DataTableCard
 - **Cari langsung (opsional, `search.live`)**: kotak cari mengirim sendiri setelah jeda ±350 ms begitu isi ≥ 2 karakter atau dikosongkan; Enter tetap seketika. Ketikan memakai `replace` (bukan `push`) supaya riwayat Back tidak penuh. Pemanggil yang memakai `live` tidak me-remount toolbar dengan `key={search}`, karena fokus kotak cari akan hilang; kotak cari mengikuti URL sendiri selama tidak difokus. Aktif di semua daftar yang memakai kotak cari ListToolbar.
 - **Tanpa celah kosong di baris 2**: kolom cari `flex-1` mengisi sisa lebar, tombol Filter selebar `w-44` dengan chevron seperti kontrol pilih, lalu aksi halaman (Tambah, Sinkron) di kanan.
 
+**Varian `rapat`** untuk halaman ringkasan yang hanya punya chip, ringkasan dan aksi (tanpa cari/filter): satu baris `px-4 py-2.5`, chip di kiri, ringkasan di tengah, aksi di kanan (`ml-auto`), tanpa garis pemisah. Dipakai di `/perencanaan`, `/kenaikan-pangkat`, `/mutasi` dan `/kepala/abk`; pemilik menilai versi tiga baris terlalu banyak ruang kosong di halaman ini.
+
 Dipakai di Pegawai, Status Data, PAK per Pegawai, Profil Mutasi per Pegawai, Peta Jabatan, Penempatan, Proyeksi, dan Rencana. Halaman tanpa cari/filter (Penempatan, Proyeksi) hanya memakai baris chip dan ringkasan; baris kedua tidak dirender. Switcher periode atau tampilan data (mis. `PeriodeTabs` di Rencana) berada di atas kartu filter. Pola ini kandidat registry design system; sampai masuk ke sana, salinan app ini yang berlaku.
 
 Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableCard`, bukan grid `StatCard` setinggi ~130px yang mendorong tabel keluar viewport.
@@ -204,18 +206,21 @@ Tidak ada blok KPI terpisah. Angka ringkasan masuk ke prop `summary` `DataTableC
 <a id="ringkasan"></a>
 
 ```
-PageHeader
-[FilterChips]
-InsightBand
+ListToolbar rapat           (satu baris: chip · ringkasan · aksi)
+┌ InsightBand (5/12) ┬ PanelGrafik (7/12, tab) ┐   satu baris di lg
 DataTableCard  [optional header]
 [conditional DataTableCard for actionable items]
 ```
 
-`InsightBand` and `StatCard` are reserved for this layout. The band is about 200 px tall and uses `text-5xl` for the primary figure. Show the unit or meaning with the figure, such as fulfillment percentage or projected count. Aggregate from the table as needed and use the remaining space for information a single row cannot convey, such as direction, the largest gap or the work queue.
+The opener and the charts share one row on `lg` so the table starts within the first view; the owner rejected stacked chart cards and rows of four KPI boxes because they pushed the table down and read as generic. Below `lg` both stack.
 
-`/perencanaan` uses a single column. It shows `PEMENUHAN FORMASI — TAHUN N`, an animated fulfillment percentage and the takeaway from `ringkasHeadlineAbk`, including the satker with the largest gap. A single row holds the Terpetakan and Kurang counts, a subtle divider and links for nonzero gaps. Each link opens the filtered `peta-jabatan?status=…&tahun=…` work page. An outline and chevron distinguish links as well as color.
+`InsightBand` and `StatCard` are reserved for this layout. The band is a plain white card (no edge accent): a small sentence-case label with an amber dot, the primary figure in IBM Plex Sans `text-6xl`, the takeaway, optional work links, and an `aside` for the infographic. `chips` render as one inline line under the takeaway (bold figure followed by its label, e.g. "**2** Memenuhi AK"), never as KPI boxes, a stat strip or colored pills. The band is a container query (`@container`): narrower than `@2xl` (as in the 5/12 column) the `aside` drops below the text and widens to the card; wider, it sits on the right at `w-80`. The figure is `text-5xl`, `text-6xl` when wide. Show the unit or meaning with the figure, such as fulfillment percentage or projected count. Aggregate from the table as needed and use the remaining space for information a single row cannot convey, such as direction, the largest gap or the work queue.
 
-Use `chipsExtra` for additional chips and reserve `aside` for a full column such as the `Podium` on `/mutasi`. Show Belum Terpetakan and Konflik once in the chip row. Additional table counts can use `summary` or `action`.
+`/perencanaan` shows `Pemenuhan formasi · N`, an animated fulfillment percentage and the takeaway from `ringkasHeadlineAbk`, including the satker with the largest gap. The chip row holds only the clickable leak links (no divider); each opens the filtered `peta-jabatan?status=…&tahun=…` work page, with an outline and chevron as well as color. The `aside` holds `KomposisiKursi`, a tall segmented bar of the requirement (terisi formasi, belum terpetakan, konflik, and hatched kursi kosong) with its share printed in blocks wide enough and a legend with counts. Beside the band, `PanelGrafik` "Analisis formasi" holds two tabs: a waterfall from pegawai aktif to mengisi formasi with leaks floating down and a dashed requirement line, and a diverging bar of the gap per satker (shortage coral to the right, surplus teal to the left, as `SelisihBadge`).
+
+`/kenaikan-pangkat` puts a 12-month `KalenderKenaikan` in the band's `aside` (one navy hue, darker means more staff reaching the upper limit, amber ring on the busiest month, counts printed in tiles). `PanelGrafik` "Analisis proyeksi" has three tabs: Tahapan (`KpPipeline`, the four stages as standing columns with their share of all JF and blocker pills; Siap Diusulkan and Sudah Diusulkan link to the filtered usulan list, replacing the former four KPI cards), Per bulan (columns per month with an amber cumulative line on the same axis), and Per jenjang (a meter list). `/mutasi` puts a standing podium (2 – 1 – 3, initials, gold, navy and terracotta blocks) in the `aside`, and `PanelGrafik` "Sebaran skor" with two tabs: a top-10 lollipop chart with a labelled average line, and a histogram of all scores in 5-point bins.
+
+Use `chipsExtra` for additional chips and reserve `aside` for a full column such as the `Podium` on `/mutasi`, `KalenderKenaikan` on `/kenaikan-pangkat` or `KomposisiKursi` on `/perencanaan`. Show Belum Terpetakan and Konflik once in the chip row. Additional table counts can use `summary` or `action`.
 
 `tabel-konsolidasi-satker.tsx` combines satker gaps and staffing validation in a flat table. Its row actions link to the filtered Peta Jabatan, where the position breakdown lives. The card omits `title`, `description` and `action` because the rows explain its contents. Other modules can use hierarchical rows, a descriptive header or a conditional table when needed.
 
@@ -274,7 +279,8 @@ Shared primitives come from the registry. Menara composites live under `src/pres
 | `SatkerFilterChips` / `SatkerFilterChipsNav` | Satuan Kerja filters | `items`, `selectedId`, `onSelect`, `variant`. Use the warm `hero` variant in `DashboardHero` and the `page` variant with `size="sm"` on lists. `SatkerFilterChipsNav` takes `basePath` and uses `useFilterNavigation` for URL-driven Server Component pages such as Peta Jabatan and projections. Labels use `labelSingkatSatker`. |
 | `SectionTabs` | Sibling route navigation | Rectangular controls styled like design-system `Tabs`. |
 | `PeriodeTabs` | Planning period switcher | Server Component using database periods in `/perencanaan/rencana/{periodeId}`. `/perencanaan/rencana` redirects to active detail like `/perencanaan/formasi`. `periodeAktifId` sets the first item and `periodeTerpilihId` sets the highlight. Pass it via `RencanaFilterBar.headerRight`. `flex-wrap` and `ml-auto` keep it right-aligned when it wraps. The suffix `· Final` identifies a locked period. |
-| `InsightBand` | Summary opener | Light card with an amber accent. `DashboardHero` uses the dark gradient. |
+| `InsightBand` | Summary opener | White card, sans figure, inline supporting figures, container-query `aside`. `DashboardHero` uses the dark gradient. |
+| `PanelGrafik` | Summary charts | One card, charts as tabs; only the active tab renders. Sits beside `InsightBand` on `lg`. |
 | `KpiCard` | Compact metric | Registry component with accents such as `brand` and `success`. |
 | `FilterBar variant="surface"` | Filter row | Uses `useFilterNavigation`. |
 | `PageSkeleton` | Loading | Registry variants `table`, `cards` and `detail`. |
@@ -309,6 +315,8 @@ The summary wraps as a `<dl>` with `text-xs text-content-tertiary` for `<dt>` an
 <a id="chart"></a>
 
 Use `src/presentation/components/charts/echart.tsx` for all charts. Route pages and feature components use the wrapper instead of direct ECharts imports. Series colors use `--chart-1` through `--chart-5`.
+
+Summary-page charts share `chart-theme.ts`: read tokens once with `useChartTokens()` (canvas cannot resolve `hsl(var(--token))`), then build options in a pure, tested module (`*-option.ts`). The theme gives a white tooltip card with a subtle border and the app font (`tooltipMenara`, `isiTooltip`, which escapes names), solid hairline split lines in `--border-subtle` (`garisBantu`), bars at most 24 px with a 4 px rounded data end and a square baseline (`RADIUS_UJUNG`), reference lines (average, requirement) dashed in the secondary text color with their name and number (`garisReferensi`), and labels only where they carry the point (peak, end of a line, a bar's tip). Legends for two or more series are HTML above the chart. Use amber only for the one thing to notice (busiest month, rank 1). Wrap each chart in `data-grafik` so the screenshot spec can wait for its canvas. Give every chart an `ariaLabel` sentence with its main figure. `e2e/ringkasan-screenshot.spec.ts` captures the three summary pages at 1440 px and 390 px with extra synthetic data from `e2e/tanam-ringkasan.ts`; the `UI screenshots` workflow uploads them as the `ringkasan-screenshots` artifact, draft PRs included.
 
 ## Motion
 

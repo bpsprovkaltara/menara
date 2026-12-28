@@ -56,6 +56,7 @@ export default async function KepalaAbkPage({
       <h1 className="sr-only">Kondisi Formasi Unit Saya</h1>
       {rekap.tahunTersedia.length > 0 && (
         <ListToolbar
+          rapat
           chips={
             <FilterChips
               renderLink={renderNavLink}
@@ -91,7 +92,7 @@ export default async function KepalaAbkPage({
       ) : (
         <>
           <InsightBand
-            kicker={`KONDISI FORMASI — TAHUN ${rekap.tahunDipilih}`}
+            kicker={`Kondisi formasi · ${rekap.tahunDipilih}`}
             value={
               rekap.total.kekuranganBruto > 0
                 ? rekap.total.kekuranganBruto

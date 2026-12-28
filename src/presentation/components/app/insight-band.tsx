@@ -6,13 +6,15 @@ import { cn } from "@/presentation/lib/utils";
 import { useCountUp } from "@/presentation/hooks/use-count-up";
 import { fadeUp, staggerContainer, staggerItem, transitionEnter } from "@/shared/lib/motion";
 
-const CHIP_TINT = ["bg-brand-primary/10 text-brand-primary", "bg-brand-accent/15 text-content-accent"];
-
 /**
- * Babak pembuka tiap modul: kicker + angka besar count-up + kalimat takeaway,
- * dengan chip ringkasan dan slot aside opsional (podium, dsb). Varian card
- * terang beraksen amber — beda dari gradient gelap DashboardHero, supaya
- * hero dashboard utama tetap paling "spesial".
+ * Babak pembuka tiap halaman ringkasan modul. Kartu putih polos: label kecil
+ * bertitik amber, angka utama dalam IBM Plex Sans, kalimat takeaway, angka
+ * pendukung sebagai satu baris teks ringkas (angka tebal + label, bukan kotak
+ * KPI), tautan kerja opsional, dan kolom `aside` untuk infografis.
+ *
+ * Kartu ini container query (`@container`): bila lebarnya kurang dari
+ * `@2xl` (mis. berdampingan dengan PanelGrafik di layar lebar), `aside` turun
+ * ke bawah teks; bila lebar, `aside` berada di kanan.
  */
 export function InsightBand({
   kicker,
@@ -24,17 +26,16 @@ export function InsightBand({
   aside,
   className,
 }: {
+  /** Label kecil di atas angka, dalam sentence case (mis. "Pemenuhan formasi · 2026"). */
   kicker: string;
   value: number;
   valueSuffix?: string;
   headline: ReactNode;
+  /** Angka pendukung; tampil sebagai satu baris ringkas di bawah kalimat takeaway. */
   chips?: { label: string; value: ReactNode }[];
   /**
-   * Elemen tambahan di deret chip yang sama — mis. chip yang bisa diklik ke
-   * antrean kerja. Dipisahkan sendiri dari `chips` karena `chips` adalah angka
-   * statis bertint, sedangkan slot ini boleh membawa markup sendiri (tautan,
-   * pemisah). Dipakai kalau chip tambahan itu satu napas dengan chip angka;
-   * kalau isinya blok tersendiri, pakai `aside`.
+   * Elemen tambahan di bawah kalimat takeaway — mis. tautan ke antrean kerja.
+   * Boleh membawa markup sendiri (tautan, pemisah).
    */
   chipsExtra?: ReactNode;
   aside?: ReactNode;
@@ -43,60 +44,59 @@ export function InsightBand({
   const display = useCountUp(value);
 
   return (
-    <motion.div
+    <motion.section
+      aria-label={kicker}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border-subtle bg-[hsl(var(--surface-raised))] p-6 shadow-elevation-1 sm:p-8",
+        "@container overflow-hidden rounded-2xl border border-border-subtle bg-[hsl(var(--surface-raised))] shadow-elevation-1",
         className
       )}
       variants={fadeUp}
       initial="hidden"
       animate="visible"
     >
-      <span className="absolute inset-y-0 left-0 w-1 bg-brand-accent" aria-hidden />
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex h-full flex-col gap-5 p-5 sm:p-6 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-8">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+          <p className="inline-flex items-center gap-2 text-sm font-medium text-content-secondary">
+            <span className="h-2 w-2 rounded-full bg-brand-accent" aria-hidden />
             {kicker}
           </p>
-          <p className="mt-1 font-display text-5xl font-semibold tabular-nums text-content-primary">
-            {display}
+          <p className="mt-2 flex items-baseline gap-2 font-sans text-content-primary">
+            <span className="text-5xl font-semibold leading-none tracking-tight @2xl:text-6xl">
+              {display}
+            </span>
             {valueSuffix && (
-              <span className="ml-1.5 text-lg font-medium text-content-tertiary">
-                {valueSuffix}
-              </span>
+              <span className="text-lg font-medium text-content-secondary">{valueSuffix}</span>
             )}
           </p>
-          <p className="mt-2 max-w-prose text-sm text-content-secondary">
+          <p className="mt-3 max-w-prose text-sm leading-relaxed text-content-secondary">
             {headline}
           </p>
-          {((chips && chips.length > 0) || chipsExtra) && (
-            <motion.div
-              className="mt-4 flex flex-wrap gap-2"
+          {chips && chips.length > 0 && (
+            <motion.dl
+              className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-sm"
               variants={staggerContainer}
               initial="hidden"
               animate="visible"
             >
-              {chips?.map((c, i) => (
-                <motion.span
+              {chips.map((c) => (
+                <motion.div
                   key={c.label}
                   variants={staggerItem}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-                    CHIP_TINT[i % CHIP_TINT.length]
-                  )}
+                  className="flex items-baseline gap-1.5"
                 >
-                  {c.label}
-                  <span className="tabular-nums font-semibold">{c.value}</span>
-                </motion.span>
+                  {/* dt dulu demi semantik; angka tampil lebih dulu lewat `order`. */}
+                  <dt className="order-last text-content-tertiary">{c.label}</dt>
+                  <dd className="font-semibold tabular-nums text-content-primary">{c.value}</dd>
+                </motion.div>
               ))}
-              {chipsExtra}
-            </motion.div>
+            </motion.dl>
           )}
+          {chipsExtra && <div className="mt-4 flex flex-wrap items-center gap-2">{chipsExtra}</div>}
         </div>
         {aside && (
           <motion.div
-            className="shrink-0"
-            initial={{ opacity: 0, scale: 0.96 }}
+            className="w-full @2xl:w-auto @2xl:shrink-0"
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ ...transitionEnter, delay: 0.04 }}
           >
@@ -104,6 +104,6 @@ export function InsightBand({
           </motion.div>
         )}
       </div>
-    </motion.div>
+    </motion.section>
   );
 }

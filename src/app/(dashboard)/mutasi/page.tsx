@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { UserPlus } from "lucide-react";
-import {
-  RankingBaris,
-  type RankingKelayakanResult,
-} from "@/core/use-cases/kelayakan/RankingKelayakan";
+import type { RankingKelayakanResult } from "@/core/use-cases/kelayakan/RankingKelayakan";
 import {
   resolveRankingKelayakanUseCase,
   resolveListPeriodePenilaianUseCase,
@@ -13,7 +10,6 @@ import { BulkRescoreButtons } from "./bulk-rescore-buttons";
 import { requirePageRole } from "@/shared/lib/authz";
 import { HR_READ_ROLES } from "@/shared/lib/roles";
 import { resolveListRekomendasiKepalaUseCase } from "@/application/composition/rekomendasi";
-import { cn } from "@/presentation/lib/utils";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
 import { StatusBadge } from "@/presentation/components/ui/status-badge";
 import {
@@ -31,9 +27,12 @@ import {
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { InsightBand } from "@/presentation/components/app/insight-band";
+import { PanelGrafik } from "@/presentation/components/app/panel-grafik";
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import { MODUL_OPTIONS, type Modul } from "./modul-options";
 import { TopSkorChart } from "./top-skor-chart";
+import { SebaranSkorChart } from "./sebaran-skor-chart";
+import { Podium } from "./podium";
 
 import {
   buildPageHref,
@@ -44,45 +43,6 @@ import { unwrap } from "@/interface-adapters/http/unwrap";
 import { AppTablePagination, AppLinkButton, renderNavLink } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
-
-/** Podium top-3 — tint navy/amber di surface terang, slot `aside` InsightBand. */
-function Podium({ baris }: { baris: RankingBaris[] }) {
-  const top3 = baris.slice(0, 3);
-  if (top3.length === 0) return null;
-
-  return (
-    <div className="flex w-full flex-col gap-2 sm:w-80">
-      {top3.map((b) => (
-        <div
-          key={b.pegawaiId}
-          className="flex items-center gap-3 rounded-xl bg-surface-sunken px-3 py-2"
-        >
-          <span
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-              b.rank === 1
-                ? "bg-brand-accent text-brand-accent-fg"
-                : "bg-brand-primary/10 text-brand-primary"
-            )}
-          >
-            {b.rank}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-content-primary">
-              {b.namaLengkap}
-            </p>
-            <p className="truncate text-xs text-content-tertiary">
-              {b.unitKerja}
-            </p>
-          </div>
-          <span className="ml-auto shrink-0 tabular-nums text-sm font-semibold text-content-primary">
-            {b.totalPoin}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function RankingTable({
   judul,
@@ -249,6 +209,8 @@ export default async function MutasiPage({
         ) / 10
       : 0;
 
+  const adaGrafik = rank.baris.length >= 2;
+
   const judul =
     modul === "mutasi"
       ? `Peringkat Kelayakan Mutasi — ${periode}`
@@ -262,8 +224,9 @@ export default async function MutasiPage({
     <div className="space-y-6">
       <h1 className="sr-only">Mutasi &amp; Tugas Belajar</h1>
       <ListToolbar
+        rapat
         chips={
-          <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <FilterChips
               renderLink={renderNavLink}
               label="Modul"
@@ -292,35 +255,50 @@ export default async function MutasiPage({
         actions={<BulkRescoreButtons periode={periode} modul={modul} />}
       />
 
-      <InsightBand
-        kicker={`${modul === "mutasi" ? "MUTASI" : "TUGAS BELAJAR"} — PERIODE ${periode}`}
-        value={teratas ? teratas.totalPoin : 0}
-        headline={
-          teratas ? (
-            <>
-              Skor tertinggi: <strong>{teratas.namaLengkap}</strong> (
-              {teratas.jabatan})
-            </>
-          ) : (
-            "Belum ada penilaian untuk periode ini."
-          )
-        }
-        chips={[
-          { label: "Pegawai Dinilai", value: totalDinilai },
-          { label: "Rata-rata Poin", value: rataRata },
-          { label: "Periode Aktif", value: periode },
-        ]}
-        aside={<Podium baris={rank.baris} />}
-      />
-
-      {rank.baris.length >= 2 && (
-        <SectionCard
-          title={`Top 10 Skor — ${periode}`}
-          description="Distribusi skor kelayakan tertinggi, garis putus-putus menandai rata-rata."
-        >
-          <TopSkorChart baris={rank.baris} rataRata={rataRata} />
-        </SectionCard>
-      )}
+      {/* Kartu pembuka dan panel grafik bertab berdampingan, supaya tabel
+          peringkat langsung terlihat. */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <InsightBand
+          className={adaGrafik ? "lg:col-span-5" : "lg:col-span-12"}
+          kicker={`${modul === "mutasi" ? "Mutasi" : "Tugas belajar"} · periode ${periode}`}
+          value={teratas ? teratas.totalPoin : 0}
+          headline={
+            teratas ? (
+              <>
+                Skor tertinggi: <strong>{teratas.namaLengkap}</strong> (
+                {teratas.jabatan})
+              </>
+            ) : (
+              "Belum ada penilaian untuk periode ini."
+            )
+          }
+          chips={[
+            { label: "pegawai dinilai", value: totalDinilai },
+            { label: "rata-rata poin", value: rataRata },
+          ]}
+          aside={<Podium baris={rank.baris} />}
+        />
+        {adaGrafik && (
+          <PanelGrafik
+            className="lg:col-span-7"
+            judul="Sebaran skor"
+            tab={[
+              {
+                id: "top",
+                label: "Top 10",
+                keterangan: "Sepuluh skor tertinggi; garis putus-putus: rata-rata semua pegawai.",
+                isi: <TopSkorChart baris={rank.baris} rataRata={rataRata} />,
+              },
+              {
+                id: "rentang",
+                label: "Per rentang",
+                keterangan: `${totalDinilai} pegawai dinilai, dikelompokkan per rentang poin.`,
+                isi: <SebaranSkorChart baris={rank.baris} rataRata={rataRata} />,
+              },
+            ]}
+          />
+        )}
+      </div>
 
       <RankingTable
         judul={judul}

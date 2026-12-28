@@ -30,6 +30,9 @@ vi.mock("../src/app/(dashboard)/mutasi/bulk-rescore-buttons", () => ({
 vi.mock("../src/app/(dashboard)/mutasi/top-skor-chart", () => ({
   TopSkorChart: () => "[chart]",
 }));
+vi.mock("../src/app/(dashboard)/mutasi/sebaran-skor-chart", () => ({
+  SebaranSkorChart: () => "[sebaran]",
+}));
 
 import MutasiPage from "../src/app/(dashboard)/mutasi/page";
 

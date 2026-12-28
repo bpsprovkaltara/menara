@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  EChart,
-  hslUntukECharts,
-  readChartColorVar,
-  type EChartOption,
-} from "@/presentation/components/charts/echart";
-import { NAMA_BULAN } from "@/shared/utils/pak";
+import { useMemo } from "react";
+import { EChart } from "@/presentation/components/charts/echart";
+import { useChartTokens } from "@/presentation/components/charts/use-chart-tokens";
+import { buildDistribusiBulanOption, ringkasDistribusiBulan } from "./distribusi-bulan-option";
 
-/** Vertical bar jumlah pegawai per bulan proyeksi kenaikan pangkat (1–12). */
+const TINGGI = 240;
+
+/**
+ * Kolom pegawai per bulan proyeksi kenaikan pangkat (1–12) dengan garis
+ * kumulatif. Legenda HTML di atas grafik: dua seri, jadi identitas tidak
+ * bergantung pada warna saja.
+ */
 export function DistribusiBulanChart({
   counts,
   tahun,
@@ -17,48 +19,33 @@ export function DistribusiBulanChart({
   counts: number[];
   tahun: number;
 }) {
-  const [color, setColor] = useState<string | null>(null);
+  const tokens = useChartTokens();
+  const option = useMemo(
+    () => (tokens ? buildDistribusiBulanOption(counts, tahun, tokens) : null),
+    [counts, tahun, tokens],
+  );
 
-  useEffect(() => {
-    // getComputedStyle butuh DOM (SSR-guard) — lihat golongan-stacked-chart.tsx
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setColor(readChartColorVar("--chart-1"));
-  }, []);
-
-  const option = useMemo<EChartOption | null>(() => {
-    if (!color) return null;
-
-    return {
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow" },
-        formatter: (params) => {
-          const items = Array.isArray(params) ? params : [params];
-          return items
-            .map((p) => `${p.name} ${tahun}: ${p.value} pegawai`)
-            .join("<br/>");
-        },
-      },
-      grid: { left: 28, right: 8, top: 8, bottom: 24 },
-      xAxis: {
-        type: "category",
-        data: NAMA_BULAN.slice(1).map((b) => b.slice(0, 3)),
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: "hsl(var(--border-default))" } },
-      },
-      yAxis: { type: "value", show: false },
-      series: [
-        {
-          type: "bar",
-          barMaxWidth: 32,
-          data: counts,
-          itemStyle: { color: hslUntukECharts(color) },
-        },
-      ],
-    };
-  }, [counts, color, tahun]);
-
-  if (!option) return <div style={{ height: 220 }} />;
-
-  return <EChart option={option} style={{ height: 220, width: "100%" }} />;
+  return (
+    <div>
+      <ul className="mb-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-content-secondary [&>li]:m-0">
+        <li className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-chart-1" aria-hidden />
+          Naik per bulan
+        </li>
+        <li className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-4 rounded-full bg-chart-2" aria-hidden />
+          Kumulatif
+        </li>
+      </ul>
+      <div data-grafik style={{ height: TINGGI }}>
+        {option && (
+          <EChart
+            option={option}
+            ariaLabel={`Distribusi bulan kenaikan pangkat. ${ringkasDistribusiBulan(counts, tahun)}`}
+            style={{ height: TINGGI, width: "100%" }}
+          />
+        )}
+      </div>
+    </div>
+  );
 }
