@@ -63,11 +63,11 @@ const { baseURL, webServer } = luar ? { baseURL: luar, webServer: undefined } : 
 const referenceOnly = process.env.E2E_REFERENCE_ONLY === "1";
 // Screenshot review halaman ringkasan (workflow ui-screenshots.yml); di luar suite biasa.
 const screenshotsOnly = process.env.E2E_SCREENSHOTS === "1";
-const SPEC_SCREENSHOT = /(?:zz-login-shots|isolasi-worker|matriks-peran)\.spec\.ts$/;
+const SPEC_SCREENSHOT = /ringkasan-screenshot\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "e2e",
-  testIgnore: referenceOnly || screenshotsOnly ? undefined : /(?:pemetaan-abk|import-ui-cutover|ringkasan-screenshot|zz-login-shots)\.spec\.ts$/,
+  testIgnore: referenceOnly || screenshotsOnly ? undefined : /(?:pemetaan-abk|import-ui-cutover|ringkasan-screenshot)\.spec\.ts$/,
   forbidOnly: !!process.env.CI,
   // Lulus setelah retry tetap gagal di CI; retry 1 hanya untuk merekam trace (TESTING.md §5).
   failOnFlakyTests: !!process.env.CI,
