@@ -55,6 +55,7 @@ describeRunIf(databaseUrlUji)("PrismaUnitKerjaRepository (DB uji)", () => {
 
   afterAll(async () => {
     // Bersihkan hanya baris milik berkas ini; berkas lain berjalan di DB sama.
+    await prisma.pegawaiChangeLog.deleteMany({ where: { pegawaiId } });
     await prisma.pegawai.deleteMany({ where: { unitKerjaId: { in: dibuat.map((u) => u.id) } } });
     await prisma.unitKerja.deleteMany({ where: { code: { startsWith: marker } } });
     await prisma.jabatan.deleteMany({ where: { nama: { startsWith: marker } } });
@@ -186,6 +187,19 @@ describeRunIf(databaseUrlUji)("PrismaUnitKerjaRepository (DB uji)", () => {
       },
     });
     expect(await repo.findActiveDependents(bidangB.id)).toEqual({ hasChildUnit: false, hasPegawai: true });
+
+    // Ganti nama/kode unit tercatat di changelog pegawainya; perubahan lain tidak.
+    const catatan = () =>
+      prisma.pegawaiChangeLog.findMany({ where: { pegawaiId }, orderBy: { id: "asc" } });
+    await repo.update(bidangB.id, { sortOrder: 7, name: bidangB.name });
+    expect(await catatan()).toHaveLength(0);
+    await repo.update(bidangB.id, { name: `Bidang B2 ${marker}` });
+    const [perubahan, ...lainnya] = await catatan();
+    expect(lainnya).toHaveLength(0);
+    expect(perubahan).toMatchObject({
+      action: "UPSERT",
+      payload: { id: pegawaiId, unitKerja: { id: bidangB.id, name: `Bidang B2 ${marker}` } },
+    });
 
     // Pegawai soft-deleted tidak dihitung sebagai dependent aktif.
     await prisma.pegawai.update({ where: { id: pegawaiId }, data: { deletedAt: new Date() } });

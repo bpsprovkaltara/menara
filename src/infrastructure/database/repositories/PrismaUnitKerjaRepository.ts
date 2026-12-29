@@ -9,6 +9,8 @@ import { UnitKerja } from "@/core/entities/UnitKerja";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { paginate } from "@/infrastructure/database/prisma/paginate";
 import { Prisma } from "@/generated/prisma/client";
+import { ChangeAction } from "@/generated/prisma/enums";
+import { lockOutbox, recordPegawaiChanges } from "@/core/services/pegawai-change-log";
 import type { JenisSatker, PrismaClient } from "@/generated/prisma/client";
 
 function mapToEntity(raw: {
@@ -131,18 +133,33 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
 
   async update(id: string, dto: UpdateUnitKerjaDTO): Promise<UnitKerja> {
     const raw = await withPrismaErrorMapping(() =>
-      this.prisma.unitKerja.update({
-        where: { id },
-        data: {
-          ...(dto.code !== undefined && { code: dto.code }),
-          ...(dto.name !== undefined && { name: dto.name }),
-          ...(dto.level !== undefined && { level: dto.level }),
-          ...(dto.parentId !== undefined && { parentId: dto.parentId }),
-          ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
-          ...(dto.wilayah !== undefined && { wilayah: dto.wilayah }),
-          ...(dto.jabatanKepalaId !== undefined && { jabatanKepalaId: dto.jabatanKepalaId }),
-          ...(dto.kotaPenetapan !== undefined && { kotaPenetapan: dto.kotaPenetapan }),
-        },
+      this.prisma.$transaction(async (tx) => {
+        const sebelum = await tx.unitKerja.findUnique({
+          where: { id },
+          select: { code: true, name: true },
+        });
+        const unit = await tx.unitKerja.update({
+          where: { id },
+          data: {
+            ...(dto.code !== undefined && { code: dto.code }),
+            ...(dto.name !== undefined && { name: dto.name }),
+            ...(dto.level !== undefined && { level: dto.level }),
+            ...(dto.parentId !== undefined && { parentId: dto.parentId }),
+            ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+            ...(dto.wilayah !== undefined && { wilayah: dto.wilayah }),
+            ...(dto.jabatanKepalaId !== undefined && { jabatanKepalaId: dto.jabatanKepalaId }),
+            ...(dto.kotaPenetapan !== undefined && { kotaPenetapan: dto.kotaPenetapan }),
+          },
+        });
+        // Payload sync memuat kode dan nama unit, jadi perubahannya adalah perubahan bagi tiap pegawainya.
+        if (sebelum && (sebelum.code !== unit.code || sebelum.name !== unit.name)) {
+          await lockOutbox(tx);
+          const pegawai = await tx.pegawai.findMany({
+            where: { unitKerjaId: id, deletedAt: null },
+          });
+          await recordPegawaiChanges(tx, pegawai, ChangeAction.UPSERT, "crud-api");
+        }
+        return unit;
       })
     );
     return mapToEntity(raw);

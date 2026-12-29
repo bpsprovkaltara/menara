@@ -340,9 +340,9 @@ export function normalizeRosterRow(
   const jabatan = requiredText(row, "jabatan", rowNumber);
   const golongan = requiredText(row, "golongan", rowNumber).replace(/\s+/g, "");
 
-  if (!/^\d{8,30}$/.test(nip)) {
+  if (!/^\d{18}$/.test(nip)) {
     throw new PegawaiSyncValidationError([
-      `Baris ${rowNumber}: NIP tidak valid (${nip}).`,
+      `Baris ${rowNumber}: NIP harus 18 digit angka (${nip}).`,
     ]);
   }
 
