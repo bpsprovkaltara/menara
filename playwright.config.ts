@@ -61,13 +61,13 @@ if (!/^[a-f0-9]{16}$/.test(process.env.TEST_RUN_ID)) throw new Error("TEST_RUN_I
 const luar = process.env.E2E_BASE_URL;
 const { baseURL, webServer } = luar ? { baseURL: luar, webServer: undefined } : serverLokal();
 const referenceOnly = process.env.E2E_REFERENCE_ONLY === "1";
-// Screenshot review halaman ringkasan (workflow ui-screenshots.yml); di luar suite biasa.
+// Screenshot review halaman ringkasan dan rekaman gerak halaman depan (workflow ui-screenshots.yml); di luar suite biasa.
 const screenshotsOnly = process.env.E2E_SCREENSHOTS === "1";
-const SPEC_SCREENSHOT = /ringkasan-screenshot\.spec\.ts$/;
+const SPEC_SCREENSHOT = /(?:ringkasan-screenshot|motion-recording-landing)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "e2e",
-  testIgnore: referenceOnly || screenshotsOnly ? undefined : /(?:pemetaan-abk|import-ui-cutover|ringkasan-screenshot)\.spec\.ts$/,
+  testIgnore: referenceOnly || screenshotsOnly ? undefined : /(?:pemetaan-abk|import-ui-cutover|ringkasan-screenshot|motion-recording-landing)\.spec\.ts$/,
   forbidOnly: !!process.env.CI,
   // Lulus setelah retry tetap gagal di CI; retry 1 hanya untuk merekam trace (TESTING.md §5).
   failOnFlakyTests: !!process.env.CI,
