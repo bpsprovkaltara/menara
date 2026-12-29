@@ -129,6 +129,27 @@ describe("pegawai Excel sync", () => {
     );
   });
 
+  it("rejects a NIP that is not 18 digits", () => {
+    for (const NIP of ["19710201", "19710201209901100", "1971020120990110011"]) {
+      assert.throws(
+        () => normalizeRosterRow(
+            {
+              NIP,
+              Nama: "Pegawai NIP Salah",
+              Jabatan: "Fungsional Umum",
+              Wilayah: "Prov. Kalimantan Utara",
+              "Gol.Akhir": "III/a",
+              Status: "PNS",
+            },
+            9,
+          ),
+        (error) =>
+          error instanceof PegawaiSyncValidationError &&
+          /Baris 9: NIP harus 18 digit angka/.test(error.issues.join(" ")),
+      );
+    }
+  });
+
   it("parses Indonesian day-month-year dates predictably", () => {
     assert.equal(parseRosterDate("01-05-2026")?.toISOString().slice(0, 10), "2026-05-01");
     assert.equal(parseRosterDate("2026-05-01")?.toISOString().slice(0, 10), "2026-05-01");
