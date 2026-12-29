@@ -195,6 +195,8 @@ test("tamu melihat halaman depan lalu menuju login", async ({ page }) => {
   await periksaAksesibilitas(page);
   await page.getByRole("link", { name: "Masuk ke Menara" }).first().click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Masuk ke Menara" })).toBeVisible();
+  await periksaAksesibilitas(page);
 });
 
 test("akun nonaktif tidak bisa masuk", async ({ page }) => {
