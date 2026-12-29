@@ -3,7 +3,7 @@
 import { useReducedMotion, type Variants } from "motion/react";
 import * as m from "motion/react-m";
 import Link from "next/link";
-import { lazy, Suspense, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/presentation/lib/utils";
 import { useWebGL } from "./use-webgl";
@@ -11,6 +11,7 @@ import map from "./peta.json";
 import Image from "next/image";
 import { KinaraMark } from "./kinara-mark";
 import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from "./motion";
+import { KursiAlternatif, LegendaAlternatif, type Grafik } from "./kursi-alternatif";
 
 const River = lazy(() => import("./river"));
 
@@ -146,9 +147,20 @@ function Career() {
   );
 }
 
+/** PROTOTIPE: `?grafik=jendela|kursi|bilah` memilih alternatif grafik kursi. */
+const readGrafik = (): Grafik | null => {
+  const value = new URLSearchParams(location.search).get("grafik");
+  return value === "jendela" || value === "kursi" || value === "bilah" ? value : null;
+};
+const noSubscribe = () => () => {};
+function useGrafik() {
+  return useSyncExternalStore(noSubscribe, readGrafik, () => null);
+}
+
 function Plan() {
   const [at, setAt] = useState(2);
   const still = useReducedMotion();
+  const grafik = useGrafik();
   const empty = UNITS.reduce((sum, { need, have }) => sum + need[at] - have[at], 0);
   const planned = UNITS.reduce((sum, { plan }) => sum + plan[at], 0);
   return (
@@ -174,6 +186,13 @@ function Plan() {
           <Swap value={`${empty} kursi belum terisi pada ${YEARS[at]}, ${planned} di antaranya sudah direncanakan.`} />
         </p>
       </m.div>
+      {grafik ? (
+        <>
+          <KursiAlternatif grafik={grafik} units={UNITS} at={at} />
+          <LegendaAlternatif grafik={grafik} />
+        </>
+      ) : (
+      <>
       <dl className="mt-10 mb-0 grid gap-y-6 lg:gap-y-4">
         {UNITS.map(({ name, need, have, plan }) => (
           <m.div key={name} variants={nudge} className="grid items-center gap-x-8 gap-y-2 sm:grid-cols-[8rem_minmax(0,1fr)_4.5rem]">
@@ -209,6 +228,8 @@ function Plan() {
           </span>
         ))}
       </m.p>
+      </>
+      )}
     </m.div>
   );
 }
