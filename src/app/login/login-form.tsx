@@ -9,7 +9,7 @@ import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 
-const field = "h-12 border-ink-soft/60 bg-white px-4 text-base text-ink placeholder:text-ink-soft hover:border-ink";
+const field = "h-12 border-ink-soft/60 bg-white px-4 text-base text-ink placeholder:text-ink-soft hover:border-ink focus-visible:ring-terracotta";
 
 export function LoginForm() {
   const router = useRouter();
@@ -97,7 +97,7 @@ export function LoginForm() {
       <Button
         type="submit"
         loading={loading}
-        className="h-12 w-full bg-russet text-base font-semibold text-white hover:bg-terracotta"
+        className="h-12 w-full bg-russet text-base font-semibold text-white hover:bg-terracotta focus-visible:ring-terracotta"
       >
         Masuk
       </Button>
