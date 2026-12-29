@@ -8,7 +8,7 @@ import { LoginForm } from "./login-form";
 /** Login seirama dengan halaman depan: warna `landing.css`, logo di sudut yang sama, dan sungai senjanya. */
 export default function LoginPage() {
   return (
-    <div className={`landing ${fraunces.variable} grid min-h-dvh lg:grid-cols-[clamp(28rem,44vw,40rem)_minmax(0,1fr)]`}>
+    <div className={`landing ${fraunces.variable} login grid min-h-dvh lg:grid-cols-[clamp(28rem,44vw,40rem)_minmax(0,1fr)]`}>
       <div className="flex flex-col px-5 sm:px-10">
         <header className="flex h-24 items-center">
           <Link href="/" aria-label="Menara, ke halaman depan">
