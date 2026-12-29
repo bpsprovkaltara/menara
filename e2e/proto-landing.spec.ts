@@ -114,7 +114,18 @@ async function ukur(page: Page, label: string, reduce: boolean) {
 }
 
 test.describe("beban gerak tanpa WebGL (CPU 4x lebih lambat)", () => {
-  test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { args: ["--disable-webgl", "--disable-3d-apis"] } });
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  // Tanpa kanvas WebGL: halaman memakai gambar diam sungai, sehingga yang terukur hanya gerak Motion.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const asli = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        if (type.startsWith("webgl") || type === "experimental-webgl") return null;
+        return (asli as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+  });
 
   test("gerak penuh", async ({ page }) => {
     test.setTimeout(180_000);
