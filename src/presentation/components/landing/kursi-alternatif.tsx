@@ -70,23 +70,34 @@ function Jendela({ units, at }: { units: Unit[]; at: number }) {
 
 /* ------------------------------------------------------------ B. Setengah lingkaran kursi */
 
-/** Letak kursi pada setengah lingkaran, diurutkan dari kiri ke kanan supaya warnanya mengisi seperti ruang sidang. */
+/**
+ * Letak kursi pada setengah lingkaran, diurutkan dari kiri ke kanan supaya warnanya mengisi seperti ruang sidang.
+ * Jumlah baris dipilih agar jarak antarkursi sepanjang busur kira-kira sama dengan jarak antarbaris.
+ */
 function hemicycle(count: number) {
-  const rows = count <= 20 ? 3 : count <= 32 ? 4 : 5;
-  const inner = 0.42;
-  const radii = Array.from({ length: rows }, (_, row) => inner + ((1 - inner) * row) / (rows - 1));
-  const total = radii.reduce((sum, radius) => sum + radius, 0);
+  const inner = 0.5;
+  const outer = 46;
+  const layout = (rows: number) => Array.from({ length: rows }, (_, row) => inner + ((1 - inner) * row) / (rows - 1));
+  const spread = (rows: number) => {
+    const radii = layout(rows);
+    const arc = (Math.PI * outer * radii.reduce((sum, radius) => sum + radius, 0)) / count;
+    const gap = (outer * (1 - inner)) / (rows - 1);
+    return { radii, gap: Math.min(arc, gap), off: Math.abs(Math.log(arc / gap)) };
+  };
+  const best = [2, 3, 4, 5, 6].map(spread).reduce((a, b) => (b.off < a.off ? b : a));
+  const total = best.radii.reduce((sum, radius) => sum + radius, 0);
   let left = count;
   const seats: { x: number; y: number; angle: number }[] = [];
-  radii.forEach((radius, row) => {
-    const here = row === rows - 1 ? left : Math.round((count * radius) / total);
+  best.radii.forEach((radius, row) => {
+    const here = row === best.radii.length - 1 ? left : Math.round((count * radius) / total);
     left -= here;
     for (let index = 0; index < here; index += 1) {
-      const angle = Math.PI - (Math.PI * (index + 0.5)) / here;
-      seats.push({ x: 50 + 46 * radius * Math.cos(angle), y: 50 - 46 * radius * Math.sin(angle), angle });
+      const angle = here === 1 ? Math.PI / 2 : Math.PI - (Math.PI * index) / (here - 1);
+      seats.push({ x: 50 + outer * radius * Math.cos(angle), y: 50 - outer * radius * Math.sin(angle), angle });
     }
   });
-  return seats.sort((a, b) => b.angle - a.angle);
+  // Ukuran titik sama di semua satuan kerja supaya bisa dibandingkan.
+  return { seats: seats.sort((a, b) => b.angle - a.angle || a.y - b.y), dot: 3.2 };
 }
 
 const muncul: Variants = {
@@ -98,11 +109,10 @@ function Kursi({ units, at }: { units: Unit[]; at: number }) {
   return (
     <ul className="m-0 mt-12 grid list-none grid-cols-2 gap-x-6 gap-y-10 p-0 sm:gap-x-12 lg:grid-cols-3">
       {units.map(({ name, need, have, plan }, index) => {
-        const seats = hemicycle(need[at]);
-        const dot = need[at] > 32 ? 2.1 : need[at] > 20 ? 2.4 : 2.8;
+        const { seats, dot } = hemicycle(need[at]);
         return (
           <m.li key={name} variants={nudge} className="m-0">
-            <m.svg aria-hidden viewBox="0 0 100 54" variants={muncul} custom={index} className="block w-full overflow-visible">
+            <m.svg aria-hidden viewBox="0 -2 100 56" variants={muncul} custom={index} className="block w-full overflow-visible">
               {seats.map(({ x, y }, seat) => {
                 const state = tone(seat, have[at], plan[at]);
                 return (
@@ -120,7 +130,7 @@ function Kursi({ units, at }: { units: Unit[]; at: number }) {
                   />
                 );
               })}
-              <text x="50" y="48" textAnchor="middle" className="fill-white text-[13px] font-semibold tabular-nums">
+              <text x="50" y="49" textAnchor="middle" className="fill-white text-[15px] font-semibold tabular-nums">
                 {need[at] - have[at]}
               </text>
             </m.svg>
@@ -153,7 +163,7 @@ function Bilah({ units, at }: { units: Unit[]; at: number }) {
           </dd>
           <dd aria-hidden className="relative col-span-2 m-0 h-2.5">
             {/* Lintasan sepanjang kebutuhan; isi dan rencana tumbuh dari kiri. */}
-            <span className="absolute inset-y-0 left-0 rounded-full bg-white/[0.08] transition-[width] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)]" style={{ width: pct(need[at]) }} />
+            <span className="absolute inset-y-0 left-0 rounded-full bg-dune/25 transition-[width] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)]" style={{ width: pct(need[at]) }} />
             <span
               className="absolute inset-y-0 left-0 rounded-full bg-lamp transition-[width] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
               style={{ width: pct(have[at] + plan[at]) }}
@@ -184,7 +194,7 @@ export function LegendaAlternatif({ grafik }: { grafik: Grafik }) {
       {[
         ["bg-dune", "Terisi"],
         ["bg-lamp", "Ada rencana promosi, mutasi, atau pengadaan"],
-        [grafik === "bilah" ? "bg-white/[0.08]" : "ring-1 ring-dune/50 ring-inset", "Kosong"],
+        [grafik === "bilah" ? "bg-dune/25" : "ring-1 ring-dune/50 ring-inset", "Kosong"],
       ].map(([color, label]) => (
         <span key={label} className="flex items-center gap-3">
           <span aria-hidden className={cn(shape, color)} />
