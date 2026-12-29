@@ -275,8 +275,11 @@ function Plan() {
                 <Hemicycle need={unit.need[at]} have={unit.have[at]} plan={unit.plan[at]} dot={3.2} delay={12} />
               </m.div>
               <p className="mt-2 mb-0 text-center text-base sm:text-lg">{unit.name}</p>
-              <p className="m-0 text-center text-sm text-glow tabular-nums">
-                {unit.have[at]} dari {unit.need[at]} terisi, {unit.plan[at]} direncanakan
+              <p className="m-0 text-center text-sm leading-snug text-glow tabular-nums">
+                <span className="block">
+                  {unit.have[at]} dari {unit.need[at]} terisi
+                </span>
+                <span className="block">{unit.plan[at]} direncanakan</span>
               </p>
             </m.li>
           ))}
