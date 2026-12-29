@@ -110,24 +110,28 @@ async function ukur(page: Page, label: string, reduce: boolean) {
     scriptKB: Math.round(script / 1024),
   };
   console.log(`PERF ${JSON.stringify(hasil)}`);
+  return hasil;
 }
 
 test.describe("beban gerak tanpa WebGL (CPU 4x lebih lambat)", () => {
   test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { args: ["--disable-webgl", "--disable-3d-apis"] } });
+
   test("gerak penuh", async ({ page }) => {
     test.setTimeout(180_000);
-    await ukur(page, "tanpa-webgl gerak", false);
+    expect((await ukur(page, "tanpa-webgl gerak", false)).frames).toBeGreaterThan(0);
   });
+
   test("gerak dikurangi", async ({ page }) => {
     test.setTimeout(180_000);
-    await ukur(page, "tanpa-webgl dikurangi", true);
+    expect((await ukur(page, "tanpa-webgl dikurangi", true)).frames).toBeGreaterThan(0);
   });
 });
 
 test.describe("beban dengan sungai WebGL (CPU 4x lebih lambat)", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
+
   test("gerak penuh", async ({ page }) => {
     test.setTimeout(180_000);
-    await ukur(page, "webgl gerak", false);
+    expect((await ukur(page, "webgl gerak", false)).frames).toBeGreaterThan(0);
   });
 });
