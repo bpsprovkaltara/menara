@@ -418,14 +418,8 @@ function Sync() {
 /** Sungai bergerak di atas gambar diamnya, sehingga peramban tanpa WebGL tetap menampilkan pemandangannya. */
 function Scenery({ ready, night, settle }: { ready: boolean; night?: boolean; settle?: boolean }) {
   const still = `/landing/sungai-${night ? "malam" : "senja"}`;
-  return (
-    // Di hero, pemandangan mendekat pelan ke tempatnya seperti kamera yang baru berhenti; hanya transform.
-    <m.div
-      aria-hidden
-      initial={settle ? { scale: 1.06 } : false}
-      animate={{ scale: 1, transition: { duration: 2.4, ease: EASE } }}
-      className="absolute inset-0"
-    >
+  const scene = (
+    <>
       <picture>
         <source media="(max-aspect-ratio: 1/1)" srcSet={`${still}-tegak.webp`} />
         {/* Letak 30% pada layar tegak mengikuti geseran kamera di `river.tsx`. */}
@@ -437,6 +431,13 @@ function Scenery({ ready, night, settle }: { ready: boolean; night?: boolean; se
         />
       </picture>
       <Suspense>{ready && <River night={night} />}</Suspense>
+    </>
+  );
+  // Hanya di hero pemandangan mendekat pelan ke tempatnya (transform saja); penutup tidak perlu komponen gerak.
+  if (!settle) return scene;
+  return (
+    <m.div aria-hidden initial={{ scale: 1.06 }} animate={{ scale: 1, transition: { duration: 2.4, ease: EASE } }} className="absolute inset-0">
+      {scene}
     </m.div>
   );
 }
