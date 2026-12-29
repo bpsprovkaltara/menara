@@ -25,8 +25,8 @@ Preconditions:
 - Context browser baru tanpa storage state.
 
 - **Isi form.** Panggil `masuk(page, email, TEST_PASSWORD)` dari
-  `e2e/langkah.ts`: `getByLabel("Email")`, `getByLabel("Password")`, lalu
-  `getByRole("button", { name: "Masuk ke Sistem" })`.
+  `e2e/langkah.ts`: `getByLabel("Email")`, `getByLabel("Password",
+  { exact: true })`, lalu `getByRole("button", { name: "Masuk", exact: true })`.
 - **Landing ADMIN.** URL berpath `/dashboard`; `getByRole("complementary",
   { name: "Navigasi utama" })` memuat teks `Uji Admin`.
 - **Landing PEGAWAI.** URL berpath `/saya`; sidebar memuat `Uji Pegawai`.
