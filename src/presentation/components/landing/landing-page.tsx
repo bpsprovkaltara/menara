@@ -146,65 +146,150 @@ function Career() {
   );
 }
 
+/**
+ * Letak kursi pada setengah lingkaran, diurutkan dari kiri ke kanan supaya warnanya mengisi seperti ruang sidang.
+ * Jumlah baris dipilih agar jarak antarkursi sepanjang busur kira-kira sama dengan jarak antarbaris.
+ */
+function hemicycle(count: number) {
+  const inner = 0.5;
+  const outer = 46;
+  const spread = (rows: number) => {
+    const radii = Array.from({ length: rows }, (_, row) => inner + ((1 - inner) * row) / (rows - 1));
+    const arc = (Math.PI * outer * radii.reduce((sum, radius) => sum + radius, 0)) / count;
+    const gap = (outer * (1 - inner)) / (rows - 1);
+    return { radii, gap: Math.min(arc, gap), off: Math.abs(Math.log(arc / gap)) };
+  };
+  const best = [2, 3, 4, 5, 6, 7, 8, 9].map(spread).reduce((a, b) => (b.off < a.off ? b : a));
+  const total = best.radii.reduce((sum, radius) => sum + radius, 0);
+  let left = count;
+  const seats: { x: number; y: number; angle: number }[] = [];
+  best.radii.forEach((radius, row) => {
+    const here = row === best.radii.length - 1 ? left : Math.round((count * radius) / total);
+    left -= here;
+    for (let index = 0; index < here; index += 1) {
+      const angle = here === 1 ? Math.PI / 2 : Math.PI - (Math.PI * index) / (here - 1);
+      seats.push({ x: 50 + outer * radius * Math.cos(angle), y: 50 - outer * radius * Math.sin(angle), angle });
+    }
+  });
+  return { seats: seats.sort((a, b) => b.angle - a.angle || a.y - b.y), gap: best.gap };
+}
+
+/** Satu setengah lingkaran kursi; angka di tengahnya adalah kursi yang belum terisi. */
+function Hemicycle({
+  need,
+  have,
+  plan,
+  dot,
+  delay,
+  big,
+}: {
+  need: number;
+  have: number;
+  plan: number;
+  dot?: number;
+  delay: number;
+  big?: boolean;
+}) {
+  const { seats, gap } = hemicycle(need);
+  const radius = dot ?? gap * 0.36;
+  return (
+    <svg aria-hidden viewBox="0 -2 100 56" className="block w-full overflow-visible">
+      {seats.map(({ x, y }, seat) => (
+        <circle
+          key={seat}
+          cx={x}
+          cy={y}
+          r={radius}
+          strokeWidth={0.45}
+          style={{ transitionDelay: `${seat * delay}ms` }}
+          className={cn(
+            "transition-[fill,stroke] duration-500",
+            seat < have ? "fill-dune stroke-dune" : seat < have + plan ? "fill-lamp stroke-lamp" : "fill-transparent stroke-dune/60",
+          )}
+        />
+      ))}
+      <text x="50" y={big ? 44 : 49} textAnchor="middle" className={cn("fill-white font-semibold tabular-nums", big ? "text-[17px]" : "text-[15px]")}>
+        {need - have}
+      </text>
+      {big && (
+        <text x="50" y="51.5" textAnchor="middle" className="fill-glow text-[3.6px] tracking-[0.12em] uppercase">
+          kursi kosong
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/** Setengah lingkaran dibuka dari kiri ke kanan, bergiliran. */
+const reveal: Variants = {
+  hidden: { clipPath: "inset(0% 100% 0% 0%)" },
+  show: (index: number) => ({ clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 1, ease: EASE, delay: 0.1 + index * 0.09 } }),
+};
+
 function Plan() {
   const [at, setAt] = useState(2);
   const still = useReducedMotion();
-  const empty = UNITS.reduce((sum, { need, have }) => sum + need[at] - have[at], 0);
-  const planned = UNITS.reduce((sum, { plan }) => sum + plan[at], 0);
+  const need = UNITS.reduce((sum, unit) => sum + unit.need[at], 0);
+  const have = UNITS.reduce((sum, unit) => sum + unit.have[at], 0);
+  const planned = UNITS.reduce((sum, unit) => sum + unit.plan[at], 0);
   return (
-    <m.div {...inView(0.2)} variants={group(0.08)}>
-      <m.div variants={rise} className="mt-14 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <div role="group" aria-label="Tahun proyeksi" className="flex flex-wrap gap-x-4 gap-y-1 sm:gap-x-8">
-          {YEARS.map((year, index) => (
-            <button
-              key={year}
-              type="button"
-              aria-pressed={index === at}
-              onClick={() => setAt(index)}
-              className={cn(
-                "min-h-12 cursor-pointer border-0 bg-transparent p-0 font-(family-name:--font-headline) text-[clamp(1.4rem,3vw,2.75rem)] font-light tabular-nums transition-colors duration-200",
-                index === at ? "text-lamp underline decoration-1 underline-offset-[0.25em]" : "text-dune hover:text-white",
-              )}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
-        <p role="status" className="m-0 text-xl leading-snug sm:text-2xl lg:text-right">
-          <Swap value={`${empty} kursi belum terisi pada ${YEARS[at]}, ${planned} di antaranya sudah direncanakan.`} />
-        </p>
-      </m.div>
-      <dl className="mt-10 mb-0 grid gap-y-6 lg:gap-y-4">
-        {UNITS.map(({ name, need, have, plan }) => (
-          <m.div key={name} variants={nudge} className="grid items-center gap-x-8 gap-y-2 sm:grid-cols-[8rem_minmax(0,1fr)_4.5rem]">
-            <dt className="text-lg">{name}</dt>
-            {/* Kursi terisi dari kiri ketika barisnya terlihat; saat tahun berganti, warnanya berubah berurutan dari kiri. */}
-            <m.dd aria-hidden variants={still ? undefined : drawn(0.1, 0.9)} className="m-0 grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px] lg:grid-cols-[repeat(48,minmax(0,1fr))]">
-              {Array.from({ length: need[at] }, (_, seat) => (
-                <span
-                  key={seat}
-                  style={{ transitionDelay: `${seat * 10}ms` }}
-                  className={cn(
-                    "h-7 border transition-colors duration-300 lg:h-10",
-                    seat < have[at] ? "border-dune bg-dune" : seat < have[at] + plan[at] ? "border-lamp bg-lamp" : "border-dune/70 bg-transparent",
-                  )}
-                />
-              ))}
-            </m.dd>
-            <dd className="m-0 tabular-nums sm:text-right">
-              <Swap value={`${have[at]} / ${need[at]}`} />
-            </dd>
-          </m.div>
+    <m.div {...inView(0.15)} variants={group(0.08)}>
+      {/* Pilihan tahun: satu pil kuning bergeser ke tahun yang dipilih (transform saja). */}
+      <m.div variants={rise} role="group" aria-label="Tahun proyeksi" className="relative mt-14 grid w-full max-w-md grid-cols-5 rounded-full p-1 ring-1 ring-dune/35">
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full bg-lamp transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          style={{ transform: `translateX(${at * 100}%)` }}
+        />
+        {YEARS.map((year, index) => (
+          <button
+            key={year}
+            type="button"
+            aria-pressed={index === at}
+            onClick={() => setAt(index)}
+            className={cn(
+              "relative min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-1 text-base font-medium tabular-nums transition-colors duration-300 sm:text-lg",
+              index === at ? "text-ink" : "text-dune hover:text-white",
+            )}
+          >
+            {year}
+          </button>
         ))}
-      </dl>
-      <m.p variants={fade} className="mt-10 mb-0 flex flex-wrap gap-x-8 gap-y-2">
+      </m.div>
+      <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
+        <m.figure variants={nudge} className="m-0">
+          <m.div variants={still ? undefined : reveal} custom={0}>
+            <Hemicycle need={need} have={have} plan={planned} delay={4} big />
+          </m.div>
+          <figcaption className="mt-6 text-center">
+            <span className="block text-lg">Kalimantan Utara</span>
+            <span role="status" className="mt-1 block text-xl leading-snug sm:text-2xl">
+              <Swap value={`${need - have} kursi belum terisi pada ${YEARS[at]}, ${planned} di antaranya sudah direncanakan.`} />
+            </span>
+          </figcaption>
+        </m.figure>
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-9 p-0 sm:grid-cols-3 sm:gap-x-10">
+          {UNITS.map((unit, index) => (
+            <m.li key={unit.name} variants={nudge} className="m-0">
+              <m.div variants={still ? undefined : reveal} custom={index + 1}>
+                <Hemicycle need={unit.need[at]} have={unit.have[at]} plan={unit.plan[at]} dot={3.2} delay={12} />
+              </m.div>
+              <p className="mt-2 mb-0 text-center text-base sm:text-lg">{unit.name}</p>
+              <p className="m-0 text-center text-sm text-glow tabular-nums">
+                {unit.have[at]} dari {unit.need[at]} terisi, {unit.plan[at]} direncanakan
+              </p>
+            </m.li>
+          ))}
+        </ul>
+      </div>
+      <m.p variants={fade} className="mt-12 mb-0 flex flex-wrap gap-x-8 gap-y-2">
         {[
-          ["border-dune bg-dune", "Terisi"],
-          ["border-lamp bg-lamp", "Ada rencana promosi, mutasi, atau pengadaan"],
-          ["border-dune/70", "Kosong"],
+          ["bg-dune", "Terisi"],
+          ["bg-lamp", "Ada rencana promosi, mutasi, atau pengadaan"],
+          ["ring-1 ring-dune/60 ring-inset", "Kosong"],
         ].map(([tone, label]) => (
           <span key={label} className="flex items-center gap-3">
-            <span aria-hidden className={cn("h-5 w-3 border", tone)} />
+            <span aria-hidden className={cn("size-3 rounded-full", tone)} />
             {label}
           </span>
         ))}

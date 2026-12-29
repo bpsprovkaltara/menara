@@ -168,6 +168,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # SEMENTARA: salinan base64 untuk ditinjau dari sandbox; dihapus sebelum PR siap.
+      - name: Dump landing media (temporary)
+        if: always()
+        run: |
+          for f in test-results/landing-screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "=====BEGIN $(basename "$f")"
+            base64 -w 0 "$f"
+            echo
+            echo "=====END $(basename "$f")"
+          done
+
       - name: Upload failure trace
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

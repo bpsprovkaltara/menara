@@ -127,7 +127,7 @@ test.describe("halaman depan desktop", () => {
 test.describe("halaman depan ponsel 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("hero, jenjang tegak, dan sinkronisasi", async ({ page }) => {
+  test("hero, jenjang tegak, proyeksi, dan sinkronisasi", async ({ page }) => {
     test.setTimeout(60_000);
     await page.goto("/");
     await expect(tombolHero(page)).toHaveCSS("opacity", "1");
@@ -137,8 +137,12 @@ test.describe("halaman depan ponsel 390px", () => {
     await page.evaluate(() => window.scrollBy({ top: 300, behavior: "instant" }));
     await tahan(2_400);
     await potret(page, "landing-18-ponsel-jenjang");
+    await lompatKe(judul(page, "Terencana"));
+    await page.evaluate(() => window.scrollBy({ top: 300, behavior: "instant" }));
+    await tahan(2_000);
+    await potret(page, "landing-19-ponsel-proyeksi");
     await lompatKe(judul(page, "Diubah sekali di Menara, sama di mana-mana."));
     await tahan(2_400);
-    await potret(page, "landing-19-ponsel-sinkron");
+    await potret(page, "landing-20-ponsel-sinkron");
   });
 });
