@@ -3,13 +3,9 @@ import { createRemoteJWKSet, customFetch as jwksFetch, jwksCache, jwtVerify, typ
 import { customFetch, type User } from "next-auth";
 import type { OIDCConfig } from "next-auth/providers";
 
-/** Hanya literal "true" yang mengaktifkan masuk SSO Accounts. */
-export const isAccountsSsoEnabled = () => process.env.ACCOUNTS_SSO_ENABLED === "true";
+export { isAccountsSsoEnabled, SSO_PROBE_COOKIE } from "@/shared/config/accounts-sso";
 
 const issuer = () => `${process.env.ACCOUNTS_URL}/api/auth`;
-
-/** Penanda bahwa pemeriksaan senyap baru saja dicoba; mencegah pengalihan berulang. */
-export const SSO_PROBE_COOKIE = "sso_probe";
 
 /** Batas seluruh panggilan ke Accounts dalam satu permintaan; pengguna menunggu paling lama 5 detik. */
 const TIMEOUT_MS = 4000;

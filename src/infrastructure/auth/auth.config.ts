@@ -2,13 +2,14 @@ import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { BunPasswordHasher } from "./BunPasswordHasher";
-import { AppRole, type Prisma } from "@/generated/prisma/client";
+import { AppRole, AuditAction, type Prisma } from "@/generated/prisma/client";
 import {
   defaultActiveRole,
   isAppRole,
   normalizeOwnedRoles,
   SESSION_ELIGIBLE_PEGAWAI_STATUSES,
 } from "@/shared/lib/roles";
+import { isPasswordEmergencyOnly } from "@/shared/config/accounts-sso";
 import { accountsProvider, isAccountsSsoEnabled, verifiedMenaraId } from "./accounts-sso";
 import { z } from "zod";
 
@@ -67,6 +68,7 @@ export const authConfig: NextAuthConfig = {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
+        const emergencyOnly = isAccountsSsoEnabled() && isPasswordEmergencyOnly();
         const { email, password } = parsed.data;
 
         const user = await prisma.user.findFirst({
@@ -74,20 +76,32 @@ export const authConfig: NextAuthConfig = {
           select: { ...authUserSelect, password: true },
         });
 
-        if (!user) {
-          // Jalankan compare dummy agar waktu respons seragam (anti user-enumeration).
-          await passwordHasher.verify(password, DUMMY_PASSWORD_HASH);
-          return null;
-        }
-
-        const valid = await passwordHasher.verify(password, user.password);
-        if (!valid) return null;
+        // Jalankan compare dummy bila user tidak ada, dan periksa kebijakan darurat sesudahnya agar waktu respons seragam.
+        const valid = await passwordHasher.verify(password, user?.password ?? DUMMY_PASSWORD_HASH);
+        if (!valid || !user || (emergencyOnly && user.pegawaiId !== null)) return null;
 
         return toAuthUser(user);
       },
     }),
     ...(isAccountsSsoEnabled() ? [accountsProvider()] : []),
   ],
+  events: {
+    // Sesudah sesi terbit, jadi masuk yang gagal di tengah jalan tidak tercatat.
+    async signIn({ user, account }) {
+      if (account?.provider === "credentials" && isAccountsSsoEnabled() && user.id) {
+        await prisma.auditLog.create({
+          data: {
+            entity: "user",
+            entityId: user.id,
+            action: AuditAction.STATUS,
+            actorId: user.id,
+            after: { event: "emergency_local_login" },
+            catatan: "emergency_local_login",
+          },
+        });
+      }
+    },
+  },
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider !== "accounts") return true;

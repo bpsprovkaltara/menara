@@ -7,12 +7,12 @@ import { decode, encode, getToken } from "next-auth/jwt";
 import { refreshSessionUser } from "@/shared/lib/authz";
 import { auth, signIn, signOut } from ".";
 import { isAccountsSsoEnabled, isAccountsUnavailable, SSO_PROBE_COOKIE } from "./accounts-sso";
+import type { SsoErrorCode } from "@/shared/config/accounts-sso";
 
-export type SsoMode = "silent" | "redirect";
-type SsoError = "no_access" | "sso_denied" | "sso_unavailable";
+export type SsoMode = "silent" | "redirect" | "tab";
 
 /** Dibawa dari titik mulai sampai callback; Auth.js membuang `next` saat gagal. */
-export type SsoContext = { mode: SsoMode; next: string | null; retried: boolean };
+export type SsoContext = { mode: SsoMode; next: string | null; requestId: string | null; retried: boolean };
 
 const PROBE_SECONDS = 60;
 /** Lebih panjang dari 30 menit yang diberikan Accounts untuk login pertama. */
@@ -42,7 +42,7 @@ async function readContext(name: string): Promise<SsoContext | null> {
   const token = (await cookies()).get(name)?.value;
   // `decode` melempar untuk cookie yang kedaluwarsa atau diubah.
   const ctx = await decode<SsoContext>({ token, secret: secret(), salt: name }).catch(() => null);
-  return ctx && { mode: ctx.mode, next: ctx.next, retried: ctx.retried };
+  return ctx && { mode: ctx.mode, next: ctx.next, requestId: ctx.requestId ?? null, retried: ctx.retried };
 }
 
 /** Location relatif: di balik proxy, `req.url` memuat host internal. */
@@ -50,13 +50,20 @@ function redirectTo(location: string): Response {
   return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
 }
 
-function toLogin(ctx: SsoContext | null, error?: SsoError): Response {
+function completeUrl({ requestId, next }: SsoContext, error?: SsoErrorCode): string {
+  const query = { rid: requestId ?? "", ...(next && { next }), ...(error && { error }) };
+  return `/auth/sso/complete?${new URLSearchParams(query)}`;
+}
+
+/** Kembali ke halaman masuk; tab baru melapor dulu ke tab yang memulainya. */
+function toLogin(ctx: SsoContext | null, error?: SsoErrorCode): Response {
+  if (ctx?.mode === "tab" && error) return redirectTo(completeUrl(ctx, error));
   const query = new URLSearchParams({ ...(error && { sso_error: error }), ...(ctx?.next && { next: ctx.next }) });
   return redirectTo(query.size ? `/login?${query}` : "/login");
 }
 
 /** Tanpa tujuan, halaman depan yang mengalihkan ke beranda peran. */
-const destination = (ctx: SsoContext | null) => ctx?.next ?? "/";
+const destination = (ctx: SsoContext | null) => (ctx?.mode === "tab" ? completeUrl(ctx) : (ctx?.next ?? "/"));
 
 /** Navigasi biasa, bukan fetch/prefetch Next.js atau prerender peramban. Peramban lama tanpa header ini diterima. */
 export function isDocumentNavigation({ method, headers }: Request): boolean {

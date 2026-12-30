@@ -19,8 +19,9 @@ Deployment guidance records `main` as the production branch. Confirm the staging
 | `NEXTAUTH_SECRET` | Required stable secret. Generate with `openssl rand -base64 32`. |
 | `NEXTAUTH_URL` | Public URL for the environment, using port 3002 in development, port 3001 for start/image, and the HTTPS domain in production. |
 | `AUTH_TRUST_HOST` | Set to `true` behind the production reverse proxy. |
-| `ACCOUNTS_SSO_ENABLED` | Optional, off by default. Only the literal `true` adds the Accounts OIDC provider. Restart after changing it. |
+| `ACCOUNTS_SSO_ENABLED` | Optional, off by default. Only the literal `true` adds the Accounts OIDC provider and switches `/login` to SSO-first. Recreate/restart the container after changing it. |
 | `ACCOUNTS_URL` / `ACCOUNTS_CLIENT_ID` / `ACCOUNTS_CLIENT_SECRET` | Required when SSO is on. Accounts origin without a trailing slash, client `menara`, and its secret. Register `<NEXTAUTH_URL>/api/auth/callback/accounts` as the callback and `<NEXTAUTH_URL>/login` as the post-logout address (Menara sends it with `?logged_out=1`). |
+| `ACCOUNTS_ALLOW_PASSWORD_LOGIN` | Optional, defaults to `true` when unset. Only applies while `ACCOUNTS_SSO_ENABLED=true`. `true` allows all active password accounts; `emergency_only` rejects accounts linked to an employee (`pegawaiId != null`) and allows only unlinked break-glass admin accounts. Any other value rejects all password logins. Every successful password login while SSO is on writes an `AuditLog` row (`catatan: "emergency_local_login"`). |
 | `INTERNAL_API_KEY` | Legacy integration secret. Generate with `openssl rand -hex 32`. New consumers use a Bearer ApiClient. |
 | `KINARA_BASE_URL` / `KINARA_SYNC_API_KEY` | Optional team Sync API URL and Bearer key scoped to `tim:read`. If either is empty, team sync makes no outbound call and `/sistem/sinkronisasi-tim` shows that it has not been configured. Create the key in Kinara. |
 | `NEW_REMINDER_BASE_URL` / `NEW_REMINDER_API_KEY` / `NEW_REMINDER_WEBHOOK_SECRET` | Optional. Turn on WhatsApp messages to ticket owners. If any is empty, or the URL is not HTTPS, no message is recorded or sent and `/sistem/pesan-wa` says so. See [setup](#ticket-whatsapp-messages). |
@@ -148,6 +149,17 @@ The default dump leaves existing objects in place. After restoring an older data
 ## Rollback
 
 Record the last healthy revision or image, verify schema compatibility, redeploy and check health. Keep other working trees intact. Prisma migration recovery needs a forward fix, backup restore or point-in-time recovery coordinated with the operator. Review integrity and audit impact before corrective SQL. An image downgrade leaves stored data unchanged. Exercise migration recovery on a disposable `*_test` snapshot restore. Writes after the snapshot and data discarded by migrations need separate recovery.
+
+### Accounts SSO rollback and password reset
+
+Turning off Accounts SSO (`ACCOUNTS_SSO_ENABLED=false` followed by recreating or restarting the container) immediately returns `/login` to local email/password sign-in without a database rollback. Open SSO sessions remain valid until their 12-hour limit.
+
+Before enabling `ACCOUNTS_ALLOW_PASSWORD_LOGIN=emergency_only`, confirm that at least one active local `SUPER_ADMIN` without an employee link (`pegawaiId = null`) can sign in via `/login?local=1` (*Akses admin darurat*).
+
+Disabling SSO does **not** give a known password to accounts that were created automatically (via employee creation, Excel import, or `backfill-akun-pegawai`), because those accounts were provisioned with random password hashes that nobody knows. Prepare passwords before rolling back SSO:
+
+1. **Linked employee accounts:** an `ADMIN` or `SUPER_ADMIN` sets a new password per employee from **Sistem → Pengguna** (`/sistem/pengguna` → **Kelola** → **Reset password**) or the employee's detail page (`/pegawai/<id>`). Each reset is recorded in `AuditLog`. Menara has no bulk password reset flow, so plan individual resets or communicate a window before disabling SSO.
+2. **Unlinked break-glass admin accounts (`pegawaiId = null`):** if no admin knows the break-glass password, use the operator-only database recovery procedure in [Recovery](#recovery) (backup, change audit, and bcrypt cost 12 hash) before disabling SSO.
 
 ## Incident playbook
 

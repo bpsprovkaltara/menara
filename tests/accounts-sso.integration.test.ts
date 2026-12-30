@@ -1,6 +1,6 @@
 /** Batas HTTP masuk SSO Accounts (#155): proxy dan Auth.js asli, DB uji nyata, server OIDC tiruan. */
 import { randomBytes, randomUUID } from "node:crypto";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, mock, setSystemTime } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, mock, setSystemTime, spyOn } from "bun:test";
 import { generateKeyPair } from "jose";
 import { decode } from "next-auth/jwt";
 import { AuthenticationError } from "@/core/errors/domain-error";
@@ -10,6 +10,7 @@ import { describeRunIf } from "./helpers/bun-compat";
 import { CLIENT_ID, CLIENT_SECRET, startFakeAccounts } from "./helpers/fake-accounts";
 import { safeTestDatabaseUrl } from "./helpers/menara-test-db";
 import { ORIGIN, Peramban, tujuan, type Aplikasi } from "./helpers/peramban";
+import { renderPage, searchParamsOf } from "./helpers/render-page";
 
 mock.module("next/font/local", () => ({ default: () => ({ variable: "font-uji" }) }));
 
@@ -27,6 +28,7 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
   let buatPegawai: (status?: StatusPegawai) => Promise<{ pegawaiId: string; userId: string }>;
   const unitId = randomUUID();
   const akunDihapus: string[] = [];
+  const akunDarurat: string[] = [];
   let urutan = 0;
 
   beforeAll(async () => {
@@ -75,16 +77,20 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
   afterEach(() => {
     setSystemTime();
     accounts.keadaan.macet = false;
+    accounts.keadaan.rusak = null;
+    process.env.ACCOUNTS_SSO_ENABLED = "true";
+    delete process.env.ACCOUNTS_ALLOW_PASSWORD_LOGIN;
   });
 
   afterAll(async () => {
     // DB uji dipakai bersama berkas lain; tinggalkan tanpa baris dari berkas ini.
     const pegawai = (await prisma.pegawai.findMany({ where: { unitKerjaId: unitId }, select: { id: true } })).map((p) => p.id);
     const akun = (await prisma.user.findMany({ where: { pegawaiId: { in: pegawai } }, select: { id: true } })).map((u) => u.id);
+    const semuaAkun = [...akun, ...akunDihapus, ...akunDarurat];
     await prisma.auditLog.deleteMany({
-      where: { OR: [{ entityId: { in: [...akun, ...akunDihapus, ...pegawai] } }, { actorId: { in: akun } }] },
+      where: { OR: [{ entityId: { in: [...semuaAkun, ...pegawai] } }, { actorId: { in: semuaAkun } }] },
     });
-    await prisma.user.deleteMany({ where: { id: { in: akun } } });
+    await prisma.user.deleteMany({ where: { id: { in: [...akun, ...akunDarurat] } } });
     await prisma.pegawaiChangeLog.deleteMany({ where: { pegawaiId: { in: pegawai } } });
     await prisma.pegawai.deleteMany({ where: { id: { in: pegawai } } });
     await prisma.unitKerja.deleteMany({ where: { id: unitId } });
@@ -510,5 +516,268 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
 
     setSystemTime(new Date(mulai.getTime() + 12 * JAM));
     expect(await peramban.sesi()).toBeNull();
+  });
+
+  // ─── Mode tab baru & /auth/sso/complete (#157) ────────────────────────────
+  const RID = "rid-tab-valid-001";
+  const TAUTAN_TAB = "/layanan/antrean?status=BARU";
+  const mulaiTab = (rid?: string, next?: string) => {
+    const q = new URLSearchParams({ mode: "tab" });
+    if (rid !== undefined) q.set("rid", rid);
+    if (next !== undefined) q.set("next", next);
+    return `/auth/sso/start?${q}`;
+  };
+  const keComplete = (rid: string, hasil: { next?: string; error?: string } = {}) =>
+    `/auth/sso/complete?${new URLSearchParams({ rid, ...hasil })}`;
+
+  it("mode tab berhasil mengarahkan ke /auth/sso/complete dengan rid dan next tanpa prompt=none", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const authUrl = await keAccounts(peramban, mulaiTab(RID, TAUTAN_TAB));
+    expect(authUrl.origin).toBe(accounts.origin);
+    expect(authUrl.searchParams.has("prompt")).toBe(false);
+    expect(peramban.cookie()).not.toContain("sso_probe=");
+
+    expect(tujuan(await peramban.minta(accounts.approve(authUrl, klaim(pegawaiId)).href))).toBe(
+      keComplete(RID, { next: TAUTAN_TAB }),
+    );
+    expect((await peramban.sesi()).user.pegawaiId).toBe(pegawaiId);
+    expect(peramban.cookie()).not.toMatch(/sso_(ctx|probe)/);
+  });
+
+  it("mode tab tanpa next tetap mengarahkan ke /auth/sso/complete dengan rid saja", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const authUrl = await keAccounts(peramban, mulaiTab(RID));
+    expect(tujuan(await peramban.minta(accounts.approve(authUrl, klaim(pegawaiId)).href))).toBe(keComplete(RID));
+  });
+
+  it.each([undefined, "", "pendek", "buruk<script>", "abc&error=x"])(
+    "mode tab menolak rid tidak sah (%s) dan jatuh ke mode redirect",
+    async (ridTidakSah) => {
+      const { pegawaiId } = await buatPegawai();
+      const authUrl = await keAccounts(peramban, mulaiTab(ridTidakSah, TAUTAN_TAB));
+      expect(tujuan(await peramban.minta(accounts.approve(authUrl, klaim(pegawaiId)).href))).toBe(TAUTAN_TAB);
+    },
+  );
+
+  it("kegagalan access_denied, login_required, no_access, dan sso_unavailable di mode tab menuju /auth/sso/complete", async () => {
+    for (const galat of ["access_denied", "login_required"]) {
+      const p = new Peramban(app);
+      const authUrl = await keAccounts(p, mulaiTab(RID, TAUTAN_TAB));
+      expect(tujuan(await p.minta(accounts.tolak(authUrl, galat).href))).toBe(
+        keComplete(RID, { next: TAUTAN_TAB, error: "sso_denied" }),
+      );
+    }
+
+    const pNoAccess = new Peramban(app);
+    const authNoAccess = await keAccounts(pNoAccess, mulaiTab(RID, TAUTAN_TAB));
+    expect(tujuan(await pNoAccess.minta(accounts.approve(authNoAccess, klaim("tidak-ada")).href))).toBe(
+      keComplete(RID, { next: TAUTAN_TAB, error: "no_access" }),
+    );
+    expect(await pNoAccess.sesi()).toBeNull();
+
+    accounts.keadaan.rusak = "/.well-known/openid-configuration";
+    expect(tujuan(await peramban.minta(mulaiTab(RID, TAUTAN_TAB)))).toBe(
+      keComplete(RID, { next: TAUTAN_TAB, error: "sso_unavailable" }),
+    );
+    accounts.keadaan.rusak = null;
+
+    const { pegawaiId } = await buatPegawai();
+    const authTokenRusak = await keAccounts(peramban, mulaiTab(RID, TAUTAN_TAB));
+    accounts.keadaan.rusak = "/token";
+    expect(tujuan(await peramban.minta(accounts.approve(authTokenRusak, klaim(pegawaiId)).href))).toBe(
+      keComplete(RID, { next: TAUTAN_TAB, error: "sso_unavailable" }),
+    );
+  });
+
+  it("pemeriksaan senyap di tab lain tidak menggagalkan login di mode tab dan cookie konteks dibatasi 4", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const tabBaru = await keAccounts(peramban, mulaiTab("rid-tab-a", "/saya"));
+    const tabSenyap = await keAccounts(peramban, senyap("/dashboard"));
+    expect(tujuan(await peramban.minta(accounts.tolak(tabSenyap, "login_required").href))).toBe("/login?next=%2Fdashboard");
+
+    const ulang = new URL(tujuan(await peramban.minta(accounts.approve(tabBaru, klaim(pegawaiId)).href)));
+    expect(ulang.origin).toBe(accounts.origin);
+    expect(ulang.searchParams.has("prompt")).toBe(false);
+    expect(tujuan(await peramban.minta(accounts.approve(ulang, klaim(pegawaiId)).href))).toBe(
+      keComplete("rid-tab-a", { next: "/saya" }),
+    );
+
+    let terakhir!: URL;
+    for (let i = 0; i < 6; i++) terakhir = await keAccounts(peramban, mulaiTab("rid-tab-a", `/saya?i=${i}`));
+    expect(peramban.cookie().match(/sso_ctx_/g)).toHaveLength(4);
+    expect(tujuan(await peramban.minta(accounts.approve(terakhir, klaim(pegawaiId)).href))).toBe(
+      keComplete("rid-tab-a", { next: "/saya?i=5" }),
+    );
+  });
+
+  it("mode tab mengulang satu kali dengan rid yang sama saat state kedaluwarsa, dan tetap ke complete bila sesi sudah ada", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const mulai = new Date();
+    setSystemTime(mulai);
+    const authUrl = await keAccounts(peramban, mulaiTab(RID, TAUTAN_TAB));
+    setSystemTime(new Date(mulai.getTime() + 29 * 60_000));
+    const ulang = new URL(tujuan(await peramban.minta(accounts.approve(authUrl, klaim(pegawaiId)).href)));
+    expect(ulang.origin).toBe(accounts.origin);
+    expect(ulang.searchParams.has("prompt")).toBe(false);
+    expect(tujuan(await peramban.minta(accounts.approve(ulang, klaim(pegawaiId)).href))).toBe(
+      keComplete(RID, { next: TAUTAN_TAB }),
+    );
+
+    // Tab lain dengan state kedaluwarsa tetapi peramban sudah punya sesi layak tetap diarahkan ke complete.
+    const tabLain = await keAccounts(peramban, mulaiTab("rid-tab-sesi-ada", TAUTAN_TAB));
+    setSystemTime(new Date(mulai.getTime() + 58 * 60_000));
+    expect(tujuan(await peramban.minta(accounts.approve(tabLain, klaim(pegawaiId)).href))).toBe(
+      keComplete("rid-tab-sesi-ada", { next: TAUTAN_TAB }),
+    );
+  });
+
+  it("tamu yang membuka /login?local=1 tidak memicu pemeriksaan senyap", async () => {
+    expect(await peramban.minta("/login?local=1")).toBeNull();
+    expect(peramban.cookie()).not.toContain("sso_probe");
+  });
+
+  it("halaman /auth/sso/complete memeriksa sesi layak di DB sebelum melapor berhasil", async () => {
+    const { default: SsoCompletePage } = await import("@/app/auth/sso/complete/page");
+    const { pegawaiId, userId } = await buatPegawai();
+
+    // Tanpa sesi: tidak boleh merender keberhasilan, alihkan ke tujuan / login.
+    await expect(
+      peramban.jalankan(() => renderPage(SsoCompletePage, { searchParams: searchParamsOf({ rid: RID, next: "/saya" }) })),
+    ).rejects.toMatchObject({ digest: expect.stringContaining(";/saya;") });
+
+    await expect(
+      peramban.jalankan(() => renderPage(SsoCompletePage, { searchParams: searchParamsOf({ rid: RID }) })),
+    ).rejects.toMatchObject({ digest: expect.stringContaining(";/login;") });
+
+    // Dengan sesi layak: merender halaman penyelesaian.
+    await masukSso(peramban, klaim(pegawaiId));
+    const html = await peramban.jalankan(() =>
+      renderPage(SsoCompletePage, { searchParams: searchParamsOf({ rid: RID, next: "/saya" }) }),
+    );
+    expect(html).toContain("Menyelesaikan proses masuk");
+
+    // Jika akun dinonaktifkan di DB walau JWT masih ada: tolak, jangan lapor berhasil.
+    await prisma.user.update({ where: { id: userId }, data: { isActive: false } });
+    await expect(
+      peramban.jalankan(() => renderPage(SsoCompletePage, { searchParams: searchParamsOf({ rid: RID, next: "/saya" }) })),
+    ).rejects.toMatchObject({ digest: expect.stringContaining(";/saya;") });
+
+    // Jika error dilaporkan (tanpa perlu sesi): tetap merender halaman penyelesaian agar melapor galat ke tab pembuka.
+    const htmlGalat = await peramban.jalankan(() =>
+      renderPage(SsoCompletePage, { searchParams: searchParamsOf({ rid: RID, next: "/saya", error: "no_access" }) }),
+    );
+    expect(htmlGalat).toContain("Menyelesaikan proses masuk");
+  });
+
+  // ─── Akses admin darurat & audit masuk lokal (#157) ───────────────────────
+  async function buatAkunSandi(tertaut: boolean) {
+    const { BunPasswordHasher } = await import("@/infrastructure/auth/BunPasswordHasher");
+    const sandi = `Sandi-${randomUUID()}`;
+    const hash = await new BunPasswordHasher(4).hash(sandi);
+    if (tertaut) {
+      const { userId, pegawaiId } = await buatPegawai();
+      const { email } = await prisma.user.update({ where: { id: userId }, data: { password: hash } });
+      return { userId, pegawaiId, email, sandi };
+    }
+    const email = `darurat-${runId}-${++urutan}@uji.invalid`;
+    const created = await prisma.user.create({
+      data: {
+        email,
+        name: "Admin Darurat Uji",
+        password: hash,
+        isActive: true,
+        activeRole: "SUPER_ADMIN",
+        legacyRole: "SUPER_ADMIN",
+        roles: { create: [{ role: "SUPER_ADMIN" }] },
+      },
+      select: { id: true },
+    });
+    akunDarurat.push(created.id);
+    return { userId: created.id, pegawaiId: null, email, sandi };
+  }
+
+  async function kirimSandi(email: string, password: string, p = new Peramban(app)) {
+    const res = await p.kirim("/api/auth/callback/credentials", { email, password, callbackUrl: "/" });
+    return { status: res.status, tujuan: tujuan(res), masuk: Boolean((await p.sesi())?.user) };
+  }
+
+  const auditDarurat = (userIds: string[]) =>
+    prisma.auditLog.findMany({
+      where: { entityId: { in: userIds }, catatan: "emergency_local_login" },
+      orderBy: { occurredAt: "asc" },
+    });
+
+  it.each([undefined, "", "true"] as const)(
+    "kebijakan ACCOUNTS_ALLOW_PASSWORD_LOGIN=%j menerima akun tertaut dan darurat serta mencatat audit",
+    async (nilai) => {
+      if (nilai !== undefined) process.env.ACCOUNTS_ALLOW_PASSWORD_LOGIN = nilai;
+      const tertaut = await buatAkunSandi(true);
+      const darurat = await buatAkunSandi(false);
+
+      expect((await kirimSandi(tertaut.email, tertaut.sandi)).masuk).toBe(true);
+      expect((await kirimSandi(darurat.email, darurat.sandi)).masuk).toBe(true);
+
+      const log = await auditDarurat([tertaut.userId, darurat.userId]);
+      expect(log.map((r) => r.entityId)).toEqual([tertaut.userId, darurat.userId]);
+      expect(log.map((r) => r.actorId)).toEqual([tertaut.userId, darurat.userId]);
+      expect(JSON.stringify(log)).not.toContain(tertaut.sandi);
+      expect(JSON.stringify(log)).not.toContain(darurat.sandi);
+      expect(JSON.stringify(log)).not.toContain(tertaut.email);
+      expect(JSON.stringify(log)).not.toContain(darurat.email);
+    },
+  );
+
+  it("mode emergency_only menolak akun pegawai tertaut persis seperti sandi salah, tetapi menerima admin darurat dan mengauditnya", async () => {
+    const { BunPasswordHasher } = await import("@/infrastructure/auth/BunPasswordHasher");
+    process.env.ACCOUNTS_ALLOW_PASSWORD_LOGIN = "emergency_only";
+    const tertaut = await buatAkunSandi(true);
+    const darurat = await buatAkunSandi(false);
+
+    const salah = await kirimSandi(tertaut.email, "kata-sandi-salah");
+    const cekHash = spyOn(BunPasswordHasher.prototype, "verify");
+    const ditolak = await kirimSandi(tertaut.email, tertaut.sandi);
+    expect(ditolak).toEqual(salah);
+    expect(salah.masuk).toBe(false);
+    expect(cekHash).toHaveBeenCalledTimes(1);
+    cekHash.mockRestore();
+
+    expect(await kirimSandi(darurat.email, darurat.sandi)).toMatchObject({ tujuan: "/", masuk: true });
+    const log = await auditDarurat([tertaut.userId, darurat.userId]);
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ entityId: darurat.userId, actorId: darurat.userId, catatan: "emergency_local_login" });
+  });
+
+  it("nilai ACCOUNTS_ALLOW_PASSWORD_LOGIN tak dikenal menolak semua masuk sandi saat SSO aktif", async () => {
+    const galat = spyOn(console, "error").mockImplementation(() => {});
+    process.env.ACCOUNTS_ALLOW_PASSWORD_LOGIN = "emergency-only";
+    const tertaut = await buatAkunSandi(true);
+    const darurat = await buatAkunSandi(false);
+
+    expect((await kirimSandi(tertaut.email, tertaut.sandi)).masuk).toBe(false);
+    expect((await kirimSandi(darurat.email, darurat.sandi)).masuk).toBe(false);
+    expect(await auditDarurat([tertaut.userId, darurat.userId])).toEqual([]);
+    galat.mockRestore();
+  });
+
+  it.each(["emergency_only", "ngawur"])(
+    "saat SSO mati, kebijakan %s diabaikan dan masuk lokal tidak menulis audit darurat",
+    async (nilai) => {
+      process.env.ACCOUNTS_SSO_ENABLED = "false";
+      process.env.ACCOUNTS_ALLOW_PASSWORD_LOGIN = nilai;
+      const tertaut = await buatAkunSandi(true);
+
+      expect((await kirimSandi(tertaut.email, tertaut.sandi)).masuk).toBe(true);
+      expect(await auditDarurat([tertaut.userId])).toEqual([]);
+    },
+  );
+
+  it("masuk lewat SSO dan masuk sandi yang gagal tidak menulis audit darurat", async () => {
+    const tertaut = await buatAkunSandi(true);
+    const darurat = await buatAkunSandi(false);
+    await masukSso(peramban, klaim(tertaut.pegawaiId));
+    await kirimSandi(darurat.email, "kata-sandi-salah");
+    await kirimSandi("tidak-ada@uji.invalid", "kata-sandi-salah");
+
+    expect(await auditDarurat([tertaut.userId, darurat.userId])).toEqual([]);
   });
 });
