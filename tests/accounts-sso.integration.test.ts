@@ -44,7 +44,7 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
     });
     ({ prisma } = await import("@/infrastructure/database/prisma/client"));
     const { GET, POST } = await import("@/app/api/auth/[...nextauth]/route");
-    const { proxy } = await import("../proxy");
+    const { proxy } = await import("@/proxy");
     const { GET: mulai } = await import("@/app/auth/sso/start/route");
     const { GET: keluar } = await import("@/app/auth/sso/logout/route");
     app = { proxy, GET, POST, rute: { "/auth/sso/start": mulai, "/auth/sso/logout": keluar } };

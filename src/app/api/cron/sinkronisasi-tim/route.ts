@@ -1,7 +1,7 @@
 /**
  * Modul: API: /api/cron/sinkronisasi-tim
  * Tanggung jawab: Pemicu terjadwal sinkronisasi snapshot tim Kinara, dipanggil scheduler deploy.
- * Di luar matcher `proxy.ts` (bukan /api/v1 atau /api/internal) dan tidak membaca sesi:
+ * Tidak membaca sesi:
  * satu-satunya kredensial adalah `Authorization: Bearer $CRON_SECRET`. Menjalankan use case yang
  * sama dengan tombol manual; tabrakan ditangani lease di dalam use case.
  */

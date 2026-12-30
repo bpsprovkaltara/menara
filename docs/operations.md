@@ -99,7 +99,7 @@ Set `CRON_SECRET` in the app environment and configure a Coolify Scheduled Task 
 curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/sinkronisasi-tim
 ```
 
-The route sits outside `proxy.ts` and uses Bearer authentication. A missing or invalid secret, including an empty configured secret, returns 401. If Kinara is unconfigured it returns 200 `DILEWATI/BELUM_DIKONFIGURASI` without an outbound call. A lease held by a manual run returns 200 `DILEWATI/SEDANG_BERJALAN`. A sync failure returns 200 with `status: "GAGAL"`. Monitor `/sistem/sinkronisasi-tim`.
+The route uses Bearer authentication. A missing or invalid secret, including an empty configured secret, returns 401. If Kinara is unconfigured it returns 200 `DILEWATI/BELUM_DIKONFIGURASI` without an outbound call. A lease held by a manual run returns 200 `DILEWATI/SEDANG_BERJALAN`. A sync failure returns 200 with `status: "GAGAL"`. Monitor `/sistem/sinkronisasi-tim`.
 
 ### Ticket WhatsApp messages
 

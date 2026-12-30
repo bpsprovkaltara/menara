@@ -11,7 +11,6 @@ import { dalamCakupan } from "./coverage-scope";
 const berkas = [
   ...new Glob("src/**/*.ts").scanSync("."),
   ...new Glob("src/**/*.tsx").scanSync("."),
-  "proxy.ts",
 ]
   .filter(dalamCakupan)
   .sort();

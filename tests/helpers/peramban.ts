@@ -1,6 +1,6 @@
 /**
  * Peramban tiruan untuk batas HTTP autentikasi: setiap permintaan melewati
- * `proxy.ts` asli lalu route handler asli (Auth.js dan `rute`), dengan toples cookie sendiri.
+ * `src/proxy.ts` asli lalu route handler asli (Auth.js dan `rute`), dengan toples cookie sendiri.
  * Impor berkas ini sebelum modul aplikasi: `next/headers` dibaca dari cookie permintaan terakhir.
  */
 import { mock } from "bun:test";

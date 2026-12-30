@@ -14,7 +14,7 @@ The response adapter returns 200 for reads, 201 for creation and 204 with no bod
 
 `/api/v1` uses a NextAuth session cookie and reloads the active account and role from the database. `requireWrite` grants SUPER_ADMIN and ADMIN. `requireRole` checks an explicit list. KEPALA uses its scoped leadership views and PEGAWAI uses `/saya`. `GET /api/v1/pegawai` is restricted to SUPER_ADMIN and ADMIN.
 
-Employee sync requires `Authorization: Bearer` with an active client key scoped to `pegawai:read`. Internal lookup uses Bearer when Authorization is present and supports legacy `X-Internal-Api-Key` otherwise. `ApiClient` stores a hash. Keep raw keys out of storage and logs. The proxy is a coarse gate. Routes enforce both actor and object scope.
+Employee sync requires `Authorization: Bearer` with an active client key scoped to `pegawai:read`. Internal lookup uses Bearer when Authorization is present and supports legacy `X-Internal-Api-Key` otherwise. `ApiClient` stores a hash. Keep raw keys out of storage and logs. No proxy guards the API. Routes enforce both actor and object scope.
 
 ## Health and observability
 

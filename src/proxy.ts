@@ -5,9 +5,6 @@ import { refreshSessionUser } from "@/shared/lib/authz";
 import { roleHomePath } from "@/shared/lib/roles";
 import { sanitizeInternalPath } from "@/shared/validations/internal-path.validation";
 
-// Halaman di `(dashboard)` selain /dashboard. Digerbang hanya saat SSO aktif, supaya tujuan terbawa ke /login.
-const HALAMAN_SSO = /^\/(saya|layanan|mutasi|perencanaan|kenaikan-pangkat|kepala|pegawai|unit-kerja|sistem)(\/|$)/;
-
 // Tanda di alamat /login bahwa pemeriksaan sesi Accounts tidak boleh berjalan otomatis.
 const TANPA_PEMERIKSAAN_SENYAP = ["logged_out", "local", "sso_error", "error"];
 const SESSION_COOKIE = /^(__Secure-)?authjs\.session-token(\.\d+)?$/;
@@ -37,61 +34,26 @@ async function gerbangMasuk(req: NextRequest) {
   return NextResponse.redirect(mulai);
 }
 
+/**
+ * Pengalihan halaman saat SSO aktif; saat SSO mati tidak melakukan apa pun. Bukan otorisasi: setiap
+ * halaman dan route memeriksa sesinya sendiri. Harus sejajar dengan `src/app`, kalau tidak Next.js
+ * mengabaikan berkas ini tanpa peringatan.
+ */
 export async function proxy(req: NextRequest) {
+  if (!isAccountsSsoEnabled() || req.method !== "GET") return NextResponse.next();
   const { pathname, search } = req.nextUrl;
-  const sso = isAccountsSsoEnabled();
+  if (pathname === "/login") return gerbangMasuk(req);
+  if (await auth()) return NextResponse.next();
 
-  if (pathname === "/login") {
-    return sso && req.method === "GET" ? gerbangMasuk(req) : NextResponse.next();
-  }
-
-  // Internal API routes: validate X-Internal-Api-Key
-  if (pathname.startsWith("/api/internal")) {
-    const apiKey = req.headers.get("X-Internal-Api-Key");
-
-    if (!process.env.INTERNAL_API_KEY) {
-      return NextResponse.json(
-        { error: "Internal API key not configured" },
-        { status: 500 }
-      );
-    }
-
-    if (!apiKey || apiKey !== process.env.INTERNAL_API_KEY) {
-      return NextResponse.json(
-        { error: "Unauthorized: invalid or missing API key" },
-        { status: 401 }
-      );
-    }
-
-    return NextResponse.next();
-  }
-
-  // V1 API routes and dashboard: require NextAuth session
-  if (
-    pathname.startsWith("/api/v1") ||
-    pathname.startsWith("/dashboard") ||
-    (sso && req.method === "GET" && HALAMAN_SSO.test(pathname))
-  ) {
-    const session = await auth();
-
-    if (!session) {
-      if (pathname.startsWith("/api/v1")) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-      const loginUrl = new URL("/login", req.url);
-      loginUrl.searchParams.set("callbackUrl", sso ? pathname + search : pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-  }
-
-  return NextResponse.next();
+  // Tujuan yang diminta terbawa ke /login supaya tetap dibuka setelah masuk.
+  const loginUrl = new URL("/login", req.url);
+  loginUrl.searchParams.set("callbackUrl", pathname + search);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
   matcher: [
     "/dashboard/:path*",
-    "/api/v1/:path*",
-    "/api/internal/:path*",
     "/login",
     "/saya/:path*",
     "/layanan/:path*",
