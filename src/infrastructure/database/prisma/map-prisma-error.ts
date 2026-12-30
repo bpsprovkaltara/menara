@@ -53,6 +53,22 @@ export function toPrismaDomainError(error: unknown): DomainError | undefined {
 }
 
 /**
+ * Kegagalan serialisasi (40001) atau deadlock (40P01): aman diulang dari awal.
+ * Bentuknya tergantung sumbernya: P2034 dari operasi model, P2010 dari SQL
+ * mentah, dan DriverAdapterError tanpa kode Prisma saat COMMIT.
+ */
+export function adalahKonflikTransaksi(error: unknown): boolean {
+  type Penyebab = { cause?: { originalCode?: string } };
+  const e = error as
+    | (Penyebab & { code?: string; meta?: { driverAdapterError?: Penyebab } })
+    | null
+    | undefined;
+  const sqlState =
+    e?.meta?.driverAdapterError?.cause?.originalCode ?? e?.cause?.originalCode;
+  return e?.code === "P2034" || sqlState === "40001" || sqlState === "40P01";
+}
+
+/**
  * Bungkus operasi tulis Prisma; terjemahkan error yang diketahui ke DomainError,
  * sisanya di-rethrow apa adanya.
  */

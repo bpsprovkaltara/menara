@@ -5,6 +5,9 @@
  */
 
 import type { PrismaClient } from "@/generated/prisma/client";
+import { ConflictError } from "@/core/errors/domain-error";
+import { kunciTulisPegawai } from "@/core/services/pegawai-change-log";
+import { ACCOUNT_ELIGIBLE_STATUSES } from "@/core/use-cases/pegawai/CreatePegawaiAccount";
 import { AdminRole, AppRole } from "@/generated/prisma/enums";
 import type {
   CreateUserAccountInput,
@@ -61,6 +64,18 @@ export class PrismaUserAccountRepository implements IUserAccountRepository {
 
   async createUserAccount(input: CreateUserAccountInput): Promise<string> {
     return this.prisma.$transaction(async (tx) => {
+      // Impor bisa menghapus pegawai setelah use-case memeriksa kelayakannya.
+      await kunciTulisPegawai(tx);
+      const layak = await tx.pegawai.count({
+        where: {
+          id: input.pegawaiId,
+          deletedAt: null,
+          status: { in: ACCOUNT_ELIGIBLE_STATUSES },
+        },
+      });
+      if (layak === 0) {
+        throw new ConflictError("Akun hanya dapat dibuat untuk pegawai aktif atau cuti.");
+      }
       const created = await tx.user.create({
         data: {
           email: input.email,

@@ -12,6 +12,8 @@ import { PrismaClient, type AppRole, type Prisma, type StatusPegawai } from "@/g
 import { BunPasswordHasher } from "@/infrastructure/auth/BunPasswordHasher";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { PrismaPegawaiSyncStore } from "@/infrastructure/database/repositories/PrismaPegawaiSyncStore";
+import { PrismaRencanaPenugasanRepository } from "@/infrastructure/database/repositories/PrismaRencanaPenugasanRepository";
+import { PrismaUserAccountRepository } from "@/infrastructure/database/repositories/PrismaUserAccountRepository";
 import { unwrap } from "@/interface-adapters/http/unwrap";
 import { backfillAkunPegawai } from "../scripts/backfill-akun-pegawai";
 import { describeRunIf } from "./helpers/bun-compat";
@@ -90,7 +92,11 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
    * Jalankan `operasi` selagi transaksi lain sudah menulis tetapi belum commit;
    * commit baru terjadi sesudah `operasi` benar-benar menunggu lock.
    */
-  async function selagiTransaksiLain<T>(tulis: (tx: Prisma.TransactionClient) => Promise<unknown>, operasi: () => Promise<T>) {
+  async function selagiTransaksiLain<T>(
+    tulis: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    operasi: () => Promise<T>,
+    sesudahMenunggu?: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ) {
     let hasil!: Promise<PromiseSettledResult<T>[]>;
     await db.$transaction(async (tx) => {
       await tulis(tx);
@@ -98,8 +104,8 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
       for (let i = 0; ; i++) {
         const [{ menunggu }] = await tx.$queryRaw<[{ menunggu: bigint }]>`
           SELECT count(*) AS menunggu FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-        if (Number(menunggu) > 0) return;
+          WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
+        if (Number(menunggu) > 0) return sesudahMenunggu?.(tx);
         if (i === 100) throw new Error("operasi tidak pernah menunggu lock");
         await Bun.sleep(50);
       }
@@ -245,7 +251,8 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
     expect(await selagiTransaksiLain(
       (tx) => tx.pegawai.update({ where: { id: dihapus.id }, data: { deletedAt: new Date() } }),
       terapkan,
-    )).toMatchObject({ status: "rejected" });
+      // Rencana disusun ulang dari keadaan terbaru, bukan gagal saat menulis.
+    )).toMatchObject({ status: "rejected", reason: { name: "PegawaiSyncValidationError" } });
     expect(await akunMilik(dihapus.id)).toEqual([]);
 
     // Backfill memberi akun kepada pegawai yang akan dihapus oleh snapshot penuh.
@@ -291,6 +298,72 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
       await pratinjau([{ nip: pegawai.nip }]),
     )).toMatchObject({ status: "rejected", reason: { code: "CONFLICT" } });
     expect(await akunMilik(pegawai.id)).toHaveLength(1);
+  });
+
+  it("akun manual menunggu impor dan ditolak bila pegawainya sudah dihapus", async () => {
+    const pegawai = await pegawaiLama("AKTIF");
+    const akun = new PrismaUserAccountRepository(db);
+    expect(await selagiTransaksiLain(
+      async (tx) => {
+        await kunciTulisPegawai(tx);
+        await tx.pegawai.update({ where: { id: pegawai.id }, data: { deletedAt: new Date() } });
+      },
+      () => akun.createUserAccount({
+        email: pegawai.email, name: "Akun Admin", passwordHash: "hash", pegawaiId: pegawai.id,
+        roles: ["PEGAWAI"], activeRole: "PEGAWAI", actorId: "aktor-1",
+      }),
+    )).toMatchObject({ status: "rejected", reason: { code: "CONFLICT" } });
+    expect(await akunMilik(pegawai.id)).toEqual([]);
+  });
+
+  it("realisasi penugasan tidak deadlock dengan impor yang sedang mengubah pegawai yang sama", async () => {
+    const pegawai = await pegawaiLama("AKTIF");
+    const tujuan = await db.unitKerja.create({ data: { code: "6599", name: "Satker Tujuan" } });
+    const jabatan = await db.jabatan.create({ data: { nama: "Jabatan Uji", rumpun: "Jabatan Uji", jenisJabatan: "FUNGSIONAL" } });
+    const formasi = await db.formasiJabatan.create({ data: { satkerId: tujuan.id, jabatanId: jabatan.id } });
+    const rencana = await db.rencanaPenugasan.create({
+      data: { tahun: 2026, jenis: "PROMOSI", pegawaiId: pegawai.id, formasiJabatanId: formasi.id, jumlah: 1 },
+    });
+    try {
+      expect(await selagiTransaksiLain(
+        (tx) => kunciTulisPegawai(tx),
+        () => new PrismaRencanaPenugasanRepository(db).realisasi({
+          id: rencana.id, pegawaiId: pegawai.id, formasiJabatanId: formasi.id, satkerFormasi: tujuan.id,
+          tanggalEfektif: new Date("2026-01-01"), realisasiPada: new Date("2026-01-02"),
+        }),
+        (tx) => tx.pegawai.update({ where: { id: pegawai.id }, data: { namaLengkap: "Nama Impor" } }),
+      )).toMatchObject({ status: "fulfilled" });
+      expect(await db.pegawai.findUnique({ where: { id: pegawai.id } })).toMatchObject({ namaLengkap: "Nama Impor", unitKerjaId: tujuan.id });
+    } finally {
+      await db.rencanaPenugasan.deleteMany();
+      await db.penugasanJabatan.deleteMany();
+      await db.formasiJabatan.deleteMany();
+    }
+  });
+
+  it("konflik dari SQL mentah maupun saat COMMIT menjadi konflik, galat lain tetap apa adanya", async () => {
+    const jalankan = (kerja: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+      new PrismaPegawaiSyncStore(db).runInSerializableTransaction((tx) => kerja(tx as unknown as Prisma.TransactionClient));
+    const lempar = (kode: string) => (tx: Prisma.TransactionClient) =>
+      tx.$executeRawUnsafe(`DO $$ BEGIN RAISE EXCEPTION 'uji' USING ERRCODE = '${kode}'; END $$`);
+    for (const kode of ["40001", "40P01"]) {
+      await expect(jalankan(lempar(kode))).rejects.toMatchObject({ code: "CONFLICT" });
+    }
+    await expect(jalankan(lempar("22000"))).rejects.not.toMatchObject({ code: "CONFLICT" });
+
+    await db.$executeRawUnsafe("CREATE FUNCTION uji153_commit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'uji' USING ERRCODE = '40001'; END $$");
+    await db.$executeRawUnsafe("CREATE CONSTRAINT TRIGGER uji153_commit AFTER INSERT ON users DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION uji153_commit()");
+    try {
+      let sampaiAkhir = false;
+      await expect(jalankan(async (tx) => {
+        await tx.user.create({ data: { email: "commit@uji.invalid", name: "Uji", password: "hash" } });
+        sampaiAkhir = true;
+      })).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(sampaiAkhir).toBe(true);
+    } finally {
+      await db.$executeRawUnsafe("DROP TRIGGER uji153_commit ON users");
+      await db.$executeRawUnsafe("DROP FUNCTION uji153_commit()");
+    }
   });
 
   it("spasi di tepi email pegawai tidak terbawa ke akun", async () => {
