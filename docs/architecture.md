@@ -79,13 +79,13 @@ sequenceDiagram
     Route-->>User: unwrap + ok/created/noContent
 ```
 
-`requireSession`, `requireWrite` and `requireRole` throw typed errors, not `NextResponse`. Pages use `requirePageRole` for redirects. KEPALA-scoped data uses `requireScoped(roles)` / `requireScopedPage(roles)`; tri-state scope is `null` unrestricted, `[]` valid empty, and `string[]` a subtree. Use `scopeKepalaKosong` to test emptiness. `scopeUntukSession` is for pages with their own guard such as `/dashboard`. `withErrorMapping` maps typed errors to 400/401/403/404/409 and unknown exceptions to 500. Pages and server actions use composition resolvers; actions revalidate/redirect after mutation.
+`requireSession`, `requireWrite` and `requireRole` throw typed errors, not `NextResponse`. Pages use `requirePageRole` for redirects, or `requirePageSession` when every role may open them; never raw `auth()`. KEPALA-scoped data uses `requireScoped(roles)` / `requireScopedPage(roles)`; tri-state scope is `null` unrestricted, `[]` valid empty, and `string[]` a subtree. Use `scopeKepalaKosong` to test emptiness. `scopeUntukSession` is for pages with their own guard such as `/dashboard`. `withErrorMapping` maps typed errors to 400/401/403/404/409 and unknown exceptions to 500. Pages and server actions use composition resolvers; actions revalidate/redirect after mutation.
 
 Employee mutation and `PegawaiChangeLog` share one transaction with an advisory transaction lock. ABK/PAK imports always use preview → blocker-free plan → atomic apply; PAK uses SHA-256 batch identity and `alreadyApplied`. Snapshot consumers retain one `snapshotCursor`; changes consumers commit local upserts before advancing `nextCursor`.
 
 ## Security model
 
-Roles are SUPER_ADMIN, ADMIN, KEPALA and PEGAWAI. NextAuth JWT sessions are still checked against active account and database `activeRole`. Only SUPER_ADMIN/ADMIN are in `WRITE_ROLES`. KEPALA is scoped to the subtree led; `[]` is valid empty scope with an explicit empty state, while `null` is unrestricted only for allowed non-KEPALA roles. Check actor and object scope together.
+Roles are SUPER_ADMIN, ADMIN, KEPALA and PEGAWAI. NextAuth JWT sessions are still checked against the active account, its database `activeRole` and its employee link: a linked employee must be `AKTIF` or `CUTI` and not soft-deleted. An active account without a link (emergency admin) passes. Only SUPER_ADMIN/ADMIN are in `WRITE_ROLES`. KEPALA is scoped to the subtree led; `[]` is valid empty scope with an explicit empty state, while `null` is unrestricted only for allowed non-KEPALA roles. Check actor and object scope together.
 
 The proxy matches `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; each route still authorizes independently. Sync uses hashed Bearer API keys scoped `pegawai:read`. Internal lookup supports Bearer and legacy `X-Internal-Api-Key`; both payloads use sync data minimization. Address, birth date, religion, role and kinaraUserId are not exposed; phone is restricted. Do not log payloads, full NIP or credentials.
 

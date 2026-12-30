@@ -249,6 +249,13 @@ describeRunIf(databaseUrl)("guard sesi: kelayakan status Pegawai (DB uji)", () =
     }
   );
 
+  it("memakai tautan pegawai dari DB, bukan pegawaiId lama di JWT", async () => {
+    mockedAuth.mockResolvedValue(sesiJwt(userKepalaTanpaUnitId, AppRole.KEPALA, pegawaiKepalaId));
+    const { session, scope } = await authz.requireScoped(DASHBOARD_ROLES);
+    expect(session.user.pegawaiId).toBe(pegawaiKepalaTanpaUnitId);
+    expect(scope).toEqual([]);
+  });
+
   it("akun admin aktif tanpa tautan pegawaiId tetap lolos guard API dan halaman", async () => {
     mockedAuth.mockResolvedValue(sesiJwt(userAdminDaruratId, AppRole.SUPER_ADMIN, null));
 
