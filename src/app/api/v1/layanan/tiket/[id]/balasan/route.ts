@@ -7,6 +7,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/shared/lib/authz";
 import { resolveBalasTiketUseCase } from "@/application/composition/layanan";
+import { kirimPesanWaDiLatar } from "@/interface-adapters/http/kirim-pesan-wa";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { created } from "@/interface-adapters/http/api-response";
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest, ctx: Params) {
         lampiran,
       }),
     );
+    kirimPesanWaDiLatar();
     return created(hasil);
   });
 }

@@ -12,7 +12,7 @@ export function bacaKonfigurasiKinara(env: Record<string, string | undefined> = 
 }
 
 // Kunci Bearer tidak boleh lewat cleartext: wajib https, kecuali loopback.
-function urlAman(raw: string): boolean {
+export function urlAman(raw: string): boolean {
   try {
     const u = new URL(raw);
     return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname));

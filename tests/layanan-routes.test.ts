@@ -24,6 +24,7 @@ const mocks = hoisted(() => ({
   unduh: vi.fn(),
   buka: vi.fn(),
   ubahSurat: vi.fn(),
+  kirimWa: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/authz", () => ({ requireSession: mocks.requireSession }));
@@ -37,6 +38,8 @@ vi.mock("@/application/composition/layanan", () => ({
   resolveBukaPermintaanDariKonsultasiUseCase: () => ({ execute: mocks.buka }),
   resolveUbahSuratTugasUseCase: () => ({ execute: mocks.ubahSurat }),
 }));
+
+vi.mock("@/interface-adapters/http/kirim-pesan-wa", () => ({ kirimPesanWaDiLatar: mocks.kirimWa }));
 
 import { POST as POST_TIKET } from "../src/app/api/v1/layanan/tiket/route";
 import { POST as POST_BALASAN } from "../src/app/api/v1/layanan/tiket/[id]/balasan/route";
@@ -187,6 +190,18 @@ describe.each(KASUS)("$nama", (k) => {
     const res = await k.panggil(k.body);
     expect(res.status).toBe(409);
     expect((await res.json()).details).toEqual({ alasan: "TIKET_DITUTUP" });
+  });
+});
+
+describe("WhatsApp ke pemilik", () => {
+  it("dipicu setelah balasan dan perubahan status berhasil, tidak saat ditolak", async () => {
+    mocks.balas.mockResolvedValueOnce(ok({ id: "entri-1" })).mockResolvedValueOnce(err(new ConflictError("Tiket sudah ditutup")));
+    mocks.status.mockResolvedValueOnce(ok({ status: "SELESAI" }));
+    await POST_BALASAN(form({ isi: "x" }), ctx);
+    await POST_STATUS(post({ ke: "SELESAI" }), ctx);
+    expect(mocks.kirimWa).toHaveBeenCalledTimes(2);
+    await POST_BALASAN(form({ isi: "x" }), ctx);
+    expect(mocks.kirimWa).toHaveBeenCalledTimes(2);
   });
 });
 

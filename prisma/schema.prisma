@@ -1138,6 +1138,7 @@ model Tiket {
   bacaan     TiketBacaan[]
   lampiran   TiketLampiran[]
   suratTugas SuratTugas?
+  pesanWa    PesanWaTiket[]
 
   @@index([pemilikPegawaiId, status])
   @@index([satkerId, jalur, status, menungguPetugasSejak])
@@ -1263,6 +1264,40 @@ model TiketBacaan {
   @@id([tiketId, pegawaiId])
   @@index([pegawaiId])
   @@map("tiket_bacaan")
+}
+
+enum StatusPesanWa {
+  MENUNGGU
+  DITERIMA
+  TERKIRIM
+  GAGAL
+  KEDALUWARSA
+  /// Tidak dikirim karena ada kabar lebih baru untuk tiket yang sama.
+  DIGANTI
+}
+
+/// Antrean kirim WhatsApp ke pemilik tiket lewat new-reminder (ADR 0016). Ditulis dalam
+/// transaksi yang sama dengan tulisan tiketnya; tidak menyimpan isi tiket atau nomor telepon.
+model PesanWaTiket {
+  id           String        @id @default(uuid())
+  tiketId      String        @map("tiket_id")
+  /// Status baru tiket; kosong = balasan petugas.
+  statusTiket  StatusTiket?  @map("status_tiket")
+  status       StatusPesanWa @default(MENUNGGU)
+  /// Kode galat, mis. `recipient_missing_phone`; tidak pernah teks bebas.
+  alasan       String?       @db.VarChar(60)
+  /// ID notifikasi di new-reminder, pencocok callback.
+  notifikasiId String?       @unique @map("notifikasi_id")
+  percobaan    Int           @default(0)
+  cobaLagiPada DateTime      @default(now()) @map("coba_lagi_pada")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  tiket Tiket @relation(fields: [tiketId], references: [id], onDelete: Restrict)
+
+  @@index([status, cobaLagiPada])
+  @@index([tiketId])
+  @@map("pesan_wa_tiket")
 }
 
 // ─── Salinan baca tim kerja dari Kinara (spec #75) ──────────────────────────

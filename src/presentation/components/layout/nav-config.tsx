@@ -14,6 +14,7 @@ import {
   ScrollText,
   Activity,
   KeyRound,
+  MessageCircleWarning,
   Crown,
   Settings,
   MessagesSquare,
@@ -70,6 +71,7 @@ export type NavIconKey =
   | "abk"
   | "pengguna"
   | "apiClient"
+  | "pesanWa"
   | "audit"
   | "kesehatan"
   | "kepala"
@@ -95,6 +97,7 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   abk: Network,
   pengguna: ShieldCheck,
   apiClient: KeyRound,
+  pesanWa: MessageCircleWarning,
   audit: ScrollText,
   kesehatan: Activity,
   kepala: Crown,
@@ -205,6 +208,7 @@ const NAV_DEFS: NavDef[] = [
   { href: "/sistem/sinkronisasi-tim", label: "Sinkronisasi Tim", icon: "sistem", group: "sistem", roles: HR_ROLES },
   { href: "/sistem/pengguna", label: "Kelola Pengguna", icon: "pengguna", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/api-client", label: "API Client", icon: "apiClient", group: "sistem", roles: SUPERADMIN_ONLY },
+  { href: "/sistem/pesan-wa", label: "WhatsApp Gagal", icon: "pesanWa", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/audit", label: "Log Audit", icon: "audit", group: "sistem", roles: SUPERADMIN_ONLY },
   { href: "/sistem/kesehatan", label: "Kesehatan Sistem", icon: "kesehatan", group: "sistem", roles: SUPERADMIN_ONLY },
 ];

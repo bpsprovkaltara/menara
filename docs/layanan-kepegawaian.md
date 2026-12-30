@@ -63,7 +63,7 @@ The officer-gate review on 26 September 2026 added these decisions.
 
 SUPER_ADMIN cannot read ticket contents through the application. Follow the audited incident procedure for direct database access (§11). Keep question text, NIP and file contents out of logs and notification text.
 
-Notifications stay in Menara. Employees receive notifications about replies and status changes. Officers receive notifications about new tickets and employee replies in their queue. The queue is oldest first by time waiting for the officer’s reply. The decision defined neither email notifications nor a response deadline.
+Notifications stay in Menara, with one exception decided on 28 December 2026: the ticket owner also gets a WhatsApp message when an officer replies or changes the status. It contains only the short ticket number, the status and a prompt to open Menara. Officers and named recipients get no WhatsApp message. Employees receive notifications about replies and status changes. Officers receive notifications about new tickets and employee replies in their queue. The queue is oldest first by time waiting for the officer’s reply. The decision defined neither email notifications nor a response deadline.
 
 ## 5. Konsultasi
 

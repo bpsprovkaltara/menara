@@ -30,6 +30,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { DocxtemplaterSuratTugasRenderer } from "@/infrastructure/naskah/DocxtemplaterSuratTugasRenderer";
 import { PrismaGerbangLayananQuery } from "@/infrastructure/database/repositories/PrismaGerbangLayananQuery";
 import { PrismaPembacaTiketQuery } from "@/infrastructure/database/repositories/PrismaPembacaTiketQuery";
+import { bacaKonfigurasiNewReminder } from "@/infrastructure/new-reminder/config";
 import { PrismaTiketStore } from "@/infrastructure/database/repositories/PrismaTiketStore";
 
 export function resolveNilaiGerbangLayananUseCase(): NilaiGerbangLayanan {
@@ -38,7 +39,7 @@ export function resolveNilaiGerbangLayananUseCase(): NilaiGerbangLayanan {
 
 function depsTiket(): DepsTiket {
   return {
-    tiket: new PrismaTiketStore(prisma),
+    tiket: new PrismaTiketStore(prisma, { catatPesanWa: bacaKonfigurasiNewReminder() !== null }),
     pembaca: new PrismaPembacaTiketQuery(prisma),
     gerbang: new PrismaGerbangLayananQuery(prisma),
   };

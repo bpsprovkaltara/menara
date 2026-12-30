@@ -208,7 +208,11 @@ async function catatAudit(tx: Tx, tiketId: string, audit: AuditTiket) {
 }
 
 export class PrismaTiketStore implements ITiketStore {
-  constructor(private readonly prisma: PrismaClient) {}
+  /** `catatPesanWa`: false saat new-reminder belum dikonfigurasi, supaya pesan lama tidak terkirim saat dinyalakan. */
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly opsi: { catatPesanWa: boolean } = { catatPesanWa: false },
+  ) {}
 
   async cariTiket(id: string): Promise<TiketRow | null> {
     return this.prisma.tiket.findUnique({ where: { id }, select: SELECT_TIKET });
@@ -494,6 +498,9 @@ export class PrismaTiketStore implements ITiketStore {
         },
       });
       await catatBacaan(tx, tiketId, penulisPegawaiId, pada);
+      if (this.opsi.catatPesanWa) {
+        await tx.pesanWaTiket.create({ data: { tiketId, statusTiket: "DIKABULKAN" } });
+      }
       await catatAudit(tx, tiketId, input.audit);
     });
   }
@@ -581,6 +588,11 @@ export class PrismaTiketStore implements ITiketStore {
       });
       await simpanLampiran(tx, input.tiketId, entri.id, input.lampiran ?? []);
       await catatBacaan(tx, input.tiketId, input.penulisPegawaiId, pada);
+      if (input.beriTahuPemilik && this.opsi.catatPesanWa) {
+        await tx.pesanWaTiket.create({
+          data: { tiketId: input.tiketId, statusTiket: ubahStatus?.statusBaru ?? null },
+        });
+      }
       if (input.audit) await catatAudit(tx, input.tiketId, input.audit);
       return { entriId: entri.id };
     });

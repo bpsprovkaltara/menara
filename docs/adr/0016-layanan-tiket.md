@@ -52,6 +52,21 @@ Keputusan turunan (nomor D dari spec §6):
   dan `tiket_bacaan`. Tidak ada tabel pemberitahuan, karena daftar petugas berubah
   mengikuti jabatan dan keanggotaan tim. Penanda baca ditulis lewat `POST` eksplisit,
   bukan efek samping render (D15), karena Next 16 memprefetch rute dinamis.
+  - **Amandemen 2026-12-28 (#142): WhatsApp ke pemilik.** Balasan dan perubahan status oleh
+    petugas (termasuk unggah naskah final) mencatat satu baris `pesan_wa_tiket` dalam
+    transaksi yang sama. Tabel ini antrean kirim, bukan sumber angka lonceng: penerimanya
+    tetap satu, yaitu pemilik tiket, sehingga alasan D14 (daftar petugas berubah) tidak
+    berlaku. Panggilan HTTP ke `new-reminder` dilakukan setelah transaksi, langsung sesudah
+    tulisan dan diulang oleh cron. Kunci idempotensi memakai ID baris.
+    Isi pesan hanya nomor pendek, status, dan ajakan membuka Menara. Tabel tidak menyimpan
+    isi pesan, nomor telepon, atau teks galat dari luar, hanya kode alasan. Kegagalan
+    dilihat SUPER_ADMIN di `/sistem/pesan-wa` (nomor pendek, nama pemilik, alasan), sejalan
+    dengan aturan bahwa SUPER_ADMIN tidak membaca isi tiket. Saat `new-reminder` belum
+    dikonfigurasi tidak ada baris yang dicatat, supaya pesan lama tidak terkirim ketika
+    fitur dinyalakan; baris yang tertinggal lebih dari 24 jam juga tidak dikirim.
+    Kabar yang belum terkirim gugur bila ada kabar lebih baru untuk tiket yang sama.
+    Tidak mengirim WhatsApp: kunci dan buka kunci naskah surat tugas, dan permintaan yang
+    dibuka petugas dari konsultasi. Ketiganya tetap tampil di lonceng.
 - **D22/D23: sumber peran.**
   - `superAdmin` dibaca dari `UserRole` (peran yang dimiliki). Ini menutup akses,
     jadi lebih luas lebih aman.

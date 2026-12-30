@@ -121,6 +121,7 @@ export function ListToolbar({
   onReset,
   summary,
   actions,
+  rapat = false,
 }: {
   /** Deret chip cakupan (mis. SatkerFilterChips `nowrap`); digeser horizontal. */
   chips?: ReactNode;
@@ -134,8 +135,34 @@ export function ListToolbar({
   summary?: ReactNode;
   /** Aksi halaman (mis. Tambah) di kanan baris pencarian. */
   actions?: ReactNode;
+  /**
+   * Satu baris rapat untuk halaman ringkasan yang hanya punya chip, ringkasan,
+   * dan aksi (tanpa pencarian/filter): chip di kiri, ringkasan di tengah, aksi
+   * di kanan. Diabaikan bila ada `search`, `filters`, atau filter aktif.
+   */
+  rapat?: boolean;
 }) {
   const jumlahAktif = activeFilters.length;
+
+  if (rapat && !search && !filters && jumlahAktif === 0 && !onReset) {
+    return (
+      <Card
+        variant="surface"
+        className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-5"
+      >
+        {chips ? (
+          <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none]">{chips}</div>
+        ) : null}
+        {summary ? (
+          <span className="text-xs tabular-nums text-content-tertiary">{summary}</span>
+        ) : null}
+        {actions ? (
+          <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        ) : null}
+      </Card>
+    );
+  }
+
   const adaBarisAtas = Boolean(chips || search || filters || actions);
 
   return (

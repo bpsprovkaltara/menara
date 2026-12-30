@@ -14,6 +14,7 @@ Menara uses the `server-bun`, `e2e` and `docker` lanes in the workspace testing 
 | Unit and integration | `bun run test` | Both server lanes |
 | CI coverage gate | `bun run test:coverage` | Both server lanes and the thresholds in `scripts/coverage-thresholds.json` |
 | E2E | `bun run test:e2e` | Playwright, role matrix and axe. `E2E_SKIP_BUILD=1` reuses an existing `.next` build. |
+| Summary screenshots | `E2E_SCREENSHOTS=1 bun run test:e2e` | Only `e2e/ringkasan-screenshot.spec.ts`: full-page PNGs of `/perencanaan`, `/kenaikan-pangkat` and `/mutasi` at 1440 px and 390 px in `test-results/ringkasan-screenshots/`. Excluded from the normal E2E run; the `UI screenshots` workflow runs it on pull requests that touch those pages, drafts included. |
 
 Name tests that call `safeTestDatabaseUrl()` with the `*.integration.test.ts` suffix. The helper throws in the unit lane. Roster, ABK, matcher, buffer and PAK contract tests use tracked synthetic workbooks from `tests/fixtures/`.
 

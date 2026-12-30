@@ -10,13 +10,15 @@ import {
 } from "../src/core/errors/domain-error";
 import { err, ok } from "../src/shared-kernel/result";
 
-const mocks = hoisted(() => ({ requireSession: vi.fn(), unggah: vi.fn(), ubahStatus: vi.fn() }));
+const mocks = hoisted(() => ({ requireSession: vi.fn(), unggah: vi.fn(), ubahStatus: vi.fn(), kirimWa: vi.fn() }));
 
 vi.mock("@/shared/lib/authz", () => ({ requireSession: mocks.requireSession }));
 vi.mock("@/application/composition/layanan", () => ({
   resolveUnggahNaskahFinalUseCase: () => ({ execute: mocks.unggah }),
   resolveUbahStatusTiketUseCase: () => ({ execute: mocks.ubahStatus }),
 }));
+
+vi.mock("@/interface-adapters/http/kirim-pesan-wa", () => ({ kirimPesanWaDiLatar: mocks.kirimWa }));
 
 import { UbahStatusTiket } from "../src/core/use-cases/layanan/UbahStatusTiket";
 import { POST as POST_STATUS } from "../src/app/api/v1/layanan/tiket/[id]/status/route";
@@ -52,6 +54,7 @@ describe("POST surat-tugas/final", () => {
   it("satu PDF: 201, use case menerima id sesi, id tiket, dan berkas ber-hash", async () => {
     const res = await POST(kirim(), ctx);
     expect(res.status).toBe(201);
+    expect(mocks.kirimWa).toHaveBeenCalledTimes(1);
     const arg = mocks.unggah.mock.calls[0]![0];
     expect(arg.userId).toBe("user-sesi");
     expect(arg.tiketId).toBe(ID);

@@ -10,7 +10,7 @@
 :root {
   /* Font — IBM Plex Sans (body/UI) + IBM Plex Mono (numeric/IDs).
      Fraunces is reserved for opt-in editorial headlines via .font-display
-     (mis. login hero, angka besar InsightBand). Header halaman operasional
+     (mis. angka besar InsightBand). Header halaman operasional
      (PageHeader) tidak memakai Fraunces — lihat DESIGN.md. */
   --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
@@ -172,113 +172,13 @@ select {
   padding-right: 2.25rem;
 }
 
-/* Fraunces tersedia via .font-display untuk headline editorial (login hero,
-   total pegawai hero dashboard, angka besar InsightBand, stat kp-pipeline).
+/* Fraunces tersedia via .font-display untuk headline editorial (total pegawai
+   hero dashboard, angka besar InsightBand, stat kp-pipeline).
    Header halaman operasional (PageHeader) tidak memakainya — judul
    operasional pakai IBM Plex Sans. */
 .font-display {
   font-family: var(--font-display);
   font-feature-settings: "ss01" 1, "onum" 1;
-}
-
-/* ───────────────────────── Login page ─────────────────────────
-   Visual styling for /login. All colors reference DS tokens (navy/amber/
-   surface) so the palette stays in sync with the design system. Motion is
-   gated behind prefers-reduced-motion. */
-
-.login-brand-panel {
-  background-color: hsl(var(--warm-50, 0 0% 98%));
-}
-
-.login-noise-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-  opacity: 0.09;
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-
-/* Animated gradient-mesh orbs that drift slowly across the brand panel */
-.login-mesh {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(8px);
-  pointer-events: none;
-  will-change: transform;
-}
-.login-mesh-1 {
-  top: -10rem;
-  right: -8rem;
-  width: 32rem;
-  height: 32rem;
-  background: radial-gradient(circle, hsl(var(--amber-300) / 0.25) 0%, transparent 70%);
-  animation: login-float-1 18s ease-in-out infinite;
-}
-.login-mesh-2 {
-  bottom: -12rem;
-  left: -6rem;
-  width: 26rem;
-  height: 26rem;
-  background: radial-gradient(circle, hsl(var(--navy-200) / 0.20) 0%, transparent 70%);
-  animation: login-float-2 22s ease-in-out infinite;
-}
-.login-mesh-3 {
-  top: 35%;
-  left: 30%;
-  width: 34rem;
-  height: 34rem;
-  background: radial-gradient(circle, hsl(var(--amber-100) / 0.35) 0%, transparent 65%);
-  animation: login-float-3 26s ease-in-out infinite;
-}
-
-@keyframes login-float-1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-3rem, 2.5rem) scale(1.08); }
-}
-@keyframes login-float-2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(2.5rem, -2rem) scale(1.12); }
-}
-@keyframes login-float-3 {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
-  50% { transform: translate(-2rem, -3rem) scale(0.92); opacity: 0.6; }
-}
-
-/* Soft ambient glow behind the form card */
-.login-form-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 30rem;
-  height: 30rem;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, hsl(var(--brand-primary) / 0.06) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-/* Staggered entrance animations */
-/* Standar motion BPS: entrance 320 ms (slow), jeda ≤ 40 ms per lapis. */
-.login-enter {
-  animation: login-fade-up var(--motion-duration-slow, 320ms) var(--motion-ease-out, ease-out) both;
-}
-.login-enter-1 { animation-delay: 0ms; }
-.login-enter-2 { animation-delay: 40ms; }
-.login-enter-3 { animation-delay: 80ms; }
-
-@keyframes login-fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes login-scale-in {
-  from { opacity: 0; transform: scale(0.97) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-mesh,
-  .login-glass-card,
-  .login-enter {
-    animation: none;
-  }
 }
 
 /* ───────────────────────── Polished data tables ─────────────────────────

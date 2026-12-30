@@ -210,6 +210,8 @@ export interface TulisPadaTiketTerbuka {
     status?: StatusTiket;
     ditutupPada?: "now";
   };
+  /** Tulisan petugas: catat niat kirim WhatsApp ke pemilik dalam transaksi yang sama. */
+  beriTahuPemilik?: boolean;
   pada: Date;
   audit?: AuditTiket;
 }

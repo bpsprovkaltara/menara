@@ -1,4 +1,4 @@
-/* Halaman depan Menara untuk pengunjung yang belum masuk. Warna di sini hanya dipakai halaman itu; gaya lain dibatasi `.landing`. */
+/* Halaman depan dan login Menara, untuk pengunjung yang belum masuk. Warna di sini hanya dipakai kedua halaman itu; gaya lain dibatasi `.landing`. */
 @theme {
   --color-espresso: #2b1004;
   --color-midnight: #120809;
@@ -71,6 +71,10 @@
 }
 .landing .on-dusk {
   --focus: var(--color-lamp);
+}
+/* Cincin fokus global di bps-tokens.css berwarna navy; di halaman login mengikuti warna halaman depan. */
+.landing.login {
+  --ring: 15 79% 34%;
 }
 .landing ::selection {
   background: var(--color-lamp);
