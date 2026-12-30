@@ -12,7 +12,7 @@ export const COVERAGE_EXCLUDE = [
 ];
 
 export const dalamCakupan = (berkas: string): boolean =>
-  (berkas.startsWith("src/") || berkas === "proxy.ts") &&
+  berkas.startsWith("src/") &&
   /\.(ts|tsx)$/.test(berkas) &&
   !berkas.endsWith(".d.ts") &&
   !COVERAGE_EXCLUDE.some((e) => berkas.startsWith(e));

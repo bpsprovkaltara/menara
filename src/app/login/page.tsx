@@ -2,12 +2,50 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { enterStep } from "@/presentation/components/landing/enter";
+import { redirect } from "next/navigation";
 import { LoginRiver } from "@/presentation/components/landing/login-river";
+import {
+  isAccountsSsoEnabled,
+  parseSsoError,
+  SSO_ERROR_MESSAGES,
+  SSO_NO_ACCESS_MESSAGE,
+} from "@/shared/config/accounts-sso";
+import { roleHomePath } from "@/shared/lib/roles";
+import { sanitizeInternalPath } from "@/shared/validations/internal-path.validation";
 import { fraunces } from "../landing-font";
 import { LoginForm } from "./login-form";
+import { LoginSso } from "./login-sso";
 
 /** Login seirama dengan halaman depan: warna `landing.css`, logo di sudut yang sama, dan sungai senjanya. */
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ sso_error?: string; next?: string; callbackUrl?: string; local?: string }>;
+}) {
+  const { sso_error: ssoError = "", next, callbackUrl, local } = (await searchParams) ?? {};
+  const safeNext = sanitizeInternalPath(next ?? callbackUrl);
+  const ssoEnabled = isAccountsSsoEnabled();
+
+  let inactive = false;
+  if (ssoEnabled) {
+    // Impor tunda agar mode SSO mati dan tes tanpa DB tidak menyentuh Prisma.
+    const [{ auth }, { refreshSessionUser }] = await Promise.all([
+      import("@/infrastructure/auth"),
+      import("@/shared/lib/authz"),
+    ]);
+    const session = await auth();
+    if (session) {
+      const valid = await refreshSessionUser(session);
+      if (valid) redirect(safeNext ?? roleHomePath(valid.user.role));
+      inactive = true;
+    }
+  }
+
+  const parsedError = parseSsoError(ssoError);
+  const ssoNotice = ssoEnabled && parsedError ? SSO_ERROR_MESSAGES[parsedError] : undefined;
+  const notice = inactive ? SSO_NO_ACCESS_MESSAGE : ssoNotice;
+  const showLocalForm = !ssoEnabled || local === "1";
+
   return (
     <div className={`landing ${fraunces.variable} login grid min-h-dvh lg:grid-cols-[clamp(28rem,44vw,40rem)_minmax(0,1fr)]`}>
       <div className="flex flex-col px-5 sm:px-10">
@@ -23,11 +61,15 @@ export default function LoginPage() {
             Masuk ke Menara
           </h1>
 
-          <div className="enter" style={enterStep(1)}>
-            <Suspense fallback={<div className="mt-9 h-60 animate-pulse rounded-lg bg-muted" />}>
-              <LoginForm />
-            </Suspense>
-          </div>
+          {showLocalForm ? (
+            <div className="enter" style={enterStep(1)}>
+              <Suspense fallback={<div className="mt-9 h-60 animate-pulse rounded-lg bg-muted" />}>
+                <LoginForm notice={notice} />
+              </Suspense>
+            </div>
+          ) : (
+            <LoginSso notice={notice} next={safeNext} />
+          )}
 
           <p className="enter-fade mt-8 mb-0 text-sm text-ink-soft">Butuh bantuan? Hubungi administrator sistem.</p>
         </main>

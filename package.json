@@ -41,6 +41,7 @@
     "date-fns": "^4.1.0",
     "docxtemplater": "^3.71.3",
     "echarts": "^6.1.0",
+    "jose": "^6.2.3",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.2",
     "next": "16.5.3",

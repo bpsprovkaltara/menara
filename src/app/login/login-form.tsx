@@ -8,19 +8,24 @@ import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { sanitizeInternalPath } from "@/shared/validations/internal-path.validation";
 
 const field = "h-12 border-ink-soft/60 bg-white px-4 text-base text-ink placeholder:text-ink-soft hover:border-ink";
 
-export function LoginForm() {
+export function LoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  // `next` datang dari alur SSO, `callbackUrl` dari proxy; keduanya hanya path internal.
+  // Tanpa tujuan, pakai `/` agar diarahkan ke beranda sesuai peran aktif.
+  const callbackUrl =
+    sanitizeInternalPath(searchParams.get("next") ?? searchParams.get("callbackUrl")) ?? "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const message = error ?? notice ?? null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -88,9 +93,9 @@ export function LoginForm() {
         </div>
       </div>
 
-      {error && (
+      {message && (
         <Alert variant="danger" className="animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-          <AlertDescription className="text-base leading-snug text-ink">{error}</AlertDescription>
+          <AlertDescription className="text-base leading-snug text-ink">{message}</AlertDescription>
         </Alert>
       )}
 

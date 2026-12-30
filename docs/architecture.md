@@ -58,15 +58,13 @@ Dependencies point inward even when execution crosses outward through a port. UI
 ```mermaid
 sequenceDiagram
     actor User
-    participant Proxy as proxy.ts
     participant Route as Route handler
     participant Auth as Guard and scope
     participant Root as Composition
     participant UseCase as Use case
     participant Repo as Port / Prisma adapter
     participant DB as PostgreSQL
-    User->>Proxy: Request
-    Proxy->>Route: Coarse gate
+    User->>Route: Request
     Route->>Auth: Active session, role, object permission
     Route->>Route: Zod safeParse
     Route->>Root: resolveXxxUseCase
@@ -85,9 +83,9 @@ Employee mutation and `PegawaiChangeLog` share one transaction with an advisory 
 
 ## Security model
 
-Roles are SUPER_ADMIN, ADMIN, KEPALA and PEGAWAI. NextAuth JWT sessions are still checked against the active account, its database `activeRole` and its employee link: a linked employee must be `AKTIF` or `CUTI` and not soft-deleted. An active account without a link (emergency admin) passes. Only SUPER_ADMIN/ADMIN are in `WRITE_ROLES`. KEPALA is scoped to the subtree led; `[]` is valid empty scope with an explicit empty state, while `null` is unrestricted only for allowed non-KEPALA roles. Check actor and object scope together.
+Roles are SUPER_ADMIN, ADMIN, KEPALA and PEGAWAI. NextAuth JWT sessions are still checked against the active account, its database `activeRole` and its employee link: a linked employee must be `AKTIF` or `CUTI` and not soft-deleted. An active account without a link (emergency admin) passes. With `ACCOUNTS_SSO_ENABLED=true`, Accounts OIDC (PKCE, state, nonce) maps the verified `menara_id` claim to `User.pegawaiId` and never matches email or creates an account; that session ends 12 hours after sign-in, however much it is used. While SSO is on, `src/proxy.ts` sends signed-out page visits to `/login`, which checks the Accounts session once with `prompt=none` (`/auth/sso/start`; a 60-second `sso_probe` cookie stops loops) and deletes a session cookie the database no longer accepts. `/login` shows the SSO-first button opening a new tab (`mode=tab` with `rid`) that completes via `/auth/sso/complete` (server-verified via `refreshSessionUser`) and `BroadcastChannel('bps-sso-auth')`, while local credentials sit behind `?local=1` (*Akses admin darurat*) governed by `ACCOUNTS_ALLOW_PASSWORD_LOGIN` (`true` vs `emergency_only`) and audited as `emergency_local_login` in `AuditLog`. `GET /api/auth/callback/accounts` is wrapped to keep `next`, map errors to `sso_error`, retry a failed `state`/PKCE once and answer within 5 seconds when Accounts does not. `GET /auth/sso/logout` (the sidebar Keluar button) ends the Menara session and, for SSO sessions, the Accounts session. Only SUPER_ADMIN/ADMIN are in `WRITE_ROLES`. KEPALA is scoped to the subtree led; `[]` is valid empty scope with an explicit empty state, while `null` is unrestricted only for allowed non-KEPALA roles. Check actor and object scope together.
 
-The proxy matches `/dashboard/:path*`, `/api/v1/:path*`, `/api/internal/:path*`; each route still authorizes independently. Sync uses hashed Bearer API keys scoped `pegawai:read`. Internal lookup supports Bearer and legacy `X-Internal-Api-Key`; both payloads use sync data minimization. Address, birth date, religion, role and kinaraUserId are not exposed; phone is restricted. Do not log payloads, full NIP or credentials.
+The proxy matches `/login` and every `(dashboard)` page, does nothing while SSO is off, and never sees API requests. Each route authorizes independently. Sync uses hashed Bearer API keys scoped `pegawai:read`. Internal lookup supports Bearer and legacy `X-Internal-Api-Key`; both payloads use sync data minimization. Address, birth date, religion, role and kinaraUserId are not exposed; phone is restricted. Do not log payloads, full NIP or credentials.
 
 ## External integrations
 

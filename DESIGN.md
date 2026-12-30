@@ -52,7 +52,7 @@ Menara uses navy for structure, amber for emphasis and warm off-white for its wo
 | Icons | `lucide-react` |
 | Motion | `motion` (Framer Motion), with `MotionConfig reducedMotion="user"` |
 | Charts | ECharts 6 through `src/presentation/components/charts/echart.tsx` |
-| Fonts | IBM Plex Sans, IBM Plex Mono and Fraunces via `next/font/google` |
+| Fonts | IBM Plex Sans, IBM Plex Mono and Fraunces from files in `src/app/fonts/` via `next/font/local`. Do not use `next/font/google`: it can leave a build without its font (see `src/app/layout.tsx`) |
 | Signed-out landing page (`/`) and `/login` | `src/presentation/components/landing/`; their colors live in `src/styles/landing.css` and stay out of app screens. Login borrows the landing logo position, river scene and headline |
 
 Tailwind discovers components under `src/` without an explicit `@source`. The registry token file contains no separate reset. Keep the Kinara Token Overrides after the import so the local navy and amber scales continue to take precedence.
@@ -158,7 +158,7 @@ AppShell (design system)
   Main content on the warm canvas (.menara-main-scroll)
 ```
 
-`DashboardShell` in `src/presentation/components/layout/dashboard-shell.tsx` assembles the sidebar, global search, notification bell and breadcrumb. The dashboard motion provider honors the user’s reduced-motion preference. Login follows `landing.css`, which turns animations off under reduced motion; its logo, title, form and side panel enter with the same CSS `.enter` classes as the landing hero, and the still river image fades in once loaded (`.still`). Native scrollbar colors blend into the canvas.
+`DashboardShell` in `src/presentation/components/layout/dashboard-shell.tsx` assembles the sidebar, global search, notification bell and breadcrumb. The dashboard motion provider honors the user’s reduced-motion preference. Login follows `landing.css`, which turns animations off under reduced motion; its logo, title, SSO button and "Akses admin darurat" link (or the local form behind that link) and side panel enter with the same CSS `.enter` classes as the landing hero, and the still river image fades in once loaded (`.still`). Native scrollbar colors blend into the canvas.
 
 ### Navigation
 

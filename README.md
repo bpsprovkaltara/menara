@@ -70,13 +70,13 @@ HTTP, or concrete Prisma repositories.
 Request flow:
 
 ```text
-proxy.ts → route → guard → Zod → composition resolver → use case
+route → guard → Zod → composition resolver → use case
         → repository port → Prisma adapter → unwrap → response helper
 ```
 
-> The `middleware.ts` convention is **no longer used**; coarse gating lives in root
-> `proxy.ts`. Proxy is coarse gating only — object-level authorization remains
-> mandatory on every route and Server Function.
+> `src/proxy.ts` only redirects signed-out page visits to `/login` while SSO is on.
+> It never sees API requests: authorization is mandatory on every route and
+> Server Function.
 
 Expected business failures return `Result`, not exceptions. Route handlers do not
 import `NextResponse`; they use `ok()`, `created()`, or `noContent()` inside
@@ -163,7 +163,6 @@ them.
 
 ```text
 menara/
-├── proxy.ts                   # Coarse gate /dashboard, /api/v1, /api/internal
 ├── prisma/                    # schema.prisma, migrations, seed, import scripts
 ├── src/
 │   ├── app/
