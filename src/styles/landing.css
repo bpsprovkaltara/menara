@@ -65,13 +65,16 @@
     animation: landing-fade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   /* Gambar diam sungai memudar masuk setelah terunduh, tidak muncul tiba-tiba di atas latar gelap. */
-  .landing .still {
+  .landing .still,
+  .landing .login-dusk {
     transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 /* Tanpa skrip penanda `data-loaded` tidak pernah dipasang, jadi gambar hanya disembunyikan bila skrip jalan. */
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .landing .still:not([data-loaded]) {
+  .landing .still:not([data-loaded]),
+  /* Gerak ringan login (`login-dusk.tsx`) ditaruh di atas gambar diam, jadi ikut menunggu gambarnya. */
+  .landing picture:has(> .still:not([data-loaded])) ~ .login-dusk {
     opacity: 0;
   }
 }
