@@ -53,7 +53,7 @@ Menara uses navy for structure, amber for emphasis and warm off-white for its wo
 | Motion | `motion` (Framer Motion), with `MotionConfig reducedMotion="user"` |
 | Charts | ECharts 6 through `src/presentation/components/charts/echart.tsx` |
 | Fonts | IBM Plex Sans, IBM Plex Mono and Fraunces via `next/font/google` |
-| Signed-out landing page (`/`) | `src/presentation/components/landing/`; its colors live in `src/styles/landing.css` and stay out of app screens |
+| Signed-out landing page (`/`) and `/login` | `src/presentation/components/landing/`; their colors live in `src/styles/landing.css` and stay out of app screens. Login borrows the landing logo position, river scene and headline |
 
 Tailwind discovers components under `src/` without an explicit `@source`. The registry token file contains no separate reset. Keep the Kinara Token Overrides after the import so the local navy and amber scales continue to take precedence.
 
@@ -122,7 +122,7 @@ The frontmatter is the tooling summary. Update this guide against `globals.css` 
 | --- | --- | --- |
 | IBM Plex Sans | `--font-sans` | Interface text, controls, tables, prose and page titles |
 | IBM Plex Mono | `--font-mono` | Numbers, IDs and technical values |
-| Fraunces | `--font-display` | Opt-in editorial headlines such as login and the `DashboardHero` employee total. Summary-page figures (`InsightBand`, KP stages, podium) use IBM Plex Sans |
+| Fraunces | `--font-display` | Opt-in editorial headlines such as the `DashboardHero` employee total. The landing page and login use the local Fraunces file (`--font-fraunces-opsz`). Summary-page figures (`InsightBand`, KP stages, podium) use IBM Plex Sans |
 
 `.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard hero (`text-5xl`) and `InsightBand` (`text-5xl`/`text-6xl`, IBM Plex Sans semibold, proportional figures).
 
@@ -154,7 +154,7 @@ AppShell (design system)
   Main content on the warm canvas (.menara-main-scroll)
 ```
 
-`DashboardShell` in `src/presentation/components/layout/dashboard-shell.tsx` assembles the sidebar, global search, notification bell and breadcrumb. The dashboard motion provider honors the user’s reduced-motion preference. Login CSS animations have their own media query. Native scrollbar colors blend into the canvas.
+`DashboardShell` in `src/presentation/components/layout/dashboard-shell.tsx` assembles the sidebar, global search, notification bell and breadcrumb. The dashboard motion provider honors the user’s reduced-motion preference. Login follows `landing.css`, which turns animations off under reduced motion. Native scrollbar colors blend into the canvas.
 
 ### Navigation
 
@@ -320,7 +320,7 @@ Summary-page charts share `chart-theme.ts`: read tokens once with `useChartToken
 
 ## Motion
 
-`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. Login animations stop under `prefers-reduced-motion: reduce`. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
+`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
 
 Follow the BPS motion standard: animate only opacity and transform on enter and exit, keep exits shorter than enters, use no bounce on functional UI, and stagger at most 40 ms per item for at most 6 items.
 
@@ -347,7 +347,7 @@ Target WCAG 2.2 Level AA.
 - Aim for 44 px touch targets. Most design-system controls are `h-8` or `h-9`; reserve `xs` for noninteractive elements.
 - Preserve the `focus-visible:ring-2 ring-ring ring-offset-2` indicator from `buttonVariants`.
 - Include text in every `StatusBadge`.
-- Honor reduced motion in the dashboard and login animations.
+- Honor reduced motion in the dashboard, landing and login animations.
 - Use a semantic heading hierarchy and accessible names for icon-only buttons.
 
 ## Patterns to avoid

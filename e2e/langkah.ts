@@ -13,6 +13,6 @@ export function berkasStatus(email: string): string {
 export async function masuk(page: Page, email: string, sandi: string): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(sandi);
-  await page.getByRole("button", { name: "Masuk ke Sistem" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(sandi);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }
