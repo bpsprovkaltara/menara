@@ -320,7 +320,7 @@ Summary-page charts share `chart-theme.ts`: read tokens once with `useChartToken
 
 ## Motion
 
-`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
+`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. On computers without a graphics card, login shows the still river with light CSS motion instead of the 3D scene (`login-dusk.tsx`, `src/styles/login-motion.css`): the boat crosses, clouds and mist drift, water glints, at 20 frames per second so logging in stays fast. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
 
 Follow the BPS motion standard: animate only opacity and transform on enter and exit, keep exits shorter than enters, use no bounce on functional UI, and stagger at most 40 ms per item for at most 6 items.
 
