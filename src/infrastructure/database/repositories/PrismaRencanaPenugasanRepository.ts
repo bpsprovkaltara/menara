@@ -10,7 +10,11 @@ import { RencanaPenugasan } from "@/core/entities/RencanaPenugasan";
 import { ConflictError } from "@/core/errors/domain-error";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { paginate } from "@/infrastructure/database/prisma/paginate";
-import { kunciTulisPegawai, recordPegawaiChange } from "@/core/services/pegawai-change-log";
+import {
+  BATAS_TRANSAKSI_PEGAWAI_MS,
+  kunciTulisPegawai,
+  recordPegawaiChange,
+} from "@/core/services/pegawai-change-log";
 import { ChangeAction, Prisma, StatusPengisian } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -210,7 +214,7 @@ export class PrismaRencanaPenugasanRepository
         }
 
         return { penugasanBaruId };
-      })
+      }, { timeout: BATAS_TRANSAKSI_PEGAWAI_MS })
     );
   }
 }

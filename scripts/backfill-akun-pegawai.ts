@@ -8,7 +8,7 @@
  */
 import { PrismaPg } from "@prisma/adapter-pg";
 import type { PasswordHasher } from "@/core/ports/PasswordHasher";
-import { kunciTulisPegawai } from "@/core/services/pegawai-change-log";
+import { BATAS_TRANSAKSI_PEGAWAI_MS, kunciTulisPegawai } from "@/core/services/pegawai-change-log";
 import {
   hashKataSandiAcak,
   sediakanAkunPegawai,
@@ -29,7 +29,7 @@ export async function backfillAkunPegawai(
       await kunciTulisPegawai(tx);
       return sediakanAkunPegawai(tx, { passwordHash, actorId: null, source: "backfill" });
     },
-    { timeout: 60_000 }
+    { timeout: BATAS_TRANSAKSI_PEGAWAI_MS }
   );
 }
 

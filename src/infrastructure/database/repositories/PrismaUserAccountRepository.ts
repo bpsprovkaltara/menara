@@ -6,7 +6,8 @@
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import { ConflictError } from "@/core/errors/domain-error";
-import { kunciTulisPegawai } from "@/core/services/pegawai-change-log";
+import { BATAS_TRANSAKSI_PEGAWAI_MS, kunciTulisPegawai } from "@/core/services/pegawai-change-log";
+import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { ACCOUNT_ELIGIBLE_STATUSES } from "@/core/use-cases/pegawai/CreatePegawaiAccount";
 import { AdminRole, AppRole } from "@/generated/prisma/enums";
 import type {
@@ -63,7 +64,7 @@ export class PrismaUserAccountRepository implements IUserAccountRepository {
   }
 
   async createUserAccount(input: CreateUserAccountInput): Promise<string> {
-    return this.prisma.$transaction(async (tx) => {
+    return withPrismaErrorMapping(() => this.prisma.$transaction(async (tx) => {
       // Impor bisa menghapus pegawai setelah use-case memeriksa kelayakannya.
       await kunciTulisPegawai(tx);
       const layak = await tx.pegawai.count({
@@ -107,7 +108,7 @@ export class PrismaUserAccountRepository implements IUserAccountRepository {
         },
       });
       return created.id;
-    });
+    }, { timeout: BATAS_TRANSAKSI_PEGAWAI_MS }));
   }
 
   async setUserActive(input: {

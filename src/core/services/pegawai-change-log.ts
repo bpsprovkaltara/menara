@@ -203,6 +203,9 @@ export async function lockOutbox(tx: PegawaiOutboxTx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PEGAWAI_OUTBOX_ADVISORY_LOCK_ID})`;
 }
 
+/** Batas transaksi pemakai `kunciTulisPegawai`: cukup untuk menunggu impor selesai (bawaan Prisma 5 detik). */
+export const BATAS_TRANSAKSI_PEGAWAI_MS = 60_000;
+
 /**
  * Tahan semua penulis lain tabel pegawai sampai commit; pembaca tetap jalan.
  * Panggil sebagai pernyataan PERTAMA transaksi: `LOCK TABLE` belum mengambil

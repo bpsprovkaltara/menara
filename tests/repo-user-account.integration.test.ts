@@ -149,7 +149,7 @@ describeRunIf(databaseUrlUji)("PrismaUserAccountRepository (DB uji)", () => {
         activeRole: "PEGAWAI",
         actorId: "aktor-uji",
       }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "CONFLICT" });
     expect(await prisma.user.count({ where: { email } })).toBe(1);
   });
 

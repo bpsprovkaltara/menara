@@ -331,7 +331,10 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
           id: rencana.id, pegawaiId: pegawai.id, formasiJabatanId: formasi.id, satkerFormasi: tujuan.id,
           tanggalEfektif: new Date("2026-01-01"), realisasiPada: new Date("2026-01-02"),
         }),
-        (tx) => tx.pegawai.update({ where: { id: pegawai.id }, data: { namaLengkap: "Nama Impor" } }),
+        async (tx) => {
+          await tx.pegawai.update({ where: { id: pegawai.id }, data: { namaLengkap: "Nama Impor" } });
+          await Bun.sleep(5_500); // melewati batas waktu transaksi bawaan Prisma
+        },
       )).toMatchObject({ status: "fulfilled" });
       expect(await db.pegawai.findUnique({ where: { id: pegawai.id } })).toMatchObject({ namaLengkap: "Nama Impor", unitKerjaId: tujuan.id });
     } finally {
@@ -364,6 +367,25 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
       await db.$executeRawUnsafe("DROP TRIGGER uji153_commit ON users");
       await db.$executeRawUnsafe("DROP FUNCTION uji153_commit()");
     }
+  });
+
+  it("akun manual menunggu impor yang lama, lalu ditolak sebagai konflik bila akunnya sudah dibuat", async () => {
+    const [menunggu, didahului] = [await pegawaiLama("AKTIF"), await pegawaiLama("AKTIF")];
+    const buat = ({ id, email }: { id: string; email: string }) => new PrismaUserAccountRepository(db).createUserAccount({
+      email, name: "Akun Admin", passwordHash: "hash", pegawaiId: id,
+      roles: ["PEGAWAI"], activeRole: "PEGAWAI", actorId: "aktor-1",
+    });
+    expect(await selagiTransaksiLain(
+      async (tx) => {
+        await kunciTulisPegawai(tx);
+        await sediakanAkunPegawai(tx, { nips: [didahului.nip], passwordHash: "hash", actorId: null, source: "excel-sync" });
+      },
+      () => Promise.allSettled([buat(menunggu), buat(didahului)]),
+      // Lebih lama dari batas waktu transaksi bawaan Prisma (5 detik).
+      () => Bun.sleep(5_500),
+    )).toMatchObject({ value: [{ status: "fulfilled" }, { status: "rejected", reason: { code: "CONFLICT" } }] });
+    expect(await akunMilik(menunggu.id)).toHaveLength(1);
+    expect(await akunMilik(didahului.id)).toHaveLength(1);
   });
 
   it("spasi di tepi email pegawai tidak terbawa ke akun", async () => {
