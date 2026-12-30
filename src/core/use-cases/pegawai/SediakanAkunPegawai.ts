@@ -25,6 +25,7 @@ export interface PenyediaanAkunTx {
   };
   user: {
     findMany(args: {
+      where?: { pegawaiId: { in: string[] } };
       select: {
         email: true;
         isActive: true;
@@ -81,12 +82,21 @@ export function hashKataSandiAcak(hasher: PasswordHasher): Promise<string> {
   return hasher.hash(randomBytes(32).toString("base64url"));
 }
 
+const PILIH_AKUN = {
+  email: true,
+  isActive: true,
+  deletedAt: true,
+  pegawaiId: true,
+  pegawai: { select: { nip: true } },
+} as const;
+
 const kunciEmail = (email: string) => email.trim().toLowerCase();
 
 /**
  * Buat akun `PEGAWAI` bagi pegawai layak (AKTIF/CUTI) yang belum pernah punya
  * akun; akun yang sudah ada tidak pernah diubah. Panggil dengan transaksi yang
- * sama dengan mutasi pegawainya, SESUDAH outbox dicatat (lock sudah dipegang).
+ * sama dengan mutasi pegawainya, SESUDAH outbox dicatat. Operasi massal wajib
+ * memegang `kunciTulisPegawai` sejak awal transaksi.
  * Tanpa `nips`, semua pegawai diperiksa.
  */
 export async function sediakanAkunPegawai(
@@ -112,15 +122,7 @@ export async function sediakanAkunPegawai(
 
   // shortcut: seluruh akun dibaca agar email dibanding tanpa beda huruf besar/kecil;
   // ganti ke filter di DB bila akun mencapai puluhan ribu.
-  const semuaAkun = await tx.user.findMany({
-    select: {
-      email: true,
-      isActive: true,
-      deletedAt: true,
-      pegawaiId: true,
-      pegawai: { select: { nip: true } },
-    },
-  });
+  const semuaAkun = await tx.user.findMany({ select: PILIH_AKUN });
   const akunHidup = semuaAkun.filter((akun) => !akun.deletedAt);
   const punyaAkunAktif = new Set(
     akunHidup.filter((akun) => akun.isActive).map((akun) => akun.pegawaiId)
@@ -137,7 +139,7 @@ export async function sediakanAkunPegawai(
       hasil.bentrokEmail.push(ref);
     } else {
       emailTerpakai.add(kunciEmail(email));
-      calon.push({ userId: randomUUID(), email, ref });
+      calon.push({ userId: randomUUID(), email: email.trim(), ref });
     }
   }
   if (calon.length === 0) return hasil;
@@ -161,8 +163,19 @@ export async function sediakanAkunPegawai(
       })
     ).map((akun) => akun.id)
   );
-  for (const { userId, ref } of calon) {
-    (tersimpan.has(userId) ? hasil.dibuat : hasil.bentrokEmail).push(ref);
+  const terlewati = calon.filter(({ userId }) => !tersimpan.has(userId)).map(({ ref }) => ref);
+  hasil.dibuat = calon.filter(({ userId }) => tersimpan.has(userId)).map(({ ref }) => ref);
+  if (terlewati.length > 0) {
+    // Terlewati karena akun pegawai itu sendiri baru dibuat admin, atau emailnya dipakai akun lain.
+    const akunBaru = await tx.user.findMany({
+      where: { pegawaiId: { in: terlewati.map((ref) => ref.id) } },
+      select: PILIH_AKUN,
+    });
+    for (const ref of terlewati) {
+      const milik = akunBaru.filter((akun) => akun.pegawaiId === ref.id);
+      if (milik.some((akun) => akun.isActive && !akun.deletedAt)) continue;
+      (milik.length > 0 ? hasil.perluDitinjau : hasil.bentrokEmail).push(ref);
+    }
   }
 
   const userIds = [...tersimpan];

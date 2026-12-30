@@ -3,11 +3,12 @@
  * Idempoten: akun yang sudah ada (termasuk nonaktif/terhapus) hanya dilaporkan.
  * Data pegawai tidak berubah, jadi outbox tidak ditulis.
  *
- *   bun run db:backfill-akun-pegawai
+ *   bun run db:backfill-akun-pegawai            (checkout)
+ *   bun prisma/backfill-akun-pegawai.mjs        (container runner)
  */
 import { PrismaPg } from "@prisma/adapter-pg";
 import type { PasswordHasher } from "@/core/ports/PasswordHasher";
-import { lockOutbox } from "@/core/services/pegawai-change-log";
+import { kunciTulisPegawai } from "@/core/services/pegawai-change-log";
 import {
   hashKataSandiAcak,
   sediakanAkunPegawai,
@@ -25,7 +26,7 @@ export async function backfillAkunPegawai(
   return prisma.$transaction(
     async (tx) => {
       // Antre dengan impor/CRUD dan backfill lain sebelum membaca.
-      await lockOutbox(tx);
+      await kunciTulisPegawai(tx);
       return sediakanAkunPegawai(tx, { passwordHash, actorId: null, source: "backfill" });
     },
     { timeout: 60_000 }
@@ -46,7 +47,7 @@ async function main(): Promise<void> {
     const hasil = await backfillAkunPegawai(prisma, new BunPasswordHasher());
     console.log(`Akun PEGAWAI dibuat: ${hasil.dibuat.length}`);
     cetak("Email sudah dipakai akun lain, akun tidak dibuat", hasil.bentrokEmail);
-    cetak("Perlu ditinjau, akun nonaktif atau terhapus", hasil.perluDitinjau);
+    cetak("Perlu ditinjau, akun nonaktif, terhapus, atau tertaut ke data NIP lama", hasil.perluDitinjau);
   } finally {
     await prisma.$disconnect();
   }

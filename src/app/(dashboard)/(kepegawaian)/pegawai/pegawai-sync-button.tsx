@@ -374,7 +374,7 @@ export function PegawaiSyncButton({
                   pegawai={result.accountEmailConflicts}
                 />
                 <DaftarAkun
-                  judul="Akun nonaktif atau terhapus, perlu ditinjau:"
+                  judul="Akun nonaktif, terhapus, atau tertaut ke data NIP lama, perlu ditinjau:"
                   pegawai={result.accountsNeedingReview}
                 />
               </>

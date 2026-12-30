@@ -121,6 +121,18 @@ describeRunIf(enabled)("impor pegawai: HTTP, transaksi nyata, Sync API", () => {
     expect(await db.pegawai.findUnique({ where: { id: "old59" } })).toMatchObject({ status: "CUTI", deletedAt: null });
     expect(await db.pegawai.findFirst({ where: { nip } })).toMatchObject({ jabatanId: "jab59" });
     expect((await applyRoute(upload("SAFE_MERGE", preview.data.planDigest))).status).toBe(409);
+    // Daftar bentrokan dan tinjauan tidak membocorkan NIP utuh lewat HTTP.
+    await db.user.update({ where: { id: akunBaru.id }, data: { isActive: false } });
+    const tinjau = await (await previewRoute(upload())).json();
+    const ditinjau = await (await applyRoute(upload("SAFE_MERGE", tinjau.data.planDigest))).text();
+    expect(JSON.parse(ditinjau).data.accountsNeedingReview).toHaveLength(1);
+    expect(ditinjau).not.toContain(nip);
+    await db.user.update({ where: { id: akunBaru.id }, data: { pegawaiId: null, isActive: true } });
+    const bentrok = await (await previewRoute(upload())).json();
+    const berbentrok = await (await applyRoute(upload("SAFE_MERGE", bentrok.data.planDigest))).text();
+    expect(JSON.parse(berbentrok).data.accountEmailConflicts).toHaveLength(1);
+    expect(berbentrok).not.toContain(nip);
+    await db.user.update({ where: { id: akunBaru.id }, data: { pegawaiId: akunBaru.pegawaiId } });
     const again = await (await previewRoute(upload())).json();
     expect(again.data.summary).toMatchObject({ created: 0, updated: 0, unchanged: 1 });
     expect((await applyRoute(upload("SAFE_MERGE", again.data.planDigest))).status).toBe(200);

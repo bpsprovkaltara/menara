@@ -1,8 +1,10 @@
-import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type {
   PegawaiSyncDb,
   PegawaiSyncStore,
 } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
+import { ConflictError } from "@/core/errors/domain-error";
+import { kunciTulisPegawai } from "@/core/services/pegawai-change-log";
 import type { PenyediaanAkunTx } from "@/core/use-cases/pegawai/SediakanAkunPegawai";
 
 /**
@@ -17,15 +19,28 @@ export class PrismaPegawaiSyncStore implements PegawaiSyncStore {
     return this.prisma;
   }
 
-  runInSerializableTransaction<T>(
+  async runInSerializableTransaction<T>(
     fn: (db: PegawaiSyncDb & PenyediaanAkunTx) => Promise<T>
   ): Promise<T> {
     // Cast aman: PrismaClient/tx memenuhi PegawaiSyncDb secara struktural
     // (dibuktikan reader() di atas); overload $transaction generik yang
     // menolak inferensinya, bukan strukturnya.
-    return this.prisma.$transaction(
-      fn as unknown as (tx: Prisma.TransactionClient) => Promise<T>,
-      { isolationLevel: "Serializable" }
-    );
+    const jalankan = fn as unknown as (tx: Prisma.TransactionClient) => Promise<T>;
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          await kunciTulisPegawai(tx);
+          return jalankan(tx);
+        },
+        { isolationLevel: "Serializable", timeout: 60_000 }
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+        throw new ConflictError(
+          "Data berubah bersamaan. Buat preview baru sebelum menerapkan sinkronisasi."
+        );
+      }
+      throw error;
+    }
   }
 }

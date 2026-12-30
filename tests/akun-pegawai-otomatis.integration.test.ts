@@ -5,8 +5,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, beforeEach, expect, it } from "bun:test";
 import { CreatePegawai, type CreatePegawaiInput } from "@/core/use-cases/pegawai/CreatePegawai";
 import { applyPegawaiSync, previewPegawaiSync } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
+import { sediakanAkunPegawai } from "@/core/use-cases/pegawai/SediakanAkunPegawai";
+import { kunciTulisPegawai } from "@/core/services/pegawai-change-log";
 import { UpdatePegawai } from "@/core/use-cases/pegawai/UpdatePegawai";
-import { PrismaClient, type AppRole, type StatusPegawai } from "@/generated/prisma/client";
+import { PrismaClient, type AppRole, type Prisma, type StatusPegawai } from "@/generated/prisma/client";
 import { BunPasswordHasher } from "@/infrastructure/auth/BunPasswordHasher";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { PrismaPegawaiSyncStore } from "@/infrastructure/database/repositories/PrismaPegawaiSyncStore";
@@ -65,7 +67,10 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
     });
   }
   type BarisImpor = { nip: string; username?: string };
-  async function impor(baris: BarisImpor[], mode: "SAFE_MERGE" | "FULL_SNAPSHOT" = "SAFE_MERGE") {
+  type ModeImpor = "SAFE_MERGE" | "FULL_SNAPSHOT";
+  const impor = async (baris: BarisImpor[], mode: ModeImpor = "SAFE_MERGE") => (await pratinjau(baris, mode))();
+  /** Pratinjau sekarang; penerapannya dijalankan pemanggil. */
+  async function pratinjau(baris: BarisImpor[], mode: ModeImpor = "SAFE_MERGE") {
     const sheet = XLSX.utils.json_to_sheet(baris.map(({ nip, username }) => ({
       NIP: nip, Nama: `Pegawai ${nip.slice(-3)}`, Jabatan: "Pelaksana", Wilayah: "Prov. Kalimantan Utara",
       "Gol.Akhir": "III/a", "TMT CPNS": "01-01-2020", Username: username ?? "",
@@ -76,10 +81,30 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
     const fileSha256 = createHash("sha256").update(buffer).digest("hex");
     const store = new PrismaPegawaiSyncStore(db);
     const { preview } = await previewPegawaiSync(store, { buffer, fileName: "uji.xlsx", fileSha256, mode });
-    return applyPegawaiSync(store, {
+    return () => applyPegawaiSync(store, {
       buffer, fileSha256, mode, expectedPlanDigest: preview.planDigest,
       confirmFullSnapshot: true, actorId: "aktor-1", passwordHasher: hasher,
     });
+  }
+  /**
+   * Jalankan `operasi` selagi transaksi lain sudah menulis tetapi belum commit;
+   * commit baru terjadi sesudah `operasi` benar-benar menunggu lock.
+   */
+  async function selagiTransaksiLain<T>(tulis: (tx: Prisma.TransactionClient) => Promise<unknown>, operasi: () => Promise<T>) {
+    let hasil!: Promise<PromiseSettledResult<T>[]>;
+    await db.$transaction(async (tx) => {
+      await tulis(tx);
+      hasil = Promise.allSettled([operasi()]);
+      for (let i = 0; ; i++) {
+        const [{ menunggu }] = await tx.$queryRaw<[{ menunggu: bigint }]>`
+          SELECT count(*) AS menunggu FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        if (Number(menunggu) > 0) return;
+        if (i === 100) throw new Error("operasi tidak pernah menunggu lock");
+        await Bun.sleep(50);
+      }
+    }, { timeout: 20_000 });
+    return (await hasil)[0];
   }
   const akunMilik = (pegawaiId: string) => db.user.findMany({ where: { pegawaiId }, include: { roles: true } });
 
@@ -212,6 +237,66 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
     expect([hasil.created, hasil.accountsCreated]).toEqual([400, 400]);
     expect(await db.userRole.count()).toBe(400);
     expect(await db.pegawaiChangeLog.count()).toBe(400);
+  });
+
+  it("impor menolak rencana usang bila pegawai dihapus atau akunnya dibuat saat impor menunggu", async () => {
+    const dihapus = await pegawaiLama("AKTIF");
+    const terapkan = await pratinjau([{ nip: dihapus.nip }]);
+    expect(await selagiTransaksiLain(
+      (tx) => tx.pegawai.update({ where: { id: dihapus.id }, data: { deletedAt: new Date() } }),
+      terapkan,
+    )).toMatchObject({ status: "rejected" });
+    expect(await akunMilik(dihapus.id)).toEqual([]);
+
+    // Backfill memberi akun kepada pegawai yang akan dihapus oleh snapshot penuh.
+    const keluar = await pegawaiLama("AKTIF");
+    const snapshot = await pratinjau([{ nip: nipBaru() }], "FULL_SNAPSHOT");
+    expect(await selagiTransaksiLain(async (tx) => {
+      await kunciTulisPegawai(tx);
+      await sediakanAkunPegawai(tx, { passwordHash: "hash-uji", actorId: null, source: "backfill" });
+    }, snapshot)).toMatchObject({ status: "rejected", reason: { code: "CONFLICT" } });
+    expect(await db.pegawai.findUnique({ where: { id: keluar.id } })).toMatchObject({ deletedAt: null });
+    expect(await akunMilik(keluar.id)).toMatchObject([{ isActive: true }]);
+  });
+
+  it("backfill menunggu penghapusan pegawai yang sedang berjalan", async () => {
+    const dihapus = await pegawaiLama("AKTIF");
+    expect(await selagiTransaksiLain(
+      (tx) => tx.pegawai.update({ where: { id: dihapus.id }, data: { deletedAt: new Date() } }),
+      () => backfillAkunPegawai(db, hasher),
+    )).toMatchObject({ status: "fulfilled", value: { dibuat: [] } });
+    expect(await akunMilik(dihapus.id)).toEqual([]);
+  });
+
+  it("akun yang dibuat admin di sela proses tidak dilaporkan sebagai bentrokan email", async () => {
+    for (const [isActive, jumlahDitinjau] of [[true, 0], [false, 1]] as const) {
+      const pegawai = await pegawaiLama("AKTIF");
+      expect(await selagiTransaksiLain(
+        (tx) => tx.user.create({ data: { email: pegawai.email, name: "Akun Admin", password: "hash", pegawaiId: pegawai.id, isActive } }),
+        () => backfillAkunPegawai(db, hasher),
+      )).toMatchObject({ status: "fulfilled", value: { dibuat: [], bentrokEmail: [], perluDitinjau: { length: jumlahDitinjau } } });
+      expect(await akunMilik(pegawai.id)).toHaveLength(1);
+    }
+    const bentrok = await pegawaiLama("AKTIF");
+    expect(await selagiTransaksiLain(
+      (tx) => tx.user.create({ data: { email: bentrok.email, name: "Akun Lain", password: "hash" } }),
+      () => backfillAkunPegawai(db, hasher),
+    )).toMatchObject({ status: "fulfilled", value: { dibuat: [], bentrokEmail: [{ id: bentrok.id }] } });
+  });
+
+  it("impor yang berbalapan dengan pembuatan akun admin gagal sebagai konflik, bukan galat server", async () => {
+    const pegawai = await pegawaiLama("AKTIF");
+    expect(await selagiTransaksiLain(
+      (tx) => tx.user.create({ data: { email: pegawai.email, name: "Akun Admin", password: "hash", pegawaiId: pegawai.id } }),
+      await pratinjau([{ nip: pegawai.nip }]),
+    )).toMatchObject({ status: "rejected", reason: { code: "CONFLICT" } });
+    expect(await akunMilik(pegawai.id)).toHaveLength(1);
+  });
+
+  it("spasi di tepi email pegawai tidak terbawa ke akun", async () => {
+    const pegawai = await pegawaiLama("AKTIF", { email: " spasi@uji.invalid " });
+    await backfillAkunPegawai(db, hasher);
+    expect(await akunMilik(pegawai.id)).toMatchObject([{ email: "spasi@uji.invalid" }]);
   });
 
   it("backfill membuat akun yang kurang, melaporkan sisanya, dan aman diulang serta paralel", async () => {
