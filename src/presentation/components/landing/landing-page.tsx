@@ -540,7 +540,7 @@ export function LandingPage() {
         animate={{ opacity: 1, transition: { duration: 0.6, ease: EASE } }}
         className="on-dusk absolute inset-x-0 top-0 z-20 flex h-24 items-center justify-between px-5 sm:px-10"
       >
-        <Image src="/logos/menara_lg.svg" alt="Menara" width={107} height={36} className="h-9 w-auto" />
+        <Image src="/logos/menara_lg_latar_gelap.svg" alt="Menara" width={107} height={36} className="h-9 w-auto" />
         <Button asChild variant="ghost" className="h-11 rounded-md px-5 text-base text-white hover:bg-white/15 hover:text-white">
           <Link href="/login">Masuk</Link>
         </Button>
