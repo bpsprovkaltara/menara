@@ -34,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 /** PATCH — Memperbarui resource. */
 export async function PATCH(req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    await requireWrite();
+    const session = await requireWrite();
 
     const { id } = await params;
     const body = await req.json().catch(() => null);
@@ -44,7 +44,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdatePegawaiUseCase();
-    const pegawai = unwrap(await useCase.execute(id, parsed.data));
+    const pegawai = unwrap(await useCase.execute(id, parsed.data, session.user.id));
     return ok(pegawai.toJSON());
   });
 }

@@ -3,6 +3,7 @@ import type {
   PegawaiSyncDb,
   PegawaiSyncStore,
 } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
+import type { PenyediaanAkunTx } from "@/core/use-cases/pegawai/SediakanAkunPegawai";
 
 /**
  * Implementasi Prisma dari port PegawaiSyncStore. Transaksi serializable
@@ -17,7 +18,7 @@ export class PrismaPegawaiSyncStore implements PegawaiSyncStore {
   }
 
   runInSerializableTransaction<T>(
-    fn: (db: PegawaiSyncDb) => Promise<T>
+    fn: (db: PegawaiSyncDb & PenyediaanAkunTx) => Promise<T>
   ): Promise<T> {
     // Cast aman: PrismaClient/tx memenuhi PegawaiSyncDb secara struktural
     // (dibuktikan reader() di atas); overload $transaction generik yang

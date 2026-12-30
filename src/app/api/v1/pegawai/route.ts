@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
 /** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
   return withErrorMapping(async () => {
-    await requireWrite();
+    const session = await requireWrite();
 
     const body = await req.json().catch(() => null);
     const parsed = createPegawaiSchema.safeParse(body);
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     }
 
     const useCase = resolveCreatePegawaiUseCase();
-    const pegawai = unwrap(await useCase.execute(parsed.data));
+    const pegawai = unwrap(await useCase.execute(parsed.data, session.user.id));
     return created(pegawai.toJSON());
   });
 }

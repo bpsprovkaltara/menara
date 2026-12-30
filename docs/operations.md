@@ -67,6 +67,8 @@ SEED_DEMO_DATA=false SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='
 
 A new installation starts with reference data and the bootstrap account. An ADMIN or SUPER_ADMIN uploads the employee list in **Pegawai → Import Excel**, reviews **Gabung aman**, then applies the import. Only SUPER_ADMIN may use **Snapshot penuh**, which soft-deletes missing active or on-leave employees, deactivates their active accounts and publishes tombstones to Sync API consumers. The operator must confirm deactivation.
 
+Before enabling Accounts SSO on an installation with existing employees, run `bun run db:backfill-akun-pegawai` from a checkout against the verified target. It creates missing `PEGAWAI` accounts for `AKTIF` and `CUTI` employees, lists email conflicts and accounts needing review, and is safe to repeat. The runner image does not include this command.
+
 Manage name spellings under **Perencanaan → Pemetaan Nama ABK**, then upload the workbook through **Import ABK**. Files must be `.xls` or `.xlsx` and at most 20 MB. The reverse proxy must accept at least 21 MB of multipart data. Preview and apply validate the workbook and blockers. **ABK belum diimpor** indicates missing ABK data. Import actual data through the UI and keep demo seed, roster copies and reseeds out of production. Confirm the live Coolify DB version and configuration with the operator.
 
 ### Private transition for ABK sources

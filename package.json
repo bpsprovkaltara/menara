@@ -17,6 +17,7 @@
     "db:backfill-katalog-jabatan": "bun scripts/backfill-katalog-jabatan.ts",
     "db:import-pak": "bun scripts/import-pak.ts",
     "db:backfill-changelog": "bun prisma/backfill-pegawai-changelog.ts",
+    "db:backfill-akun-pegawai": "bun scripts/backfill-akun-pegawai.ts",
     "db:migrate-skp": "bun scripts/migrate-skp-to-ak-bulanan.ts",
     "api-client:create": "bun prisma/create-api-client.ts",
     "db:studio": "prisma studio",

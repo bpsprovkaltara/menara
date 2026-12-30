@@ -50,6 +50,7 @@ Use `.env.example`; never copy secrets from another environment. Development `DA
 | `bun run db:backfill-katalog-jabatan` | `bun scripts/backfill-katalog-jabatan.ts` |
 | `bun run db:import-pak` | `bun scripts/import-pak.ts` |
 | `bun run db:backfill-changelog` | `bun prisma/backfill-pegawai-changelog.ts` |
+| `bun run db:backfill-akun-pegawai` | `bun scripts/backfill-akun-pegawai.ts` |
 | `bun run db:migrate-skp` | `bun scripts/migrate-skp-to-ak-bulanan.ts` |
 | `bun run api-client:create` | `bun prisma/create-api-client.ts` |
 | `bun run db:studio` | `prisma studio` |
