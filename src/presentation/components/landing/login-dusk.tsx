@@ -33,7 +33,7 @@ const place = (kind: string, places: Place[]) =>
     <span key={`${left}-${top}`} className={kind} style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, animationDelay: `${delay}s` }} />
   ));
 
-/** Gerak ringan di atas gambar diam untuk komputer yang tidak menjalankan sungai 3D: matahari, awan, kabut, kilau air, dan lampu. Gayanya di `login-motion.css`. */
+/** Gerak ringan di atas gambar diam untuk komputer yang tidak menjalankan sungai 3D: perahu, matahari, awan, kabut, kilau air, dan lampu. Gayanya di `login-motion.css`. */
 export function LoginDusk() {
   return (
     <div aria-hidden className="login-dusk">
@@ -43,6 +43,8 @@ export function LoginDusk() {
         {place("mist", MIST)}
         {place("glint", GLINTS)}
         {place("lamp", LAMPS)}
+        <span className="boat" style={{ backgroundImage: "url(/landing/sungai-senja-air.webp)" }} />
+        <span className="boat boat-sailing" style={{ backgroundImage: "url(/landing/sungai-senja-perahu.webp)" }} />
       </div>
     </div>
   );

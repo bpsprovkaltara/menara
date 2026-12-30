@@ -37,23 +37,39 @@
   }
   .login-dusk .cloud {
     aspect-ratio: 9;
-    background: radial-gradient(closest-side, rgb(255 176 104 / 42%), transparent);
-    animation: login-drift 18s steps(360) infinite alternate;
+    background: radial-gradient(closest-side, rgb(255 176 104 / 50%), transparent);
+    animation: login-drift 12s steps(240) infinite alternate;
   }
   .login-dusk .mist {
     aspect-ratio: 5;
     background: radial-gradient(closest-side, rgb(240 160 110 / 50%), transparent);
-    animation: login-drift 14s steps(280) infinite alternate;
+    animation: login-drift 9s steps(180) infinite alternate;
   }
   .login-dusk .glint {
-    aspect-ratio: 16;
-    background: radial-gradient(closest-side, rgb(255 226 170 / 90%), transparent);
+    aspect-ratio: 13;
+    background: radial-gradient(closest-side, rgb(255 236 190), transparent);
     animation: login-glint 4s steps(40) infinite;
   }
   .login-dusk .lamp {
     aspect-ratio: 1;
     background: radial-gradient(closest-side, rgb(255 214 120 / 85%), transparent);
     animation: login-lamp 2s steps(40) infinite alternate;
+  }
+  /* Air tanpa perahu menutup perahu di gambar diam, lalu potongan perahunya berlayar dari tempat yang sama. */
+  .login-dusk .boat {
+    top: 83.07%;
+    left: 38.59%;
+    width: 9.8%;
+    aspect-ratio: 194 / 84;
+    border-radius: 0;
+    background-size: 100% 100%;
+    translate: none;
+  }
+  .login-dusk .boat-sailing {
+    animation:
+      login-sail 50s steps(1000) -15.6s infinite,
+      login-pass 50s linear -15.6s infinite,
+      login-bob 3s steps(60) infinite alternate;
   }
 }
 /* Gambar tegak adalah potongan pemandangan yang sama, 1,214 kali lebih besar dan bergeser 739 piksel ke kiri. */
@@ -78,10 +94,10 @@
 }
 @keyframes login-drift {
   from {
-    transform: translateX(-22%);
+    transform: translateX(-30%);
   }
   to {
-    transform: translateX(22%);
+    transform: translateX(30%);
   }
 }
 @keyframes login-glint {
@@ -91,7 +107,7 @@
     transform: translateX(-14%) scaleX(0.6);
   }
   50% {
-    opacity: 0.85;
+    opacity: 1;
     transform: translateX(14%);
   }
 }
@@ -101,5 +117,32 @@
   }
   to {
     opacity: 1;
+  }
+}
+/* Menyeberang dari tepi kiri ke tepi kanan lalu mengulang, seperti ketinting di sungai 3D. */
+@keyframes login-sail {
+  from {
+    transform: translateX(-77%);
+  }
+  to {
+    transform: translateX(170%);
+  }
+}
+@keyframes login-pass {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  95% {
+    opacity: 1;
+  }
+}
+@keyframes login-bob {
+  from {
+    rotate: -0.6deg;
+  }
+  to {
+    rotate: 0.6deg;
   }
 }
