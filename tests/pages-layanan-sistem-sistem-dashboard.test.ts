@@ -10,9 +10,9 @@ import { hoisted } from "./helpers/bun-compat";
 import { renderPage, searchParamsOf } from "./helpers/render-page";
 
 const mocks = hoisted(() => ({
+  requirePageSession: vi.fn(),
   requirePageRole: vi.fn(),
   scopeUntukSession: vi.fn(),
-  auth: vi.fn(),
   logAudit: vi.fn(),
   listPengguna: vi.fn(),
   listApiClients: vi.fn(),
@@ -26,10 +26,10 @@ const mocks = hoisted(() => ({
 }));
 
 vi.mock("@/shared/lib/authz", () => ({
+  requirePageSession: mocks.requirePageSession,
   requirePageRole: mocks.requirePageRole,
   scopeUntukSession: mocks.scopeUntukSession,
 }));
-vi.mock("@/infrastructure/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/application/composition/sistem", () => ({
   resolveGetLogAuditPageUseCase: () => ({ execute: mocks.logAudit }),
@@ -119,7 +119,7 @@ beforeEach(() => {
   );
   mocks.listPengguna.mockResolvedValue(okv([]));
   mocks.listApiClients.mockResolvedValue(okv([]));
-  mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Fachri", role: "ADMIN" } });
+  mocks.requirePageSession.mockResolvedValue({ user: { id: "u-1", name: "Fachri", role: "ADMIN" } });
   mocks.scopeUntukSession.mockResolvedValue(null);
   mocks.statsSdm.mockResolvedValue(
     okv({
@@ -396,14 +396,14 @@ describe("ApiClientPage (/sistem/api-client)", () => {
 });
 
 describe("DashboardPage (/dashboard)", () => {
-  it("tanpa sesi → redirect /login sebelum use case jalan", async () => {
-    mocks.auth.mockResolvedValue(null);
+  it("sesi tidak valid / ditolak guard → redirect /login sebelum use case jalan", async () => {
+    mocks.requirePageSession.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
     await expect(renderPage(DashboardPage)).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(mocks.statsSdm).not.toHaveBeenCalled();
   });
 
   it("PEGAWAI → redirect /saya", async () => {
-    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Pegawai", role: "PEGAWAI" } });
+    mocks.requirePageSession.mockResolvedValue({ user: { id: "u-1", name: "Pegawai", role: "PEGAWAI" } });
     await expect(renderPage(DashboardPage)).rejects.toThrow("NEXT_REDIRECT:/saya");
     expect(mocks.statsSdm).not.toHaveBeenCalled();
   });
@@ -421,7 +421,7 @@ describe("DashboardPage (/dashboard)", () => {
   });
 
   it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil", async () => {
-    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
+    mocks.requirePageSession.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
     mocks.scopeUntukSession.mockResolvedValue(["s-1", "s-2"]);
     const html = await renderPage(DashboardPage);
     expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: ["s-1", "s-2"] });
@@ -432,7 +432,7 @@ describe("DashboardPage (/dashboard)", () => {
   });
 
   it("KEPALA scope kosong [] tetap diteruskan sebagai filter kosong (bukan tanpa batas)", async () => {
-    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
+    mocks.requirePageSession.mockResolvedValue({ user: { id: "u-1", name: "Kepala", role: "KEPALA" } });
     mocks.scopeUntukSession.mockResolvedValue([]);
     await renderPage(DashboardPage);
     expect(mocks.statsSdm).toHaveBeenCalledWith({ unitKerjaIds: [] });
@@ -446,7 +446,7 @@ describe("DashboardPage (/dashboard)", () => {
   });
 
   it("nama pengguna kosong → 'Pengguna'", async () => {
-    mocks.auth.mockResolvedValue({ user: { id: "u-1", name: null, role: "ADMIN" } });
+    mocks.requirePageSession.mockResolvedValue({ user: { id: "u-1", name: null, role: "ADMIN" } });
     const html = await renderPage(DashboardPage);
     expect(html).toContain("|Pengguna|");
   });

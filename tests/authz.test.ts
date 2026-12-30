@@ -23,13 +23,15 @@ import {
   requireSession,
   requireWrite,
   requireRole,
+  requirePageSession,
+  requirePageRole,
   requireScoped,
   requireScopedPage,
   scopeKepalaKosong,
 } from "@/shared/lib/authz";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
 import { DASHBOARD_ROLES, HR_READ_ROLES } from "@/shared/lib/roles";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { DomainError } from "@/core/errors/domain-error";
 
 // `auth` adalah fungsi ber-overload (juga middleware wrapper); persempit ke
@@ -40,9 +42,16 @@ const mockedUnitKerjaFindMany = prisma.unitKerja.findMany as unknown as Mock<() 
 
 function sessionWithRole(
   role: AppRole,
-  pegawaiId: string | null = null
+  pegawaiId: string | null = null,
+  pegawai: { status: StatusPegawai; deletedAt: Date | null } | null = pegawaiId
+    ? { status: StatusPegawai.AKTIF, deletedAt: null }
+    : null
 ): Session {
-  mockedUserFindFirst.mockResolvedValue({ activeRole: role });
+  mockedUserFindFirst.mockResolvedValue({
+    activeRole: role,
+    pegawaiId,
+    pegawai,
+  });
   return {
     user: { id: "u1", role, roles: [role], pegawaiId },
   } as unknown as Session;
@@ -98,6 +107,116 @@ describe("authz guards", () => {
     const session = sessionWithRole(AppRole.SUPER_ADMIN);
     mockedAuth.mockResolvedValue(session);
     assert.deepEqual(await requireRole([AppRole.SUPER_ADMIN]), session);
+  });
+});
+
+describe("kelayakan status Pegawai pada penyegaran sesi", () => {
+  beforeEach(() => {
+    mockedAuth.mockReset();
+    mockedUserFindFirst.mockReset();
+    mockedUnitKerjaFindMany.mockReset();
+  });
+
+  it.each([
+    StatusPegawai.PENSIUN,
+    StatusPegawai.PINDAH,
+    StatusPegawai.NON_AKTIF,
+  ])("menolak guard API dan halaman saat Pegawai berstatus %s", async (status) => {
+    const session = sessionWithRole(AppRole.PEGAWAI, "peg-1", {
+      status,
+      deletedAt: null,
+    });
+    mockedAuth.mockResolvedValue(session);
+
+    await expectCode(requireSession(), "AUTHENTICATION_ERROR");
+    await assert.rejects(
+      requirePageRole([AppRole.PEGAWAI]),
+      (err: unknown) => {
+        assert.ok(err instanceof Error);
+        assert.match(err.message, /^REDIRECT:\/login$/);
+        return true;
+      }
+    );
+  });
+
+  it("menolak guard API dan halaman saat Pegawai tertaut di-soft-delete", async () => {
+    const session = sessionWithRole(AppRole.PEGAWAI, "peg-1", {
+      status: StatusPegawai.AKTIF,
+      deletedAt: new Date("2026-12-01T00:00:00Z"),
+    });
+    mockedAuth.mockResolvedValue(session);
+
+    await expectCode(requireSession(), "AUTHENTICATION_ERROR");
+    await assert.rejects(
+      requirePageRole([AppRole.PEGAWAI]),
+      (err: unknown) => {
+        assert.ok(err instanceof Error);
+        assert.match(err.message, /^REDIRECT:\/login$/);
+        return true;
+      }
+    );
+  });
+
+  it.each([StatusPegawai.AKTIF, StatusPegawai.CUTI])(
+    "meloloskan pegawai berstatus %s dan menjaga cakupan KEPALA (subtree dan kosong [])",
+    async (status) => {
+      const session = sessionWithRole(AppRole.KEPALA, "peg-kepala", {
+        status,
+        deletedAt: null,
+      });
+      mockedAuth.mockResolvedValue(session);
+      mockedUnitKerjaFindMany.mockResolvedValueOnce([
+        { id: "unit-a", parentId: null, kepalaId: "peg-kepala" },
+        { id: "unit-b", parentId: "unit-a", kepalaId: null },
+      ]);
+
+      const withSubtree = await requireScoped(DASHBOARD_ROLES);
+      assert.equal(withSubtree.session.user.role, AppRole.KEPALA);
+      assert.deepEqual(new Set(withSubtree.scope), new Set(["unit-a", "unit-b"]));
+
+      mockedUnitKerjaFindMany.mockResolvedValueOnce([
+        { id: "unit-a", parentId: null, kepalaId: "orang-lain" },
+      ]);
+
+      const withEmptyScope = await requireScopedPage([AppRole.KEPALA]);
+      assert.deepEqual(withEmptyScope.scope, []);
+      assert.equal(scopeKepalaKosong(withEmptyScope.scope), true);
+    }
+  );
+
+  it("meloloskan akun admin aktif tanpa tautan pegawaiId pada guard API dan halaman", async () => {
+    const session = sessionWithRole(AppRole.SUPER_ADMIN, null, null);
+    mockedAuth.mockResolvedValue(session);
+
+    const apiSession = await requireSession();
+    assert.equal(apiSession.user.role, AppRole.SUPER_ADMIN);
+    assert.equal(apiSession.user.pegawaiId, null);
+
+    const pageSession = await requirePageRole([AppRole.SUPER_ADMIN]);
+    assert.equal(pageSession.user.role, AppRole.SUPER_ADMIN);
+    assert.equal(pageSession.user.pegawaiId, null);
+  });
+
+  it("requirePageSession menolak pegawai non-aktif dan meloloskan pegawai CUTI", async () => {
+    const nonAktif = sessionWithRole(AppRole.PEGAWAI, "peg-1", {
+      status: StatusPegawai.NON_AKTIF,
+      deletedAt: null,
+    });
+    mockedAuth.mockResolvedValue(nonAktif);
+    await assert.rejects(requirePageSession(), (err: unknown) => {
+      assert.ok(err instanceof Error);
+      assert.match(err.message, /^REDIRECT:\/login$/);
+      return true;
+    });
+
+    const cuti = sessionWithRole(AppRole.PEGAWAI, "peg-2", {
+      status: StatusPegawai.CUTI,
+      deletedAt: null,
+    });
+    mockedAuth.mockResolvedValue(cuti);
+    const refreshed = await requirePageSession();
+    assert.equal(refreshed.user.role, AppRole.PEGAWAI);
+    assert.equal(refreshed.user.pegawaiId, "peg-2");
   });
 });
 

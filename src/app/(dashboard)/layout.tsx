@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/infrastructure/auth";
+import { requirePageSession } from "@/shared/lib/authz";
 import { resolveKapasitasLayananUseCase } from "@/application/composition/layanan";
 import { isOk } from "@/shared-kernel/result";
 import { DashboardShell } from "@/presentation/components/layout/dashboard-shell";
@@ -12,11 +11,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-
-  if (!session) {
-    redirect("/login");
-  }
+  const session = await requirePageSession();
 
   const role = session.user.role;
   const kapasitas = await resolveKapasitasLayananUseCase().execute({ userId: session.user.id });
