@@ -192,6 +192,8 @@ test.describe("peran lain tidak membuka /kepala/pegawai/[id]", () => {
 test("tamu melihat halaman depan lalu menuju login", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Rencanakan orangnya sebelum kursinya kosong." })).toBeVisible();
+  // Tombol hero muncul paling akhir; tunggu gerak masuknya selesai sebelum axe.
+  await expect(page.getByRole("link", { name: "Masuk ke Menara" }).first().locator("..")).toHaveCSS("opacity", "1");
   await periksaAksesibilitas(page);
   await page.getByRole("link", { name: "Masuk ke Menara" }).first().click();
   await expect(page).toHaveURL(/\/login$/);
