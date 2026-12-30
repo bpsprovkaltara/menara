@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { step } from "@/presentation/components/landing/enter";
+import { enterStep } from "@/presentation/components/landing/enter";
 import { LoginRiver } from "@/presentation/components/landing/login-river";
 import { fraunces } from "../landing-font";
 import { LoginForm } from "./login-form";
@@ -19,11 +19,11 @@ export default function LoginPage() {
 
         <main className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-10 lg:mx-0">
           {/* Judul lalu formulir naik bergiliran (CSS `.enter`), sehingga pindah dari halaman depan terasa bersambung. */}
-          <h1 className="enter text-[clamp(2.5rem,3.6vw,3.25rem)] leading-[1.04]" style={step(0)}>
+          <h1 className="enter text-[clamp(2.5rem,3.6vw,3.25rem)] leading-[1.04]" style={enterStep(0)}>
             Masuk ke Menara
           </h1>
 
-          <div className="enter" style={step(1)}>
+          <div className="enter" style={enterStep(1)}>
             <Suspense fallback={<div className="mt-9 h-60 animate-pulse rounded-lg bg-muted" />}>
               <LoginForm />
             </Suspense>
@@ -41,7 +41,7 @@ export default function LoginPage() {
           </div>
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-espresso to-transparent lg:h-32" />
         </div>
-        <div className="enter px-5 pt-6 pb-10 sm:px-10 lg:pt-4 lg:pb-12" style={step(2)}>
+        <div className="enter px-5 pt-6 pb-10 sm:px-10 lg:pt-4 lg:pb-12" style={enterStep(2)}>
           <p className="m-0 hidden max-w-[18ch] font-(family-name:--font-headline) text-[clamp(2.25rem,3.9vw,4rem)] leading-[1.04] font-[360] tracking-[-0.03em] lg:block">
             Rencanakan orangnya sebelum kursinya kosong.
           </p>

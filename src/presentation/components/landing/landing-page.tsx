@@ -10,7 +10,7 @@ import { useWebGL } from "./use-webgl";
 import map from "./peta.json";
 import Image from "next/image";
 import { KinaraMark } from "./kinara-mark";
-import { markLoaded, step } from "./enter";
+import { enterStep, markLoaded } from "./enter";
 import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from "./motion";
 
 const River = lazy(() => import("./river"));
@@ -554,13 +554,13 @@ export function LandingPage() {
           <Scenery ready={ready} settle />
           {/* Judul naik lebih dulu, lalu keterangan dan tombolnya menyusul. */}
           <div className="relative flex flex-col items-center">
-            <h1 className="enter max-w-[17ch] text-[clamp(2.75rem,6.6vw,6.25rem)] leading-[1.03]" style={step(0)}>
+            <h1 className="enter max-w-[17ch] text-[clamp(2.75rem,6.6vw,6.25rem)] leading-[1.03]" style={enterStep(0)}>
               Rencanakan orangnya sebelum kursinya kosong.
             </h1>
-            <p className="enter mt-6 mb-0 max-w-[46ch] text-lg leading-relaxed text-white sm:text-xl" style={step(1)}>
+            <p className="enter mt-6 mb-0 max-w-[46ch] text-lg leading-relaxed text-white sm:text-xl" style={enterStep(1)}>
               Menara, Manajemen Terencana Kaltara. Sistem kepegawaian BPS Provinsi Kalimantan Utara.
             </p>
-            <div className="enter mt-8" style={step(2)}>
+            <div className="enter mt-8" style={enterStep(2)}>
               <Button asChild className={lamp}>
                 <Link href="/login">Masuk ke Menara</Link>
               </Button>

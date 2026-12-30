@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
  * Gerak pembuka sengaja CSS, bukan Motion, supaya teks di layar pertama ikut terlihat di HTML awal
  * dan tidak menunggu fitur Motion yang baru diunduh setelah hidrasi. Bisa dipakai komponen server.
  */
-export function step(index: number): CSSProperties {
+export function enterStep(index: number): CSSProperties {
   return { "--step": index } as CSSProperties;
 }
 

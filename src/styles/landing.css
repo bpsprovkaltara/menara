@@ -54,7 +54,7 @@
 /*
  * Gerak masuk layar pertama (judul halaman depan, halaman login). CSS murni: teks sudah ada di HTML
  * awal dan langsung terlihat bagi yang meminta gerak dikurangi atau bila skrip gagal dimuat.
- * `--step` diisi `step()` dari `landing/enter.ts`; kurvanya sama dengan Motion di `landing/motion.tsx`.
+ * `--step` diisi `enterStep()` dari `landing/enter.ts`; kurvanya sama dengan Motion di `landing/motion.tsx`.
  */
 @media (prefers-reduced-motion: no-preference) {
   .landing .enter {
