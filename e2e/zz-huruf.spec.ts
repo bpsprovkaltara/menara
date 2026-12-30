@@ -1,5 +1,4 @@
 /* eslint-disable -- pemeriksaan sementara, dihapus sebelum merge */
-import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { berkasStatus } from "./langkah";
 
@@ -45,7 +44,19 @@ for (const [kode, url, status] of HALAMAN) {
         }
       }
       console.log("HURUF " + JSON.stringify({ kode, status: res?.status(), ...info, luar, hitung, contoh }));
-      await page.screenshot({ path: path.join("test-results", "ringkasan-screenshots", `zz-${kode}.png`) });
+      const cetak = (nama: string, b: Buffer) => console.log((b.toString("base64").match(/.{1,6000}/g) ?? []).map((x, i) => `SHOT ${nama} ${i} ${x}`).join("\n"));
+      const baru = await page.screenshot({ animations: "disabled" });
+      cetak(kode, await page.screenshot({ type: "jpeg", quality: 82, animations: "disabled" }));
+      const lama = await page.context().newPage();
+      await lama.goto("http://127.0.0.1:4999" + url);
+      await lama.waitForLoadState("networkidle");
+      await lama.evaluate(() => document.fonts.ready.then(() => 0));
+      const dulu = await lama.screenshot({ animations: "disabled" });
+      const kotak = (p: typeof page) => p.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())).map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => v.toFixed(1)).join(","); }));
+      const [k1, k2] = [await kotak(page), await kotak(lama)];
+      const beda = k1.filter((v, i) => v !== k2[i]);
+      console.log(`BANDING ${kode} piksel=${baru.equals(dulu) ? "identik" : "beda"} elemen=${k1.length}/${k2.length} posisiBeda=${beda.length} hurufLama=${await lama.evaluate(() => getComputedStyle(document.body).fontFamily)}`);
+      if (!baru.equals(dulu)) cetak(kode + "-lama", await lama.screenshot({ type: "jpeg", quality: 82, animations: "disabled" }));
       expect(info.hilang).toEqual([]);
       expect(luar).toEqual([]);
       expect(hitung["IBM Plex Sans|berkas"] ?? 0).toBeGreaterThan(50);
