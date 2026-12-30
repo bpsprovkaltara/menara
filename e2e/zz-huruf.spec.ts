@@ -18,7 +18,7 @@ for (const [kode, url, status] of HALAMAN) {
       const luar: string[] = [];
       page.on("request", (r) => { if (/google|gstatic/.test(r.url())) luar.push(r.url()); });
       const res = await page.goto(url);
-      await page.waitForLoadState("networkidle");
+      await page.waitForLoadState("networkidle"); await page.waitForTimeout(1500);
       await page.evaluate(() => document.fonts.ready.then(() => 0));
       const info = await page.evaluate(async () => {
         let css = "";
@@ -49,14 +49,15 @@ for (const [kode, url, status] of HALAMAN) {
       cetak(kode, await page.screenshot({ type: "jpeg", quality: 82, animations: "disabled" }));
       const lama = await page.context().newPage();
       await lama.goto("http://127.0.0.1:4999" + url);
-      await lama.waitForLoadState("networkidle");
+      await lama.waitForLoadState("networkidle"); await lama.waitForTimeout(1500);
       await lama.evaluate(() => document.fonts.ready.then(() => 0));
       const dulu = await lama.screenshot({ animations: "disabled" });
       const kotak = (p: typeof page) => p.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())).map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => v.toFixed(1)).join(","); }));
       const [k1, k2] = [await kotak(page), await kotak(lama)];
       const beda = k1.filter((v, i) => v !== k2[i]);
-      console.log(`BANDING ${kode} piksel=${baru.equals(dulu) ? "identik" : "beda"} elemen=${k1.length}/${k2.length} posisiBeda=${beda.length} hurufLama=${await lama.evaluate(() => getComputedStyle(document.body).fontFamily)}`);
+      console.log(`BANDING ${kode} piksel=${baru.equals(dulu) ? "identik" : "beda"} elemen=${k1.length}/${k2.length} posisiBeda=${beda.length} teksLama=${await lama.evaluate(() => document.body.innerText.length)} teksBaru=${await page.evaluate(() => document.body.innerText.length)} hurufLama=${await lama.evaluate(() => getComputedStyle(document.body).fontFamily)}`);
       if (!baru.equals(dulu)) cetak(kode + "-lama", await lama.screenshot({ type: "jpeg", quality: 82, animations: "disabled" }));
+      expect(Object.keys(hitung).filter((k) => /Mono|Serif|Times/.test(k) && k.endsWith("|sistem"))).toEqual([]);
       expect(info.hilang).toEqual([]);
       expect(luar).toEqual([]);
       expect(hitung["IBM Plex Sans|berkas"] ?? 0).toBeGreaterThan(50);
