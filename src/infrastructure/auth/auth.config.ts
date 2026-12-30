@@ -2,12 +2,14 @@ import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { BunPasswordHasher } from "./BunPasswordHasher";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole, type Prisma } from "@/generated/prisma/client";
 import {
   defaultActiveRole,
   isAppRole,
   normalizeOwnedRoles,
+  SESSION_ELIGIBLE_PEGAWAI_STATUSES,
 } from "@/shared/lib/roles";
+import { accountsProvider, isAccountsSsoEnabled, verifiedMenaraId } from "./accounts-sso";
 import { z } from "zod";
 
 const passwordHasher = new BunPasswordHasher();
@@ -25,6 +27,34 @@ const loginSchema = z.object({
 const DUMMY_PASSWORD_HASH =
   "$2b$12$W1m6JZboBbRZohKC7VEy6uQkQKu4pYmJ0guNwYH8WcmTxvPREIM7u";
 
+/** Umur sesi SSO sejak masuk, selaras dengan sesi Accounts. */
+const SSO_SESSION_MS = 12 * 60 * 60 * 1000;
+
+const authUserSelect = {
+  id: true,
+  email: true,
+  name: true,
+  activeRole: true,
+  pegawaiId: true,
+  roles: { select: { role: true } },
+} satisfies Prisma.UserSelect;
+
+/** Data pengguna yang dibawa ke JWT saat masuk, sama untuk kata sandi dan SSO. */
+function toAuthUser(user: Prisma.UserGetPayload<{ select: typeof authUserSelect }>) {
+  const roles = normalizeOwnedRoles(
+    user.roles.map((row) => row.role),
+    user.pegawaiId != null
+  );
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: defaultActiveRole(roles, user.activeRole),
+    roles,
+    pegawaiId: user.pegawaiId,
+  };
+}
+
 export const authConfig: NextAuthConfig = {
   providers: [
     Credentials({
@@ -41,17 +71,7 @@ export const authConfig: NextAuthConfig = {
 
         const user = await prisma.user.findFirst({
           where: { email, deletedAt: null, isActive: true },
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            activeRole: true,
-            password: true,
-            pegawaiId: true,
-            roles: {
-              select: { role: true },
-            },
-          },
+          select: { ...authUserSelect, password: true },
         });
 
         if (!user) {
@@ -63,30 +83,48 @@ export const authConfig: NextAuthConfig = {
         const valid = await passwordHasher.verify(password, user.password);
         if (!valid) return null;
 
-        const roles = normalizeOwnedRoles(
-          user.roles.map((row) => row.role),
-          user.pegawaiId != null
-        );
-        const activeRole = defaultActiveRole(roles, user.activeRole);
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: activeRole,
-          roles,
-          pegawaiId: user.pegawaiId,
-        };
+        return toAuthUser(user);
       },
     }),
+    ...(isAccountsSsoEnabled() ? [accountsProvider()] : []),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
+    async signIn({ user, account }) {
+      if (account?.provider !== "accounts") return true;
+      const menaraId = await verifiedMenaraId(account.id_token ?? "");
+      // `menara_id` adalah ID Pegawai; email dan sub tidak pernah dipakai mencocokkan.
+      const dbUser =
+        menaraId &&
+        (await prisma.user.findFirst({
+          where: {
+            pegawaiId: menaraId,
+            isActive: true,
+            deletedAt: null,
+            pegawai: { deletedAt: null, status: { in: [...SESSION_ELIGIBLE_PEGAWAI_STATUSES] } },
+          },
+          select: authUserSelect,
+        }));
+      // Tidak pernah membuat akun saat masuk.
+      if (!dbUser) return "/login?sso_error=no_access";
+      // Auth.js meneruskan objek `user` yang sama ke callback `jwt`.
+      Object.assign(user, toAuthUser(dbUser));
+      return true;
+    },
+    async jwt({ token, user, account, trigger, session }) {
+      // `maxAge` Auth.js diperpanjang setiap sesi dibaca. Batas absolut diperiksa di sini
+      // karena proxy dan guard sama-sama lewat callback ini; `null` menghapus cookie sesi.
+      if (typeof token.ssoExpiresAt === "number" && Date.now() >= token.ssoExpiresAt) return null;
       if (user) {
         token.id = user.id as string;
         token.role = (user as { role: AppRole }).role;
         token.roles = (user as { roles?: AppRole[] }).roles ?? [];
         token.pegawaiId = (user as { pegawaiId?: string | null }).pegawaiId ?? null;
+        if (account?.provider === "accounts") {
+          token.authMethod = "sso";
+          token.ssoExpiresAt = Date.now() + SSO_SESSION_MS;
+          // Petunjuk keluar untuk Accounts. Jangan pernah disalin ke objek sesi.
+          token.idToken = account.id_token;
+        }
       }
       if (trigger === "update") {
         const requestedRole = (session as { user?: { role?: unknown }; role?: unknown })

@@ -1,5 +1,5 @@
 import { auth } from "@/infrastructure/auth";
-import { AppRole, StatusPegawai } from "@/generated/prisma/client";
+import { AppRole, type StatusPegawai } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import {
@@ -9,14 +9,10 @@ import {
 import {
   DASHBOARD_ROLES,
   HR_READ_ROLES,
+  SESSION_ELIGIBLE_PEGAWAI_STATUSES,
   WRITE_ROLES,
 } from "@/shared/lib/roles";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
-
-const SESSION_ELIGIBLE_PEGAWAI_STATUSES: ReadonlySet<StatusPegawai> = new Set([
-  StatusPegawai.AKTIF,
-  StatusPegawai.CUTI,
-]);
 
 function isLinkedPegawaiEligible(
   pegawaiId: string | null,

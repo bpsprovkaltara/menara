@@ -1,6 +1,12 @@
-import { AdminRole, AppRole } from "@/generated/prisma/client";
+import { AdminRole, AppRole, StatusPegawai } from "@/generated/prisma/client";
 
 export { AppRole };
+
+/** Status Pegawai yang boleh masuk dan mempertahankan sesi. */
+export const SESSION_ELIGIBLE_PEGAWAI_STATUSES: ReadonlySet<StatusPegawai> = new Set([
+  StatusPegawai.AKTIF,
+  StatusPegawai.CUTI,
+]);
 
 const ROLE_PRIORITY: AppRole[] = [
   AppRole.SUPER_ADMIN,
