@@ -51,6 +51,41 @@
     scroll-behavior: smooth;
   }
 }
+/*
+ * Gerak masuk layar pertama (judul halaman depan, halaman login). CSS murni: teks sudah ada di HTML
+ * awal dan langsung terlihat bagi yang meminta gerak dikurangi atau bila skrip gagal dimuat.
+ * `--step` diisi `step()` dari `landing/enter.ts`; kurvanya sama dengan Motion di `landing/motion.tsx`.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .landing .enter {
+    animation: landing-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.15s + var(--step, 0) * 0.16s);
+  }
+  .landing .enter-fade {
+    animation: landing-fade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* Gambar diam sungai memudar masuk setelah terunduh, tidak muncul tiba-tiba di atas latar gelap. */
+  .landing .still {
+    transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+/* Tanpa skrip penanda `data-loaded` tidak pernah dipasang, jadi gambar hanya disembunyikan bila skrip jalan. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .landing .still:not([data-loaded]) {
+    opacity: 0;
+  }
+}
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing * {
     animation: none !important;

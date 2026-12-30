@@ -25,6 +25,11 @@ describe("halaman login", () => {
     expect(html).toContain("Rencanakan orangnya sebelum kursinya kosong.");
   });
 
+  it("gerak masuknya CSS, jadi judul dan form sudah ada di HTML awal", () => {
+    expect(html).toMatch(/<h1 class="enter[^"]*" style="--step:0">/);
+    expect(html).toContain('class="enter" style="--step:1"');
+  });
+
   it("menampilkan form berlabel dengan password tersembunyi", () => {
     expect(html).toContain('for="email"');
     expect(html).toContain('for="password"');
