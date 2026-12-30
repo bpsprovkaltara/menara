@@ -40,7 +40,7 @@ function serverLokal(): { baseURL: string; webServer: PlaywrightTestConfig["webS
   process.env.E2E_PORT ??= portBebas();
   process.env.E2E_SSO_PORT ??= portBebas();
   const baseURL = `http://127.0.0.1:${process.env.E2E_PORT}`;
-  const build = process.env.E2E_SKIP_BUILD === "1" ? "" : "bun run build && ";
+  const build = process.env.E2E_SKIP_BUILD === "1" ? "" : "bash e2e/zz-bangun.sh && ";
   const env = {
     DATABASE_URL: databaseUrl,
     NEXTAUTH_URL: baseURL,
@@ -75,7 +75,7 @@ const referenceOnly = process.env.E2E_REFERENCE_ONLY === "1";
 const screenshotsOnly = process.env.E2E_SCREENSHOTS === "1";
 const tanpaSso = referenceOnly || screenshotsOnly;
 const { baseURL, webServer } = luar ? { baseURL: luar, webServer: undefined } : serverLokal();
-const SPEC_SCREENSHOT = /(?:ringkasan-screenshot|motion-recording-landing)\.spec\.ts$/;
+const SPEC_SCREENSHOT = /(?:ringkasan-screenshot|motion-recording-landing|zz-huruf)\.spec\.ts$/;
 const DI_LUAR_SUITE = /(?:pemetaan-abk|import-ui-cutover|ringkasan-screenshot|motion-recording-landing)\.spec\.ts$/;
 
 export default defineConfig({
