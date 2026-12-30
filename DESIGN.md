@@ -52,7 +52,7 @@ Menara uses navy for structure, amber for emphasis and warm off-white for its wo
 | Icons | `lucide-react` |
 | Motion | `motion` (Framer Motion), with `MotionConfig reducedMotion="user"` |
 | Charts | ECharts 6 through `src/presentation/components/charts/echart.tsx` |
-| Fonts | IBM Plex Sans, IBM Plex Mono and Fraunces via `next/font/google` |
+| Fonts | IBM Plex Sans, IBM Plex Mono and Fraunces from files in `src/app/fonts/` via `next/font/local`. Do not use `next/font/google`: it can leave a build without its font (see `src/app/layout.tsx`) |
 | Signed-out landing page (`/`) and `/login` | `src/presentation/components/landing/`; their colors live in `src/styles/landing.css` and stay out of app screens. Login borrows the landing logo position, river scene and headline |
 
 Tailwind discovers components under `src/` without an explicit `@source`. The registry token file contains no separate reset. Keep the Kinara Token Overrides after the import so the local navy and amber scales continue to take precedence.

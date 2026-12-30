@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 import { AppProviders } from "@/presentation/providers/providers";
 import "./globals.css";
 
@@ -7,24 +7,35 @@ import "./globals.css";
 // IBM Plex Sans/Mono drive body + numeric UI; Fraunces is opt-in for editorial
 // headlines via the .font-display utility (see globals.css). Header halaman
 // operasional (PageHeader) tidak memakai Fraunces — lihat DESIGN.md.
-const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+//
+// Berkasnya disimpan di repo, bukan `next/font/google`. Google kadang memberi CSS
+// yang berbeda untuk permintaan yang sama, sedangkan build server dan klien
+// memintanya sendiri-sendiri: nama kelas di <html> lalu tidak ada di CSS dan
+// seluruh teks jatuh ke serif bawaan browser. Berkas: subset latin Google Fonts.
+const ibmPlexSans = localFont({
+  src: "./fonts/ibm-plex-sans-latin-wght-normal.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-ibm-plex-sans",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const ibmPlexMono = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+  ],
   variable: "--font-ibm-plex-mono",
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
+const frauncesDisplay = localFont({
+  src: "./fonts/fraunces-latin-wght-normal.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-fraunces",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
 export const metadata: Metadata = {
@@ -41,7 +52,7 @@ export default function RootLayout({
     <html
       lang="id"
       suppressHydrationWarning
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} ${frauncesDisplay.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <AppProviders>{children}</AppProviders>
