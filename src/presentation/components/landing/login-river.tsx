@@ -1,13 +1,13 @@
 "use client";
 
 import { lazy, Suspense } from "react";
-import { useWebGL } from "./use-webgl";
+import { useSmoothWebGL } from "./use-webgl";
 
 const River = lazy(() => import("./river"));
 
 /** Sungai senja halaman depan di panel login. Di ponsel panelnya berupa pita mendatar, jadi gambar tegak hanya dipakai panel samping. */
 export function LoginRiver() {
-  const ready = useWebGL();
+  const ready = useSmoothWebGL();
   return (
     <>
       <picture>
