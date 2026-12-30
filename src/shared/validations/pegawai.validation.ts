@@ -8,15 +8,25 @@ import {
   StatusPegawai,
 } from "@/generated/prisma/enums";
 
+// Aplikasi konsumen (docs/sync-api.md) mengandalkan format ini; satu NIP salah dulu menghentikan sync mereka.
+const nipSchema = z.string().regex(/^\d{18}$/, "NIP harus 18 digit angka");
+const nomorHpSchema = z
+  .string()
+  .max(20)
+  .transform((value) => value.replace(/[\s.-]/g, ""))
+  .pipe(z.string().regex(/^(\+?62|0)8\d{7,11}$/, "Nomor HP harus diawali 08, 628, atau +628"))
+  .nullable()
+  .optional();
+
 export const createPegawaiSchema = z.object({
   kinaraUserId: z.string().uuid().nullable().optional(),
   unitKerjaId: z.string().uuid(),
   atasanId: z.string().uuid().nullable().optional(),
-  nip: z.string().min(1).max(30),
+  nip: nipSchema,
   nipBps: z.string().max(30).nullable().optional(),
   namaLengkap: z.string().min(1).max(255),
   email: z.string().email().max(255),
-  nomorHp: z.string().max(20).nullable().optional(),
+  nomorHp: nomorHpSchema,
   username: z.string().max(100).nullable().optional(),
   jabatan: z.string().min(1).max(255),
   jenisJabatan: z.nativeEnum(JenisJabatan),
@@ -48,7 +58,7 @@ export const updatePegawaiSchema = z.object({
   nipBps: z.string().max(30).nullable().optional(),
   namaLengkap: z.string().min(1).max(255).optional(),
   email: z.string().email().max(255).optional(),
-  nomorHp: z.string().max(20).nullable().optional(),
+  nomorHp: nomorHpSchema,
   username: z.string().max(100).nullable().optional(),
   jabatan: z.string().min(1).max(255).optional(),
   jenisJabatan: z.nativeEnum(JenisJabatan).optional(),

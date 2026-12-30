@@ -5,6 +5,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   pegawai: "Pegawai",
   "unit-kerja": "Unit Kerja",
   "sinkronisasi-tim": "Sinkronisasi Tim",
+  "pesan-wa": "WhatsApp Gagal",
   usulan: "Usulan",
   periode: "Periode",
   formasi: "Formasi",

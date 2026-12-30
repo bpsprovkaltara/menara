@@ -38,6 +38,8 @@ flowchart LR
 
 Menara owns employee and organizational facts; Kinara owns work and performance. Their logins are separate. Kinara also owns team data; Menara does not write teams and holds a read copy of membership maintained only by `SinkronkanTim`. Initial snapshot then cursor changes can be triggered by `/sistem/sinkronisasi-tim` or `POST /api/cron/sinkronisasi-tim`. `KinaraTimHttpClient` implements `IKinaraTimClient`; the sole writer `PrismaKinaraTimSyncStore` implements `IKinaraTimSyncStore`. This direction is opposite employee sync: Menara calls Kinara with Bearer `KINARA_SYNC_API_KEY`. See [ADR 0018](adr/0018-kinara-penulis-tim-petugas-layanan-berdiri-sendiri.md).
 
+Menara sends WhatsApp messages to ticket owners through `new-reminder`. `PrismaTiketStore` records the intent in the ticket transaction, `KirimPesanWa` sends it through `NewReminderHttpClient` after the write or from cron, and `POST /api/webhook/new-reminder` records the result. See the D14 amendment in [ADR 0016](adr/0016-layanan-tiket.md).
+
 ## Structure and layers
 
 | Layer | Location | Invariant |

@@ -4,6 +4,9 @@ import {
   hitungRantaiRekonsiliasi,
   ringkasHeadlineAbk,
   ringkasKomposisiFormasi,
+  blokKursiKebutuhan,
+  langkahAlurPegawai,
+  selisihPerSatker,
   type RantaiTotal,
 } from "../src/app/(dashboard)/perencanaan/abk-presenters";
 
@@ -223,5 +226,63 @@ describe("ringkasKomposisiFormasi", () => {
       k.segmen.map((s) => s.label),
       ["Terpetakan", "Belum terpetakan", "Konflik", "Kurang"],
     );
+  });
+});
+
+describe("langkahAlurPegawai", () => {
+  it("air terjun: aktif → dua kebocoran → tersedia → dua kebocoran → mengisi formasi", () => {
+    const l = langkahAlurPegawai(hitungRantaiRekonsiliasi(total()));
+    assert.deepEqual(
+      l.map((x) => [x.jenis, x.nilai, x.dasar]),
+      [
+        ["total", 198, 0],
+        ["kurang", 8, 190],
+        ["kurang", 4, 186],
+        ["total", 186, 0],
+        ["kurang", 10, 176],
+        ["kurang", 4, 172],
+        ["total", 172, 0],
+      ],
+    );
+    assert.equal(l[0]!.label, "Pegawai aktif");
+    assert.equal(l[6]!.label, "Mengisi formasi");
+  });
+
+  it("kebocoran tidak pernah turun di bawah nol walau data tidak konsisten", () => {
+    const l = langkahAlurPegawai(
+      hitungRantaiRekonsiliasi(total({ pegawaiAktif: 5, tugasBelajar: 9, statusTidakLengkap: 0 })),
+    );
+    assert.ok(l.every((x) => x.dasar >= 0 && x.nilai >= 0));
+    assert.equal(l[1]!.nilai, 5);
+  });
+});
+
+describe("blokKursiKebutuhan", () => {
+  it("segmen nol dibuang, label untuk pembaca, persen dibulatkan", () => {
+    const b = blokKursiKebutuhan(
+      ringkasKomposisiFormasi({ kebutuhan: 200, terpetakanFormasi: 150, belumTerpetakan: 20, konflik: 0, pegawaiTersedia: 170 }),
+    );
+    assert.deepEqual(
+      b.map((x) => [x.kode, x.label, x.jumlah, x.persen]),
+      [
+        ["terpetakan", "Terisi formasi", 150, 75],
+        ["belum", "Belum terpetakan", 20, 10],
+        ["kurang", "Kursi kosong", 30, 15],
+      ],
+    );
+  });
+});
+
+describe("selisihPerSatker", () => {
+  it("kekurangan terbesar di atas, kelebihan di bawah, label disingkat", () => {
+    const s = selisihPerSatker(
+      [
+        { satkerId: "a", satkerNama: "BPS Kota Tarakan", selisihRiil: -2 },
+        { satkerId: "b", satkerNama: "BPS Kabupaten Bulungan", selisihRiil: 5 },
+        { satkerId: "c", satkerNama: "BPS Kabupaten Malinau", selisihRiil: 0 },
+      ],
+      (n) => n.replace(/^BPS (Kabupaten |Kota )/, ""),
+    );
+    assert.deepEqual(s.map((x) => [x.label, x.selisih]), [["Bulungan", 5], ["Malinau", 0], ["Tarakan", -2]]);
   });
 });

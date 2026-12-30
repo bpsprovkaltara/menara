@@ -6,6 +6,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/shared/lib/authz";
 import { resolveUbahStatusTiketUseCase } from "@/application/composition/layanan";
+import { kirimPesanWaDiLatar } from "@/interface-adapters/http/kirim-pesan-wa";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest, ctx: Params) {
         ...parsed.data,
       }),
     );
+    kirimPesanWaDiLatar();
     return ok(hasil);
   });
 }

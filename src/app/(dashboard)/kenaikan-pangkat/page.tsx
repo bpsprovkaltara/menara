@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-  CheckCheck,
-  FileWarning,
-  GraduationCap,
-  Send,
-  SearchX,
-} from "lucide-react";
+import { SearchX } from "lucide-react";
 import {
   resolveDaftarKenaikanPangkatUseCase,
   resolveRingkasanKenaikanPangkatUseCase,
@@ -22,17 +16,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { SectionCard } from "@/presentation/components/patterns/section-card";
 import {
   DataTableCard,
 } from "@/presentation/components/patterns/data-table-card";
-import { KpiCard } from "@/presentation/components/ui/kpi-card";
 import { InsightBand } from "@/presentation/components/app/insight-band";
+import { PanelGrafik } from "@/presentation/components/app/panel-grafik";
 import { FilterChips } from "@/presentation/components/patterns/filter-chips";
 import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
 import { WorkbookImportDialog } from "@/presentation/components/import/workbook-import-dialog";
 import { KpPipeline } from "./kp-pipeline";
 import { DistribusiBulanChart } from "./distribusi-bulan-chart";
+import { KalenderKenaikan } from "./kalender-kenaikan";
+import { KomposisiJenjang } from "./komposisi-jenjang";
 
 import { TableEmpty } from "@/presentation/components/ui/table-empty";
 import {
@@ -45,6 +40,19 @@ import { TermAbbr } from "@/presentation/components/app/term-abbr";
 import { AppTablePagination, renderNavLink } from "@/presentation/lib/ds-link";
 
 const PAGE_SIZE = 20;
+
+function KosongGrafik({ tahun }: { tahun: number }) {
+  return (
+    <div className="flex h-[220px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-surface-sunken/50 px-6 text-center">
+      <p className="text-sm font-medium text-content-secondary">
+        Belum ada pegawai yang diproyeksikan naik pada {tahun}
+      </p>
+      <p className="text-xs text-content-tertiary">
+        Pilih tahun lain di atas atau lengkapi capaian AK bulanan.
+      </p>
+    </div>
+  );
+}
 
 export default async function PakPage({
   searchParams,
@@ -81,11 +89,13 @@ export default async function PakPage({
     },
     Array(12).fill(0) as number[]
   );
+  const adaDistribusi = distribusiBulan.some((n) => n > 0);
 
   return (
     <div className="space-y-6">
       <h1 className="sr-only">Kenaikan Pangkat</h1>
       <ListToolbar
+        rapat
         chips={
           <FilterChips
             renderLink={renderNavLink}
@@ -99,7 +109,6 @@ export default async function PakPage({
             }))}
           />
         }
-        summary={`Proyeksi PAK ${tahun} · ${hasil.baris.length} pegawai diproyeksikan naik pangkat`}
         actions={
           <WorkbookImportDialog
             kind="PAK"
@@ -111,85 +120,65 @@ export default async function PakPage({
         }
       />
 
-      <InsightBand
-        kicker={`KENAIKAN PANGKAT — ${tahun}`}
-        value={hasil.baris.length}
-        headline={`diproyeksikan naik pangkat pada ${tahun}; ${ringkasan.siapUsul} siap diusulkan sekarang.`}
-        chips={[
-          { label: "Memenuhi AK", value: ringkasan.memenuhiAk },
-          { label: "Layak ≤ 3 Bln", value: ringkasan.layak3Bulan },
-          { label: "Layak 4–6 Bln", value: ringkasan.layak6Bulan },
-          { label: "Data Belum Lengkap", value: ringkasan.dataTidakLengkap },
-        ]}
-      />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard
-          title="Tahapan"
-          description="Alur JF menuju usulan kenaikan pangkat."
-        >
-          <KpPipeline ringkasan={ringkasan} />
-        </SectionCard>
-        {distribusiBulan.some((n) => n > 0) && (
-          <SectionCard
-            title="Distribusi Bulan Kenaikan Pangkat"
-            description={`Jumlah pegawai per bulan proyeksi — tahun ${tahun}.`}
-          >
-            <DistribusiBulanChart counts={distribusiBulan} tahun={tahun} />
-          </SectionCard>
-        )}
+      {/* Satu baris: kartu pembuka (kiri) + panel grafik bertab (kanan), supaya
+          tabel proyeksi langsung terlihat. Antrean tindak lanjut tidak lagi
+          berupa empat kartu KPI: tahapnya ada di tab Tahapan, dengan tautan
+          ke daftar usulan terfilter. */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <InsightBand
+          className="lg:col-span-5"
+          kicker={`Kenaikan pangkat · ${tahun}`}
+          value={hasil.baris.length}
+          headline={`diproyeksikan naik pangkat pada ${tahun}; ${ringkasan.siapUsul} siap diusulkan sekarang.`}
+          chips={[
+            { label: "Memenuhi AK", value: ringkasan.memenuhiAk },
+            { label: "Layak ≤ 3 Bln", value: ringkasan.layak3Bulan },
+            { label: "Layak 4–6 Bln", value: ringkasan.layak6Bulan },
+            { label: "Data Belum Lengkap", value: ringkasan.dataTidakLengkap },
+          ]}
+          aside={<KalenderKenaikan counts={distribusiBulan} tahun={tahun} />}
+        />
+        <PanelGrafik
+          className="lg:col-span-7"
+          judul="Analisis proyeksi"
+          tab={[
+            {
+              id: "tahapan",
+              label: "Tahapan",
+              keterangan: "Alur JF menuju usulan kenaikan pangkat.",
+              isi: (
+                <KpPipeline
+                  ringkasan={ringkasan}
+                  hrefTahap={{
+                    siapUsul: "/kenaikan-pangkat/usulan?status=SIAP_USUL",
+                    sudahDiusulkan: "/kenaikan-pangkat/usulan?status=DIUSULKAN",
+                  }}
+                />
+              ),
+            },
+            {
+              id: "bulan",
+              label: "Per bulan",
+              keterangan: `Jumlah pegawai per bulan proyeksi dan kumulatifnya, tahun ${tahun}.`,
+              isi: adaDistribusi ? (
+                <DistribusiBulanChart counts={distribusiBulan} tahun={tahun} />
+              ) : (
+                <KosongGrafik tahun={tahun} />
+              ),
+            },
+            {
+              id: "jenjang",
+              label: "Per jenjang",
+              keterangan: "Komposisi jenjang jabatan pegawai yang diproyeksikan naik.",
+              isi: adaDistribusi ? (
+                <KomposisiJenjang baris={hasil.baris} />
+              ) : (
+                <KosongGrafik tahun={tahun} />
+              ),
+            },
+          ]}
+        />
       </div>
-
-      {/* Antrean tindak lanjut — deep-link ke daftar usulan terfilter */}
-      <section aria-label="Antrean Tindak Lanjut">
-        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-content-tertiary">
-          Antrean Tindak Lanjut
-        </p>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          {/* Kohort pegawai (sebagian belum punya usulan) — tidak ada daftar
-              terfilter yang setara, jadi kartu ini tidak berupa tautan. */}
-          <KpiCard
-            title="Perlu Dokumen"
-            value={String(ringkasan.perluDokumen)}
-            helper="memenuhi AK, dokumen belum lengkap"
-            icon={<FileWarning />}
-            accent="warning"
-          />
-          <KpiCard
-            title="Perlu Uji Kompetensi"
-            value={String(ringkasan.perluUjiKompetensi)}
-            helper="usulan belum lulus uji kompetensi"
-            icon={<GraduationCap />}
-            accent="accent"
-          />
-          <Link
-            href={`/kenaikan-pangkat/usulan?status=SIAP_USUL`}
-            className="block"
-          >
-            <KpiCard
-              title="Siap Diusulkan"
-              value={String(ringkasan.siapUsul)}
-              helper="dokumen lengkap, menunggu pengajuan"
-              icon={<Send />}
-              accent="info"
-              className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
-            />
-          </Link>
-          <Link
-            href={`/kenaikan-pangkat/usulan?status=DIUSULKAN`}
-            className="block"
-          >
-            <KpiCard
-              title="Sudah Diusulkan"
-              value={String(ringkasan.sudahDiusulkan)}
-              helper="usulan telah dikirimkan"
-              icon={<CheckCheck />}
-              accent="brand"
-              className="ring-1 ring-brand-accent/30 hover:ring-brand-accent"
-            />
-          </Link>
-        </div>
-      </section>
 
       <DataTableCard
         title={`Daftar Proyeksi Kenaikan Pangkat — ${tahun}`}

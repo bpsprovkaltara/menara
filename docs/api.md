@@ -41,6 +41,8 @@ The sync service alone writes the local read copy of team memberships. It reads 
 - `GET /api/v1/sinkronisasi-tim` (`requireWrite`) returns configured state, cursor, success/failure times and messages, summary, row count and unmatched count.
 - `POST /api/v1/sinkronisasi-tim` (`requireWrite`) starts sync. Without a cursor it loads the initial snapshot. Otherwise it reads changes. `?mode=snapshot` reloads a full snapshot for recovery. Unconfigured returns 409. Upstream failure is a result with `status: "GAGAL"`. The client supplies no team payload.
 - `POST /api/cron/sinkronisasi-tim` uses the same service without an app session. Only `Authorization: Bearer $CRON_SECRET` is accepted. Empty, missing or invalid secrets return 401. A valid request returns 200 with a sync result or `DILEWATI` (`BELUM_DIKONFIGURASI` or `SEDANG_BERJALAN`). [Schedule](operations.md#kinara-team-sync).
+- `POST /api/cron/pesan-wa-tiket` sends due ticket WhatsApp messages with the same Bearer secret. It returns 200 with `{ status: "SELESAI", diproses, diterima }`, at most 50 per call, or `DILEWATI/BELUM_DIKONFIGURASI`. [Schedule](operations.md#ticket-whatsapp-messages).
+- `POST /api/webhook/new-reminder` receives delivery results. The only credential is `X-Signature: sha256=<hex>`, HMAC-SHA256 of the raw body with `NEW_REMINDER_WEBHOOK_SECRET`. A wrong signature or an empty secret returns 401, an invalid body 400, and an unknown notification 404 so that `new-reminder` retries. Repeated callbacks are safe. `FAILED` after `SENT` marks the message as failed, and a late `SENT` never clears a failure.
 - `GET, POST /api/v1/petugas-layanan` and `PATCH /api/v1/petugas-layanan/:id` (`requireWrite`) list, assign and end satker service officers.
 - `PUT /api/v1/unit-kerja/:id/jabatan-kabag-umum` (`requireWrite`) sets Kepala Bagian Umum for the provincial satker.
 
@@ -110,7 +112,9 @@ The table lists exports from route files. A file can use different guards by met
 | GET | `/api/health` | See route source |
 | GET | `/api/internal/pegawai/:id` | See route source |
 | GET | `/api/internal/pegawai` | `requireApiClient`, `validateInternalApiKey` |
+| POST | `/api/cron/pesan-wa-tiket` | `Bearer CRON_SECRET` (no session) |
 | POST | `/api/cron/sinkronisasi-tim` | `Bearer CRON_SECRET` (no session) |
+| POST | `/api/webhook/new-reminder` | `X-Signature` HMAC (no session) |
 | GET | `/api/sync/v1/pegawai/changes` | `requireApiClient` |
 | GET | `/api/sync/v1/pegawai/snapshot` | `requireApiClient` |
 | DELETE | `/api/v1/ak-bulanan/:id` | `requireWrite` |

@@ -196,7 +196,10 @@ export const PEGAWAI_OUTBOX_ADVISORY_LOCK_ID = 6_504_701;
 // baris hasilnya dan `@prisma/adapter-pg` menolaknya dengan
 // `UnsupportedNativeDataType` (P2010). `$executeRaw` menjalankan pernyataan
 // yang sama tanpa membaca hasil, jadi lock tetap dipegang sampai commit.
-async function lockOutbox(tx: PegawaiOutboxTx): Promise<void> {
+//
+// Diekspor untuk pemanggil yang membaca ulang baris pegawai tanpa mengubahnya:
+// ambil lock sebelum membaca, agar payload lama tidak mendapat cursor lebih baru.
+export async function lockOutbox(tx: PegawaiOutboxTx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PEGAWAI_OUTBOX_ADVISORY_LOCK_ID})`;
 }
 

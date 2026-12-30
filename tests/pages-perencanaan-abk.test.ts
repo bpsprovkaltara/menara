@@ -4,7 +4,7 @@
  * Resolver composition di-mock; render lewat SSR statis.
  */
 
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { hoisted } from "./helpers/bun-compat";
 import { renderPage, searchParamsOf } from "./helpers/render-page";
@@ -53,6 +53,20 @@ vi.mock("../src/app/(dashboard)/perencanaan/penempatan/papan-penempatan-view", (
 }));
 vi.mock("../src/app/(dashboard)/perencanaan/proyeksi/proyeksi-matrix", () => ({
   ProyeksiMatrix: () => "[matrix]",
+}));
+// Panel grafik bertab hanya merender tab aktif; di test semua tab dirender.
+vi.mock("@/presentation/components/app/panel-grafik", () => ({
+  PanelGrafik: (p: { judul: string; tab: Array<{ id: string; label: string; isi: ReactNode }> }) =>
+    createElement(
+      "div",
+      null,
+      `[panel]${p.judul}|${p.tab.map((t) => t.label).join(";")}`,
+      ...p.tab.map((t) => createElement("section", { key: t.id }, t.isi)),
+    ),
+}));
+vi.mock("../src/app/(dashboard)/perencanaan/grafik-perencanaan", () => ({
+  AlurPegawaiChart: () => "[alur]",
+  SelisihSatkerChart: () => "[selisih]",
 }));
 
 import PerencanaanPage from "../src/app/(dashboard)/perencanaan/page";
@@ -301,6 +315,11 @@ describe("PerencanaanPage (ringkasan ABK)", () => {
     expect(html).toContain("Tugas belajar");
     expect(html).toContain("Konflik satuan kerja");
     expect(html).toContain('href="/perencanaan/peta-jabatan?status=TUGAS_BELAJAR&amp;tahun=2026"');
+    // Infografis: batang tersegmen kursi di hero, air terjun alur, dan selisih per satker.
+    expect(html).toContain("Kursi kebutuhan");
+    expect(html).toContain("[panel]Analisis formasi|Alur pegawai;Selisih per satker");
+    expect(html).toContain("[alur]");
+    expect(html).toContain("[selisih]");
   });
 
   it("tabel konsolidasi: baris satker urut gap terbesar, selisih bertanda, drill ke Peta Jabatan", async () => {

@@ -1,6 +1,6 @@
 /**
  * Halaman /kenaikan-pangkat (indeks), /usulan, /periode (grup A): guard peran
- * HR, parsing tahun/status/page, ringkasan + antrean tindak lanjut, badge
+ * HR, parsing tahun/status/page, ringkasan + panel grafik bertab, badge
  * status, empty state, pagination membawa filter. Resolver di-mock; SSR.
  */
 
@@ -40,6 +40,17 @@ vi.mock("@/presentation/components/app/insight-band", () => ({
     chips: Array<{ label: string; value: number }>;
   }) =>
     `[band]${p.kicker}|${p.value}|${p.headline}|${p.chips.map((c) => `${c.label}=${c.value}`).join(";")}`,
+}));
+// Panel grafik bertab hanya merender tab aktif; di test semua tab dirender
+// supaya isi tiap tab (tahapan, distribusi, jenjang) tetap bisa diperiksa.
+vi.mock("@/presentation/components/app/panel-grafik", () => ({
+  PanelGrafik: (p: { judul: string; tab: Array<{ id: string; label: string; isi: ReactNode }> }) =>
+    createElement(
+      "div",
+      null,
+      `[panel]${p.judul}|${p.tab.map((t) => t.label).join(";")}`,
+      ...p.tab.map((t) => createElement("section", { key: t.id }, t.isi)),
+    ),
 }));
 vi.mock("@/presentation/components/app/term-abbr", () => ({
   TermAbbr: ({ term }: { term: string }) => `[abbr:${term}]`,
@@ -196,11 +207,11 @@ describe("PakPage (/kenaikan-pangkat)", () => {
     expect(mocks.daftar).not.toHaveBeenCalled();
   });
 
-  it("tahun default tahun berjalan; chip tahun, antrean tindak lanjut, band, dan grafik distribusi", async () => {
+  it("tahun default tahun berjalan; chip tahun, band, dan panel grafik bertab (tahapan bertaut ke usulan, distribusi)", async () => {
     const html = await renderPage(PakPage, { searchParams: searchParamsOf() });
     expect(mocks.daftar).toHaveBeenCalledWith(TAHUN);
     expect(mocks.ringkasan).toHaveBeenCalledWith(TAHUN);
-    expect(html).toContain(`[band]KENAIKAN PANGKAT — ${TAHUN}|2|`);
+    expect(html).toContain(`[band]Kenaikan pangkat · ${TAHUN}|2|`);
     expect(html).toContain("Memenuhi AK=7");
     expect(html).toContain("Layak ≤ 3 Bln=2");
     expect(html).toContain("Data Belum Lengkap=9");
@@ -214,6 +225,9 @@ describe("PakPage (/kenaikan-pangkat)", () => {
     expect(html).toContain("Perlu Dokumen");
     expect(html).toContain("Perlu Uji Kompetensi");
     expect(html).toContain("Total JF"); // KpPipeline nyata
+    expect(html).toContain("[panel]Analisis proyeksi|Tahapan;Per bulan;Per jenjang");
+    // Empat kartu KPI antrean diganti tahapan bertaut; tidak ada lagi bagian terpisah.
+    expect(html).not.toContain("Antrean Tindak Lanjut");
     expect(html).toContain("[chart]"); // ada baris berbulan → distribusi tampil
   });
 

@@ -6,7 +6,6 @@
  * sama dengan tombol manual; tabrakan ditangani lease di dalam use case.
  */
 
-import { createHash, timingSafeEqual } from "node:crypto";
 import { AuthenticationError } from "@/core/errors/domain-error";
 import {
   resolveBacaStatusSinkronTimUseCase,
@@ -15,19 +14,11 @@ import {
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-
-const sha = (s: string) => createHash("sha256").update(s).digest();
-
-function rahasiaCocok(header: string | null): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || !header?.startsWith("Bearer ")) return false;
-  // Hash dulu agar panjang sama; perbandingan waktu-konstan.
-  return timingSafeEqual(sha(header.slice(7)), sha(secret));
-}
+import { cronBerizin } from "@/shared/lib/cron-secret";
 
 export async function POST(req: Request) {
   return withErrorMapping(async () => {
-    if (!rahasiaCocok(req.headers.get("authorization"))) throw new AuthenticationError();
+    if (!cronBerizin(req)) throw new AuthenticationError();
     const status = unwrap(await resolveBacaStatusSinkronTimUseCase().execute());
     if (!status.dikonfigurasi) return ok({ status: "DILEWATI", alasan: "BELUM_DIKONFIGURASI" });
     const hasil = await resolveSinkronkanTimUseCase().execute({ actorId: null });
