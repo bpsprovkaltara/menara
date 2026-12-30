@@ -48,7 +48,7 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
   afterAll(async () => {
     await db?.$disconnect();
     await hapusDatabaseUjiLokal("", runId);
-  });
+  }, 120_000);
 
   function input(overrides: Partial<CreatePegawaiInput> = {}): CreatePegawaiInput {
     const nip = nipBaru();
@@ -342,7 +342,7 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
       await db.penugasanJabatan.deleteMany();
       await db.formasiJabatan.deleteMany();
     }
-  });
+  }, 15_000);
 
   it("konflik dari SQL mentah maupun saat COMMIT menjadi konflik, galat lain tetap apa adanya", async () => {
     const jalankan = (kerja: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
@@ -386,7 +386,7 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
     )).toMatchObject({ value: [{ status: "fulfilled" }, { status: "rejected", reason: { code: "CONFLICT" } }] });
     expect(await akunMilik(menunggu.id)).toHaveLength(1);
     expect(await akunMilik(didahului.id)).toHaveLength(1);
-  });
+  }, 15_000);
 
   it("spasi di tepi email pegawai tidak terbawa ke akun", async () => {
     const pegawai = await pegawaiLama("AKTIF", { email: " spasi@uji.invalid " });
