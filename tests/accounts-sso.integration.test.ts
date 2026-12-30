@@ -348,6 +348,14 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
     expect(await peramban.sesi()).toBeNull();
   });
 
+  it("tautan /login di dalam aplikasi dijawab 204, supaya router mengulanginya sebagai navigasi dokumen", async () => {
+    const headers = { "sec-fetch-dest": "empty", rsc: "1" };
+    const mulai = tujuan(await peramban.minta("/login", { headers }));
+    expect(mulai).toBe(senyap());
+    expect((await peramban.minta(mulai, { headers }))!.status).toBe(204);
+    expect(peramban.cookie()).not.toContain("sso_probe");
+  });
+
   it("hanya navigasi dokumen mode silent yang memakai prompt=none", async () => {
     const redirect = await keAccounts(peramban, "/auth/sso/start");
     expect(redirect.searchParams.has("prompt")).toBe(false);
@@ -473,12 +481,14 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
     expect(tujuan(await peramban.minta("/login?next=%2Flayanan"))).toBe("/layanan");
   });
 
-  it("/login menghapus cookie sesi yang sudah gugur, jadi tidak hidup lagi saat akun diaktifkan kembali", async () => {
+  it.each([
+    "callbackUrl=%2Fdashboard", "logged_out=1", "local=1", "sso_error=no_access",
+  ])("/login?%s menghapus cookie sesi yang sudah gugur, jadi tidak hidup lagi saat akun diaktifkan kembali", async (query) => {
     const { pegawaiId, userId } = await buatPegawai();
     await masukSso(peramban, klaim(pegawaiId));
     await prisma.user.update({ where: { id: userId }, data: { isActive: false } });
 
-    expect(await peramban.minta("/login?callbackUrl=%2Fdashboard")).toBeNull();
+    expect(await peramban.minta(`/login?${query}`)).toBeNull();
     expect(peramban.cookie()).not.toContain("session-token");
 
     await prisma.user.update({ where: { id: userId }, data: { isActive: true } });

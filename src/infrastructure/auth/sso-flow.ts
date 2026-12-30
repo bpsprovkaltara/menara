@@ -135,7 +135,7 @@ export async function finishSso(req: Request, authJsCallback: () => Promise<Resp
 /** Akhiri sesi Menara, lalu sesi Accounts bila masuknya lewat SSO. Aplikasi lain yang terbuka tetap terbuka. */
 export async function logout(req: Request): Promise<Response> {
   const { redirect: loggedOutUrl } = await signOut({ redirect: false, redirectTo: "/login?logged_out=1" });
-  const token = await getToken({ req, secret: secret(), secureCookie: isHttps() });
+  const token = await getToken({ req, secret: secret(), secureCookie: loggedOutUrl.startsWith("https:") });
   // ID token habis bersama sesi SSO; Accounts menolak petunjuk yang sudah habis.
   if (!isAccountsSsoEnabled() || !token?.idToken || Date.now() >= (token.ssoExpiresAt ?? 0)) {
     return redirectTo("/login?logged_out=1");

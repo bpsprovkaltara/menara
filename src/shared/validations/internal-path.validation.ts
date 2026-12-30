@@ -6,7 +6,8 @@
 export function sanitizeInternalPath(next: unknown): string | null {
   if (typeof next !== "string" || !next.startsWith("/")) return null;
   const base = "http://internal.invalid";
-  const url = URL.parse(next, base);
-  if (!url || url.origin !== base || /^\/(\/|(login|auth\/sso)(\/|$))/.test(url.pathname)) return null;
+  if (!URL.canParse(next, base)) return null;
+  const url = new URL(next, base);
+  if (url.origin !== base || /^\/(\/|(login|auth\/sso)(\/|$))/.test(url.pathname)) return null;
   return url.pathname + url.search + url.hash;
 }
