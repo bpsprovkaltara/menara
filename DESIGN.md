@@ -75,6 +75,10 @@ Color channels such as `211 58% 24%` are stored as raw HSL. Use `hsl(var(--token
 | `--amber-50` … `--amber-900` | `48 100% 96%` → `22 78% 26%` | Accents, active states, focus |
 | `--warm-50/100/200` | `30 33% 97%`, `30 29% 94%`, `30 20% 88%` | Canvas, sunken surface, dividers |
 
+### Logo
+
+The logo takes its color from the landing page scene, in two versions with the same shape: terracotta `#9A3412` on light backgrounds (`public/logos/menara_lg.svg`) and apricot `#F2A35B` on dark ones, meaning the landing hero and the navy sidebar (`menara_lg_latar_gelap.svg`, `menara_sm_latar_gelap.svg`). `src/app/icon.svg` switches between the two with the browser's color scheme; `favicon.ico`, the fallback, uses one tone in between, `#D36933`.
+
 ### Warm hero scale
 
 <a id="skala-hero-hangat"></a>
@@ -320,7 +324,7 @@ Summary-page charts share `chart-theme.ts`: read tokens once with `useChartToken
 
 ## Motion
 
-`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
+`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. On computers without a graphics card, login shows the still river with light CSS motion instead of the 3D scene (`login-dusk.tsx`, `src/styles/login-motion.css`): the boat crosses, clouds and mist drift, water glints, at 20 frames per second so logging in stays fast. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
 
 Follow the BPS motion standard: animate only opacity and transform on enter and exit, keep exits shorter than enters, use no bounce on functional UI, and stagger at most 40 ms per item for at most 6 items.
 

@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signOut, auth, updateSession } from "@/infrastructure/auth";
+import { signOut, updateSession } from "@/infrastructure/auth";
 import { resolveSwitchActiveRoleUseCase } from "@/application/composition/auth";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { AuthorizationError, AuthenticationError } from "@/core/errors/domain-error";
+import { AuthorizationError } from "@/core/errors/domain-error";
+import { requireSession } from "@/shared/lib/authz";
 import { isAppRole, roleHomePath } from "@/shared/lib/roles";
 
 export async function signOutAction() {
@@ -12,8 +13,7 @@ export async function signOutAction() {
 }
 
 export async function switchRoleAction(formData: FormData) {
-  const session = await auth();
-  if (!session) throw new AuthenticationError();
+  const session = await requireSession();
 
   const requestedRole = formData.get("role");
   if (!isAppRole(requestedRole)) throw new AuthorizationError();

@@ -3,6 +3,10 @@ import type {
   PegawaiSyncDb,
   PegawaiSyncStore,
 } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
+import { ConflictError } from "@/core/errors/domain-error";
+import { adalahKonflikTransaksi } from "@/infrastructure/database/prisma/map-prisma-error";
+import { BATAS_TRANSAKSI_PEGAWAI_MS, kunciTulisPegawai } from "@/core/services/pegawai-change-log";
+import type { PenyediaanAkunTx } from "@/core/use-cases/pegawai/SediakanAkunPegawai";
 
 /**
  * Implementasi Prisma dari port PegawaiSyncStore. Transaksi serializable
@@ -16,15 +20,28 @@ export class PrismaPegawaiSyncStore implements PegawaiSyncStore {
     return this.prisma;
   }
 
-  runInSerializableTransaction<T>(
-    fn: (db: PegawaiSyncDb) => Promise<T>
+  async runInSerializableTransaction<T>(
+    fn: (db: PegawaiSyncDb & PenyediaanAkunTx) => Promise<T>
   ): Promise<T> {
     // Cast aman: PrismaClient/tx memenuhi PegawaiSyncDb secara struktural
     // (dibuktikan reader() di atas); overload $transaction generik yang
     // menolak inferensinya, bukan strukturnya.
-    return this.prisma.$transaction(
-      fn as unknown as (tx: Prisma.TransactionClient) => Promise<T>,
-      { isolationLevel: "Serializable" }
-    );
+    const jalankan = fn as unknown as (tx: Prisma.TransactionClient) => Promise<T>;
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          await kunciTulisPegawai(tx);
+          return jalankan(tx);
+        },
+        { isolationLevel: "Serializable", timeout: BATAS_TRANSAKSI_PEGAWAI_MS }
+      );
+    } catch (error) {
+      if (adalahKonflikTransaksi(error)) {
+        throw new ConflictError(
+          "Data berubah bersamaan. Buat preview baru sebelum menerapkan sinkronisasi."
+        );
+      }
+      throw error;
+    }
   }
 }

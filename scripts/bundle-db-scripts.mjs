@@ -1,4 +1,4 @@
-// Membundel seed referensi menjadi .mjs mandiri untuk bootstrap container.
+// Membundel seed referensi dan backfill akun menjadi .mjs mandiri untuk container.
 // Impor pegawai dan ABK berjalan lewat UI; runner tidak membawa pintu CLI lama.
 import { build } from "esbuild";
 
@@ -14,8 +14,9 @@ const banner = [
 ].join("\n");
 
 await build({
-  entryPoints: ["prisma/seed.ts"],
+  entryPoints: ["prisma/seed.ts", "scripts/backfill-akun-pegawai.ts"],
   outdir: "prisma",
+  entryNames: "[name]",
   outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",

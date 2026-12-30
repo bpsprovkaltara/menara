@@ -31,7 +31,7 @@ Keep environment values, keys and credential-bearing URLs out of logs. The suppo
 
 ## Build and image
 
-The Dockerfile uses deps, builder and runner stages on `oven/bun:1.4.5-slim`. The deps stage installs from the frozen lockfile. The builder generates Prisma, bundles the reference seed and builds Next standalone without connecting to a real database. The runner uses the non-root `bun` user and includes the Prisma CLI, generated client and `prisma/seed.mjs`. It omits private source data and the old employee/ABK import CLI. It listens on port 3001 and checks health every 30 seconds with a 5-second timeout, 20-second grace period and three retries.
+The Dockerfile uses deps, builder and runner stages on `oven/bun:1.4.5-slim`. The deps stage installs from the frozen lockfile. The builder generates Prisma, bundles the reference seed and account backfill, and builds Next standalone without connecting to a real database. The runner uses the non-root `bun` user and includes the Prisma CLI, generated client, `prisma/seed.mjs` and `prisma/backfill-akun-pegawai.mjs`. It omits private source data and the old employee/ABK import CLI. It listens on port 3001 and checks health every 30 seconds with a 5-second timeout, 20-second grace period and three retries.
 
 CI runner capacity, the `CI_RUNNER` emergency switch and host steps are in [CI runners](ci-runners.md).
 
@@ -66,6 +66,8 @@ SEED_DEMO_DATA=false SEED_ADMIN_EMAIL='<email-admin-asli>' SEED_ADMIN_PASSWORD='
 ```
 
 A new installation starts with reference data and the bootstrap account. An ADMIN or SUPER_ADMIN uploads the employee list in **Pegawai → Import Excel**, reviews **Gabung aman**, then applies the import. Only SUPER_ADMIN may use **Snapshot penuh**, which soft-deletes missing active or on-leave employees, deactivates their active accounts and publishes tombstones to Sync API consumers. The operator must confirm deactivation.
+
+Before enabling Accounts SSO on an installation with existing employees, run `bun prisma/backfill-akun-pegawai.mjs` once from the container terminal (`bun run db:backfill-akun-pegawai` from a checkout). Employee edits wait while it runs. It creates missing `PEGAWAI` accounts for `AKTIF` and `CUTI` employees, lists email conflicts and accounts needing review, and is safe to repeat.
 
 Manage name spellings under **Perencanaan → Pemetaan Nama ABK**, then upload the workbook through **Import ABK**. Files must be `.xls` or `.xlsx` and at most 20 MB. The reverse proxy must accept at least 21 MB of multipart data. Preview and apply validate the workbook and blockers. **ABK belum diimpor** indicates missing ABK data. Import actual data through the UI and keep demo seed, roster copies and reseeds out of production. Confirm the live Coolify DB version and configuration with the operator.
 

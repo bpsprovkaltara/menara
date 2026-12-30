@@ -97,8 +97,12 @@ export interface IPegawaiRepository {
   findByKinaraUserId(kinaraUserId: string): Promise<Pegawai | null>;
   findByIds(ids: string[]): Promise<Pegawai[]>;
   findAll(filter: PegawaiFilter): Promise<{ data: Pegawai[]; total: number }>;
-  create(dto: CreatePegawaiDTO): Promise<Pegawai>;
-  update(id: string, dto: UpdatePegawaiDTO): Promise<Pegawai>;
+  /**
+   * `create`/`update` yang menulis status AKTIF/CUTI juga menyediakan akun
+   * `PEGAWAI` bagi pegawai yang belum pernah punya, dalam transaksi yang sama.
+   */
+  create(dto: CreatePegawaiDTO, actorId?: string | null): Promise<Pegawai>;
+  update(id: string, dto: UpdatePegawaiDTO, actorId?: string | null): Promise<Pegawai>;
   delete(id: string): Promise<void>;
 }
 

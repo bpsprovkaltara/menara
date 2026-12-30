@@ -7,9 +7,16 @@ import {
 import { Pegawai } from "@/core/entities/Pegawai";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { paginate } from "@/infrastructure/database/prisma/paginate";
-import { ChangeAction, Prisma } from "@/generated/prisma/client";
+import { ChangeAction, Prisma, type StatusPegawai } from "@/generated/prisma/client";
 import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
 import type { PrismaClient } from "@/generated/prisma/client";
+import type { PasswordHasher } from "@/core/ports/PasswordHasher";
+import { ACCOUNT_ELIGIBLE_STATUSES } from "@/core/use-cases/pegawai/CreatePegawaiAccount";
+import {
+  hashKataSandiAcak,
+  sediakanAkunPegawai,
+} from "@/core/use-cases/pegawai/SediakanAkunPegawai";
+import { BunPasswordHasher } from "@/infrastructure/auth/BunPasswordHasher";
 
 /** Bentuk baris `pegawai` yang dikembalikan Prisma (semua kolom skalar). */
 export type PegawaiRow = Awaited<ReturnType<PrismaClient["pegawai"]["findFirstOrThrow"]>>;
@@ -55,7 +62,17 @@ export function mapToEntity(raw: PegawaiRow): Pegawai {
 }
 
 export class PrismaPegawaiRepository implements IPegawaiRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly passwordHasher: PasswordHasher = new BunPasswordHasher()
+  ) {}
+
+  /** Hash untuk akun otomatis, atau `null` bila status yang ditulis tidak layak. */
+  private async hashAkunOtomatis(status?: StatusPegawai): Promise<string | null> {
+    return status && ACCOUNT_ELIGIBLE_STATUSES.includes(status)
+      ? hashKataSandiAcak(this.passwordHasher)
+      : null;
+  }
 
   async findById(id: string): Promise<Pegawai | null> {
     const raw = await this.prisma.pegawai.findFirst({
@@ -140,24 +157,36 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return { data: rows.map(mapToEntity), total };
   }
 
-  async create(dto: CreatePegawaiDTO): Promise<Pegawai> {
+  async create(dto: CreatePegawaiDTO, actorId: string | null = null): Promise<Pegawai> {
+    const passwordHash = await this.hashAkunOtomatis(dto.status);
     const raw = await withPrismaErrorMapping(() =>
       this.prisma.$transaction(async (tx) => {
         const row = await tx.pegawai.create({ data: { ...dto } });
         await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
+        if (passwordHash) {
+          await sediakanAkunPegawai(tx, { nips: [row.nip], passwordHash, actorId, source: "crud-api" });
+        }
         return row;
       })
     );
     return mapToEntity(raw);
   }
 
-  async update(id: string, dto: UpdatePegawaiDTO): Promise<Pegawai> {
+  async update(
+    id: string,
+    dto: UpdatePegawaiDTO,
+    actorId: string | null = null
+  ): Promise<Pegawai> {
+    const passwordHash = await this.hashAkunOtomatis(dto.status);
     const raw = await this.prisma.$transaction(async (tx) => {
       const row = await tx.pegawai.update({
         where: { id },
         data: { ...dto },
       });
       await recordPegawaiChange(tx, row, ChangeAction.UPSERT, "crud-api");
+      if (passwordHash) {
+        await sediakanAkunPegawai(tx, { nips: [row.nip], passwordHash, actorId, source: "crud-api" });
+      }
       return row;
     });
     return mapToEntity(raw);

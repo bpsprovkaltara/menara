@@ -1,5 +1,5 @@
 import { auth } from "@/infrastructure/auth";
-import { AppRole } from "@/generated/prisma/client";
+import { AppRole, StatusPegawai } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import {
@@ -13,17 +13,42 @@ import {
 } from "@/shared/lib/roles";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
 
+const SESSION_ELIGIBLE_PEGAWAI_STATUSES: ReadonlySet<StatusPegawai> = new Set([
+  StatusPegawai.AKTIF,
+  StatusPegawai.CUTI,
+]);
+
+function isLinkedPegawaiEligible(
+  pegawaiId: string | null,
+  pegawai: { status: StatusPegawai; deletedAt: Date | null } | null
+): boolean {
+  if (pegawaiId === null) return true;
+  if (!pegawai || pegawai.deletedAt !== null) return false;
+  return SESSION_ELIGIBLE_PEGAWAI_STATUSES.has(pegawai.status);
+}
+
 async function refreshSessionUser(session: Session): Promise<Session | null> {
   // Lazy import keeps pure authorization helpers usable in tests without a DB URL.
   const { prisma } = await import("@/infrastructure/database/prisma/client");
   const currentUser = await prisma.user.findFirst({
     where: { id: session.user.id, isActive: true, deletedAt: null },
-    select: { activeRole: true },
+    select: {
+      activeRole: true,
+      pegawaiId: true,
+      pegawai: { select: { status: true, deletedAt: true } },
+    },
   });
   if (!currentUser) return null;
+  if (!isLinkedPegawaiEligible(currentUser.pegawaiId, currentUser.pegawai)) {
+    return null;
+  }
   return {
     ...session,
-    user: { ...session.user, role: currentUser.activeRole },
+    user: {
+      ...session.user,
+      role: currentUser.activeRole,
+      pegawaiId: currentUser.pegawaiId,
+    },
   };
 }
 
@@ -63,11 +88,16 @@ export async function requireDashboardRead(): Promise<Session> {
   return requireRole(DASHBOARD_ROLES);
 }
 
-export async function requirePageRole(roles: AppRole[]): Promise<Session> {
+export async function requirePageSession(): Promise<Session> {
   const rawSession = await auth();
   if (!rawSession) redirect("/login");
   const session = await refreshSessionUser(rawSession);
   if (!session) redirect("/login");
+  return session;
+}
+
+export async function requirePageRole(roles: AppRole[]): Promise<Session> {
+  const session = await requirePageSession();
   if (!roles.includes(session.user.role)) redirect("/dashboard");
   return session;
 }

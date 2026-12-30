@@ -3,6 +3,7 @@
 import { lazy, Suspense } from "react";
 import { markLoaded } from "./enter";
 import { useSmoothWebGL } from "./use-webgl";
+import { LoginDusk } from "./login-dusk";
 
 const River = lazy(() => import("./river"));
 
@@ -24,6 +25,7 @@ export function LoginRiver() {
         />
       </picture>
       <Suspense>{ready && <River />}</Suspense>
+      {ready === false && <LoginDusk />}
     </>
   );
 }

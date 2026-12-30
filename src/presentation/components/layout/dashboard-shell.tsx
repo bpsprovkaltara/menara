@@ -20,7 +20,7 @@ function MenaraLogo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <Image
-        src="/logos/menara_sm.svg"
+        src="/logos/menara_sm_latar_gelap.svg"
         alt="Menara"
         width={29}
         height={36}
@@ -32,7 +32,7 @@ function MenaraLogo({ compact = false }: { compact?: boolean }) {
 
   return (
     <Image
-      src="/logos/menara_lg.svg"
+      src="/logos/menara_lg_latar_gelap.svg"
       alt="Menara — BPS Kalimantan Utara"
       width={95}
       height={32}

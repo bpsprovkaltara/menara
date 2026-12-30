@@ -112,10 +112,27 @@ describeRunIf(enabled)("impor pegawai: HTTP, transaksi nyata, Sync API", () => {
     expect((await applyRoute(upload("SAFE_MERGE", preview.data.planDigest, false, XLSX.write(edited, { type: "buffer", bookType: "xlsx" })))).status).toBe(409);
     const applied = await applyRoute(upload("SAFE_MERGE", preview.data.planDigest));
     expect(applied.status).toBe(200);
-    expect(await applied.text()).not.toContain(nip);
+    const appliedBody = await applied.text();
+    expect(appliedBody).not.toContain(nip);
+    expect(JSON.parse(appliedBody).data).toMatchObject({ accountsCreated: 1, accountEmailConflicts: [], accountsNeedingReview: [] });
+    const akunBaru = await db.user.findFirstOrThrow({ where: { pegawai: { nip } }, include: { roles: true } });
+    expect(akunBaru).toMatchObject({ isActive: true, activeRole: "PEGAWAI", roles: [{ role: "PEGAWAI" }] });
+    expect(appliedBody).not.toContain(akunBaru.password);
     expect(await db.pegawai.findUnique({ where: { id: "old59" } })).toMatchObject({ status: "CUTI", deletedAt: null });
     expect(await db.pegawai.findFirst({ where: { nip } })).toMatchObject({ jabatanId: "jab59" });
     expect((await applyRoute(upload("SAFE_MERGE", preview.data.planDigest))).status).toBe(409);
+    // Daftar bentrokan dan tinjauan tidak membocorkan NIP utuh lewat HTTP.
+    await db.user.update({ where: { id: akunBaru.id }, data: { isActive: false } });
+    const tinjau = await (await previewRoute(upload())).json();
+    const ditinjau = await (await applyRoute(upload("SAFE_MERGE", tinjau.data.planDigest))).text();
+    expect(JSON.parse(ditinjau).data.accountsNeedingReview).toHaveLength(1);
+    expect(ditinjau).not.toContain(nip);
+    await db.user.update({ where: { id: akunBaru.id }, data: { pegawaiId: null, isActive: true } });
+    const bentrok = await (await previewRoute(upload())).json();
+    const berbentrok = await (await applyRoute(upload("SAFE_MERGE", bentrok.data.planDigest))).text();
+    expect(JSON.parse(berbentrok).data.accountEmailConflicts).toHaveLength(1);
+    expect(berbentrok).not.toContain(nip);
+    await db.user.update({ where: { id: akunBaru.id }, data: { pegawaiId: akunBaru.pegawaiId } });
     const again = await (await previewRoute(upload())).json();
     expect(again.data.summary).toMatchObject({ created: 0, updated: 0, unchanged: 1 });
     expect((await applyRoute(upload("SAFE_MERGE", again.data.planDigest))).status).toBe(200);
@@ -143,7 +160,7 @@ describeRunIf(enabled)("impor pegawai: HTTP, transaksi nyata, Sync API", () => {
     // Constraint DB gagal setelah mutasi/outbox; bukan mock transaksi.
     await db.$executeRawUnsafe("ALTER TABLE audit_log ADD CONSTRAINT import59_audit_failure CHECK (entity <> 'pegawai_sync') NOT VALID");
     try {
-      await expect(applyPegawaiSync(store, { buffer, fileSha256, mode: "FULL_SNAPSHOT", expectedPlanDigest: fresh.preview.planDigest, confirmFullSnapshot: true, actorId: "actor59" })).rejects.toThrow();
+      await expect(applyPegawaiSync(store, { buffer, fileSha256, mode: "FULL_SNAPSHOT", expectedPlanDigest: fresh.preview.planDigest, confirmFullSnapshot: true, actorId: "actor59", passwordHasher: { hash: async () => "hash-uji", verify: async () => false } })).rejects.toThrow();
       expect(await state()).toEqual(before);
     } finally {
       await db.$executeRawUnsafe("ALTER TABLE audit_log DROP CONSTRAINT import59_audit_failure");
