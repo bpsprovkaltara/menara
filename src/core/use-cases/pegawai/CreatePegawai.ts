@@ -52,7 +52,10 @@ export interface CreatePegawaiInput {
 export class CreatePegawai {
   constructor(private readonly repo: IPegawaiRepository) {}
 
-  async execute(input: CreatePegawaiInput): Promise<Result<Pegawai, DomainError>> {
+  async execute(
+    input: CreatePegawaiInput,
+    actorId?: string
+  ): Promise<Result<Pegawai, DomainError>> {
     const existingByNip = await this.repo.findByNip(input.nip);
     if (existingByNip) {
       return err(new ConflictError(`Pegawai dengan NIP "${input.nip}" sudah terdaftar`));
@@ -103,6 +106,6 @@ export class CreatePegawai {
       foto: input.foto ?? null,
     };
 
-    return ok(await this.repo.create(dto));
+    return ok(await this.repo.create(dto, actorId));
   }
 }

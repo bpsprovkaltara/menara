@@ -110,6 +110,8 @@ describe("POST /api/v1/pegawai", () => {
     expect(res.status).toBe(201);
     expect(mocks.requireWrite).toHaveBeenCalled();
     expect(body.data.id).toBe(PEGAWAI_ID);
+    // Aktor diteruskan untuk audit akun otomatis.
+    expect(mocks.createExecute).toHaveBeenCalledWith(expect.objectContaining({ nip: validCreateBody.nip }), "user-1");
   });
 
   it("400 — body invalid (nip kosong), use case tidak dipanggil", async () => {
@@ -154,7 +156,7 @@ describe("PATCH /api/v1/pegawai/[id]", () => {
     );
     expect(res.status).toBe(200);
     expect(mocks.requireWrite).toHaveBeenCalled();
-    expect(mocks.updateExecute).toHaveBeenCalledWith(PEGAWAI_ID, { namaLengkap: "Update" });
+    expect(mocks.updateExecute).toHaveBeenCalledWith(PEGAWAI_ID, { namaLengkap: "Update" }, "user-1");
   });
 
   it("400 — body invalid (unitKerjaId bukan UUID), use case tidak dipanggil", async () => {

@@ -20,7 +20,9 @@ The employee list supports search and filters for satker, status, job type/level
 - Excel import has preview and apply stages. Default **Gabung aman** (safe merge) retains employees absent from the file; **Snapshot penuh** (full snapshot) must be explicitly chosen and confirmed.
 - The import dialog offers a template. The `Petunjuk` sheet describes required columns and date formats; examples are fictional.
 - Blank optional fields do not erase existing values. Email, phone, supervisor, address, photo and account links remain managed in the application.
-- A login account is created per employee from **Akses Akun** on the detail page. Default role is `PEGAWAI`; administrators can change roles and activate or deactivate accounts. All account changes are audited.
+- An employee who is `AKTIF` or `CUTI` and has never had an account gets an active `PEGAWAI` account when created, imported, or updated to an eligible status. Employee, outbox, account and audit writes share one transaction. The random password is discarded.
+- Existing accounts, including inactive and soft-deleted ones, are never changed by this process. Import and backfill list an employee for review when the account is inactive, deleted, or linked to an older record with the same NIP. An email used by another account (case-insensitive) leaves the employee without an account; import and backfill report it, and **Status Data Kepegawaian** lists it while the employee is `AKTIF`.
+- Administrators can still create accounts from **Akses Akun**, change roles and activate or deactivate accounts. All account changes are audited.
 
 See the [API](../api.md) for preview/digest/serializable and SAFE_MERGE/FULL_SNAPSHOT contracts. Employee mutation and outbox share a transaction. The [foundation decision](../fondasi-kepegawaian.md) constrains future roster ownership; do not assume every part of that direction is already implemented.
 

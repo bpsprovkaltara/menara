@@ -8,6 +8,7 @@ import { AuthorizationError } from "@/core/errors/domain-error";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { maskSensitiveImportValue, readImportFileFromFormData } from "@/app/api/v1/import/_shared";
+import { resolvePasswordHasher } from "@/application/composition/auth";
 import { applyPegawaiSync } from "@/core/use-cases/pegawai/SyncPegawaiFromExcel";
 import {
   MAX_PEGAWAI_SYNC_FILE_SIZE,
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
       expectedPlanDigest: requiredDigest(formData?.get("planDigest") ?? null),
       confirmFullSnapshot: formData?.get("confirmFullSnapshot") === "true",
       actorId: session.user.id,
+      passwordHasher: resolvePasswordHasher(),
     });
     revalidatePath("/pegawai");
     revalidatePath("/pegawai/status-data");

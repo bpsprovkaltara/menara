@@ -376,7 +376,7 @@ function makeFakeSyncStore(
 
   return {
     reader: () => db,
-    runInSerializableTransaction: async (fn) => fn(db),
+    runInSerializableTransaction: belumDipakai("runInSerializableTransaction"),
   };
 }
 

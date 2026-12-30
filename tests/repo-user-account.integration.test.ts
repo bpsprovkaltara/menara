@@ -149,13 +149,14 @@ describeRunIf(databaseUrlUji)("PrismaUserAccountRepository (DB uji)", () => {
         activeRole: "PEGAWAI",
         actorId: "aktor-uji",
       }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "CONFLICT" });
     expect(await prisma.user.count({ where: { email } })).toBe(1);
   });
 
   it("findUserAccount memuat snapshot lengkap dan menolak akun bukan milik pegawai itu", async () => {
-    const pegawaiPensiun = await seedPegawai("PENSIUN");
-    const { id: userIdPensiun } = await buatAkun(pegawaiPensiun);
+    await expect(buatAkun(await seedPegawai("PENSIUN"))).rejects.toMatchObject({ code: "CONFLICT" });
+    const { id: userIdPensiun, pegawaiId: pegawaiPensiun } = await buatAkun();
+    await prisma.pegawai.update({ where: { id: pegawaiPensiun }, data: { status: "PENSIUN" } });
     expect((await repo.findUserAccount(userIdPensiun))?.pegawaiStatus).toBe("PENSIUN");
 
     const { id: userId } = await buatAkun();

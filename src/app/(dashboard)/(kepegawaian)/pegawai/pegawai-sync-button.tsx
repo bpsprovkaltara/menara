@@ -49,6 +49,9 @@ type SyncResult = {
   reactivated: number;
   deactivated: number;
   accountDeactivations: number;
+  accountsCreated: number;
+  accountEmailConflicts: string[];
+  accountsNeedingReview: string[];
   warnings: string[];
 };
 type SyncState =
@@ -64,6 +67,20 @@ function SummaryItem({ label, value }: { label: string; value: number }) {
     <div className="rounded-lg border border-border bg-surface-sunken px-3 py-2">
       <div className="text-lg font-semibold text-content-primary">{value}</div>
       <div className="text-xs text-content-tertiary">{label}</div>
+    </div>
+  );
+}
+
+function DaftarAkun({ judul, pegawai }: { judul: string; pegawai: string[] }) {
+  if (pegawai.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+      <p className="font-medium">{judul}</p>
+      <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-4">
+        {pegawai.map((label, index) => (
+          <li key={index}>{label}</li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -347,10 +364,20 @@ export function PegawaiSyncButton({
               <CheckCircle2 className="h-4 w-4" /> Sinkronisasi selesai.
             </div>
             {result && (
-              <p>
-                {result.created} baru, {result.updated} diperbarui, {result.deactivated}{" "}
-                dinonaktifkan.
-              </p>
+              <>
+                <p>
+                  {result.created} baru, {result.updated} diperbarui, {result.deactivated}{" "}
+                  dinonaktifkan, {result.accountsCreated} akun dibuat.
+                </p>
+                <DaftarAkun
+                  judul="Akun tidak dibuat karena email sudah dipakai akun lain:"
+                  pegawai={result.accountEmailConflicts}
+                />
+                <DaftarAkun
+                  judul="Akun nonaktif, terhapus, atau tertaut ke data NIP lama, perlu ditinjau:"
+                  pegawai={result.accountsNeedingReview}
+                />
+              </>
             )}
           </div>
         </EventReveal>

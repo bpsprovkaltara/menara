@@ -16,6 +16,13 @@ import type {
 } from "@/core/services/pegawai-change-log";
 import { ConflictError, ValidationError } from "@/core/errors/domain-error";
 import { recordPegawaiChanges } from "@/core/services/pegawai-change-log";
+import type { PasswordHasher } from "@/core/ports/PasswordHasher";
+import {
+  hashKataSandiAcak,
+  sediakanAkunPegawai,
+  type PegawaiAkunRef,
+  type PenyediaanAkunTx,
+} from "@/core/use-cases/pegawai/SediakanAkunPegawai";
 import { deriveJenjang, deriveJenisJabatan, kandidatNamaJabatan, normalisasiAlias } from "@/shared/utils/jabatan";
 
 const WILAYAH_KE_KODE_BPS: Record<string, string> = {
@@ -172,10 +179,22 @@ export type PegawaiSyncResult = {
   reactivated: number;
   deactivated: number;
   accountDeactivations: number;
+  accountsCreated: number;
+  /** Pegawai tersimpan tanpa akun karena emailnya dipakai akun lain. */
+  accountEmailConflicts: string[];
+  /** Pegawai layak yang akunnya nonaktif atau terhapus; akunnya tidak diubah. */
+  accountsNeedingReview: string[];
   warnings: string[];
 };
 
-export type PegawaiSyncSummary = Omit<PegawaiSyncResult, "warnings" | "deactivated"> & {
+export type PegawaiSyncSummary = Omit<
+  PegawaiSyncResult,
+  | "warnings"
+  | "deactivated"
+  | "accountsCreated"
+  | "accountEmailConflicts"
+  | "accountsNeedingReview"
+> & {
   employeeDeactivations: number;
 };
 
@@ -894,7 +913,7 @@ export interface PegawaiSyncStore {
   reader(): PegawaiSyncDb;
   /** Satu transaksi serializable: baca rencana ulang + tulis + outbox + audit. */
   runInSerializableTransaction<T>(
-    fn: (db: PegawaiSyncDb) => Promise<T>
+    fn: (db: PegawaiSyncDb & PenyediaanAkunTx) => Promise<T>
   ): Promise<T>;
 }
 
@@ -1059,6 +1078,8 @@ export async function previewPegawaiSync(
   };
 }
 
+const labelPegawai = ({ namaLengkap, nip }: PegawaiAkunRef) => `${namaLengkap} (NIP ${nip})`;
+
 export async function applyPegawaiSync(
   store: PegawaiSyncStore,
   input: {
@@ -1068,8 +1089,10 @@ export async function applyPegawaiSync(
     expectedPlanDigest: string;
     confirmFullSnapshot: boolean;
     actorId: string;
+    passwordHasher: PasswordHasher;
   }
 ): Promise<PegawaiSyncResult> {
+  const passwordHash = await hashKataSandiAcak(input.passwordHasher);
   return store.runInSerializableTransaction(
     async (tx) => {
       const plan = await loadPegawaiSyncPlan(tx, input.buffer, input.mode);
@@ -1148,6 +1171,14 @@ export async function applyPegawaiSync(
         });
       }
 
+      // Termasuk baris tanpa perubahan: pegawai lama bisa saja belum punya akun.
+      const akun = await sediakanAkunPegawai(tx, {
+        nips: [...plan.records.map((record) => record.nip), ...plan.unchangedNips],
+        passwordHash,
+        actorId: input.actorId,
+        source: "excel-sync",
+      });
+
       const summary = summarizePlan(plan);
       await tx.auditLog.create({
         data: {
@@ -1172,6 +1203,9 @@ export async function applyPegawaiSync(
         reactivated: summary.reactivated,
         deactivated: summary.employeeDeactivations,
         accountDeactivations: summary.accountDeactivations,
+        accountsCreated: akun.dibuat.length,
+        accountEmailConflicts: akun.bentrokEmail.map(labelPegawai),
+        accountsNeedingReview: akun.perluDitinjau.map(labelPegawai),
         warnings: plan.warnings,
       };
     }

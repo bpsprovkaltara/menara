@@ -7,7 +7,11 @@ import { err, ok, type Result } from "@/shared-kernel/result";
 export class UpdatePegawai {
   constructor(private readonly repo: IPegawaiRepository) {}
 
-  async execute(id: string, data: UpdatePegawaiDTO): Promise<Result<Pegawai, DomainError>> {
+  async execute(
+    id: string,
+    data: UpdatePegawaiDTO,
+    actorId?: string
+  ): Promise<Result<Pegawai, DomainError>> {
     const existing = await this.repo.findById(id);
     if (!existing) {
       return err(new NotFoundError(`Pegawai dengan id "${id}" tidak ditemukan`));
@@ -17,6 +21,6 @@ export class UpdatePegawai {
       // Email uniqueness is enforced at DB level; let Prisma throw on conflict
     }
 
-    return ok(await this.repo.update(id, data));
+    return ok(await this.repo.update(id, data, actorId));
   }
 }

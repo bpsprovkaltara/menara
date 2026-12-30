@@ -152,6 +152,7 @@ them.
 | UI Pegawai / Perencanaan | Preview/apply employee list and ABK |
 | `bun run db:import-pak` | PAK script; PAK import also in UI |
 | `bun run db:backfill-changelog` | Backfill `PegawaiChangeLog` |
+| `bun run db:backfill-akun-pegawai` | Create missing `PEGAWAI` accounts for active/on-leave employees |
 | `bun run db:migrate-skp` | Migrate SKP to monthly AK |
 | `bun run api-client:create` | Create API client and key |
 

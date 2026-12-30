@@ -10,7 +10,11 @@ import { RencanaPenugasan } from "@/core/entities/RencanaPenugasan";
 import { ConflictError } from "@/core/errors/domain-error";
 import { withPrismaErrorMapping } from "@/infrastructure/database/prisma/map-prisma-error";
 import { paginate } from "@/infrastructure/database/prisma/paginate";
-import { recordPegawaiChange } from "@/core/services/pegawai-change-log";
+import {
+  BATAS_TRANSAKSI_PEGAWAI_MS,
+  kunciTulisPegawai,
+  recordPegawaiChange,
+} from "@/core/services/pegawai-change-log";
 import { ChangeAction, Prisma, StatusPengisian } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -143,6 +147,9 @@ export class PrismaRencanaPenugasanRepository
   ): Promise<RealisasiRencanaPenugasanOutput> {
     return withPrismaErrorMapping(() =>
       this.prisma.$transaction(async (tx) => {
+        // Trigger ABK mengunci baris pegawai sebelum baris itu diubah di bawah;
+        // tanpa lock tabel lebih dulu, urutannya deadlock dengan impor.
+        await kunciTulisPegawai(tx);
         // Compare-and-swap lebih dulu: UPDATE mengunci baris rencana, jadi
         // transaksi yang kalah menunggu lalu mendapat count === 0 sebelum
         // menyentuh penugasan. Kalau CAS ada di akhir, yang kalah bisa
@@ -207,7 +214,7 @@ export class PrismaRencanaPenugasanRepository
         }
 
         return { penugasanBaruId };
-      })
+      }, { timeout: BATAS_TRANSAKSI_PEGAWAI_MS })
     );
   }
 }

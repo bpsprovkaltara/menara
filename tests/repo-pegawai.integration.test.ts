@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it } from "bun:test";
 import { type PrismaClient } from "@/generated/prisma/client";
 import { ConflictError, ValidationError } from "@/core/errors/domain-error";
 import type { CreatePegawaiDTO } from "@/core/repositories/IPegawaiRepository";
+import { BunPasswordHasher } from "@/infrastructure/auth/BunPasswordHasher";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { describeRunIf } from "./helpers/bun-compat";
 import { bukaPrismaUji, databaseUrlUji } from "./helpers/repo-db";
@@ -64,7 +65,7 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiRepository (DB uji)", () => {
 
   beforeAll(async () => {
     prisma = bukaPrismaUji();
-    repo = new PrismaPegawaiRepository(prisma);
+    repo = new PrismaPegawaiRepository(prisma, new BunPasswordHasher(4));
     const unit = await prisma.unitKerja.create({
       data: { code: kodeUnit, name: "Unit Uji Repo Pegawai" },
     });
@@ -85,6 +86,8 @@ describeRunIf(databaseUrlUji)("PrismaPegawaiRepository (DB uji)", () => {
     await prisma.pegawaiChangeLog.deleteMany({
       where: { pegawaiId: { in: pegawaiIds } },
     });
+    // Akun otomatis ikut dibuat oleh repo.create; FK-nya SET NULL, jadi hapus lebih dulu.
+    await prisma.user.deleteMany({ where: { pegawaiId: { in: pegawaiIds } } });
     await prisma.pegawai.deleteMany({ where: { unitKerjaId: { in: units } } });
     await prisma.unitKerja.deleteMany({ where: { id: { in: units } } });
     await prisma.$disconnect();

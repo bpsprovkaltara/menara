@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/infrastructure/auth";
 import { AppRole } from "@/generated/prisma/enums";
 import {
   resolveRingkasanStatistikSDMUseCase,
@@ -8,7 +7,7 @@ import {
 } from "@/application/composition/dashboard";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
 import { unwrap } from "@/interface-adapters/http/unwrap";
-import { scopeUntukSession } from "@/shared/lib/authz";
+import { requirePageSession, scopeUntukSession } from "@/shared/lib/authz";
 import { DashboardClient } from "./dashboard-client";
 import { AgendaSection } from "./agenda-card";
 import { ActivityTimeline } from "./activity-timeline";
@@ -22,8 +21,7 @@ function sapaanWaktu(now: Date): string {
 }
 
 export default async function DashboardPage() {
-  const session = await auth();
-  if (!session) redirect("/login");
+  const session = await requirePageSession();
   if (session.user.role === AppRole.PEGAWAI) redirect("/saya");
 
   // KEPALA: subtree unit yang dipimpin ([] = scope kosong sah). Non-KEPALA:
