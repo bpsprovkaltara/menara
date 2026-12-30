@@ -63,7 +63,7 @@ const { baseURL, webServer } = luar ? { baseURL: luar, webServer: undefined } : 
 const referenceOnly = process.env.E2E_REFERENCE_ONLY === "1";
 // Screenshot review halaman ringkasan dan rekaman gerak halaman depan (workflow ui-screenshots.yml); di luar suite biasa.
 const screenshotsOnly = process.env.E2E_SCREENSHOTS === "1";
-const SPEC_SCREENSHOT = /zz-warna-logo\.spec\.ts$/;
+const SPEC_SCREENSHOT = /(?:ringkasan-screenshot|motion-recording-landing)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "e2e",
