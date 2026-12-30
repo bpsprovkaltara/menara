@@ -1,7 +1,7 @@
 /**
  * Modul: API: /api/cron/pesan-wa-tiket
  * Tanggung jawab: Mengirim ulang WhatsApp tiket yang tertunda, dipanggil scheduler deploy.
- * Di luar matcher `proxy.ts`; satu-satunya kredensial adalah `Authorization: Bearer $CRON_SECRET`.
+ * Satu-satunya kredensial adalah `Authorization: Bearer $CRON_SECRET`.
  */
 
 import { AuthenticationError } from "@/core/errors/domain-error";

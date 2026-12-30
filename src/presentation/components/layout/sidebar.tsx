@@ -8,7 +8,7 @@ import {
 } from "@/presentation/components/ui/tooltip";
 import { SidebarAccount } from "@/presentation/components/ui/sidebar-account";
 import { cn } from "@/presentation/lib/utils";
-import { signOutAction, switchRoleAction } from "@/app/actions/auth";
+import { switchRoleAction } from "@/app/actions/auth";
 
 export type SidebarUser = {
   name: string;
@@ -83,19 +83,18 @@ export function RoleSwitcher({ user, collapsed }: { user: SidebarUser; collapsed
 }
 
 function LogoutButton({ className }: { className?: string }) {
+  // Navigasi dokumen biasa: `next/link` akan mem-prefetch rute keluar.
   return (
-    <form action={signOutAction}>
-      <button
-        type="submit"
-        aria-label="Keluar"
-        className={cn(
-          "flex size-8 items-center justify-center rounded-lg text-sidebar-muted transition-[color,background-color,transform] duration-fast ease-out hover:bg-white/10 hover:text-white active:scale-95",
-          className
-        )}
-      >
-        <LogOut className="size-4" />
-      </button>
-    </form>
+    <a
+      href="/auth/sso/logout"
+      aria-label="Keluar"
+      className={cn(
+        "flex size-8 items-center justify-center rounded-lg text-sidebar-muted transition-[color,background-color,transform] duration-fast ease-out hover:bg-white/10 hover:text-white active:scale-95",
+        className
+      )}
+    >
+      <LogOut className="size-4" />
+    </a>
   );
 }
 

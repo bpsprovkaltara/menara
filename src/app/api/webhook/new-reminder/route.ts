@@ -1,6 +1,6 @@
 /**
  * Modul: API: /api/webhook/new-reminder
- * Tanggung jawab: Callback hasil kirim WhatsApp. Di luar matcher `proxy.ts`; satu-satunya
+ * Tanggung jawab: Callback hasil kirim WhatsApp. Satu-satunya
  * kredensial adalah `X-Signature` (HMAC-SHA256 atas body mentah). Body memuat nomor telepon:
  * jangan disimpan atau dicatat ke log.
  */

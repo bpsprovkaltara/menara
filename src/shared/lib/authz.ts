@@ -1,5 +1,5 @@
 import { auth } from "@/infrastructure/auth";
-import { AppRole, StatusPegawai } from "@/generated/prisma/client";
+import { AppRole, type StatusPegawai } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import {
@@ -9,14 +9,10 @@ import {
 import {
   DASHBOARD_ROLES,
   HR_READ_ROLES,
+  SESSION_ELIGIBLE_PEGAWAI_STATUSES,
   WRITE_ROLES,
 } from "@/shared/lib/roles";
 import { resolveKepalaUnitScope } from "@/shared/lib/kepala-scope";
-
-const SESSION_ELIGIBLE_PEGAWAI_STATUSES: ReadonlySet<StatusPegawai> = new Set([
-  StatusPegawai.AKTIF,
-  StatusPegawai.CUTI,
-]);
 
 function isLinkedPegawaiEligible(
   pegawaiId: string | null,
@@ -27,7 +23,8 @@ function isLinkedPegawaiEligible(
   return SESSION_ELIGIBLE_PEGAWAI_STATUSES.has(pegawai.status);
 }
 
-async function refreshSessionUser(session: Session): Promise<Session | null> {
+/** Sesi dengan peran dan tautan terkini dari DB, atau `null` bila akun atau pegawainya tidak lagi layak. */
+export async function refreshSessionUser(session: Session): Promise<Session | null> {
   // Lazy import keeps pure authorization helpers usable in tests without a DB URL.
   const { prisma } = await import("@/infrastructure/database/prisma/client");
   const currentUser = await prisma.user.findFirst({
