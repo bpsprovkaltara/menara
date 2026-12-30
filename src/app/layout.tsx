@@ -12,11 +12,15 @@ import "./globals.css";
 // yang berbeda untuk permintaan yang sama, sedangkan build server dan klien
 // memintanya sendiri-sendiri: nama kelas di <html> lalu tidak ada di CSS dan
 // seluruh teks jatuh ke serif bawaan browser. Berkas: subset latin Google Fonts.
+//
+// `font-family` ditulis eksplisit karena `@theme inline` di bps-tokens.css memanggil
+// nama ini langsung (mis. utilitas `font-mono`); nama bawaan localFont adalah nama variabel.
 const ibmPlexSans = localFont({
   src: "./fonts/ibm-plex-sans-latin-wght-normal.woff2",
   weight: "400 700",
   style: "normal",
   variable: "--font-ibm-plex-sans",
+  declarations: [{ prop: "font-family", value: "IBM Plex Sans" }],
   display: "swap",
 });
 
@@ -26,14 +30,16 @@ const ibmPlexMono = localFont({
     { path: "./fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
   ],
   variable: "--font-ibm-plex-mono",
+  declarations: [{ prop: "font-family", value: "IBM Plex Mono" }],
   display: "swap",
 });
 
-const frauncesDisplay = localFont({
+const fraunces = localFont({
   src: "./fonts/fraunces-latin-wght-normal.woff2",
   weight: "100 900",
   style: "normal",
   variable: "--font-fraunces",
+  declarations: [{ prop: "font-family", value: "Fraunces" }],
   display: "swap",
   adjustFontFallback: "Times New Roman",
 });
@@ -52,7 +58,7 @@ export default function RootLayout({
     <html
       lang="id"
       suppressHydrationWarning
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} ${frauncesDisplay.variable} h-full antialiased`}
+      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <AppProviders>{children}</AppProviders>
