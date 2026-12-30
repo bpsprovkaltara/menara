@@ -23,7 +23,8 @@ function isLinkedPegawaiEligible(
   return SESSION_ELIGIBLE_PEGAWAI_STATUSES.has(pegawai.status);
 }
 
-async function refreshSessionUser(session: Session): Promise<Session | null> {
+/** Sesi dengan peran dan tautan terkini dari DB, atau `null` bila akun atau pegawainya tidak lagi layak. */
+export async function refreshSessionUser(session: Session): Promise<Session | null> {
   // Lazy import keeps pure authorization helpers usable in tests without a DB URL.
   const { prisma } = await import("@/infrastructure/database/prisma/client");
   const currentUser = await prisma.user.findFirst({

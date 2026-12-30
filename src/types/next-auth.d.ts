@@ -27,5 +27,10 @@ declare module "next-auth/jwt" {
     role?: AppRole;
     roles?: AppRole[];
     pegawaiId?: string | null;
+    authMethod?: "sso";
+    /** Batas absolut sesi SSO (epoch ms), tidak pernah diperbarui. */
+    ssoExpiresAt?: number;
+    /** Petunjuk keluar untuk Accounts; tidak pernah masuk objek sesi. */
+    idToken?: string;
   }
 }

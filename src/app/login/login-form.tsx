@@ -8,13 +8,16 @@ import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { sanitizeInternalPath } from "@/shared/validations/internal-path.validation";
 
 const field = "h-12 border-ink-soft/60 bg-white px-4 text-base text-ink placeholder:text-ink-soft hover:border-ink";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  // `next` datang dari alur SSO, `callbackUrl` dari proxy; keduanya hanya path internal.
+  const callbackUrl =
+    sanitizeInternalPath(searchParams.get("next") ?? searchParams.get("callbackUrl")) ?? "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

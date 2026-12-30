@@ -1,6 +1,6 @@
 /**
  * Peramban tiruan untuk batas HTTP autentikasi: setiap permintaan melewati
- * `proxy.ts` asli lalu handler Auth.js asli, dengan toples cookie sendiri.
+ * `proxy.ts` asli lalu route handler asli (Auth.js dan `rute`), dengan toples cookie sendiri.
  * Impor berkas ini sebelum modul aplikasi: `next/headers` dibaca dari cookie permintaan terakhir.
  */
 import { mock } from "bun:test";
@@ -25,8 +25,8 @@ mock.module("next/headers", () => ({
 }));
 
 type Penangan = (req: NextRequest) => Response | Promise<Response>;
-export type Aplikasi = { proxy: Penangan; GET: Penangan; POST: Penangan };
-type Permintaan = { method?: string; body?: URLSearchParams | string };
+export type Aplikasi = { proxy: Penangan; GET: Penangan; POST: Penangan; rute?: Record<string, Penangan> };
+type Permintaan = { method?: string; body?: URLSearchParams | string; headers?: Record<string, string> };
 
 export class Peramban {
   private readonly toples = new Map<string, { nilai: string; habis: number }>();
@@ -63,6 +63,8 @@ export class Peramban {
         headers: {
           cookie: this.cookie(),
           "content-type": typeof init.body === "string" ? "application/json" : "application/x-www-form-urlencoded",
+          "sec-fetch-site": "same-origin",
+          ...init.headers,
         },
       });
     // `auth()` di proxy dan server component membaca cookie lewat `next/headers`.
@@ -70,8 +72,14 @@ export class Peramban {
     const gerbang = await this.app.proxy(buat());
     this.simpan(gerbang);
     if (!gerbang.headers.has("x-middleware-next")) return gerbang;
-    if (!new URL(path, ORIGIN).pathname.startsWith("/api/auth/")) return null;
-    const res = await (init.method === "POST" ? this.app.POST : this.app.GET)(buat());
+    const { pathname } = new URL(path, ORIGIN);
+    const auth = init.method === "POST" ? this.app.POST : this.app.GET;
+    const handler = this.app.rute?.[pathname] ?? (pathname.startsWith("/api/auth/") ? auth : null);
+    if (!handler) return null;
+    // Next.js menggabungkan cookie yang ditulis lewat `cookies()` ke respons route handler.
+    cookieBalasan = new NextResponse();
+    const res = await handler(buat());
+    this.simpan(cookieBalasan);
     this.simpan(res);
     return res;
   }

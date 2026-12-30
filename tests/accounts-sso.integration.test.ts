@@ -43,7 +43,9 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
     ({ prisma } = await import("@/infrastructure/database/prisma/client"));
     const { GET, POST } = await import("@/app/api/auth/[...nextauth]/route");
     const { proxy } = await import("../proxy");
-    app = { proxy, GET, POST };
+    const { GET: mulai } = await import("@/app/auth/sso/start/route");
+    const { GET: keluar } = await import("@/app/auth/sso/logout/route");
+    app = { proxy, GET, POST, rute: { "/auth/sso/start": mulai, "/auth/sso/logout": keluar } };
     // Diimpor di sini: kompilasi pertama halaman bisa melewati batas waktu satu tes.
     ({ default: Home } = await import("@/app/page"));
 
@@ -72,6 +74,7 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
 
   afterEach(() => {
     setSystemTime();
+    accounts.keadaan.macet = false;
   });
 
   afterAll(async () => {
@@ -293,6 +296,207 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
       });
       expect((await peramban.sesi()).user.role).toBe(peran);
     }
+
+    setSystemTime(new Date(mulai.getTime() + 12 * JAM));
+    expect(await peramban.sesi()).toBeNull();
+  });
+
+  /** Ikuti pengalihan `/login` → `/auth/sso/start` sampai alamat authorize di Accounts. */
+  async function keAccounts(p: Peramban, path: string): Promise<URL> {
+    const lokasi = tujuan(await p.minta(path));
+    return new URL(lokasi.startsWith("/auth/sso/start") ? tujuan(await p.minta(lokasi)) : lokasi);
+  }
+  const senyap = (next?: string) => `/auth/sso/start?mode=silent${next ? `&next=${encodeURIComponent(next)}` : ""}`;
+  const keLogin = (next: string, galat?: string) =>
+    `/login?${new URLSearchParams({ ...(galat && { sso_error: galat }), next })}`;
+
+  it.each(["/saya", "/dashboard", "/layanan/antrean?status=BARU"])(
+    "pemilik sesi Accounts yang membuka %s langsung tiba di sana", async (halaman) => {
+      const { pegawaiId } = await buatPegawai();
+      const login = tujuan(await peramban.minta(halaman));
+      expect(login).toBe(`/login?callbackUrl=${encodeURIComponent(halaman)}`);
+      const url = await keAccounts(peramban, login);
+      expect(url.searchParams.get("prompt")).toBe("none");
+
+      expect(tujuan(await peramban.minta(accounts.approve(url, klaim(pegawaiId)).href))).toBe(halaman);
+      expect(await peramban.minta(halaman)).toBeNull();
+    }
+  );
+
+  it("belum masuk di Accounts: berhenti bersih di /login dan tidak memeriksa lagi selama 60 detik", async () => {
+    const mulai = new Date();
+    setSystemTime(mulai);
+    expect(tujuan(await peramban.minta("/login"))).toBe(senyap());
+    const url = accounts.tolak(await keAccounts(peramban, "/login"), "login_required");
+
+    expect(tujuan(await peramban.minta(url.href))).toBe("/login");
+    expect(await peramban.minta("/login")).toBeNull();
+    setSystemTime(new Date(mulai.getTime() + 61_000));
+    expect(tujuan(await peramban.minta("/login"))).toBe(senyap());
+  });
+
+  it.each([
+    ["login_required", undefined],
+    ["interaction_required", undefined],
+    ["access_denied", "sso_denied"],
+  ] as const)("%s membawa next kembali ke halaman masuk", async (galat, kode) => {
+    const url = accounts.tolak(await keAccounts(peramban, senyap("/saya")), galat);
+    const lokasi = tujuan(await peramban.minta(url.href));
+
+    expect(lokasi).toBe(keLogin("/saya", kode));
+    expect(await peramban.minta(lokasi)).toBeNull();
+    expect(await peramban.sesi()).toBeNull();
+  });
+
+  it("hanya navigasi dokumen mode silent yang memakai prompt=none", async () => {
+    const redirect = await keAccounts(peramban, "/auth/sso/start");
+    expect(redirect.searchParams.has("prompt")).toBe(false);
+    expect((await peramban.minta("/auth/sso/start", { headers: { "sec-fetch-dest": "empty" } }))!.status).toBe(204);
+  });
+
+  it.each(["https://jahat.example/x", "//jahat.example", "/\\jahat.example", "/.//jahat.example", "/login", "/auth/sso/logout"])(
+    "tujuan %s ditolak", async (next) => {
+      const { pegawaiId } = await buatPegawai();
+      const url = accounts.approve(await keAccounts(peramban, senyap(next)), klaim(pegawaiId));
+      expect(tujuan(await peramban.minta(url.href))).toBe("/");
+    }
+  );
+
+  it("pegawai tidak layak ditolak dengan next terbawa", async () => {
+    const { pegawaiId } = await buatPegawai("PENSIUN");
+    const url = accounts.approve(await keAccounts(peramban, senyap("/saya")), klaim(pegawaiId));
+    expect(tujuan(await peramban.minta(url.href))).toBe(keLogin("/saya", "no_access"));
+  });
+
+  it("mengulang satu kali setelah cookie state dan PKCE kedaluwarsa", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const mulai = new Date();
+    setSystemTime(mulai);
+    const url = accounts.approve(await keAccounts(peramban, "/auth/sso/start?next=%2Fsaya"), klaim(pegawaiId));
+    setSystemTime(new Date(mulai.getTime() + 29 * 60_000));
+    const ulang = new URL(tujuan(await peramban.minta(url.href)));
+
+    expect(ulang.origin).toBe(accounts.origin);
+    expect(tujuan(await peramban.minta(accounts.approve(ulang, klaim(pegawaiId)).href))).toBe("/saya");
+    expect((await peramban.sesi()).user.pegawaiId).toBe(pegawaiId);
+  });
+
+  it("berhenti di halaman masuk pada kegagalan kedua, termasuk tanda tangan ID token salah", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const { privateKey } = await generateKeyPair("RS256");
+    const palsu = async (url: URL) =>
+      tujuan(await peramban.minta(accounts.approve(url, klaim(pegawaiId), privateKey).href));
+    const ulang = new URL(await palsu(await keAccounts(peramban, senyap("/saya"))));
+    expect(ulang.searchParams.get("prompt")).toBe("none");
+
+    expect(await palsu(ulang)).toBe(keLogin("/saya", "sso_denied"));
+    expect(await peramban.sesi()).toBeNull();
+  });
+
+  it("dua tab yang masuk bersamaan sama-sama masuk", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const buka = () => keAccounts(peramban, senyap("/saya"));
+    const pertama = accounts.approve(await buka(), klaim(pegawaiId));
+    const kedua = accounts.approve(await buka(), klaim(pegawaiId));
+    const hasil = tujuan(await peramban.minta(pertama.href));
+    const ulang = accounts.approve(new URL(hasil), klaim(pegawaiId));
+    expect(tujuan(await peramban.minta(ulang.href))).toBe("/saya");
+    // State tab kedua sudah tertimpa, tetapi peramban sudah punya sesi.
+    expect(tujuan(await peramban.minta(kedua.href))).toBe("/saya");
+  });
+
+  it.each([
+    ["discovery", true, "/auth/sso/start?next=%2Fsaya"],
+    ["penukaran kode", "/token", null],
+    ["JWKS", "/jwks", null],
+  ] as const)("Accounts macet saat %s: kembali ke halaman masuk dalam 5 detik", async (_nama, macet, mulai) => {
+    const { pegawaiId } = await buatPegawai();
+    // Simpanan kunci JWKS di aplikasi habis setelah 10 menit; tes lain mencatatnya dengan jam yang dimajukan.
+    setSystemTime(new Date(Date.now() + 48 * JAM));
+    const url = mulai ? null : accounts.approve(await keAccounts(peramban, senyap("/saya")), klaim(pegawaiId));
+    accounts.keadaan.macet = macet;
+    const awal = performance.now();
+
+    expect(tujuan(await peramban.minta(url?.href ?? mulai!))).toBe(keLogin("/saya", "sso_unavailable"));
+    expect(performance.now() - awal).toBeLessThan(5000);
+  }, 10_000);
+
+  const SESUDAH = "/login?logged_out=1";
+
+  it("keluar mengakhiri sesi Menara dan Accounts tanpa langsung masuk lagi", async () => {
+    const { pegawaiId } = await buatPegawai();
+    await masukSso(peramban, klaim(pegawaiId));
+    const url = new URL(tujuan(await peramban.minta("/auth/sso/logout")));
+
+    expect(url.origin + url.pathname).toBe(`${accounts.origin}/api/auth/oauth2/end-session`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      id_token_hint: accounts.idTokens.at(-1)!,
+      post_logout_redirect_uri: ORIGIN + SESUDAH,
+    });
+    expect(await peramban.sesi()).toBeNull();
+    expect(await peramban.minta(SESUDAH)).toBeNull();
+  });
+
+  it("keluar tanpa sesi SSO yang masih berlaku hanya mengakhiri sesi lokal", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const mulai = new Date();
+    setSystemTime(mulai);
+    await masukSso(peramban, klaim(pegawaiId));
+    setSystemTime(new Date(mulai.getTime() + 12 * JAM));
+    expect(tujuan(await peramban.minta("/auth/sso/logout"))).toBe(SESUDAH);
+    expect(tujuan(await peramban.minta("/auth/sso/logout"))).toBe(SESUDAH);
+  });
+
+  it("keluar tidak bisa dipicu situs lain atau prefetch", async () => {
+    const { pegawaiId } = await buatPegawai();
+    await masukSso(peramban, klaim(pegawaiId));
+    const asing: Record<string, string>[] = [
+      { "sec-fetch-site": "cross-site" },
+      { "sec-fetch-site": "", referer: "https://situs-lain.example/" },
+    ];
+    for (const headers of asing) {
+      expect(tujuan(await peramban.minta("/auth/sso/logout", { headers }))).toBe("/");
+    }
+    const prefetch = await peramban.minta("/auth/sso/logout", { headers: { "sec-fetch-dest": "empty" } });
+    expect(prefetch!.status).toBe(204);
+    expect((await peramban.sesi()).user.pegawaiId).toBe(pegawaiId);
+
+    const headers = { "sec-fetch-site": "", referer: `${ORIGIN}/dashboard` };
+    expect(tujuan(await peramban.minta("/auth/sso/logout", { headers }))).toContain("/end-session?");
+  });
+
+  it("/login dengan sesi yang masih layak mengalihkan ke tujuan atau beranda peran", async () => {
+    const { pegawaiId } = await buatPegawai();
+    await masukSso(peramban, klaim(pegawaiId));
+
+    expect(tujuan(await peramban.minta("/login"))).toBe("/saya");
+    expect(tujuan(await peramban.minta("/login?next=%2Flayanan"))).toBe("/layanan");
+  });
+
+  it("/login menghapus cookie sesi yang sudah gugur, jadi tidak hidup lagi saat akun diaktifkan kembali", async () => {
+    const { pegawaiId, userId } = await buatPegawai();
+    await masukSso(peramban, klaim(pegawaiId));
+    await prisma.user.update({ where: { id: userId }, data: { isActive: false } });
+
+    expect(await peramban.minta("/login?callbackUrl=%2Fdashboard")).toBeNull();
+    expect(peramban.cookie()).not.toContain("session-token");
+
+    await prisma.user.update({ where: { id: userId }, data: { isActive: true } });
+    expect(await peramban.sesi()).toBeNull();
+    expect((await peramban.minta("/api/v1/notifikasi"))!.status).toBe(401);
+  });
+
+  it("klien tidak bisa memperpanjang batas 12 jam lewat POST /api/auth/session", async () => {
+    const { pegawaiId } = await buatPegawai();
+    const mulai = new Date();
+    setSystemTime(mulai);
+    await masukSso(peramban, klaim(pegawaiId));
+    const jauh = mulai.getTime() + 99 * JAM;
+    const { csrfToken } = await (await peramban.minta("/api/auth/csrf"))!.json();
+    const res = await peramban.minta("/api/auth/session", {
+      method: "POST", body: JSON.stringify({ csrfToken, data: { ssoExpiresAt: jauh, user: { ssoExpiresAt: jauh } } }),
+    });
+    expect((await res!.json()).user.pegawaiId).toBe(pegawaiId);
 
     setSystemTime(new Date(mulai.getTime() + 12 * JAM));
     expect(await peramban.sesi()).toBeNull();

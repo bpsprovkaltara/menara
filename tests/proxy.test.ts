@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { hoisted } from "./helpers/bun-compat";
 import { NextRequest } from "next/server";
+import { Glob } from "bun";
 
 const authMock = hoisted(() => vi.fn());
 vi.mock("@/infrastructure/auth", () => ({ auth: authMock }));
@@ -83,7 +84,18 @@ describe("proxy /api/v1 dan /dashboard", () => {
 });
 
 describe("proxy config", () => {
-  it("matcher mencakup tiga area yang digerbang", () => {
-    expect(config.matcher).toEqual(["/dashboard/:path*", "/api/v1/:path*", "/api/internal/:path*"]);
+  it("matcher mencakup API, /login, dan setiap halaman (dashboard)", () => {
+    const halaman = [...new Glob("**/page.tsx").scanSync("src/app/(dashboard)")].map(
+      (berkas) => berkas.replace(/\([^)]*\)\//g, "").split("/")[0],
+    );
+    expect(new Set(config.matcher)).toEqual(
+      new Set(["/api/v1/:path*", "/api/internal/:path*", "/login", ...halaman.map((h) => `/${h}/:path*`)]),
+    );
+  });
+
+  it("saat SSO mati, halaman selain /dashboard diteruskan tanpa memeriksa sesi", async () => {
+    const res = await proxy(req("/saya"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(authMock).not.toHaveBeenCalled();
   });
 });

@@ -18,8 +18,13 @@ export async function startFakeAccounts() {
   const origin = `http://127.0.0.1:${server.port}`;
   const issuer = `${origin}/api/auth`;
 
+  /** `macet`: `true` menggantung semua alamat, string hanya alamat yang berakhiran itu. */
+  const keadaan: { macet: boolean | string } = { macet: false };
+
   async function handle(req: Request): Promise<Response> {
     const { pathname } = new URL(req.url);
+    const { macet } = keadaan;
+    if (macet === true || (macet && pathname.endsWith(macet))) await new Promise<never>(() => {});
     if (pathname === "/api/auth/.well-known/openid-configuration") {
       return Response.json({
         issuer,
@@ -72,5 +77,13 @@ export async function startFakeAccounts() {
     return url;
   }
 
-  return { origin, idTokens, approve, stop: () => server.stop(true) };
+  /** Accounts menolak: kembalikan URL callback berisi `error`. */
+  function tolak(authorizeUrl: URL, galat: string): URL {
+    const url = new URL(authorizeUrl.searchParams.get("redirect_uri")!);
+    url.searchParams.set("error", galat);
+    url.searchParams.set("state", authorizeUrl.searchParams.get("state") ?? "");
+    return url;
+  }
+
+  return { origin, idTokens, keadaan, approve, tolak, stop: () => server.stop(true) };
 }

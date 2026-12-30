@@ -20,7 +20,7 @@ Deployment guidance records `main` as the production branch. Confirm the staging
 | `NEXTAUTH_URL` | Public URL for the environment, using port 3002 in development, port 3001 for start/image, and the HTTPS domain in production. |
 | `AUTH_TRUST_HOST` | Set to `true` behind the production reverse proxy. |
 | `ACCOUNTS_SSO_ENABLED` | Optional, off by default. Only the literal `true` adds the Accounts OIDC provider. Restart after changing it. |
-| `ACCOUNTS_URL` / `ACCOUNTS_CLIENT_ID` / `ACCOUNTS_CLIENT_SECRET` | Required when SSO is on. Accounts origin without a trailing slash, client `menara`, and its secret. Register `<NEXTAUTH_URL>/api/auth/callback/accounts` as the callback. |
+| `ACCOUNTS_URL` / `ACCOUNTS_CLIENT_ID` / `ACCOUNTS_CLIENT_SECRET` | Required when SSO is on. Accounts origin without a trailing slash, client `menara`, and its secret. Register `<NEXTAUTH_URL>/api/auth/callback/accounts` as the callback and `<NEXTAUTH_URL>/login` as the post-logout address (Menara sends it with `?logged_out=1`). |
 | `INTERNAL_API_KEY` | Legacy integration secret. Generate with `openssl rand -hex 32`. New consumers use a Bearer ApiClient. |
 | `KINARA_BASE_URL` / `KINARA_SYNC_API_KEY` | Optional team Sync API URL and Bearer key scoped to `tim:read`. If either is empty, team sync makes no outbound call and `/sistem/sinkronisasi-tim` shows that it has not been configured. Create the key in Kinara. |
 | `NEW_REMINDER_BASE_URL` / `NEW_REMINDER_API_KEY` / `NEW_REMINDER_WEBHOOK_SECRET` | Optional. Turn on WhatsApp messages to ticket owners. If any is empty, or the URL is not HTTPS, no message is recorded or sent and `/sistem/pesan-wa` says so. See [setup](#ticket-whatsapp-messages). |

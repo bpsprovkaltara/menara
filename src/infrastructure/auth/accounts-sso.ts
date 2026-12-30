@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createRemoteJWKSet, customFetch as jwksFetch, jwksCache, jwtVerify, type JWKSCacheInput } from "jose";
 import { customFetch, type User } from "next-auth";
 import type { OIDCConfig } from "next-auth/providers";
@@ -7,9 +8,35 @@ export const isAccountsSsoEnabled = () => process.env.ACCOUNTS_SSO_ENABLED === "
 
 const issuer = () => `${process.env.ACCOUNTS_URL}/api/auth`;
 
-/** Batas tiap panggilan ke Accounts (discovery, token, JWKS). */
-const accountsFetch = (url: RequestInfo | URL, init?: RequestInit) =>
-  fetch(url, { ...init, signal: AbortSignal.timeout(4000) });
+/** Penanda bahwa pemeriksaan senyap baru saja dicoba; mencegah pengalihan berulang. */
+export const SSO_PROBE_COOKIE = "sso_probe";
+
+/** Batas seluruh panggilan ke Accounts dalam satu permintaan; pengguna menunggu paling lama 5 detik. */
+const TIMEOUT_MS = 4000;
+
+type AccountsCalls = { signal: AbortSignal; unavailable: boolean };
+const currentCalls = new AsyncLocalStorage<AccountsCalls>();
+
+/** Jalankan satu permintaan masuk dengan batas waktu bersama. */
+export function withAccountsDeadline<T>(run: () => Promise<T>): Promise<T> {
+  return currentCalls.run({ signal: AbortSignal.timeout(TIMEOUT_MS), unavailable: false }, run);
+}
+
+/** Accounts macet, terputus, atau menjawab 5xx selama permintaan ini. Auth.js menyamakannya dengan galat lain. */
+export const isAccountsUnavailable = () => !!currentCalls.getStore()?.unavailable;
+
+async function accountsFetch(url: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const calls = currentCalls.getStore();
+  try {
+    const res = await fetch(url, { ...init, signal: calls?.signal ?? AbortSignal.timeout(TIMEOUT_MS) });
+    await res.clone().arrayBuffer(); // Isi yang macet juga gangguan.
+    if (calls && res.status >= 500) calls.unavailable = true;
+    return res;
+  } catch (error) {
+    if (calls) calls.unavailable = true;
+    throw error;
+  }
+}
 
 /** Provider OIDC Accounts sesuai kontrak SSO lintas aplikasi. */
 export function accountsProvider(): OIDCConfig<Record<string, unknown>> {
