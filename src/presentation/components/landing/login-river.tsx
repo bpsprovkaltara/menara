@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense } from "react";
+import { LoginDusk } from "./login-dusk";
 import { useSmoothWebGL } from "./use-webgl";
 
 const River = lazy(() => import("./river"));
@@ -18,6 +19,7 @@ export function LoginRiver() {
           className="absolute inset-0 size-full object-cover lg:portrait:object-[30%_50%]"
         />
       </picture>
+      {ready === false && <LoginDusk />}
       <Suspense>{ready && <River />}</Suspense>
     </>
   );

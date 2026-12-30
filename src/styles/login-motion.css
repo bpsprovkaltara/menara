@@ -1,0 +1,105 @@
+/*
+ * Gerak ringan halaman login untuk komputer tanpa kartu grafis (`login-dusk.tsx`).
+ * Hanya transform dan opacity, dan `steps()` membatasinya ke 20 gambar per detik supaya prosesor tetap lega untuk proses login.
+ */
+.login-dusk {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-dusk {
+    position: absolute;
+    inset: 0;
+    display: block;
+    container-type: size;
+    pointer-events: none;
+  }
+  /* Bingkai ini menempati tempat yang sama dengan gambar lebar `object-cover` 1980x898 di bawahnya. */
+  .login-dusk > div {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100cqw, 100cqh * 1980 / 898);
+    aspect-ratio: 1980 / 898;
+    translate: -50% -50%;
+  }
+  .login-dusk span {
+    position: absolute;
+    border-radius: 50%;
+    translate: -50% -50%;
+  }
+  .login-dusk .sun {
+    top: 55.5%;
+    left: 35.7%;
+    width: 26%;
+    aspect-ratio: 1;
+    background: radial-gradient(closest-side, rgb(255 214 130 / 60%), rgb(255 170 80 / 25%) 45%, transparent);
+    animation: login-sun 4s steps(80) infinite alternate;
+  }
+  .login-dusk .cloud {
+    aspect-ratio: 9;
+    background: radial-gradient(closest-side, rgb(255 176 104 / 42%), transparent);
+    animation: login-drift 18s steps(360) infinite alternate;
+  }
+  .login-dusk .mist {
+    aspect-ratio: 5;
+    background: radial-gradient(closest-side, rgb(240 160 110 / 50%), transparent);
+    animation: login-drift 14s steps(280) infinite alternate;
+  }
+  .login-dusk .glint {
+    aspect-ratio: 16;
+    background: radial-gradient(closest-side, rgb(255 226 170 / 90%), transparent);
+    animation: login-glint 4s steps(40) infinite;
+  }
+  .login-dusk .lamp {
+    aspect-ratio: 1;
+    background: radial-gradient(closest-side, rgb(255 214 120 / 85%), transparent);
+    animation: login-lamp 2s steps(40) infinite alternate;
+  }
+}
+/* Gambar tegak adalah potongan pemandangan yang sama, 1,214 kali lebih besar dan bergeser 739 piksel ke kiri. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 64rem) and (max-aspect-ratio: 1/1) {
+  .login-dusk > div {
+    --width: max(100cqw, 100cqh * 1013 / 1348);
+    top: calc(50cqh - 0.494 * var(--width));
+    left: calc(30cqw - 1.186 * var(--width));
+    width: calc(2.373 * var(--width));
+    translate: none;
+  }
+}
+@keyframes login-sun {
+  from {
+    opacity: 0.2;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+@keyframes login-drift {
+  from {
+    transform: translateX(-22%);
+  }
+  to {
+    transform: translateX(22%);
+  }
+}
+@keyframes login-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(-14%) scaleX(0.6);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateX(14%);
+  }
+}
+@keyframes login-lamp {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
