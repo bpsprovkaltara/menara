@@ -75,6 +75,10 @@ Color channels such as `211 58% 24%` are stored as raw HSL. Use `hsl(var(--token
 | `--amber-50` … `--amber-900` | `48 100% 96%` → `22 78% 26%` | Accents, active states, focus |
 | `--warm-50/100/200` | `30 33% 97%`, `30 29% 94%`, `30 20% 88%` | Canvas, sunken surface, dividers |
 
+### Logo
+
+The logo takes its color from the landing page scene, in two versions with the same shape: terracotta `#9A3412` on light backgrounds (`public/logos/menara_lg.svg`) and apricot `#F2A35B` on dark ones, meaning the landing hero and the navy sidebar (`menara_lg_latar_gelap.svg`, `menara_sm_latar_gelap.svg`). `src/app/icon.svg` switches between the two with the browser's color scheme; `favicon.ico`, the fallback, uses one tone in between, `#D36933`.
+
 ### Warm hero scale
 
 <a id="skala-hero-hangat"></a>
