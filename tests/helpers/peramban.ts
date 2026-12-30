@@ -69,10 +69,13 @@ export class Peramban {
       });
     // `auth()` di proxy dan server component membaca cookie lewat `next/headers`.
     cookiePermintaan = this.cookie();
-    const gerbang = await this.app.proxy(buat());
-    this.simpan(gerbang);
-    if (!gerbang.headers.has("x-middleware-next")) return gerbang;
     const { pathname } = new URL(path, ORIGIN);
+    // Matcher `src/proxy.ts` hanya mencakup halaman, bukan API atau rute `/auth`.
+    if (!/^\/(api|auth)\//.test(pathname)) {
+      const gerbang = await this.app.proxy(buat());
+      this.simpan(gerbang);
+      if (!gerbang.headers.has("x-middleware-next")) return gerbang;
+    }
     const auth = init.method === "POST" ? this.app.POST : this.app.GET;
     const handler = this.app.rute?.[pathname] ?? (pathname.startsWith("/api/auth/") ? auth : null);
     if (!handler) return null;

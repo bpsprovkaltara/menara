@@ -19,7 +19,7 @@ Deployment guidance records `main` as the production branch. Confirm the staging
 | `NEXTAUTH_SECRET` | Required stable secret. Generate with `openssl rand -base64 32`. |
 | `NEXTAUTH_URL` | Public URL for the environment, using port 3002 in development, port 3001 for start/image, and the HTTPS domain in production. |
 | `AUTH_TRUST_HOST` | Set to `true` behind the production reverse proxy. |
-| `ACCOUNTS_SSO_ENABLED` | Optional, off by default. Only the literal `true` adds the Accounts OIDC provider and switches `/login` to SSO-first. Recreate/restart the container after changing it. |
+| `ACCOUNTS_SSO_ENABLED` | Optional, off by default. Only the literal `true` adds the Accounts OIDC provider and switches `/login` to SSO-first. Recreate the container after changing it (`docker compose up -d --no-deps app`); `docker compose restart` keeps the old value. |
 | `ACCOUNTS_URL` / `ACCOUNTS_CLIENT_ID` / `ACCOUNTS_CLIENT_SECRET` | Required when SSO is on. Accounts origin without a trailing slash, client `menara`, and its secret. Register `<NEXTAUTH_URL>/api/auth/callback/accounts` as the callback and `<NEXTAUTH_URL>/login` as the post-logout address (Menara sends it with `?logged_out=1`). |
 | `ACCOUNTS_ALLOW_PASSWORD_LOGIN` | Optional, defaults to `true` when unset. Only applies while `ACCOUNTS_SSO_ENABLED=true`. `true` allows all active password accounts; `emergency_only` rejects accounts linked to an employee (`pegawaiId != null`) and allows only unlinked break-glass admin accounts. Any other value rejects all password logins. Every successful password login while SSO is on writes an `AuditLog` row (`catatan: "emergency_local_login"`). |
 | `INTERNAL_API_KEY` | Legacy integration secret. Generate with `openssl rand -hex 32`. New consumers use a Bearer ApiClient. |
@@ -152,13 +152,13 @@ Record the last healthy revision or image, verify schema compatibility, redeploy
 
 ### Accounts SSO rollback and password reset
 
-Turning off Accounts SSO (`ACCOUNTS_SSO_ENABLED=false` followed by recreating or restarting the container) immediately returns `/login` to local email/password sign-in without a database rollback. Open SSO sessions remain valid until their 12-hour limit.
+Turning off Accounts SSO (`ACCOUNTS_SSO_ENABLED=false` followed by `docker compose up -d --no-deps app`; `docker compose restart` does not reread the env file) immediately returns `/login` to local email/password sign-in without a database rollback. Open SSO sessions remain valid until their 12-hour limit.
 
 Before enabling `ACCOUNTS_ALLOW_PASSWORD_LOGIN=emergency_only`, confirm that at least one active local `SUPER_ADMIN` without an employee link (`pegawaiId = null`) can sign in via `/login?local=1` (*Akses admin darurat*).
 
 Disabling SSO does **not** give a known password to accounts that were created automatically (via employee creation, Excel import, or `backfill-akun-pegawai`), because those accounts were provisioned with random password hashes that nobody knows. Prepare passwords before rolling back SSO:
 
-1. **Linked employee accounts:** an `ADMIN` or `SUPER_ADMIN` sets a new password per employee from **Sistem → Pengguna** (`/sistem/pengguna` → **Kelola** → **Reset password**) or the employee's detail page (`/pegawai/<id>`). Each reset is recorded in `AuditLog`. Menara has no bulk password reset flow, so plan individual resets or communicate a window before disabling SSO.
+1. **Linked employee accounts:** only a `SUPER_ADMIN` can set a new password, per employee, from **Sistem → Pengguna** (`/sistem/pengguna` → **Kelola** → **Reset password**). Each reset is recorded in `AuditLog`. Menara has no bulk password reset flow, so plan individual resets or communicate a window before disabling SSO.
 2. **Unlinked break-glass admin accounts (`pegawaiId = null`):** if no admin knows the break-glass password, use the operator-only database recovery procedure in [Recovery](#recovery) (backup, change audit, and bcrypt cost 12 hash) before disabling SSO.
 
 ## Incident playbook

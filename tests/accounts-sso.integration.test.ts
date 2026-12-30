@@ -229,7 +229,6 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
 
     setSystemTime(new Date(mulai.getTime() + 12 * JAM));
     expect(tujuan(await peramban.minta("/dashboard"))).toBe("/login?callbackUrl=%2Fdashboard");
-    expect((await peramban.minta("/api/v1/notifikasi"))!.status).toBe(401);
     await expect(peramban.jalankan(requireSession)).rejects.toThrow(AuthenticationError);
     await expect(peramban.jalankan(requirePageSession)).rejects.toMatchObject({ digest: expect.stringContaining("/login") });
     expect(await peramban.sesi()).toBeNull();
@@ -499,7 +498,6 @@ describeRunIf(databaseUrl)("masuk SSO Accounts (DB uji)", () => {
 
     await prisma.user.update({ where: { id: userId }, data: { isActive: true } });
     expect(await peramban.sesi()).toBeNull();
-    expect((await peramban.minta("/api/v1/notifikasi"))!.status).toBe(401);
   });
 
   it("klien tidak bisa memperpanjang batas 12 jam lewat POST /api/auth/session", async () => {
