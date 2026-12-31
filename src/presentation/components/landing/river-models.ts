@@ -141,28 +141,3 @@ export function officeGeometry(hip: boolean) {
   );
   return geometry;
 }
-
-/** Ketinting: lambung panjang dan ramping, haluan dan buritan sedikit naik. */
-export function boatGeometry(long: number) {
-  const points: number[] = [];
-  const rows = 18;
-  const ring = (at: number) => {
-    const t = at / rows;
-    const x = (t - 0.5) * long;
-    const half = 0.85 * Math.sin(Math.PI * Math.min(0.985, t * 0.93 + 0.055)) ** 0.7;
-    const rim = 0.62 + 1.0 * Math.abs(2 * t - 1) ** 3.5;
-    return [
-      [x, rim, -half],
-      [x, rim - 0.78, 0],
-      [x, rim, half],
-    ];
-  };
-  for (let at = 0; at < rows; at++) {
-    const [a, b, c] = ring(at);
-    const [d, e, f] = ring(at + 1);
-    points.push(...[a, b, d, d, b, e, b, c, e, e, c, f, a, d, c, c, d, f].flat());
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-  return geometry;
-}
