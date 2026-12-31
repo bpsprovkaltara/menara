@@ -1,6 +1,6 @@
 /**
- * Fitur `dashboard-hero`: hero dashboard ADMIN tanpa deret aksi cepat; chip
- * cakupan aktif ditandai warna (aria-pressed), tanpa ikon centang.
+ * Fitur `dashboard-hero`: enam bagian dashboard ADMIN dan kontrol cakupan
+ * (aria-pressed, tanpa ikon centang) yang menyaring kartu jabatan.
  */
 import path from "node:path";
 import { expect, test } from "@playwright/test";
@@ -12,14 +12,25 @@ test("dashboard-hero: tanpa aksi cepat, chip aktif tanpa centang", async ({ page
   const bukti = new Bukti("dashboard-hero");
   await page.goto("/dashboard");
   const cakupan = page.getByRole("group", { name: "Cakupan data" });
-  const semua = cakupan.getByRole("button", { name: "Seluruh Kalimantan Utara" });
+  const semua = cakupan.getByRole("button", { name: "Seluruh Kaltara" });
   await expect(semua).toHaveAttribute("aria-pressed", "true");
   await expect(semua.locator("svg")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Aksi cepat" })).toHaveCount(0);
+  for (const nama of [
+    "pejabat fungsional",
+    "Perlu tindakan",
+    "Usia dan jenis kelamin",
+    /^Kebutuhan pegawai menurut ABK/,
+    /^Agenda enam bulan ke depan/,
+    /^Aktivitas terakhir/,
+  ]) {
+    await expect(page.getByRole("region", { name: nama })).toBeVisible();
+  }
   await bukti.layar(page, "01-hero");
 
   await cakupan.getByRole("button", { name: /Malinau/ }).click();
   await expect(cakupan.getByRole("button", { name: /Malinau/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "pejabat fungsional" })).toContainText("di Malinau");
   await bukti.layar(page, "02-hero-malinau");
 });
 

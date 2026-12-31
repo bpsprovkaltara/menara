@@ -1,71 +1,46 @@
-"use client";
+import { Card } from "@/presentation/components/ui/card";
+import { cn } from "@/presentation/lib/utils";
+import type { AgendaBulan } from "./dashboard-presenters";
 
-import type { ReactNode } from "react";
-import { Award, Palmtree } from "lucide-react";
-import { SectionCard } from "@/presentation/components/patterns/section-card";
-import type { AgendaKepegawaianResult } from "@/core/use-cases/dashboard/AgendaKepegawaian";
+const MAKS_ACARA = 3;
 
-function AgendaMiniCard({
-  title,
-  icon,
-  item,
-  emptyText,
-}: {
-  title: string;
-  icon: ReactNode;
-  item: { count: number; namaTeratas: string[] };
-  emptyText: string;
-}) {
+/** Pensiun dan periode kenaikan pangkat enam bulan ke depan, per bulan. */
+export function AgendaSection({ bulan, cakupan }: { bulan: AgendaBulan[]; cakupan: string }) {
   return (
-    <div className="p-1 sm:p-2">
-      <div className="flex items-center gap-2 text-sm font-medium text-content-primary">
-        {icon}
-        {title}
-      </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-content-primary">
-        {item.count}
-      </p>
-      {item.namaTeratas.length > 0 ? (
-        <ul className="mt-2 space-y-0.5 text-xs text-content-secondary">
-          {item.namaTeratas.map((nama) => (
-            <li key={nama} className="truncate">
-              {nama}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-xs text-content-tertiary">{emptyText}</p>
-      )}
-    </div>
-  );
-}
-
-/**
- * "Apa yang akan datang?" — dari kondisi sekarang (komposisi) mengalir ke
- * agenda dekat: kenaikan pangkat ≤3 bulan & pensiun ≤6 bulan.
- */
-export function AgendaSection({ agenda }: { agenda: AgendaKepegawaianResult }) {
-  return (
-    <div>
-      <SectionCard
-        title="Agenda Kepegawaian"
-        description="Yang akan datang dalam waktu dekat"
-      >
-        <div className="grid grid-cols-1 divide-y divide-border-default sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-          <AgendaMiniCard
-            title="Naik Pangkat ≤ 3 Bulan"
-            icon={<Award className="h-4 w-4 text-feedback-success" />}
-            item={agenda.kenaikanPangkat}
-            emptyText="Tidak ada pegawai yang layak naik pangkat dalam 3 bulan ke depan."
-          />
-          <AgendaMiniCard
-            title="Pensiun ≤ 6 Bulan"
-            icon={<Palmtree className="h-4 w-4 text-feedback-warning" />}
-            item={agenda.pensiun}
-            emptyText="Tidak ada pegawai yang memasuki masa pensiun dalam 6 bulan ke depan."
-          />
-        </div>
-      </SectionCard>
-    </div>
+    <Card variant="surface" className="p-4 sm:px-6 sm:py-5" role="region" aria-labelledby="dash-agenda">
+      <h2 id="dash-agenda" className="text-[15px] font-semibold">
+        Agenda enam bulan ke depan
+        <span className="ml-1.5 text-xs font-normal text-content-secondary">{cakupan}</span>
+      </h2>
+      <ol className="mt-4 grid sm:grid-flow-col sm:auto-cols-fr">
+        {bulan.map((b) => (
+          <li
+            key={b.key}
+            className={cn(
+              "min-w-0 border-t py-2 max-sm:grid max-sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:border-t-2 sm:pr-2.5 sm:pt-2.5",
+              b.acara.length ? "border-border-subtle sm:border-content-primary" : "border-border-subtle",
+            )}
+          >
+            <p className="text-[13px] text-content-secondary">{b.label}</p>
+            {b.acara.length === 0 ? (
+              <p className="text-xs text-content-secondary sm:mt-2">Tidak ada agenda</p>
+            ) : (
+              <ul className="space-y-2 sm:mt-2">
+                {b.acara.slice(0, MAKS_ACARA).map((a) => (
+                  <li key={a.key} className="text-[13px] leading-snug">
+                    <p className="font-semibold">{a.judul}</p>
+                    <p className="tabular-nums">{a.tanggal}</p>
+                    <p className="break-words text-xs text-content-secondary">{a.rincian}</p>
+                  </li>
+                ))}
+                {b.acara.length > MAKS_ACARA && (
+                  <li className="text-xs text-content-secondary">+{b.acara.length - MAKS_ACARA} lainnya</li>
+                )}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+    </Card>
   );
 }

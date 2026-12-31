@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/presentation/lib/utils";
 import { labelSingkatSatker } from "@/shared/utils/satker";
@@ -15,24 +16,24 @@ export interface SatkerChipItem {
   id: string | null;
   nama: string;
   label?: string;
+  /** Garis pemisah sesudah item ini (varian `segmen`), mis. setelah Provinsi. */
+  pemisah?: boolean;
 }
 
 /**
  * Deret chip filter Satuan Kerja yang dipakai bersama lintas halaman.
  *
- * Sebelumnya dashboard hero memakai `SatkerChip` lokal (chips besar, gelap) dan
- * halaman list memakai `SelectInput` dropdown di dalam `FilterBar`. Karena
- * hanya ada 7 opsi (Seluruh Kaltara + 6 satker), chips cukup ringkas dan lebih
- * scannable: satu komponen ini menggantikan kedua pola itu.
+ * Hanya ada 7 opsi (Seluruh Kaltara + 6 satker), jadi deret tombol lebih
+ * cepat dibaca daripada dropdown.
  *
  * Dua varian visual:
- * - `hero` — dipakai di `DashboardHero`: pill besar (min-h-11), token warm,
- *   ikon centang saat aktif. Sama persis dengan `SatkerChip` lama.
+ * - `segmen` — kontrol segmen terang di kepala dashboard; menggulir mendatar
+ *   di layar sempit.
  * - `page` — dipakai di halaman list: Button DS `size="sm"` (h-8) dengan
  *   `variant default/outline`, bahasa visual yang sama dengan `FilterChips`.
  *
  * Komponen ini murni presentasi: state/navigasi diserahkan ke pemanggil lewat
- * `onSelect`. Hero memakai `useState` lokal; halaman list memakai
+ * `onSelect`. Dashboard memakai `useState` lokal; halaman list memakai
  * `useFilterNavigation` dan meneruskan `navigate({ satkerId })`.
  */
 export function SatkerFilterChips({
@@ -47,34 +48,44 @@ export function SatkerFilterChips({
   items: SatkerChipItem[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  variant?: "hero" | "page";
+  variant?: "segmen" | "page";
   label?: string;
   className?: string;
   /** Satu baris tanpa wrap — induk yang menyediakan scroll horizontal. */
   nowrap?: boolean;
 }) {
-  if (variant === "hero") {
+  if (variant === "segmen") {
     return (
-      <div className={cn("flex min-w-0 flex-wrap gap-2", className)}>
+      <div
+        className={cn(
+          "flex min-w-0 overflow-x-auto rounded-xl bg-surface-sunken p-1 [scrollbar-width:none]",
+          className,
+        )}
+      >
         {items.map((item) => {
           const selected = item.id === selectedId;
           return (
-            <Button
-              key={item.id ?? "semua"}
-              type="button"
-              onClick={() => onSelect(item.id)}
-              aria-pressed={selected}
-              aria-label={item.nama}
-              variant={selected ? "default" : "outline"}
-              className={cn(
-                "min-h-11 shrink-0 rounded-full border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[hsl(var(--warm-accent))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--warm-900))] sm:px-4",
-                selected
-                  ? "border-[hsl(var(--warm-accent))] bg-[hsl(var(--warm-accent))] text-[hsl(var(--warm-950))] hover:bg-[hsl(var(--warm-accent))]/90 active:bg-[hsl(var(--warm-accent))]/80"
-                  : "border-[hsl(var(--warm-cream))]/70 bg-transparent text-[hsl(var(--warm-fg))] hover:border-[hsl(var(--warm-cream))] hover:bg-[hsl(var(--warm-cream))]/10 active:bg-[hsl(var(--warm-cream))]/20",
+            <Fragment key={item.id ?? "semua"}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onSelect(item.id)}
+                aria-pressed={selected}
+                // Nama lengkap hanya bila memuat label yang terlihat (WCAG 2.5.3); "Seluruh Kaltara" tidak.
+                aria-label={item.id === null ? undefined : item.nama}
+                className={cn(
+                  "h-10 shrink-0 rounded-lg px-3 text-[13px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-offset-0",
+                  selected
+                    ? "bg-card font-semibold text-content-primary shadow-sm hover:bg-card"
+                    : "font-medium text-content-secondary hover:text-content-primary",
+                )}
+              >
+                {item.label ?? labelSingkatSatker(item.nama)}
+              </Button>
+              {item.pemisah && (
+                <span aria-hidden className="mx-1 my-2 w-px shrink-0 bg-border-strong" />
               )}
-            >
-              {item.label ?? labelSingkatSatker(item.nama)}
-            </Button>
+            </Fragment>
           );
         })}
       </div>

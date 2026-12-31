@@ -5,6 +5,7 @@
  * dan error domain. Resolver + auth di-mock; render lewat SSR statis.
  */
 
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
 import { hoisted } from "./helpers/bun-compat";
 import { renderPage, searchParamsOf } from "./helpers/render-page";
@@ -20,6 +21,7 @@ const mocks = hoisted(() => ({
   agenda: vi.fn(),
   aktivitas: vi.fn(),
   rekapSelisih: vi.fn(),
+  notifLayanan: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
@@ -45,6 +47,9 @@ vi.mock("@/application/composition/dashboard", () => ({
 }));
 vi.mock("@/application/composition/abk", () => ({
   resolveRekapSelisihUseCase: () => ({ execute: mocks.rekapSelisih }),
+}));
+vi.mock("@/application/composition/layanan", () => ({
+  resolveRingkasanPemberitahuanLayananUseCase: () => ({ execute: mocks.notifLayanan }),
 }));
 // Komponen klien: stub string; props inti diserialisasi untuk assertion kabel.
 vi.mock("../src/app/(dashboard)/sistem/pengguna/user-management", () => ({
@@ -76,20 +81,18 @@ vi.mock("../src/app/(dashboard)/dashboard/dashboard-client", () => ({
   DashboardClient: (p: {
     sapaan: string;
     namaUser: string;
+    cakupan: { nama: string };
     tahunAbk: number | null;
-    pemenuhanPerSatker: Record<string, unknown>;
+    kebutuhan: Array<{ satkerId: string; provinsi: boolean }>;
+    hrefKebutuhan: string;
+    tindakan: ReactNode;
   }) =>
-    `[dash:${p.sapaan}|${p.namaUser}|tahun=${String(p.tahunAbk)}|pemenuhan=${Object.keys(p.pemenuhanPerSatker).join(",")}]`,
-}));
-vi.mock("../src/app/(dashboard)/dashboard/agenda-card", () => ({
-  AgendaSection: ({
-    agenda,
-  }: {
-    agenda: { kenaikanPangkat: { count: number }; pensiun: { count: number } };
-  }) => `[agenda:${agenda.kenaikanPangkat.count}/${agenda.pensiun.count}]`,
-}));
-vi.mock("../src/app/(dashboard)/dashboard/activity-timeline", () => ({
-  ActivityTimeline: ({ items }: { items: unknown[] }) => `[aktivitas:${items.length}]`,
+    createElement(
+      "div",
+      null,
+      `[dash:${p.sapaan}|${p.namaUser}|${p.cakupan.nama}|tahun=${String(p.tahunAbk)}|kebutuhan=${p.kebutuhan.map((k) => `${k.satkerId}:${k.provinsi}`).join(",")}|${p.hrefKebutuhan}]`,
+      p.tindakan,
+    ),
 }));
 
 import LogAuditPage from "../src/app/(dashboard)/sistem/audit/page";
@@ -123,16 +126,26 @@ beforeEach(() => {
   mocks.scopeUntukSession.mockResolvedValue(null);
   mocks.statsSdm.mockResolvedValue(
     okv({
-      satkerList: [{ id: "s-1", name: "BPS Provinsi Kalimantan Utara", kodeBps: "6500" }],
+      satkerList: [{ id: "s-1", name: "BPS Provinsi Kalimantan Utara", kodeBps: "6500", jenisSatker: "PROVINSI" }],
       totalAgregat: satkerAgregat(10),
       perSatker: { "s-1": satkerAgregat(10) },
     }),
   );
   mocks.agenda.mockResolvedValue(
     okv({
-      kenaikanPangkat: { count: 2, namaTeratas: ["Sari Dewi"] },
-      pensiun: { count: 1, namaTeratas: ["Budi Santoso"] },
+      kenaikanPangkat: { count: 2 },
+      pensiun: {
+        count: 1,
+        daftar: [
+          { nama: "Budi Santoso", satker: "BPS Kabupaten Malinau", tanggal: new Date(Date.now() + 40 * 86_400_000) },
+        ],
+      },
+      periodeKp: [],
+      usulanMenunggu: 3,
     }),
+  );
+  mocks.notifLayanan.mockResolvedValue(
+    okv({ items: [{ key: "layanan-antrean", label: "", count: 5, href: "/layanan/antrean" }], total: 5 }),
   );
   mocks.aktivitas.mockResolvedValue(
     okv([
@@ -415,9 +428,13 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.agenda).toHaveBeenCalledWith({ unitKerjaIds: undefined });
     expect(mocks.aktivitas).toHaveBeenCalledTimes(1);
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: undefined });
-    expect(html).toContain("[dash:");
-    expect(html).toContain("[aktivitas:1]");
-    expect(html).toContain("[agenda:2/1]");
+    expect(mocks.notifLayanan).toHaveBeenCalledWith({ userId: "u-1" });
+    expect(html).toContain("|Seluruh Kalimantan Utara|");
+    expect(html).toContain("AK Bulanan Sari Dewi ditambahkan");
+    expect(html).toContain("Budi Santoso, Malinau");
+    for (const href of ["/kenaikan-pangkat/usulan", "/kenaikan-pangkat", "/layanan/antrean"]) {
+      expect(html).toContain(`href="${href}"`);
+    }
   });
 
   it("KEPALA: scope subtree diteruskan ke semua use case, aktivitas tidak diambil", async () => {
@@ -428,7 +445,13 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.agenda).toHaveBeenCalledWith({ unitKerjaIds: ["s-1", "s-2"] });
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: ["s-1", "s-2"] });
     expect(mocks.aktivitas).not.toHaveBeenCalled();
-    expect(html).not.toContain("[aktivitas:");
+    expect(html).not.toContain("Aktivitas terakhir");
+    // Tautan KEPALA tidak boleh mengarah ke halaman khusus ADMIN.
+    expect(html).toContain("|Semua unit Anda|");
+    expect(html).toContain("|/kepala/abk]");
+    expect(html).toContain('href="/kepala/persetujuan"');
+    expect(html).toContain('href="/kepala/pegawai"');
+    expect(html).not.toContain('href="/kenaikan-pangkat');
   });
 
   it("KEPALA scope kosong [] tetap diteruskan sebagai filter kosong (bukan tanpa batas)", async () => {
@@ -439,9 +462,9 @@ describe("DashboardPage (/dashboard)", () => {
     expect(mocks.rekapSelisih).toHaveBeenCalledWith({ satkerIds: [] });
   });
 
-  it("rekap ABK dipetakan ke pemenuhan per satker dan tahun; nama pengguna dipakai", async () => {
+  it("rekap ABK dipetakan ke kebutuhan per satker, tingkat, dan tahun; nama pengguna dipakai", async () => {
     const html = await renderPage(DashboardPage);
-    expect(html).toContain("|tahun=2026|pemenuhan=s-1]");
+    expect(html).toContain("|tahun=2026|kebutuhan=s-1:true|/perencanaan]");
     expect(html).toContain("|Fachri|");
   });
 
@@ -451,10 +474,10 @@ describe("DashboardPage (/dashboard)", () => {
     expect(html).toContain("|Pengguna|");
   });
 
-  it("sapaan mengikuti jam lokal: pagi, siang, sore, malam", async () => {
+  it("sapaan mengikuti jam WITA: pagi, siang, sore, malam", async () => {
     const jam = (h: number) => {
       const d = new Date();
-      d.setHours(h, 0, 0, 0);
+      d.setUTCHours(h - 8, 0, 0, 0);
       return d;
     };
     const kasus = [

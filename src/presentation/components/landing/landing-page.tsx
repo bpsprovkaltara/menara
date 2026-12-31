@@ -9,7 +9,6 @@ import { cn } from "@/presentation/lib/utils";
 import { useWebGL } from "./use-webgl";
 import map from "./peta.json";
 import Image from "next/image";
-import { KinaraMark } from "./kinara-mark";
 import { enterStep, markLoaded } from "./enter";
 import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from "./motion";
 
@@ -440,12 +439,7 @@ const APPS = [
   {
     name: "Kinara",
     text: "Menerima nama, jabatan, dan unit kerja untuk pengelolaan kinerja.",
-    mark: (
-      <span className="flex items-center gap-2.5 text-navy">
-        <KinaraMark className="h-11 w-11" />
-        <span className="font-(family-name:--font-headline) text-[2rem] leading-none font-semibold">Kinara</span>
-      </span>
-    ),
+    mark: <Image src="/logos/kinara.svg" alt="Kinara" width={141} height={32} className="h-8 w-auto" />,
   },
   {
     name: "Suaraku",

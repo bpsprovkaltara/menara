@@ -1,7 +1,8 @@
 /** Bentuk 3D halaman depan: jumlah atribut dihitung manual, jadi harus cocok dengan titiknya. */
 import { describe, expect, it } from "bun:test";
 import type { BufferGeometry } from "three";
-import { boatGeometry, houseGeometry, officeGeometry } from "../src/presentation/components/landing/river-models";
+import { ketintingGeometry, speedboatGeometry } from "../src/presentation/components/landing/river-boats";
+import { houseGeometry, officeGeometry } from "../src/presentation/components/landing/river-models";
 
 const angka = (g: BufferGeometry, nama: string) => Array.from(g.getAttribute(nama).array);
 
@@ -23,14 +24,29 @@ describe("bentuk halaman depan", () => {
     expect(Math.max(...tinggi(1))).toBeGreaterThan(Math.max(...tinggi(0)));
   });
 
-  it("lambung perahu sepanjang yang diminta, haluan lebih tinggi daripada tengahnya", () => {
-    const g = boatGeometry(9);
+  // Ukuran dalam meter; mesin, poros, dan tiang bendera berada di luar lambung.
+  it.each([
+    ["speedboat", speedboatGeometry, 10, 2.22],
+    ["ketinting", () => ketintingGeometry("#2f8a5b"), 6.5, 0.75],
+  ])("%s seukuran aslinya, haluan lebih tinggi daripada tengah lambung", (_nama, buat, panjang, lebar) => {
+    const g = buat();
     const p = g.getAttribute("position");
     expect(p.count % 3).toBe(0);
-    expect(angka(g, "position").every(Number.isFinite)).toBe(true);
+    expect(angka(g, "paint")).toHaveLength(p.count * 4);
+    expect([...angka(g, "position"), ...angka(g, "normal")].every(Number.isFinite)).toBe(true);
+
     g.computeBoundingBox();
-    expect(g.boundingBox!.max.x - g.boundingBox!.min.x).toBeCloseTo(9);
-    const tepi = (dekat: (x: number) => boolean) => Math.max(...Array.from({ length: p.count }, (_, i) => (dekat(p.getX(i)) ? p.getY(i) : -Infinity)));
-    expect(tepi((x) => x > 4.4)).toBeGreaterThan(tepi((x) => Math.abs(x) < 0.1));
+    const { min, max } = g.boundingBox!;
+    expect(max.x).toBeCloseTo(panjang / 2);
+    expect(max.z - min.z).toBeCloseTo(lebar, 1);
+
+    const titik = Array.from({ length: p.count }, (_, i) => ({
+      x: p.getX(i),
+      y: p.getY(i),
+      z: p.getZ(i),
+    }));
+    const bibir = (dekat: (x: number) => boolean) => Math.max(...titik.flatMap(({ x, y, z }) => (dekat(x) && Math.abs(z) > lebar * 0.49 ? [y] : [])));
+    const haluan = Math.max(...titik.flatMap(({ x, y }) => (x > panjang * 0.495 ? [y] : [])));
+    expect(haluan).toBeGreaterThan(bibir((x) => Math.abs(x) < 0.5));
   });
 });

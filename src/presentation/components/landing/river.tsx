@@ -3,8 +3,27 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { createLoop, type Loop } from "./loop";
-import { drawLeaves, houseGeometry, officeGeometry, boatGeometry } from "./river-models";
-import { skyFragment, landVertex, landFragment, sidingVertex, sidingFragment, treeVertex, treeFragment, houseVertex, houseFragment } from "./river-shaders";
+import { ketintingGeometry, METER, speedboatGeometry } from "./river-boats";
+import { drawLeaves, houseGeometry, officeGeometry } from "./river-models";
+import {
+  boatFragment,
+  boatVertex,
+  flagFragment,
+  flagVertex,
+  houseFragment,
+  houseVertex,
+  landFragment,
+  landVertex,
+  sidingFragment,
+  sidingVertex,
+  skyFragment,
+  sprayFragment,
+  sprayVertex,
+  treeFragment,
+  treeVertex,
+  wakeFragment,
+  wakeVertex,
+} from "./river-shaders";
 
 /** Sungai Kayan menjelang malam: sungai lebar, hutan, bukit berkabut, dan permukiman rendah di satu tepinya. */
 const BANK = 31;
@@ -13,6 +32,8 @@ const ease = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
+/** Jalur speedboat: menyusuri sungai ke arah kita, dari sisi siring ke tengah, supaya sisi kabinnya terlihat dan ia tetap di layar ponsel. */
+const lane = (z: number) => bend(z) + 17 - 19 * ease(-130, 0, z);
 /** Penampang siring dari air ke darat: [jarak, tinggi, bahan ruas berikutnya, terangnya]. Bahan: 0 beton, 1 keramik, 2 taman, 3 aspal, 4 bibir. */
 const SIRING: [number, number, number, number][] = [
   [-0.5, 0, 0, 0.82],
@@ -338,44 +359,51 @@ export default function River({ night = false }: { night?: boolean }) {
       );
 
     // Perahu dan dermaga kayu.
-    const flat = (color: string, opacity = 1) => new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide, transparent: opacity < 1, opacity });
+    const flat = (color: string) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
     const hull = flat(night ? "#0d0607" : "#2a110a");
     const shade = flat(night ? "#160b0b" : "#4d2413");
-    const ghost = flat(night ? "#0d0607" : "#3a180d", 0.5);
     const box = new THREE.BoxGeometry();
     const block = (parent: THREE.Object3D, material: THREE.Material, order: number, [x, y, z]: number[], [w, h, l]: number[]) => {
       const mesh = add(box, material, order, parent);
       mesh.position.set(x, y, z);
       mesh.scale.set(w, h, l);
     };
-    const boat = (long: number, canopy: boolean, crew: number[]) => {
+    // Tiap perahu punya bayangan terbalik di air.
+    const boat = (geometry: THREE.BufferGeometry, shown = { value: 1 }) => {
       const group = new THREE.Group();
       for (const mirror of [1, 0]) {
-        const part = new THREE.Group();
-        const order = mirror ? -1 : 4;
-        part.scale.y = mirror ? -1 : 1;
-        add(boatGeometry(long), mirror ? ghost : hull, order, part);
-        if (canopy) {
-          block(part, mirror ? ghost : shade, order, [-0.3, 2.35, 0], [long * 0.42, 0.12, 1.7]);
-          for (const post of [-0.2, 0.01, 0.19]) block(part, mirror ? ghost : hull, order, [post * long, 1.5, 0.7], [0.08, 1.7, 0.08]);
-        }
-        for (const seat of crew) {
-          block(part, mirror ? ghost : hull, order, [seat * long, 1.15, 0], [0.42, 0.95, 0.5]);
-          const head = add(new THREE.SphereGeometry(0.24, 12, 10), mirror ? ghost : hull, order, part);
-          head.position.set(seat * long, 1.86, 0);
-        }
-        group.add(part);
+        const material = new THREE.ShaderMaterial({
+          uniforms: { ...common, shown, mirror: { value: mirror } },
+          vertexShader: boatVertex,
+          fragmentShader: boatFragment,
+          side: THREE.DoubleSide,
+          transparent: true,
+        });
+        add(geometry, material, mirror ? -1 : 4, group).scale.y = mirror ? -1 : 1;
       }
+      group.scale.setScalar(METER);
       scene.add(group);
       return group;
     };
-    const sailing = boat(11, false, [-0.34, 0.04, 0.17]);
-    const ferry = boat(12, true, [-0.4]);
-    ferry.position.set(bend(-104) + BANK - 13, 0, -101);
-    ferry.rotation.y = 0.12;
-    const moored = boat(10, false, []);
-    moored.position.set(bend(-70) + BANK - 7, 0, -70);
-    moored.rotation.y = 0.34;
+    const shown = { value: 1 };
+    const moving = { ...common, shown };
+    const sailing = boat(speedboatGeometry(), shown);
+    sailing.rotation.order = "YXZ";
+    const flag = add(
+      new THREE.PlaneGeometry(0.71, 0.44, 14, 4).translate(-0.355, 0, 0),
+      new THREE.ShaderMaterial({ uniforms: moving, vertexShader: flagVertex, fragmentShader: flagFragment, side: THREE.DoubleSide, transparent: true }),
+      4.2,
+      sailing,
+    );
+    flag.position.set(-4.8, 2.04, 0);
+    flag.rotation.y = 0.75;
+    // Dua ketinting tertambat: di sisi dermaga dan merapat ke siring.
+    const docked = boat(ketintingGeometry("#2f8a5b"));
+    docked.position.set(bend(-97) + BANK - 6.4, 0, -94.6);
+    docked.rotation.y = 0.04;
+    const moored = boat(ketintingGeometry("#2c6cab"));
+    moored.position.set(bend(-70) + BANK - 2.6, 0, -70);
+    moored.rotation.y = -1.05;
     const pier = new THREE.Group();
     pier.position.set(bend(-97) + BANK, 0, -97);
     block(pier, shade, 4, [-5, 1.25, 0], [9, 0.22, 2.2]);
@@ -435,47 +463,45 @@ export default function River({ night = false }: { night?: boolean }) {
     drive("#51626b", 9.3, 250, 5);
 
     const wake = add(
-      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.ShaderMaterial({
-        uniforms: common,
-        vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: `uniform float time, night; varying vec2 at;
-          void main() {
-            float back = 1.0 - at.x;
-            float off = abs(at.y - 0.5) * 2.0;
-            float arm = exp(-pow((off - back * 0.86) * 15.0, 2.0)) + exp(-pow((off - back * 0.60) * 17.0, 2.0)) * 0.5;
-            float foam = exp(-off * off * 130.0) * 0.9;
-            float broken = 0.62 + 0.38 * sin(back * 90.0 + time * 5.0 + off * 22.0);
-            gl_FragColor = vec4(mix(vec3(1.0, 0.68, 0.40), vec3(0.20, 0.13, 0.12), night), (arm * broken + foam) * pow(at.x, 1.7) * 0.55);
-          }`,
-        transparent: true,
-        depthWrite: false,
-      }),
-      -1,
+      new THREE.PlaneGeometry(34, 17).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({ uniforms: moving, vertexShader: wakeVertex, fragmentShader: wakeFragment, transparent: true, depthWrite: false }),
+      -0.5,
       sailing,
     );
-    wake.position.set(-22, 0.03, 0);
-    wake.scale.set(38, 1, 17);
+    wake.position.set(-13, 0.04, 0);
+    const tall = { value: 1 };
+    const spray = new THREE.Points(
+      new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(Array.from({ length: 600 }, random), 3)),
+      new THREE.ShaderMaterial({ uniforms: { ...moving, tall }, vertexShader: sprayVertex, fragmentShader: sprayFragment, transparent: true, depthWrite: false }),
+    );
+    spray.frustumCulled = false;
+    spray.renderOrder = 5;
+    sailing.add(spray);
 
     let loop: Loop;
+    let began: number | undefined;
     try {
       loop = createLoop(
         container.current!,
-        (now) => {
+        (clock) => {
+          // Mulai dari keadaan gambar diamnya, supaya pergantian ke kanvas tidak membuat perahu melompat.
+          began ??= clock;
+          const now = clock - began;
           common.time.value = now;
           const drift = Math.sin(now * 0.08);
           camera.position.set(drift * 1.6, 10.5 + Math.cos(now * 0.07) * 0.35, 34);
           camera.rotation.set(0, -drift * 0.012, 0);
-          // Ketinting menyeberang perlahan, lalu mengulang dari luar pandangan.
-          const way = ((now * 0.022 + 0.42) % 1) * 2 - 1;
-          sailing.position.set(way * 46 - 1, Math.sin(now * 1.3) * 0.05, -58 - way * 10);
-          sailing.rotation.set(Math.sin(now * 1.1) * 0.02, 0.21, 0);
+          // Speedboat muncul dari kabut di tikungan, lewat di depan kita, lalu mengulang. Lajunya sekitar 27 km/jam.
+          const z = -250 + ((now * 8.8 + 178) % 280);
+          shown.value = 1 - ease(240, 284, camera.position.z - z);
+          sailing.position.set(lane(z), 0.1 + Math.sin(now * 2.6) * 0.045, z);
+          sailing.rotation.set(Math.sin(now * 1.7) * 0.015, Math.atan2(-2, lane(z + 1) - lane(z - 1)), 0.035 + Math.sin(now * 2.6) * 0.006);
           for (const { group, d, start, speed } of along) {
             const z = -20 - ((((start - 20 + now * speed) % 330) + 330) % 330);
             group.position.set(bend(z) + BANK + d, d > 8 ? 1.05 : 0, z);
             group.rotation.y = Math.atan2(bend(z - 1) - bend(z + 1), -2) + Math.PI;
           }
-          ferry.position.y = Math.sin(now * 0.9) * 0.05;
+          docked.position.y = Math.sin(now * 0.9) * 0.05;
           moored.position.y = Math.sin(now * 0.8 + 2) * 0.05;
           loop.renderer.render(scene, camera);
         },
@@ -486,6 +512,7 @@ export default function River({ night = false }: { night?: boolean }) {
           // Layar tegak digeser ke kanan supaya siringnya tetap terlihat.
           camera.setViewOffset(width, height, width > height ? 0 : width * 0.2, -height * 0.19, width, height);
           camera.updateProjectionMatrix();
+          tall.value = (height * loop.renderer.getPixelRatio()) / 2;
         },
         { pixelRatio: 1.5 },
       );
@@ -496,7 +523,7 @@ export default function River({ night = false }: { night?: boolean }) {
       loop.dispose();
       leaves.dispose();
       scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return;
+        if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return;
         object.geometry.dispose();
         (object.material as THREE.Material).dispose();
       });

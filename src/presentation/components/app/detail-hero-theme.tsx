@@ -164,7 +164,7 @@ const fungsionalStatistik: HeroThemeDefinition = {
   ),
 };
 
-// Struktural (JPT/Administrator/Pengawas) — selaras hero dashboard (warm scale).
+// Struktural (JPT/Administrator/Pengawas) — warm scale.
 const struktural: HeroThemeDefinition = {
   key: "struktural",
   bg: "bg-gradient-to-br from-[hsl(var(--warm-950))] via-[hsl(var(--warm-900))] to-[hsl(var(--warm-800))]",

@@ -1,12 +1,7 @@
 /**
  * Perhitungan pemenuhan jabatan ABK (kebutuhan vs pegawai tersedia, dengan
- * rincian pemetaan) — fungsi murni tanpa React, dipakai bersama oleh
- * `DashboardHero` dan halaman ringkasan Perencanaan.
- *
- * Dulu tinggal di `app/(dashboard)/dashboard/dashboard-presenters.ts`; dipindah
- * ke sini saat halaman ringkasan Perencanaan ikut memakainya, mengikuti
- * konvensi promosi helper bersama yang file itu tetapkan. Re-export di
- * `dashboard-presenters.ts` menjaga importer lama (termasuk test) tetap jalan.
+ * rincian pemetaan) — fungsi murni tanpa React, dipakai halaman ringkasan
+ * Perencanaan. `PemenuhanSlice` juga dipakai papan kebutuhan di dashboard.
  */
 
 /**

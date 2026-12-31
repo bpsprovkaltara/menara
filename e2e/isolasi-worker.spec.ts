@@ -38,11 +38,18 @@ async function peran(email: string) {
   return hasil.rows[0]?.active_role as string | undefined;
 }
 
-// The clicked profile button turns disabled once switchRoleAction has saved the
-// role and the page re-rendered. A /dashboard URL check alone passes at once,
-// because halaman() already starts there.
-async function tungguAktif(page: Page, label: "Kepala" | "Pegawai") {
-  await expect(page.getByRole("button", { name: label, exact: true })).toBeDisabled();
+type Label = "Admin" | "Kepala" | "Pegawai";
+
+/** Kartu akun menyebut nama dan peran aktif; peran baru tampil setelah switchRoleAction tersimpan dan halaman dirender ulang. */
+const kartuAkun = (page: Page, label: Label) => page.locator('[data-slot="sidebar-account"]').getByRole("button", { name: new RegExp(`${label}$`) });
+
+async function gantiPeran(page: Page, label: Label) {
+  await kartuAkun(page, "Admin").click();
+  await page.getByRole("menuitemradio", { name: label, exact: true }).click();
+}
+
+async function tungguAktif(page: Page, label: Label) {
+  await expect(kartuAkun(page, label)).toBeVisible();
 }
 
 async function halaman(browser: Browser, email: string): Promise<{ page: Page; tutup: () => Promise<void> }> {
@@ -73,8 +80,8 @@ test.describe("isolasi worker lewat UI", () => {
     const [a, b] = await Promise.all([halaman(browser, workerA.email), halaman(browser, workerB.email)]);
     try {
       await Promise.all([
-        a.page.getByRole("button", { name: "Pegawai", exact: true }).click(),
-        b.page.getByRole("button", { name: "Kepala", exact: true }).click(),
+        gantiPeran(a.page, "Pegawai"),
+        gantiPeran(b.page, "Kepala"),
       ]);
       await expect(a.page).toHaveURL(/\/saya$/);
       await tungguAktif(b.page, "Kepala");
@@ -90,8 +97,8 @@ test.describe("isolasi worker lewat UI", () => {
     const [a, b] = await Promise.all([halaman(browser, workerA.email), halaman(browser, workerB.email)]);
     try {
       await Promise.all([
-        a.page.getByRole("button", { name: "Kepala", exact: true }).click(),
-        b.page.getByRole("button", { name: "Pegawai", exact: true }).click(),
+        gantiPeran(a.page, "Kepala"),
+        gantiPeran(b.page, "Pegawai"),
       ]);
       await tungguAktif(a.page, "Kepala");
       await expect(a.page).toHaveURL(/\/dashboard$/);

@@ -79,11 +79,11 @@ Color channels such as `211 58% 24%` are stored as raw HSL. Use `hsl(var(--token
 
 The logo takes its color from the landing page scene, in two versions with the same shape: terracotta `#9A3412` on light backgrounds (`public/logos/menara_lg.svg`) and apricot `#F2A35B` on dark ones, meaning the landing hero and the navy sidebar (`menara_lg_latar_gelap.svg`, `menara_sm_latar_gelap.svg`). `src/app/icon.svg` switches between the two with the browser's color scheme; `favicon.ico`, the fallback, uses one tone in between, `#D36933`.
 
-### Warm hero scale
+### Warm scale
 
 <a id="skala-hero-hangat"></a>
 
-The dashboard hero uses espresso, russet and terracotta. Cream text on `--warm-900` has a contrast ratio of about 11:1.
+The `struktural` theme in `detail-hero-theme.tsx` uses espresso, russet and terracotta as a gradient. Terracotta also carries text on tinted badges. The dashboard does not use this scale: its `PerluTindakan` panel is `--navy-900` with white text, `--navy-200` secondary text and `--amber-400` counts, and is the only dark surface in the content area.
 
 | Token | Value | Reference hex |
 | --- | --- | --- |
@@ -113,6 +113,7 @@ The dashboard hero uses espresso, russet and terracotta. Cream text on `--warm-9
 | `--border-strong` | `210 15% 75%` | Strong dividers |
 | `--ring` / `--border-focus` | `211 58% 24%` | Focus ring |
 | `--chart-1..5` | navy, amber, teal, coral, slate | ECharts series |
+| `--data-blue-100/300/500/800/950` | `212 80% 94%` to `220 70% 18%` | Dashboard chart fills. More saturated than navy, which reads as grey in large fills |
 
 The sidebar uses `--sidebar-bg` (`210 54% 10%`), `--sidebar-active` (`38 92% 50%`) and `--sidebar-muted` (`210 18% 62%`). Keep `--sidebar-muted` dimmer than `--sidebar-foreground` to distinguish group headings and role labels. The base radius is `--radius: 0.5rem`.
 
@@ -126,9 +127,9 @@ The frontmatter is the tooling summary. Update this guide against `globals.css` 
 | --- | --- | --- |
 | IBM Plex Sans | `--font-sans` | Interface text, controls, tables, prose and page titles |
 | IBM Plex Mono | `--font-mono` | Numbers, IDs and technical values |
-| Fraunces | `--font-display` | Opt-in editorial headlines such as the `DashboardHero` employee total. The landing page and login use the local Fraunces file (`--font-fraunces-opsz`). Summary-page figures (`InsightBand`, KP stages, podium) use IBM Plex Sans |
+| Fraunces | `--font-display` | Opt-in editorial headlines. The landing page and login use the local Fraunces file (`--font-fraunces-opsz`). Summary figures (dashboard, `InsightBand`, KP stages, podium) use IBM Plex Sans |
 
-`.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard hero (`text-5xl`) and `InsightBand` (`text-5xl`/`text-6xl`, IBM Plex Sans semibold, proportional figures).
+`.font-display` sets `font-feature-settings: "ss01" 1, "onum" 1`. `PageHeader` uses the design system’s IBM Plex Sans default. Use a fixed rem scale and `tabular-nums` for counts, percentages and aligned numeric columns. Reserve oversized figures for the dashboard’s main card (`text-5xl`, `sm:text-6xl`) and `InsightBand` (`text-5xl`/`text-6xl`, IBM Plex Sans semibold, proportional figures).
 
 ## Layout
 
@@ -228,7 +229,26 @@ Use `chipsExtra` for additional chips and reserve `aside` for a full column such
 
 `tabel-konsolidasi-satker.tsx` combines satker gaps and staffing validation in a flat table. Its row actions link to the filtered Peta Jabatan, where the position breakdown lives. The card omits `title`, `description` and `action` because the rows explain its contents. Other modules can use hierarchical rows, a descriptive header or a conditional table when needed.
 
-Include a chart only when it adds information beyond the hero and table. The ABK summary uses its satker table and leaves year-over-year trends to `/perencanaan/proyeksi`. The `InsightBand.chips` prop is optional when the counts already appear lower on the page.
+Include a chart only when it adds information beyond the summary and table. The ABK summary uses its satker table and leaves year-over-year trends to `/perencanaan/proyeksi`. The `InsightBand.chips` prop is optional when the counts already appear lower on the page.
+
+#### Dashboard
+
+<a id="dashboard"></a>
+
+`/dashboard` reads top to bottom: who the staff are, what waits, how they are distributed, what comes next.
+
+| Row | Left | Right |
+| --- | --- | --- |
+| 1 | `JabatanGolonganCard`: functional positions by jenjang, plus golongan ruang | `PerluTindakan`: counts that link to their work page |
+| 2 | `UsiaCard`: age pyramid, one figure per employee | `KebutuhanCard`: ABK need, one box per required employee |
+| 3 | `AgendaSection`: retirements and promotion periods by month | `ActivityTimeline` (hidden for `KEPALA`) |
+
+- Provinsi and kabupaten/kota are different levels. Never rank them in one list.
+- Call an ABK gap “kebutuhan” or “masih kurang”, not “formasi belum terisi”: every employee already holds a formasi, and the gap is required minus available staff.
+- Jenjang uses two hues, `--data-blue-*` for keahlian and teal for keterampilan, darker for higher levels. Gender uses `--data-blue-800` and `--chart-3`. Keep amber and coral for items that need attention.
+- The satker filter drives rows 1 and 2. The board keeps every satker and highlights the selected one. `PerluTindakan`, agenda and activity always cover the user’s whole scope and say so.
+- Counts cover employees with status `AKTIF` or `CUTI`.
+- The design system gives raw `ul`, `ol`, `li`, `p` and headings prose spacing. The page root carries `tanpa-prosa` (`globals.css`), which removes it where lists are layout. Utility classes still win.
 
 #### Canvas
 
@@ -280,10 +300,10 @@ Shared primitives come from the registry. Menara composites live under `src/pres
 | `SectionCard` | Content container | `title`, `description`, `icon`, `action`, `headerExtra`, `noPadding`. Keep the single-line `description` short. |
 | `DataTableCard` | Table container | `title`, `description`, `summary`, `action`, `footer`. Wraps `SectionCard noPadding` and renders `summary` through `headerExtra`. |
 | `FilterChips` | Link-based filters | `label`, `items`, `showLabel`. Uses `LinkButton size="sm"`, `aria-current` on the active item and a named `role="group"`. |
-| `SatkerFilterChips` / `SatkerFilterChipsNav` | Satuan Kerja filters | `items`, `selectedId`, `onSelect`, `variant`. Use the warm `hero` variant in `DashboardHero` and the `page` variant with `size="sm"` on lists. `SatkerFilterChipsNav` takes `basePath` and uses `useFilterNavigation` for URL-driven Server Component pages such as Peta Jabatan and projections. Labels use `labelSingkatSatker`. |
+| `SatkerFilterChips` / `SatkerFilterChipsNav` | Satuan Kerja filters | `items`, `selectedId`, `onSelect`, `variant`. Use the `segmen` variant (light segmented control, `pemisah` draws a divider after Provinsi) in the dashboard header and the `page` variant with `size="sm"` on lists. `SatkerFilterChipsNav` takes `basePath` and uses `useFilterNavigation` for URL-driven Server Component pages such as Peta Jabatan and projections. Labels use `labelSingkatSatker`. |
 | `SectionTabs` | Sibling route navigation | Rectangular controls styled like design-system `Tabs`. |
 | `PeriodeTabs` | Planning period switcher | Server Component using database periods in `/perencanaan/rencana/{periodeId}`. `/perencanaan/rencana` redirects to active detail like `/perencanaan/formasi`. `periodeAktifId` sets the first item and `periodeTerpilihId` sets the highlight. Pass it via `RencanaFilterBar.headerRight`. `flex-wrap` and `ml-auto` keep it right-aligned when it wraps. The suffix `· Final` identifies a locked period. |
-| `InsightBand` | Summary opener | White card, sans figure, inline supporting figures, container-query `aside`. `DashboardHero` uses the dark gradient. |
+| `InsightBand` | Summary opener | White card, sans figure, inline supporting figures, container-query `aside`. |
 | `PanelGrafik` | Summary charts | One card, charts as tabs; only the active tab renders. Sits beside `InsightBand` on `lg`. |
 | `KpiCard` | Compact metric | Registry component with accents such as `brand` and `success`. |
 | `FilterBar variant="surface"` | Filter row | Uses `useFilterNavigation`. |
@@ -324,7 +344,7 @@ Summary-page charts share `chart-theme.ts`: read tokens once with `useChartToken
 
 ## Motion
 
-`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. On computers without a graphics card, login shows the still river with light CSS motion instead of the 3D scene (`login-dusk.tsx`, `src/styles/login-motion.css`): the boat crosses, clouds and mist drift, water glints, at 20 frames per second so logging in stays fast. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
+`DashboardShell` uses `MotionConfig reducedMotion="user"`. The root providers supply tooltips and toasts. The river scene on the landing page and login holds still under `prefers-reduced-motion: reduce`. Its boats (`river-boats.ts`) are modeled in meters against the 1.65 m people on the promenade: a 10 m speedboat comes up the river toward the viewer, from the bank side to the middle, and two 6.5 m ketinting lie moored by the bank. The still images in `public/landing/` show the scene at time zero, so record them again when the scene changes. On computers without a graphics card, login shows the still river with light CSS motion instead of the 3D scene (`login-dusk.tsx`, `src/styles/login-motion.css`): the speedboat comes up the river, clouds and mist drift, water glints, at 20 frames per second so logging in stays fast. Shared motion patterns live in `src/shared/lib/motion.ts`; their durations follow the DS tokens (fast 120 ms, base 200 ms, slow 320 ms) and the DS ease-out. Table hover transitions take 120 ms (`--motion-duration-fast`) and need a separate signal when they indicate a status change.
 
 Follow the BPS motion standard: animate only opacity and transform on enter and exit, keep exits shorter than enters, use no bounce on functional UI, and stagger at most 40 ms per item for at most 6 items.
 
