@@ -68,6 +68,7 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
           code: `t3d-u1-${runId}`,
           name: `Satker Dash Satu ${runId}`,
           kodeBps: `55001${runId}`,
+          jenisSatker: "PROVINSI",
         },
         {
           id: unitDua,
@@ -274,6 +275,7 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
       expect(a1).toMatchObject({
         jenisJabatan: "FUNGSIONAL",
         tanggalLahir: new Date(Date.UTC(1970, 0, 1)),
+        unitKerja: { name: `Satker Dash Satu ${runId}` },
       });
     });
 
@@ -286,6 +288,31 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
       ]);
 
       expect(await repo.listPegawaiAktifPensiun([])).toEqual([]);
+    });
+  });
+
+  describe("listPeriodeKpMendatang", () => {
+    it("hanya periode aktif dalam rentang, jumlah usulan mengikuti scope", async () => {
+      const periode = await prisma.periodeKenaikanPangkat.findFirstOrThrow({
+        where: { nama: `Periode Dash Aktif ${runId}` },
+      });
+      await prisma.usulanKenaikanPangkat.updateMany({
+        where: { id: { in: entityUsulan } },
+        data: { periodeId: periode.id },
+      });
+      const rentang = {
+        dari: new Date(Date.UTC(2180, 0, 1)),
+        sampai: new Date(Date.UTC(2181, 11, 31)),
+      };
+      const jumlah = async (scope?: string[]) =>
+        (await repo.listPeriodeKpMendatang(rentang, scope)).map((p) => [p.nama, p.jumlahUsulan]);
+
+      expect(await jumlah()).toEqual([[periode.nama, 2]]);
+      expect(await jumlah([unitSatu])).toEqual([[periode.nama, 1]]);
+      expect(await jumlah([])).toEqual([[periode.nama, 0]]);
+      expect(
+        await repo.listPeriodeKpMendatang({ ...rentang, dari: new Date(Date.UTC(2180, 5, 1)) }),
+      ).toEqual([]);
     });
   });
 
@@ -325,6 +352,7 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
       const semua = await repo.listSatker();
       const milikFile = semua.filter((r) => r.name.endsWith(runId));
       expect(milikFile.map((r) => r.kodeBps)).toEqual([`55001${runId}`, `55002${runId}`]);
+      expect(milikFile.map((r) => r.jenisSatker)).toEqual(["PROVINSI", null]);
       expect(milikFile.map((r) => r.name)).toEqual([
         `Satker Dash Satu ${runId}`,
         `Satker Dash Dua ${runId}`,
@@ -338,10 +366,10 @@ describeRunIf(databaseUrlUji)("PrismaDashboardQuery (DB uji)", () => {
       expect(await repo.listSatker([])).toEqual([]);
     });
 
-    it("agregat: pegawai belum soft-delete, menyaring scope, scope [] kosong", async () => {
+    it("agregat: hanya AKTIF/CUTI yang belum soft-delete, menyaring scope, scope [] kosong", async () => {
       const semua = await repo.listPegawaiAgregat();
       const milikFile = semua.filter((r) => r.jabatan === "Statistisi" && (r.unitKerjaId === unitSatu || r.unitKerjaId === unitDua));
-      expect(milikFile.length).toBe(8); // 7 pegawai agenda + soft-delete tersaring
+      expect(milikFile.length).toBe(6); // PENSIUN, NON_AKTIF, dan soft-delete tersaring
       const a1 = milikFile.find(
         (r) => r.unitKerjaId === unitSatu && r.jenisKelamin === "LK"
       );

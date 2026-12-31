@@ -1,4 +1,4 @@
-import type { AuditAction, JenisJabatan } from "@/generated/prisma/enums";
+import type { AuditAction, JenisJabatan, JenisSatker } from "@/generated/prisma/enums";
 
 // ── AktivitasTerakhir ───────────────────────────────────────────────────────
 
@@ -24,6 +24,14 @@ export interface AgendaPegawaiRow {
   tanggalLahir: Date | null;
   jenisJabatan: JenisJabatan;
   jenjangJabatan: { nama: string } | null;
+  unitKerja: { name: string };
+}
+
+/** Periode kenaikan pangkat aktif berikut jumlah usulannya dalam scope. */
+export interface PeriodeKpMendatangRow {
+  nama: string;
+  tanggalEfektif: Date;
+  jumlahUsulan: number;
 }
 
 // ── RingkasanStatistikSDM ───────────────────────────────────────────────────
@@ -32,6 +40,7 @@ export interface SatkerRow {
   id: string;
   name: string;
   kodeBps: string | null;
+  jenisSatker: JenisSatker | null;
 }
 
 /** Baris pegawai (field minimal) untuk agregasi SDM in-memory. */
@@ -67,12 +76,17 @@ export interface IDashboardQuery {
   listPegawaiAktifPensiun(
     unitKerjaIds?: string[]
   ): Promise<AgendaPegawaiRow[]>;
+  listPeriodeKpMendatang(
+    rentang: { dari: Date; sampai: Date },
+    unitKerjaIds?: string[]
+  ): Promise<PeriodeKpMendatangRow[]>;
+  countUsulanSiapVerifikasi(unitKerjaIds?: string[]): Promise<number>;
 
   // ── NotifikasiRingkasan
   countPeriodeKpAktif(): Promise<number>;
-  countUsulanSiapVerifikasi(unitKerjaIds?: string[]): Promise<number>;
 
   // ── RingkasanStatistikSDM
   listSatker(unitKerjaIds?: string[]): Promise<SatkerRow[]>;
+  /** Pegawai yang masih bekerja (AKTIF/CUTI); pensiun, pindah, dan nonaktif tidak ikut. */
   listPegawaiAgregat(unitKerjaIds?: string[]): Promise<PegawaiAgregatRow[]>;
 }

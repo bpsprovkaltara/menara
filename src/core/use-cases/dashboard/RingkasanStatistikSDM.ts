@@ -2,6 +2,7 @@ import type {
   IDashboardQuery,
   PegawaiAgregatRow,
 } from "@/core/repositories/IDashboardQuery";
+import type { JenisSatker } from "@/generated/prisma/enums";
 import { hitungUsia } from "@/shared/utils/masa-kerja";
 import { pisahkanRumpunJenjang } from "@/shared/utils/jabatan";
 import type { DomainError } from "@/core/errors/domain-error";
@@ -16,6 +17,7 @@ export interface SatkerInfo {
   id: string;
   name: string;
   kodeBps: string | null;
+  jenisSatker: JenisSatker | null;
 }
 
 /** Cross-tab kelompok usia × jenis kelamin — dipakai population pyramid. */
@@ -32,23 +34,23 @@ export interface RumpunJenjangJumlah {
   jumlah: number;
 }
 
-/** Golongan utama (I–IV) → sub-level (a–e) → jumlah — dipakai stacked bar. */
+/** Golongan utama (I–IV) → sub-level (a–e) → jumlah — dipakai tangga golongan. */
 export interface GolonganSubJumlah {
   utama: string;
   sub: string;
   jumlah: number;
 }
 
-/** Agregat SDM untuk satu satker (atau total Kaltara). */
+/** Agregat SDM pegawai yang masih bekerja (AKTIF/CUTI) untuk satu satker (atau total Kaltara). */
 export interface SatkerAgregat {
   total: number;
   perJenisKelamin: KategoriJumlah[];
-  /** Flat — di-nest utama → sub di client (lihat golongan-stacked-chart.tsx). */
+  /** Flat — di-nest utama → sub di client (lihat dashboard-presenters.ts). */
   golonganDetail: GolonganSubJumlah[];
   perUsiaGender: UsiaGenderJumlah[];
   perJenisJabatan: KategoriJumlah[];
   perStatusKepegawaian: KategoriJumlah[];
-  /** Flat — di-nest rumpun → jenjang di client (lihat fungsional-rincian.tsx). */
+  /** Flat — di-nest rumpun → jenjang di client (lihat dashboard-presenters.ts). */
   rumpunJenjang: RumpunJenjangJumlah[];
 }
 
@@ -60,11 +62,16 @@ export interface StatistikSDM {
   perSatker: Record<string, SatkerAgregat>;
 }
 
+/** Rentang lima tahunan dalam tahun, termuda dulu; kelompok terakhir mendekati BUP. */
 const KELOMPOK_USIA = [
-  { kelompok: "≤ 30 tahun", min: 0, max: 30 },
-  { kelompok: "31–40 tahun", min: 31, max: 40 },
-  { kelompok: "41–50 tahun", min: 41, max: 50 },
-  { kelompok: "≥ 51 tahun", min: 51, max: 200 },
+  { kelompok: "≤ 25", min: 0, max: 25 },
+  { kelompok: "26–30", min: 26, max: 30 },
+  { kelompok: "31–35", min: 31, max: 35 },
+  { kelompok: "36–40", min: 36, max: 40 },
+  { kelompok: "41–45", min: 41, max: 45 },
+  { kelompok: "46–50", min: 46, max: 50 },
+  { kelompok: "51–55", min: 51, max: 55 },
+  { kelompok: "≥ 56", min: 56, max: 200 },
 ];
 
 const KELOMPOK_GOLONGAN = ["I", "II", "III", "IV"];
@@ -79,9 +86,8 @@ const SUB_GOLONGAN_VALID = ["a", "b", "c", "d", "e"];
 /**
  * Ambil sub-level dari string mentah "III/a" → "a"; hilang/tak dikenal → "-".
  * Divalidasi terhadap allowlist (bukan sekadar lowercase) — `golongan` adalah
- * teks bebas hasil impor Excel yang lolos apa adanya jadi nama series chart
- * (lihat golongan-stacked-chart.tsx), jadi nilai tak dikenal harus dibuang di
- * sini alih-alih ikut mengalir ke tooltip HTML ECharts.
+ * teks bebas hasil impor Excel, jadi nilai tak dikenal dibuang di sini
+ * alih-alih ikut mengalir ke label chart.
  */
 function subGolongan(golongan: string): string {
   const sub = golongan.split("/")[1]?.trim().toLowerCase();

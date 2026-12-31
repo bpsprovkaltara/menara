@@ -23,13 +23,18 @@ function pegawaiDekatPensiun() {
   pensiunDate.setMonth(pensiunDate.getMonth() + 2);
   const tanggalLahir = new Date(pensiunDate);
   tanggalLahir.setFullYear(tanggalLahir.getFullYear() - 58);
-  return { namaLengkap: "Budi", tanggalLahir, jenisJabatan: "PELAKSANA" };
+  return {
+    namaLengkap: "Budi",
+    tanggalLahir,
+    jenisJabatan: "PELAKSANA",
+    unitKerja: { name: "BPS Kabupaten Malinau" },
+  };
 }
 
 function fakeDashboardQuery(opts: {
   periodeAktif: number;
   usulanMenunggu: number;
-  pensiunRows: Array<{ namaLengkap: string; tanggalLahir: Date; jenisJabatan: string }>;
+  pensiunRows: Array<ReturnType<typeof pegawaiDekatPensiun>>;
   onUsulanScope?: (unitKerjaIds: string[] | undefined) => void;
   onPensiunScope?: (unitKerjaIds: string[] | undefined) => void;
 }): IDashboardQuery {
@@ -44,6 +49,7 @@ function fakeDashboardQuery(opts: {
       return opts.pensiunRows;
     },
     listNamaPegawaiByIds: async () => [],
+    listPeriodeKpMendatang: async () => [],
   } as unknown as IDashboardQuery;
 }
 

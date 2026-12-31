@@ -39,6 +39,11 @@ const HREF_KEPALA = {
   pensiunDekat: "/kepala/pegawai",
 } as const;
 
+/** Halaman kerja tiap hal menurut role — dipakai lonceng dan panel dashboard. */
+export function hrefNotifikasi(role: AppRole) {
+  return role === AppRole.KEPALA ? HREF_KEPALA : HREF_ADMIN;
+}
+
 export class NotifikasiRingkasan {
   constructor(
     private readonly query: IDashboardQuery,
@@ -49,19 +54,17 @@ export class NotifikasiRingkasan {
     role: AppRole;
     unitKerjaIds: string[] | null;
   }): Promise<Result<NotifikasiRingkasanData, DomainError>> {
-    const isKepala = opts.role === AppRole.KEPALA;
-    const href = isKepala ? HREF_KEPALA : HREF_ADMIN;
-    // undefined → AgendaKepegawaian/usulan query tanpa batas (ADMIN/SUPERADMIN)
+    const href = hrefNotifikasi(opts.role);
+    // undefined → AgendaKepegawaian tanpa batas (ADMIN/SUPERADMIN)
     const unitKerjaIds = opts.unitKerjaIds ?? undefined;
 
-    const [periodeAktifCount, usulanMenungguCount, agendaResult] = await Promise.all([
+    const [periodeAktifCount, agendaResult] = await Promise.all([
       this.query.countPeriodeKpAktif(),
-      this.query.countUsulanSiapVerifikasi(unitKerjaIds),
       this.agenda.execute({ unitKerjaIds }),
     ]);
 
     if (!agendaResult.ok) return agendaResult;
-    const { kenaikanPangkat, pensiun } = agendaResult.value;
+    const { kenaikanPangkat, pensiun, usulanMenunggu: usulanMenungguCount } = agendaResult.value;
 
     const items: NotifikasiItem[] = [
       {

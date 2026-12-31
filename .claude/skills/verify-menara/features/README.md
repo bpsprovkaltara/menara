@@ -47,7 +47,7 @@ pengguna, lalu tepat empat H2 berurutan: `Sub-features`,
 | `login-peran` | [Login dan halaman peran](./login-peran.md) | `journeys/login-peran.spec.ts` | admin, pegawai, nonaktif |
 | `pegawai` | [Daftar dan detail pegawai](./pegawai.md) | `journeys/pegawai.spec.ts` | ADMIN |
 | `unit-kerja` | [Pohon unit kerja](./unit-kerja.md) | `journeys/unit-kerja.spec.ts` | ADMIN |
-| `dashboard-hero` | [Hero dashboard](./dashboard-hero.md) | `journeys/dashboard-hero.spec.ts` | ADMIN |
+| `dashboard-hero` | [Dashboard](./dashboard-hero.md) | `journeys/dashboard-hero.spec.ts` | ADMIN |
 | `kartu-filter-daftar` | [Kartu filter halaman daftar](./kartu-filter-daftar.md) | `journeys/kartu-filter-daftar.spec.ts` | ADMIN |
 | `rollout-ui` | [Rollout pola UI](./rollout-ui.md) | `journeys/rollout-ui.spec.ts` | ADMIN, SUPER_ADMIN, KEPALA, PEGAWAI |
 | `perbaikan-ui-kecil` | [Perbaikan UI kecil](./perbaikan-ui-kecil.md) | `journeys/perbaikan-ui-kecil.spec.ts` | ADMIN, SUPER_ADMIN |

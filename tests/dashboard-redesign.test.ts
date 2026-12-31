@@ -1,15 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "bun:test";
-import { kelompokGolongan } from "../src/core/use-cases/dashboard/RingkasanStatistikSDM";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { kelompokGolongan, RingkasanStatistikSDM } from "../src/core/use-cases/dashboard/RingkasanStatistikSDM";
 import { AktivitasTerakhir } from "../src/core/use-cases/dashboard/AktivitasTerakhir";
 import type { IDashboardQuery } from "../src/core/repositories/IDashboardQuery";
 import { bupTahun, hitungTanggalPensiun } from "../src/shared/utils/masa-kerja";
 import { pisahkanRumpunJenjang } from "../src/shared/utils/jabatan";
+import { hitungPemenuhan } from "../src/shared/utils/pemenuhan";
+import { labelSingkatSatker } from "../src/shared/utils/satker";
+import { DashboardClient } from "../src/app/(dashboard)/dashboard/dashboard-client";
+import { PerluTindakan } from "../src/app/(dashboard)/dashboard/perlu-tindakan";
 import {
   buatKalimatAktivitas,
-  labelSingkatSatker,
-  hitungPemenuhan,
-  ringkasAtensiPemenuhan,
+  sapaanWaktu,
+  susunAgenda,
+  susunGolongan,
+  susunKebutuhan,
+  susunKursi,
+  susunPiramida,
+  susunRumpun,
+  susunTindakan,
+  waktuRelatif,
+  type KebutuhanSatker,
 } from "../src/app/(dashboard)/dashboard/dashboard-presenters";
 
 describe("kelompokGolongan (dashboard komposisi)", () => {
@@ -106,7 +119,7 @@ describe("labelSingkatSatker", () => {
 });
 
 describe("buatKalimatAktivitas", () => {
-  it("menghasilkan kalimat aktif dengan label entitas yang ramah pengguna", () => {
+  it("menyebut pemilik data sebagai objek, bukan sebagai pelaku", () => {
     assert.equal(
       buatKalimatAktivitas({
         aksi: "Diubah",
@@ -114,7 +127,7 @@ describe("buatKalimatAktivitas", () => {
         nama: "Rina",
         waktu: new Date("2026-01-01T00:00:00.000Z"),
       }),
-      "Rina mengubah AK Bulanan"
+      "AK Bulanan Rina diubah"
     );
   });
 });
@@ -190,77 +203,250 @@ describe("hitungPemenuhan", () => {
   });
 });
 
-describe("ringkasAtensiPemenuhan", () => {
-  const hasil = (slice: {
-    kebutuhan: number;
-    tersedia: number;
-    terpetakan: number;
-    belumTerpetakan: number;
-    konflik: number;
-  }) => hitungPemenuhan(slice);
+const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
-  it("tanpa data ABK → null, hero menyembunyikan baris atensi", () => {
-    assert.equal(ringkasAtensiPemenuhan(null), null);
-    assert.equal(ringkasAtensiPemenuhan(hitungPemenuhan(null)), null);
+describe("susunRumpun", () => {
+  it("menggabungkan 'Penugasan …', mengurutkan jenjang dari terendah, dan menambah baris sisa", () => {
+    const baris = susunRumpun(
+      [
+        { rumpun: "Statistisi", jenjang: "Penyelia", jumlah: 1 },
+        { rumpun: "Statistisi", jenjang: "Ahli Madya", jumlah: 2 },
+        { rumpun: "Statistisi", jenjang: "Terampil", jumlah: 1 },
+        { rumpun: "Statistisi", jenjang: "Ahli Pertama", jumlah: 3 },
+        { rumpun: "Pranata Humas", jenjang: "Ahli Muda", jumlah: 4 },
+        { rumpun: "Penugasan Pranata Humas", jenjang: "Ahli Muda", jumlah: 1 },
+      ],
+      14,
+    );
+    assert.deepEqual(baris.map((b) => [b.rumpun, b.jumlah]), [
+      ["Statistisi", 7],
+      ["Pranata Humas", 5],
+      ["Rumpun belum terbaca", 2],
+    ]);
+    assert.deepEqual(baris[0].jenjang.map((j) => j.nama), [
+      "Ahli Pertama",
+      "Ahli Madya",
+      "Terampil",
+      "Penyelia",
+    ]);
   });
 
-  it("kekurangan saja → nada kekurangan, teks menyebut jumlah formasi", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 120, tersedia: 94, terpetakan: 94, belumTerpetakan: 0, konflik: 0 }),
+  it("tanpa pejabat fungsional → kosong", () => {
+    assert.deepEqual(susunRumpun([], 0), []);
+  });
+});
+
+describe("susunGolongan", () => {
+  it("menghitung per golongan dan pegawai di luar I–IV", () => {
+    const hasil = susunGolongan(
+      [
+        { utama: "II", sub: "c", jumlah: 2 },
+        { utama: "III", sub: "-", jumlah: 1 },
+        { utama: "III", sub: "a", jumlah: 5 },
+      ],
+      11,
     );
-    assert.ok(atensi);
-    assert.equal(atensi.nada, "kekurangan");
-    assert.equal(atensi.teks, "26 formasi belum terisi");
+    assert.deepEqual(hasil.kelompok.map((k) => [k.utama, k.jumlah]), [["II", 2], ["III", 6]]);
+    assert.equal(hasil.maks, 5);
+    assert.equal(hasil.diLuar, 3);
+  });
+});
+
+describe("susunPiramida", () => {
+  it("satker kecil memakai skala minimum; yang tak lengkap dihitung terpisah", () => {
+    const p = susunPiramida(
+      [{ kelompok: "≤ 25", lk: 2, pr: 1 }, { kelompok: "≥ 56", lk: 0, pr: 1 }],
+      6,
+    );
+    assert.equal(p.skala, 15);
+    assert.equal(p.perFigur, 1);
+    assert.deepEqual(p.terbanyak, { kelompok: "≤ 25", persen: 75 });
+    assert.equal(p.jelangPensiun, 1);
+    assert.equal(p.tidakTergambar, 2);
   });
 
-  it("kekurangan memimpin, konflik jadi klausa kedua", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 120, tersedia: 94, terpetakan: 78, belumTerpetakan: 12, konflik: 4 }),
-    );
-    assert.ok(atensi);
-    assert.equal(atensi.nada, "kekurangan");
-    assert.equal(atensi.teks, "26 formasi belum terisi · 4 pemetaan konflik");
+  it("jumlah besar: satu figur mewakili beberapa pegawai", () => {
+    assert.equal(susunPiramida([{ kelompok: "31–35", lk: 81, pr: 3 }], 84).perFigur, 3);
   });
 
-  it("konflik saja (kebutuhan terpenuhi) → nada konflik", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 50, tersedia: 50, terpetakan: 44, belumTerpetakan: 0, konflik: 6 }),
+  it("tanpa data → tidak ada kelompok terbanyak", () => {
+    assert.equal(susunPiramida([{ kelompok: "≤ 25", lk: 0, pr: 0 }], 0).terbanyak, null);
+  });
+});
+
+const satker = (over: Partial<KebutuhanSatker>): KebutuhanSatker => ({
+  satkerId: "s",
+  nama: "Malinau",
+  provinsi: false,
+  kebutuhan: 10,
+  tersedia: 10,
+  terpetakan: 10,
+  belumTerpetakan: 0,
+  konflik: 0,
+  ...over,
+});
+
+describe("susunKursi", () => {
+  const hitung = (s: KebutuhanSatker) =>
+    susunKursi(s).reduce<Record<string, number>>((a, k) => ({ ...a, [k]: (a[k] ?? 0) + 1 }), {});
+
+  it("kekurangan mengisi sampai jumlah kebutuhan", () => {
+    assert.deepEqual(
+      hitung(satker({ kebutuhan: 10, tersedia: 7, terpetakan: 4, belumTerpetakan: 2, konflik: 1 })),
+      { terpetakan: 4, konflik: 1, belumDipetakan: 2, kurang: 3 },
     );
-    assert.ok(atensi);
-    assert.equal(atensi.nada, "konflik");
-    assert.equal(atensi.teks, "6 pemetaan konflik");
   });
 
-  it("kekurangan 0 dan konflik 0 → nada aman", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 50, tersedia: 50, terpetakan: 50, belumTerpetakan: 0, konflik: 0 }),
+  it("kelebihan lebih besar dari yang terpetakan tidak error dan menyisakan konflik", () => {
+    assert.deepEqual(
+      hitung(satker({ kebutuhan: 2, tersedia: 7, terpetakan: 1, belumTerpetakan: 5, konflik: 1 })),
+      { belumDipetakan: 1, konflik: 1, kelebihan: 5 },
     );
-    assert.deepEqual(atensi, { nada: "aman", teks: "Formasi terpenuhi, pemetaan bersih" });
+  });
+});
+
+describe("susunKebutuhan", () => {
+  const prov = satker({ satkerId: "p", nama: "Provinsi", provinsi: true, kebutuhan: 78, tersedia: 69 });
+  const kurang = satker({ satkerId: "a", nama: "Tana Tidung", kebutuhan: 31, tersedia: 20 });
+  const lebih = satker({ satkerId: "b", nama: "Tarakan", kebutuhan: 30, tersedia: 32 });
+
+  it("memisahkan provinsi; kelebihan satu satker tidak menutup kekurangan satker lain", () => {
+    const hasil = susunKebutuhan([lebih, prov, kurang], null);
+    assert.deepEqual(hasil.provinsi.map((b) => b.nama), ["Provinsi"]);
+    assert.deepEqual(hasil.kabkota.map((b) => b.nama), ["Tana Tidung", "Tarakan"]);
+    assert.equal(hasil.kolom, 39);
+    assert.equal(hasil.kalimat, "Masih kurang 20 pegawai: 9 di provinsi, 11 di kabupaten/kota.");
   });
 
-  it("kelebihan pegawai bukan peringatan — tetap aman selama tidak ada konflik", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 100, tersedia: 120, terpetakan: 120, belumTerpetakan: 0, konflik: 0 }),
-    );
-    assert.ok(atensi);
-    assert.equal(atensi.nada, "aman");
+  it("kalimat mengikuti satker terpilih, termasuk yang tanpa data ABK", () => {
+    assert.match(susunKebutuhan([prov, lebih], "b").kalimat, /32 pegawai dari kebutuhan 30, kelebihan 2/);
+    assert.match(susunKebutuhan([prov], "x").kalimat, /belum punya data ABK/);
   });
 
-  it("kelebihan pegawai dengan konflik → nada konflik, kekurangan tidak disebut", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 100, tersedia: 120, terpetakan: 100, belumTerpetakan: 15, konflik: 5 }),
+  it("satu tingkat saja dan semua terpenuhi", () => {
+    assert.equal(susunKebutuhan([kurang], null).kalimat, "Masih kurang 11 pegawai.");
+    assert.match(susunKebutuhan([lebih], null).kalimat, /sudah terpenuhi/);
+  });
+});
+
+const agendaKosong = {
+  kenaikanPangkat: { count: 0 },
+  pensiun: { count: 0, daftar: [] as Array<{ nama: string; satker: string; tanggal: Date }> },
+  periodeKp: [] as Array<{ nama: string; tanggalEfektif: Date; jumlahUsulan: number }>,
+  usulanMenunggu: 0,
+};
+const href = { usulan: "/u", kpLayak: "/k", pensiun: "/p", belumDipetakan: "/b", konflik: "/c" };
+
+describe("susunTindakan", () => {
+  it("menyembunyikan yang nol", () => {
+    assert.deepEqual(
+      susunTindakan({ agenda: agendaKosong, antreanLayanan: 0, kebutuhan: [satker({})], href }),
+      [],
     );
-    assert.ok(atensi);
-    assert.equal(atensi.nada, "konflik");
-    assert.equal(atensi.teks, "5 pemetaan konflik");
   });
 
-  it("satu formasi → satuan tetap sama (tanpa pluralisasi Inggris)", () => {
-    const atensi = ringkasAtensiPemenuhan(
-      hasil({ kebutuhan: 51, tersedia: 50, terpetakan: 50, belumTerpetakan: 0, konflik: 0 }),
+  it("mengisi jumlah, tujuan, dan keterangan dari data nyata", () => {
+    const items = susunTindakan({
+      agenda: {
+        ...agendaKosong,
+        usulanMenunggu: 7,
+        periodeKp: [
+          { nama: "Januari", tanggalEfektif: utc("2027-01-01"), jumlahUsulan: 0 },
+          { nama: "April", tanggalEfektif: utc("2027-04-01"), jumlahUsulan: 7 },
+        ],
+      },
+      antreanLayanan: 5,
+      kebutuhan: [
+        satker({ nama: "Provinsi", belumTerpetakan: 4, konflik: 1 }),
+        satker({ nama: "Bulungan", belumTerpetakan: 2 }),
+      ],
+      href,
+    });
+    assert.deepEqual(items.map((i) => [i.jumlah, i.keterangan, i.href]), [
+      [7, "Usulan terdekat: periode 1 April 2027", "/u"],
+      [5, "Di antrean Anda", "/layanan/antrean"],
+      [6, "Terbanyak di Provinsi (4)", "/b"],
+      [1, "Semuanya di Provinsi", "/c"],
+    ]);
+  });
+});
+
+describe("scope kosong (KEPALA tanpa unit)", () => {
+  it("ketiga kartu tampil sebagai keadaan kosong, tidak melempar", async () => {
+    const stats = await new RingkasanStatistikSDM({
+      listSatker: async () => [],
+      listPegawaiAgregat: async () => [],
+    } as unknown as IDashboardQuery).execute({ unitKerjaIds: [] });
+    if (!stats.ok) throw stats.error;
+    const html = renderToStaticMarkup(
+      createElement(DashboardClient, {
+        sapaan: "Selamat pagi",
+        namaUser: "Kepala",
+        tanggal: "Jumat, 25 Desember 2026",
+        cakupan: { nama: "Semua unit Anda", singkat: "Semua unit Anda" },
+        ...stats.value,
+        kebutuhan: [],
+        tahunAbk: null,
+        hrefKebutuhan: "/kepala/abk",
+        tindakan: createElement(PerluTindakan, { items: [], cakupan: "Semua unit Anda" }),
+      }),
     );
-    assert.ok(atensi);
-    assert.equal(atensi.teks, "1 formasi belum terisi");
+    for (const teks of [
+      "Belum ada pejabat fungsional",
+      "Belum ada data golongan",
+      "Belum ada data usia",
+      "Belum ada data ABK",
+      "Tidak ada yang menunggu",
+    ]) {
+      assert.ok(html.includes(teks), teks);
+    }
+    assert.ok(!html.includes("Cakupan data"));
+    assert.ok(!html.includes("NaN"));
+  });
+});
+
+describe("susunAgenda", () => {
+  const kini = new Date("2026-12-25T02:00:00.000Z");
+  const pensiun = (tanggal: string) => ({ nama: "Budi", satker: "BPS Kabupaten Malinau", tanggal: utc(tanggal) });
+  const denganPensiun = (...tanggal: string[]) => ({
+    ...agendaKosong,
+    pensiun: { count: tanggal.length, daftar: tanggal.map(pensiun) },
+  });
+
+  it("bulan berjalan yang kosong dilewati; tahun ditulis di awal dan di Januari", () => {
+    const bulan = susunAgenda(denganPensiun("2027-02-14"), kini);
+    assert.deepEqual(bulan.map((b) => b.label), ["Jan 2027", "Feb", "Mar", "Apr", "Mei", "Jun"]);
+    assert.deepEqual(bulan[1].acara.map((a) => [a.tanggal, a.rincian]), [["14 Feb", "Budi, Malinau"]]);
+  });
+
+  it("tidak ada pensiun yang hilang di kedua ujung jendela", () => {
+    const bulan = susunAgenda(denganPensiun("2026-12-30", "2027-06-25"), kini);
+    assert.equal(bulan.length, 7);
+    assert.equal(bulan[0].label, "Des 2026");
+    assert.equal(bulan.flatMap((b) => b.acara).length, 2);
+  });
+
+  it("31 Agustus + 6 bulan meluber ke Maret dan tetap tampil", () => {
+    const bulan = susunAgenda(denganPensiun("2027-03-02"), new Date("2026-08-31T02:00:00.000Z"));
+    assert.equal(bulan.at(-1)?.acara.length, 1);
+  });
+});
+
+describe("waktu dashboard (WITA)", () => {
+  it("sapaan memakai jam WITA, bukan jam server", () => {
+    assert.equal(sapaanWaktu(new Date("2026-12-25T00:00:00Z")), "Selamat pagi"); // 08.00
+    assert.equal(sapaanWaktu(new Date("2026-12-25T05:00:00Z")), "Selamat siang"); // 13.00
+    assert.equal(sapaanWaktu(new Date("2026-12-25T09:00:00Z")), "Selamat sore"); // 17.00
+    assert.equal(sapaanWaktu(new Date("2026-12-25T16:30:00Z")), "Selamat pagi"); // 00.30
+  });
+
+  it("waktu relatif: menit, jam, kemarin, lalu tanggal", () => {
+    const kini = new Date("2026-12-25T02:00:00Z"); // 10.00 WITA
+    assert.equal(waktuRelatif(new Date("2026-12-25T01:59:40Z"), kini), "Baru saja");
+    assert.equal(waktuRelatif(new Date("2026-12-25T01:40:00Z"), kini), "20 menit lalu");
+    assert.equal(waktuRelatif(new Date("2026-12-24T17:00:00Z"), kini), "9 jam lalu");
+    assert.equal(waktuRelatif(new Date("2026-12-24T07:42:00Z"), kini), "Kemarin, 15.42");
+    assert.equal(waktuRelatif(new Date("2026-12-12T07:42:00Z"), kini), "12 Des, 15.42");
   });
 });
 
