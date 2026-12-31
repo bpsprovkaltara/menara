@@ -162,7 +162,8 @@ test("dua halaman masuk ikut terbuka setelah satu login", async ({ page, context
 
 test("keluar mengakhiri sesi Accounts juga", async ({ page, context }) => {
   await masuk(page, "/layanan");
-  await page.getByRole("link", { name: "Keluar" }).click();
+  await page.locator('[data-slot="sidebar-account"]').getByRole("button").click();
+  await page.getByRole("menuitem", { name: "Keluar" }).click();
   await expect(page).toHaveURL(/\/login\?logged_out=1$/);
   expect(await cookieSesi(context)).toHaveLength(0);
   await page.goto("/layanan");
