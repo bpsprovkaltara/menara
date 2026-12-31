@@ -48,7 +48,7 @@ Menara owns the organization's employee records. It exposes a keyset Sync API wi
 
 ## Brand Commitments
 
-The interface is clear, orderly and warm. The dashboard pairs primary navy with espresso `#451A03`, russet `#78350F`, terracotta `#9A3412`, amber `#FBBF24` and cream `#FFFBEB`. Show metrics with context and reserve decorative effects for purposeful use.
+The interface is clear, orderly and warm. The dashboard uses light cards with clear blue and teal data, and one navy action panel with amber `#FBBF24` counts. Show metrics with context and reserve decorative effects for purposeful use.
 
 Use IBM Plex Sans for controls, UI text and operational page titles. Fraunces is an opt-in display face for the login hero and selected large InsightBand metrics. Use IBM Plex Mono or tabular figures for numeric data.
 

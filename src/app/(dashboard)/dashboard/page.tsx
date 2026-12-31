@@ -6,89 +6,114 @@ import {
   resolveAktivitasTerakhirUseCase,
 } from "@/application/composition/dashboard";
 import { resolveRekapSelisihUseCase } from "@/application/composition/abk";
+import { resolveRingkasanPemberitahuanLayananUseCase } from "@/application/composition/layanan";
+import { hrefNotifikasi } from "@/core/use-cases/dashboard/NotifikasiRingkasan";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { cn } from "@/presentation/lib/utils";
 import { requirePageSession, scopeUntukSession } from "@/shared/lib/authz";
-import { DashboardClient } from "./dashboard-client";
-import { AgendaSection } from "./agenda-card";
+import { labelSingkatSatker } from "@/shared/utils/satker";
 import { ActivityTimeline } from "./activity-timeline";
-
-function sapaanWaktu(now: Date): string {
-  const jam = now.getHours();
-  if (jam < 11) return "Selamat pagi";
-  if (jam < 15) return "Selamat siang";
-  if (jam < 19) return "Selamat sore";
-  return "Selamat malam";
-}
+import { AgendaSection } from "./agenda-card";
+import { DashboardClient } from "./dashboard-client";
+import {
+  sapaanWaktu,
+  susunAgenda,
+  susunTindakan,
+  tanggalHariIni,
+  type KebutuhanSatker,
+} from "./dashboard-presenters";
+import { PerluTindakan } from "./perlu-tindakan";
 
 export default async function DashboardPage() {
   const session = await requirePageSession();
-  if (session.user.role === AppRole.PEGAWAI) redirect("/saya");
+  const { role } = session.user;
+  if (role === AppRole.PEGAWAI) redirect("/saya");
 
   // KEPALA: subtree unit yang dipimpin ([] = scope kosong sah). Non-KEPALA:
   // null → tanpa pembatasan.
   const scope = await scopeUntukSession(session);
   const scopedUnitIds = scope === null ? undefined : scope;
+  const isKepala = role === AppRole.KEPALA;
 
-  const [stats, agenda, aktivitas, rekap] = await Promise.all([
+  const [stats, agenda, aktivitas, rekap, layanan] = await Promise.all([
     resolveRingkasanStatistikSDMUseCase()
       .execute({ unitKerjaIds: scopedUnitIds })
       .then(unwrap),
     resolveAgendaKepegawaianUseCase()
       .execute({ unitKerjaIds: scopedUnitIds })
       .then(unwrap),
-    session.user.role === AppRole.KEPALA
+    // Log audit belum bisa dibatasi per unit, jadi KEPALA tidak melihatnya.
+    isKepala
       ? Promise.resolve([])
       : resolveAktivitasTerakhirUseCase().execute().then(unwrap),
     resolveRekapSelisihUseCase()
       .execute({ satkerIds: scopedUnitIds })
       .then(unwrap),
+    resolveRingkasanPemberitahuanLayananUseCase()
+      .execute({ userId: session.user.id })
+      .then(unwrap),
   ]);
 
-  // Bentuk serializable untuk client: tile "Pemenuhan jabatan" di hero (lihat
-  // dashboard-hero.tsx). rekap.total dan rekap.baris sudah difilter ke
-  // tahunDipilih oleh RekapSelisih — tidak dijumlah ulang di sini.
-  const pemenuhanTotal = {
-    kebutuhan: rekap.total.kebutuhan,
-    tersedia: rekap.total.pegawaiTersedia,
-    terpetakan: rekap.total.terpetakanFormasi,
-    belumTerpetakan: rekap.total.belumTerpetakan,
-    konflik: rekap.total.konflik,
-  };
-  const pemenuhanPerSatker = Object.fromEntries(
-    rekap.baris.map((b) => [
-      b.satkerId,
-      {
-        kebutuhan: b.kebutuhan,
-        tersedia: b.pegawaiTersedia,
-        terpetakan: b.terpetakanFormasi,
-        belumTerpetakan: b.belumTerpetakan,
-        konflik: b.konflik,
-      },
-    ]),
-  );
+  const kini = new Date();
+  const cakupan = isKepala
+    ? { nama: "Semua unit Anda", singkat: "Semua unit Anda" }
+    : { nama: "Seluruh Kalimantan Utara", singkat: "Seluruh Kaltara" };
+
+  const jenisSatker = new Map(stats.satkerList.map((s) => [s.id, s.jenisSatker]));
+  const kebutuhan: KebutuhanSatker[] = rekap.baris.map((b) => ({
+    satkerId: b.satkerId,
+    nama: labelSingkatSatker(b.satkerNama),
+    provinsi: jenisSatker.get(b.satkerId) === "PROVINSI",
+    kebutuhan: b.kebutuhan,
+    tersedia: b.pegawaiTersedia,
+    terpetakan: b.terpetakanFormasi,
+    belumTerpetakan: b.belumTerpetakan,
+    konflik: b.konflik,
+  }));
+
+  const href = hrefNotifikasi(role);
+  const hrefKebutuhan = isKepala ? "/kepala/abk" : "/perencanaan";
+  const tindakan = susunTindakan({
+    agenda,
+    antreanLayanan: layanan.items.find((i) => i.key === "layanan-antrean")?.count ?? 0,
+    kebutuhan,
+    href: {
+      usulan: href.usulanMenunggu,
+      kpLayak: href.kpLayak,
+      pensiun: href.pensiunDekat,
+      belumDipetakan: "/perencanaan/antrean",
+      konflik: hrefKebutuhan,
+    },
+  });
 
   return (
-    <div className="space-y-8">
-      {/* "Saya melihat apa?" → "Seperti apa strukturnya?" — hero + komposisi
-          berbagi state satker (lihat dashboard-client.tsx). */}
+    <div className="tanpa-prosa space-y-5">
       <DashboardClient
-        sapaan={sapaanWaktu(new Date())}
-        namaUser={session?.user.name ?? "Pengguna"}
+        sapaan={sapaanWaktu(kini)}
+        namaUser={session.user.name ?? "Pengguna"}
+        tanggal={tanggalHariIni(kini)}
+        cakupan={cakupan}
         satkerList={stats.satkerList}
         totalAgregat={stats.totalAgregat}
         perSatker={stats.perSatker}
-        pemenuhanTotal={pemenuhanTotal}
-        pemenuhanPerSatker={pemenuhanPerSatker}
+        kebutuhan={kebutuhan}
         tahunAbk={rekap.tahunDipilih}
+        hrefKebutuhan={hrefKebutuhan}
+        tindakan={<PerluTindakan items={tindakan} cakupan={cakupan.singkat} />}
       />
 
-      {/* "Apa yang akan datang?" */}
-      <AgendaSection agenda={agenda} />
-
-      {/* "Apa yang baru terjadi?" — Aksi Cepat kini di hero (dashboard-hero.tsx) */}
-      {session.user.role !== AppRole.KEPALA && (
-        <ActivityTimeline items={aktivitas} />
-      )}
+      <div
+        className={cn(
+          "grid gap-5",
+          !isKepala &&
+            "xl:grid-cols-[minmax(0,1fr)_336px] min-[106.25rem]:grid-cols-[minmax(0,1fr)_400px]",
+        )}
+      >
+        <AgendaSection bulan={susunAgenda(agenda, kini)} cakupan={cakupan.singkat} />
+        {!isKepala && (
+          <ActivityTimeline items={aktivitas} kini={kini} cakupan={cakupan.singkat} />
+        )}
+      </div>
     </div>
   );
 }

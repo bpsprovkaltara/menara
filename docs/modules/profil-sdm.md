@@ -8,7 +8,7 @@ The employee list supports search and filters for satker, status, job type/level
 
 ## Business rules
 
-`CreatePegawai`/`UpdatePegawai` use a shared Zod boundary schema. Current NIP validation permits 1–30 characters; the 18-digit target in old documents is not universally enforced. Service duration from `tmtCpns` and age from `tanggalLahir` are calculated, not stored. HR statistics aggregate satker, gender, age, education, service duration and employment status. The initial roster has no supervisor column; supervisors are managed in the application. Official position and formation position do not always match.
+`CreatePegawai`/`UpdatePegawai` use a shared Zod boundary schema. Current NIP validation permits 1–30 characters; the 18-digit target in old documents is not universally enforced. Service duration from `tmtCpns` and age from `tanggalLahir` are calculated, not stored. HR statistics aggregate satker, gender, five-year age bands (≤ 25 to ≥ 56), golongan, functional position and employment status. They count employees with status `AKTIF` or `CUTI`; retired, transferred and inactive records are excluded. The initial roster has no supervisor column; supervisors are managed in the application. Official position and formation position do not always match.
 
 ## API and screens
 

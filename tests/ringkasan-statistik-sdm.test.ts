@@ -10,6 +10,8 @@ import {
   kelompokGolongan,
 } from "../src/core/use-cases/dashboard/RingkasanStatistikSDM";
 
+const KELOMPOK = ["≤ 25", "26–30", "31–35", "36–40", "41–45", "46–50", "51–55", "≥ 56"];
+
 function pegawai(overrides: Partial<PegawaiAgregatRow> = {}): PegawaiAgregatRow {
   return {
     unitKerjaId: "satker-1",
@@ -25,8 +27,8 @@ function pegawai(overrides: Partial<PegawaiAgregatRow> = {}): PegawaiAgregatRow 
 }
 
 function makeQuery(rows: PegawaiAgregatRow[], satker = [
-  { id: "satker-1", name: "BPS Prov", kodeBps: "6500" },
-  { id: "satker-2", name: "BPS Kab", kodeBps: "6501" },
+  { id: "satker-1", name: "BPS Prov", kodeBps: "6500", jenisSatker: "PROVINSI" },
+  { id: "satker-2", name: "BPS Kab", kodeBps: "6501", jenisSatker: "KABUPATEN" },
 ]) {
   return {
     listSatker: vi.fn().mockResolvedValue(satker),
@@ -67,12 +69,9 @@ describe("RingkasanStatistikSDM", () => {
     expect(result.value.totalAgregat.total).toBe(0);
     expect(result.value.satkerList).toEqual([]);
     expect(result.value.perSatker).toEqual({});
-    expect(result.value.totalAgregat.perUsiaGender).toEqual([
-      { kelompok: "≤ 30 tahun", lk: 0, pr: 0 },
-      { kelompok: "31–40 tahun", lk: 0, pr: 0 },
-      { kelompok: "41–50 tahun", lk: 0, pr: 0 },
-      { kelompok: "≥ 51 tahun", lk: 0, pr: 0 },
-    ]);
+    expect(result.value.totalAgregat.perUsiaGender).toEqual(
+      KELOMPOK.map((kelompok) => ({ kelompok, lk: 0, pr: 0 })),
+    );
   });
 
   it("mengagregasi total dan per satker secara terpisah", async () => {
@@ -130,27 +129,20 @@ describe("RingkasanStatistikSDM", () => {
     ]);
   });
 
-  it("kelompok usia pada batas 30/31, 40/41, 50/51 dan per jenis kelamin", async () => {
+  it("batas tiap kelompok usia: usia termuda LK, usia tertua PR", async () => {
     // Sekarang 15 Jun 2026; lahir 15 Jun menandai ulang tahun yang pas hari ini.
     const lahir = (usia: number) => new Date(2026 - usia, 5, 15);
     const query = makeQuery([
-      pegawai({ tanggalLahir: lahir(30), jenisKelamin: "LK" }),
-      pegawai({ tanggalLahir: lahir(31), jenisKelamin: "PR" }),
-      pegawai({ tanggalLahir: lahir(40), jenisKelamin: "LK" }),
-      pegawai({ tanggalLahir: lahir(41), jenisKelamin: "PR" }),
-      pegawai({ tanggalLahir: lahir(50), jenisKelamin: "LK" }),
-      pegawai({ tanggalLahir: lahir(51), jenisKelamin: "PR" }),
+      ...[20, 26, 31, 36, 41, 46, 51, 56].map((u) => pegawai({ tanggalLahir: lahir(u), jenisKelamin: "LK" })),
+      ...[25, 30, 35, 40, 45, 50, 55, 64].map((u) => pegawai({ tanggalLahir: lahir(u), jenisKelamin: "PR" })),
       pegawai({ tanggalLahir: null, jenisKelamin: "LK" }),
       pegawai({ tanggalLahir: lahir(35), jenisKelamin: null }),
     ]);
     const result = await new RingkasanStatistikSDM(query).execute();
     if (!result.ok) throw result.error;
-    expect(result.value.totalAgregat.perUsiaGender).toEqual([
-      { kelompok: "≤ 30 tahun", lk: 1, pr: 0 },
-      { kelompok: "31–40 tahun", lk: 1, pr: 1 },
-      { kelompok: "41–50 tahun", lk: 1, pr: 1 },
-      { kelompok: "≥ 51 tahun", lk: 0, pr: 1 },
-    ]);
+    expect(result.value.totalAgregat.perUsiaGender).toEqual(
+      KELOMPOK.map((kelompok) => ({ kelompok, lk: 1, pr: 1 })),
+    );
   });
 
   it("rumpun/jenjang hanya dari jabatan FUNGSIONAL; jenjang relasional diutamakan", async () => {

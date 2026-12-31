@@ -5,15 +5,19 @@
  */
 
 import type { PrismaClient } from "@/generated/prisma/client";
-import { StatusUsulan } from "@/generated/prisma/enums";
+import { StatusPegawai, StatusUsulan } from "@/generated/prisma/enums";
 import type {
   AktivitasAuditRow,
   AgendaPegawaiRow,
   EntityNamaRow,
   IDashboardQuery,
   PegawaiAgregatRow,
+  PeriodeKpMendatangRow,
   SatkerRow,
 } from "@/core/repositories/IDashboardQuery";
+
+/** Masih bekerja: PENSIUN/PINDAH/NON_AKTIF tidak dihitung di dashboard. */
+const MASIH_BEKERJA = [StatusPegawai.AKTIF, StatusPegawai.CUTI];
 
 export class PrismaDashboardQuery implements IDashboardQuery {
   constructor(private readonly prisma: PrismaClient) {}
@@ -70,7 +74,7 @@ export class PrismaDashboardQuery implements IDashboardQuery {
       where: {
         deletedAt: null,
         tanggalLahir: { not: null },
-        status: { in: ["AKTIF", "CUTI"] },
+        status: { in: MASIH_BEKERJA },
         ...(unitKerjaIds ? { unitKerjaId: { in: unitKerjaIds } } : {}),
       },
       select: {
@@ -78,8 +82,37 @@ export class PrismaDashboardQuery implements IDashboardQuery {
         tanggalLahir: true,
         jenisJabatan: true,
         jenjangJabatan: { select: { nama: true } },
+        unitKerja: { select: { name: true } },
       },
     });
+  }
+
+  async listPeriodeKpMendatang(
+    rentang: { dari: Date; sampai: Date },
+    unitKerjaIds?: string[]
+  ): Promise<PeriodeKpMendatangRow[]> {
+    const rows = await this.prisma.periodeKenaikanPangkat.findMany({
+      where: {
+        aktif: true,
+        tanggalEfektif: { gte: rentang.dari, lte: rentang.sampai },
+      },
+      orderBy: { tanggalEfektif: "asc" },
+      select: {
+        nama: true,
+        tanggalEfektif: true,
+        _count: {
+          select: {
+            usulan: unitKerjaIds
+              ? { where: { pegawai: { unitKerjaId: { in: unitKerjaIds } } } }
+              : true,
+          },
+        },
+      },
+    });
+    return rows.map(({ _count, ...periode }) => ({
+      ...periode,
+      jumlahUsulan: _count.usulan,
+    }));
   }
 
   // ── NotifikasiRingkasan ─────────────────────────────────────────────────
@@ -109,7 +142,7 @@ export class PrismaDashboardQuery implements IDashboardQuery {
         kodeBps: { not: null },
         ...(unitKerjaIds ? { id: { in: unitKerjaIds } } : {}),
       },
-      select: { id: true, name: true, kodeBps: true },
+      select: { id: true, name: true, kodeBps: true, jenisSatker: true },
       orderBy: { kodeBps: "asc" },
     });
   }
@@ -118,6 +151,7 @@ export class PrismaDashboardQuery implements IDashboardQuery {
     return this.prisma.pegawai.findMany({
       where: {
         deletedAt: null,
+        status: { in: MASIH_BEKERJA },
         ...(unitKerjaIds ? { unitKerjaId: { in: unitKerjaIds } } : {}),
       },
       select: {
