@@ -241,3 +241,109 @@ void main() {
   color = air(color, world);
   gl_FragColor = vec4(mirror > 0.5 ? color * vec3(0.80, 0.72, 0.68) : color, mirror > 0.5 ? 0.6 : 1.0);
 }`;
+
+/** Perahu dan bayangannya. `paint.a` 1 untuk kaca; `high` tinggi di atas garis air dalam meter; `shown` 0 saat perahu masih di balik kabut. */
+export const boatVertex = /* glsl */ `
+attribute vec4 paint;
+varying vec4 tint;
+varying vec3 world, face;
+varying float high;
+void main() {
+  tint = paint;
+  high = position.y;
+  vec4 at = modelMatrix * vec4(position, 1.0);
+  world = at.xyz;
+  face = mat3(modelMatrix) * normal;
+  gl_Position = projectionMatrix * viewMatrix * at;
+}`;
+export const boatFragment = /* glsl */ `
+uniform float mirror, shown;
+varying vec4 tint;
+varying vec3 world, face;
+varying float high;
+${shared}
+void main() {
+  vec3 n = normalize(face);
+  n.y *= 1.0 - 2.0 * mirror;
+  vec3 eye = normalize(cameraPosition - world);
+  // Matahari rendah di seberang sungai, langit jingga dari atas, dan pantulan air ke sisi yang menghadap kita.
+  float direct = max(0.0, dot(n, normalize(vec3(0.42, 0.30, -0.86))));
+  float above = 0.5 + 0.5 * n.y;
+  float bounce = max(0.0, -n.y) * 0.5 + max(0.0, n.z) * 0.62;
+  vec3 day = vec3(1.15, 0.69, 0.37) * direct + vec3(0.56, 0.41, 0.30) * above + vec3(0.72, 0.54, 0.41) * bounce + vec3(0.13, 0.09, 0.10);
+  vec3 dim = vec3(0.42, 0.31, 0.30) * (above * 0.34 + bounce * 0.26) + vec3(0.055, 0.04, 0.045);
+  vec3 color = tint.rgb * mix(day, dim, night);
+  float edge = pow(1.0 - max(0.0, dot(n, eye)), 3.0);
+  color += vec3(1.0, 0.62, 0.34) * edge * mix(0.20, 0.04, night);
+  // Kaca memantulkan langit di waktu senja dan menyala dari dalam di malam hari.
+  vec3 sky = mix(vec3(0.17, 0.08, 0.08), vec3(0.85, 0.49, 0.26), smoothstep(1.0, 1.8, high) * 0.72 + edge * 0.3);
+  color = mix(color, mix(sky, vec3(0.92, 0.66, 0.33), night), tint.a);
+  color = air(color * mix(0.62, 1.0, smoothstep(0.0, 0.3, high)), world);
+  float whole = shown;
+  if (mirror > 0.5) {
+    float band = sin(high * 12.3 - sin(world.x * 0.9 + time * 1.4) * 1.6 - time * 2.2) * -0.5 - sin(high * 5.2 + world.x * 0.35 + time * 1.1) * 0.5;
+    whole *= 0.38 * smoothstep(-0.9, 0.5, band + 0.9 - high * 0.34) * exp(high * -0.16);
+    color *= vec3(0.72, 0.56, 0.52);
+  }
+  gl_FragColor = vec4(color, whole);
+}`;
+
+export const flagVertex = /* glsl */ `
+uniform float time;
+varying vec2 at;
+varying float fold;
+void main() {
+  at = uv;
+  fold = sin(uv.x * 9.0 + time * 9.0);
+  vec3 p = position + vec3(0.0, -0.04, fold * 0.06) * (1.0 - uv.x);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+export const flagFragment = /* glsl */ `
+uniform float night, shown;
+varying vec2 at;
+varying float fold;
+void main() {
+  vec3 color = at.y > 0.5 ? vec3(0.86, 0.12, 0.10) : vec3(0.98, 0.90, 0.84);
+  gl_FragColor = vec4(color * (0.88 + 0.14 * fold) * mix(1.0, 0.34, night), shown);
+}`;
+
+/** Buih di belakang mesin dan dua lengan ombak yang melebar dari haluan. */
+export const wakeVertex = "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+export const wakeFragment = /* glsl */ `
+uniform float shown;
+varying vec2 at;
+${shared}
+void main() {
+  float back = 1.0 - at.x; // 0 di haluan, 1 di ujung ekor.
+  float off = abs(at.y - 0.5) * 2.0;
+  float grain = noise(vec2(back * 90.0 + time * 7.0, off * 26.0)) * 0.6 + noise(vec2(back * 210.0 + time * 15.0, off * 60.0)) * 0.4;
+  float stern = smoothstep(0.235, 0.27, back);
+  float wash = stern * exp(-pow(off / (0.085 + back * 0.13), 2.0)) * exp(-(back - 0.25) * 3.4);
+  float arm = exp(-pow((off - 0.05 - back * 0.62) * 17.0, 2.0)) * exp(-back * 2.1) * smoothstep(0.03, 0.12, back);
+  float second = exp(-pow((off - back * 0.36) * 20.0, 2.0)) * stern * exp(-back * 2.6) * 0.6;
+  float foam = (wash * 1.25 + arm * 1.05 + second) * smoothstep(0.18, 0.74, grain + (wash + arm) * 0.42);
+  gl_FragColor = vec4(mix(vec3(1.0, 0.86, 0.72), vec3(0.40, 0.30, 0.27), night), min(0.94, foam) * 0.62 * shown);
+}`;
+
+/** Percikan di kedua sisi haluan dan di belakang mesin; `position` berisi tiga angka acak. `tall` setengah tinggi kanvas dalam piksel. */
+export const sprayVertex = /* glsl */ `
+uniform float time, tall;
+varying float life;
+void main() {
+  vec3 r = position;
+  life = fract(r.z + time * (0.9 + r.x * 0.5));
+  float arc = life * (1.0 - life);
+  vec3 p = r.y > 0.55
+    ? vec3(-5.7 - life * 4.6, 0.11 + (0.68 * fract(r.y * 9.0) + 0.21) * arc * 4.2, (fract(r.x * 17.0) - 0.5) * (1.2 + life * 1.1))
+    : vec3(2.4 - life * 4.9 + fract(r.y * 13.0) * 0.86, 0.13 + (0.39 + fract(r.x * 23.0) * 0.43) * arc * 3.2, sign(r.x - 0.5) * (0.89 + life * (0.93 + fract(r.y * 29.0) * 0.64)));
+  vec4 seen = modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = (0.09 + 0.12 * fract(r.y * 41.0)) * projectionMatrix[1][1] * tall / -seen.z;
+  gl_Position = projectionMatrix * seen;
+}`;
+export const sprayFragment = /* glsl */ `
+uniform float night, shown;
+varying float life;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  gl_FragColor = vec4(mix(vec3(1.0, 0.90, 0.80), vec3(0.46, 0.36, 0.32), night), smoothstep(1.0, 0.1, d) * 0.5 * (1.0 - life) * smoothstep(0.0, 0.1, life) * shown);
+}`;

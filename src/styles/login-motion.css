@@ -57,18 +57,18 @@
   }
   /* Air tanpa perahu menutup perahu di gambar diam, lalu potongan perahunya berlayar dari tempat yang sama. */
   .login-dusk .boat {
-    top: 83.07%;
-    left: 38.59%;
-    width: 9.8%;
-    aspect-ratio: 194 / 84;
+    top: 79.96%;
+    left: 50.51%;
+    width: 6.87%;
+    aspect-ratio: 136 / 74;
     border-radius: 0;
     background-size: 100% 100%;
     translate: none;
   }
   .login-dusk .boat-sailing {
+    transform-origin: 43% 58.2%;
     animation:
-      login-sail 50s steps(1000) -15.6s infinite,
-      login-pass 50s linear -15.6s infinite,
+      login-sail 28.86s steps(36) -20.23s infinite,
       login-bob 3s steps(60) infinite alternate;
   }
 }
@@ -119,23 +119,63 @@
     opacity: 1;
   }
 }
-/* Menyeberang dari tepi kiri ke tepi kanan lalu mengulang, seperti ketinting di sungai 3D. */
+/*
+ * Speedboat datang dari kabut di tikungan lalu lewat di depan kita, seperti di sungai 3D.
+ * Letak dan ukurannya dihitung dari jalur `lane` di `river.tsx`; hitung ulang bila jalur, kamera, atau gambar diamnya berubah.
+ */
 @keyframes login-sail {
-  from {
-    transform: translateX(-77%);
-  }
-  to {
-    transform: translateX(170%);
-  }
-}
-@keyframes login-pass {
-  0%,
-  100% {
+  0% {
     opacity: 0;
+    transform: translate(-59.4%, -119.8%) scale(0.373);
   }
-  5%,
-  95% {
+  6.25% {
+    transform: translate(-63.3%, -115.6%) scale(0.395);
+  }
+  12.5% {
+    transform: translate(-66.1%, -110.8%) scale(0.42);
+  }
+  18.75% {
+    transform: translate(-67.5%, -105.4%) scale(0.448);
+  }
+  25% {
+    transform: translate(-67.3%, -99.3%) scale(0.481);
+  }
+  31.25% {
+    transform: translate(-65%, -92.1%) scale(0.518);
+  }
+  37.5% {
+    transform: translate(-60.2%, -83.8%) scale(0.562);
+  }
+  43.75% {
+    transform: translate(-44.9%, -73.9%) scale(0.613);
+  }
+  50% {
+    transform: translate(-23.8%, -62.1%) scale(0.675);
+  }
+  56.25% {
     opacity: 1;
+    transform: translate(-8.2%, -47.6%) scale(0.751);
+  }
+  62.5% {
+    transform: translate(0.2%, -29.4%) scale(0.846);
+  }
+  68.75% {
+    transform: translate(0.9%, -5.9%) scale(0.969);
+  }
+  75% {
+    transform: translate(-6.4%, 25.6%) scale(1.134);
+  }
+  81.25% {
+    transform: translate(-22%, 69.9%) scale(1.366);
+  }
+  87.5% {
+    transform: translate(-46.3%, 137%) scale(1.717);
+  }
+  93.75% {
+    transform: translate(-79.5%, 250.5%) scale(2.311);
+  }
+  100% {
+    transform: translate(-118.1%, 484.2%) scale(3.533);
   }
 }
 @keyframes login-bob {
