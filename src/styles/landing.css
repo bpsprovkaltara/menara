@@ -16,6 +16,8 @@
   --color-tide: #6a6259;
   /* Warna simbol Kinara. */
   --color-clay: #b5674a;
+  /* Kursi terisi pada bagan: cukup berbeda dari kuning `lamp`, juga bagi pembaca buta warna. */
+  --color-brick: #c98466;
   --color-dune: #eccdb0;
   --color-glow: #fbe7d3;
 }
@@ -109,6 +111,10 @@
 .landing .on-dusk {
   --focus: var(--color-lamp);
 }
+/* Di luar `@layer`, supaya menang atas cincin navy global di bps-tokens.css yang nyaris tak terlihat di latar cokelat. */
+.landing:not(.login) :focus-visible {
+  outline: 3px solid var(--focus);
+}
 /* Cincin fokus global di bps-tokens.css berwarna navy; di halaman login mengikuti warna halaman depan. */
 .landing.login {
   --ring: 15 79% 34%;
@@ -116,4 +122,124 @@
 .landing ::selection {
   background: var(--color-lamp);
   color: var(--color-ink);
+}
+
+/*
+ * Peralihan antarbagian: air menepi dengan tenang, tanah di bawah tangga karier menggelap, pantai, lalu senja.
+ * `tepian.svg` hanya bentuk (topeng) yang berulang mendatar; warnanya dari token di atas.
+ */
+.landing .edge {
+  position: relative;
+  display: block;
+  height: clamp(5.5rem, min(13vw, 22dvh), 12rem);
+  /* Menutup celah pembulatan piksel di antara dua warna. */
+  margin-bottom: -1px;
+  overflow: clip;
+  pointer-events: none;
+}
+.landing .tepian {
+  height: clamp(3rem, 5.5vw, 5.5rem);
+}
+/* Lebih besar dari wadahnya, supaya ayunannya tidak membuka celah di tepi. */
+.landing .tepian i {
+  position: absolute;
+  inset: 0 -2rem -1rem;
+  background: var(--tone);
+  mask: url("/landing/tepian.svg") var(--shift) 0 / max(150vw, 48rem) 100% repeat-x;
+}
+/* Pasir basah, lalu kertas. */
+.landing .tepian :nth-child(1) {
+  --tone: --alpha(var(--color-dune) / 45%);
+  --shift: -38vw;
+}
+.landing .tepian :nth-child(2) {
+  --tone: var(--color-paper);
+  --shift: -30vw;
+  top: 0.9rem;
+}
+/* Selebar layar dari dalam kolom isi; 79rem adalah lebar isi terbesar. */
+.landing .bleed {
+  --bleed: max(2.5rem, (100vw - 79rem) / 2);
+  inset-inline: calc(-1 * var(--bleed));
+  padding-inline: var(--bleed);
+}
+/* Tanah tangga: terang di jenjang teratas, menggelap sampai warna bagian berikutnya. */
+.landing .tanah-0 {
+  stop-color: oklch(95% 0.03 72);
+}
+.landing .tanah-1 {
+  stop-color: oklch(89% 0.055 66);
+}
+.landing .tanah-2 {
+  stop-color: oklch(79% 0.088 58);
+}
+.landing .tanah-3 {
+  stop-color: oklch(67% 0.113 51);
+}
+.landing .tanah-4 {
+  stop-color: oklch(55% 0.122 47);
+}
+.landing .tanah-5 {
+  stop-color: oklch(45% 0.112 46);
+}
+.landing .tanah-6 {
+  stop-color: var(--color-russet);
+}
+/* Hari menjadi malam: terangnya turun merata, warnanya menguat di tengah, dan berakhir di langit pemandangan penutup. */
+.landing .senja {
+  height: clamp(20rem, 78dvh, 46rem);
+  background: linear-gradient(
+    in oklab,
+    var(--color-paper),
+    oklch(95% 0.028 72) 14%,
+    oklch(87% 0.062 64) 28%,
+    oklch(74% 0.1 52) 42%,
+    oklch(58% 0.118 43) 55%,
+    oklch(43% 0.1 36) 67%,
+    oklch(31% 0.068 29) 79%,
+    oklch(21% 0.036 23) 91%,
+    var(--color-midnight)
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .tepian i {
+    animation: landing-lap 9s ease-in-out infinite alternate;
+  }
+  .landing .tepian :nth-child(2) {
+    animation-duration: 11s;
+    animation-delay: -4s;
+  }
+  @supports (animation-timeline: view()) {
+    /* Garis kedalaman melebar dari pantai selagi peta mendekat. */
+    .landing .pantai g path {
+      animation: landing-shoal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+    /* Bagian yang ditinggalkan surut sedikit, sehingga bagian berikutnya terasa datang di atasnya. */
+    .landing .recede {
+      animation: landing-recede linear both;
+      animation-timeline: view();
+      animation-range: exit 45% exit 100%;
+    }
+  }
+}
+@keyframes landing-lap {
+  from {
+    transform: translate(-0.5rem, -0.15rem);
+  }
+  to {
+    transform: translate(0.5rem, 0.25rem);
+  }
+}
+@keyframes landing-shoal {
+  from {
+    stroke-width: 0;
+  }
+}
+@keyframes landing-recede {
+  to {
+    opacity: 0.2;
+    transform: translateY(-2.5rem) scale(0.985);
+  }
 }

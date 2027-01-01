@@ -37,6 +37,11 @@ export const group = (stagger = 0.1, delay = 0): Variants => ({
   hidden: {},
   show: { transition: { staggerChildren: stagger, delayChildren: delay } },
 });
+/**
+ * Untuk gerak dikurangi: langsung terbuka. Keadaan awalnya harus tetap sama dengan HTML dari server;
+ * tanpa varian, `clip-path` dari server tertinggal dan gambarnya tidak pernah terlihat.
+ */
+export const opened = ({ hidden }: Variants): Variants => ({ hidden, show: { clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 0 } } });
 /** Dijalankan sekali ketika bagiannya mulai terlihat. */
 export const inView = (amount = 0.3) => ({ initial: "hidden", whileInView: "show", viewport: { once: true, amount } }) as const;
 
