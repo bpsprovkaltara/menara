@@ -60,7 +60,13 @@ const land = (side: number, d: number, z: number) => {
   return -0.6 + ease(-1.5, 3, d) * 1.9 + raised + ease(48, 170, d) * (5 + swell * 30);
 };
 
-export default function River({ night = false }: { night?: boolean }) {
+interface RiverProps {
+  night?: boolean;
+  /** Bagian tinggi wadah yang berlanjut di bawah bingkainya; bingkai kamera mengikuti sisanya. */
+  spill?: number;
+}
+
+export default function River({ night = false, spill = 0 }: RiverProps) {
   const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -506,13 +512,14 @@ export default function River({ night = false }: { night?: boolean }) {
           loop.renderer.render(scene, camera);
         },
         (width, height) => {
-          camera.aspect = width / height;
-          camera.fov = width > height ? 36 : 44;
+          const main = height * (1 - spill);
+          camera.aspect = width / main;
+          camera.fov = width > main ? 36 : 44;
           // Cakrawala di sepertiga bawah; langit di atasnya untuk judul.
           // Layar tegak digeser ke kanan supaya siringnya tetap terlihat.
-          camera.setViewOffset(width, height, width > height ? 0 : width * 0.2, -height * 0.19, width, height);
+          camera.setViewOffset(width, main, width > main ? 0 : width * 0.2, -main * 0.19, width, height);
           camera.updateProjectionMatrix();
-          tall.value = (height * loop.renderer.getPixelRatio()) / 2;
+          tall.value = (main * loop.renderer.getPixelRatio()) / 2;
         },
         { pixelRatio: 1.5 },
       );
@@ -528,7 +535,7 @@ export default function River({ night = false }: { night?: boolean }) {
         (object.material as THREE.Material).dispose();
       });
     };
-  }, [night]);
+  }, [night, spill]);
 
   return <div ref={container} className="absolute inset-0" />;
 }
