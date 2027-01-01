@@ -72,7 +72,7 @@ test.describe("halaman depan desktop", () => {
       await potret(page, "landing-05-proyeksi-bergerak");
       await tahan(1_500);
       await potret(page, "landing-06-proyeksi");
-      const tahun = page.getByRole("button", { name: "2030", exact: true });
+      const tahun = page.getByRole("button", { name: /^2030:/ });
       await tahun.click();
       await expect(tahun).toHaveAttribute("aria-pressed", "true");
       await tahan(250);
