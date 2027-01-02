@@ -379,7 +379,7 @@ describe("PrismaRencanaPenugasanRepository.realisasi", () => {
   it("promosi satker sama: penugasan lama tertutup (hari sebelum tanggalEfektif), penugasan baru dibuat, unitKerjaId TIDAK berubah, TIDAK ada changelog", async () => {
     const { prisma, store } = fakeTransactionalPrisma();
     store.penugasan.set("pen-lama", { id: "pen-lama", pegawaiId: "peg-1", tglSelesai: null });
-    store.pegawai.set("peg-1", { id: "peg-1", unitKerjaId: "unit-a" });
+    store.pegawai.set("peg-1", pegawaiSyncFixture("peg-1", "unit-a"));
     store.rencana.set("rp-1", { id: "rp-1" });
 
     const repo = new PrismaRencanaPenugasanRepository(prisma);
@@ -429,7 +429,7 @@ describe("PrismaRencanaPenugasanRepository.realisasi", () => {
   it("keluar: penugasan aktif tertutup, tidak ada penugasan baru, status pegawai tidak tersentuh", async () => {
     const { prisma, store } = fakeTransactionalPrisma();
     store.penugasan.set("pen-lama", { id: "pen-lama", pegawaiId: "peg-1", tglSelesai: null });
-    store.pegawai.set("peg-1", { id: "peg-1", unitKerjaId: "unit-a", status: "AKTIF" });
+    store.pegawai.set("peg-1", pegawaiSyncFixture("peg-1", "unit-a"));
     store.rencana.set("rp-1", { id: "rp-1" });
 
     const repo = new PrismaRencanaPenugasanRepository(prisma);
