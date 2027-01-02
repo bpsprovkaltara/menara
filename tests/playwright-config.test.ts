@@ -17,7 +17,7 @@ it("mode image mempertahankan DB E2E eksplisit untuk pemeriksaan efek samping wo
   expect(process.env.E2E_DATABASE_URL).toBe("postgresql://uji@127.0.0.1:5432/menara_ci_e2e_test");
 });
 
-it("output dua run terpisah dan pembersihannya tidak mencakup bukti verify", async () => {
+it("output dua run terpisah", async () => {
   stubEnv("E2E_BASE_URL", "http://127.0.0.1:3001");
   stubEnv("TEST_RUN_ID", "0123456789abcdef");
   const pertama = (await import("../playwright.config")).default.outputDir!;
@@ -27,7 +27,4 @@ it("output dua run terpisah dan pembersihannya tidak mencakup bukti verify", asy
   const kedua = ((await import(spesifier)) as typeof import("../playwright.config")).default.outputDir!;
 
   expect(path.resolve(pertama)).not.toBe(path.resolve(kedua));
-  for (const output of [pertama, kedua]) {
-    expect(path.relative(path.resolve(output), path.resolve("test-results/verify"))).toMatch(/^\.\.\//);
-  }
 });

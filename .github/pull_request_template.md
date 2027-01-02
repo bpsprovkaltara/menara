@@ -52,15 +52,10 @@ log or CI link (TESTING.md §0). A checker exit 1 on a fixture is not a
 red CI job; say which one it is.
 -->
 
-## Verify evidence
+## Verification evidence
 
-<!--
-Required verify drive, residual question, automated evidence, result, and
-what remains unverified (TESTING.md §5d). Reuse drive evidence only for
-the exact same source revision (including local diff), scope and environment,
-with original artifacts available. Otherwise run the mandatory drive or report
-the blocker. n/a cannot waive a tier's mandatory verification.
--->
+<!-- Key unit, integration or E2E flows exercised and what remains
+unverified. Omit private data. -->
 
 ## Screenshots (UI)
 

@@ -359,14 +359,6 @@ Most tests use the unit and integration lanes. Route handlers and server actions
 - E2E has a 30-minute CI timeout. Historical cold builds on `bps6500` were 10–14 minutes, with roughly four minutes for tests. The runner's first Dockerfile layer copies `/opt/prisma/node_modules` from deps so BuildKit can reuse it on source-only changes.
 - Add `.gitleaksignore` fingerprints only for verified fictional fixture values and include a reason.
 
-## Verification skill
-
-<a id="skill-verifikasi"></a>
-
-[`verify-menara`](../.claude/skills/verify-menara/SKILL.md) launches a free port and `menara_<slug>_verify_<run-id>_test`, drives headless Chromium with `e2e/.auth/` and captures evidence at `test-results/verify/<feature-id>/`. Complex and high-risk work uses the relevant scenarios as required by Menara. Reuse requires the same source revision including local changes, same scenarios and environment, and access to the original artifacts. Report a blocked drive and retain the required CI jobs. [Feature map](../.claude/skills/verify-menara/features/README.md).
-
-`bun run test:e2e` puts results in a separate directory per run and preserves `test-results/verify/`. Other Playwright commands with default output can remove it.
-
 ## UI imports
 
 <a id="impor-melalui-ui"></a>
@@ -383,8 +375,6 @@ E2E_REFERENCE_ONLY=1 bun run test:e2e
 ```
 
 The first covers role matrix, axe and PAK. The second creates a new reference-only DB with test accounts and runs `import-ui-cutover.spec.ts` and `pemetaan-abk.spec.ts` serially. It covers an empty install through employee import, ABK import, planning and a Sync API tombstone, plus mapping CRUD and stale-preview rejection. CI exercises both on the same production image using separate disposable databases. `e2e/import-journey.ts` saves each mutated fixture table's original rows and restores them at teardown, including on failed assertions.
-
-For `verify-menara`, launch the default demo and filter with `-g pegawai-import`. For `abk-konflik`, clean up the old instance, start `VERIFY_REFERENCE_ONLY=1 .claude/skills/verify-menara/scripts/verify.ts launch` and filter with `-g abk-konflik`. Reference mode seeds reference data and test accounts. Each drive uses headless Chromium, captures screenshots, ARIA and read-only DB evidence, then cleans up its own instance.
 
 ### Import and history review checklist
 

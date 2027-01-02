@@ -61,12 +61,3 @@ Requirements are satisfied with focused changes; auth, scope, transactions, sens
 ## References
 
 `README.md`, `PRODUCT.md`, `DESIGN.md`, `docs/architecture.md`, `docs/api.md`, `docs/sync-api.md`, `docs/database.md`, `docs/development.md`, `docs/testing.md`, `docs/ci-runners.md`, `docs/operations.md`, `docs/glossary.md`, `docs/fondasi-kepegawaian.md`, `docs/layanan-kepegawaian.md`, `docs/modules/`, `docs/adr/`, `docs/agents/`.
-
-<!-- SKILL-ROUTING:START -->
-## Skills
-
-| Skill | When to use |
-|---|---|
-| `verify-menara` | Verify user-facing flows with an isolated database and headless browser, using the skill's feature map. |
-
-<!-- SKILL-ROUTING:END -->

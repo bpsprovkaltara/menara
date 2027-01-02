@@ -120,7 +120,7 @@ Apply rechecks file, mode, employee versions and accounts against the preview di
 
 Dates accept Excel date cells or `DD-MM-YYYY` and `YYYY-MM-DD` text. `Nama`/`Nama Lengkap` headers are accepted; validation reports original worksheet row numbers, including titles and blank rows. Preview and reports mask NIP; warnings omit usernames and emails.
 
-Regression tests are `tests/pegawai-import-fixture.test.ts` and `tests/pegawai-import.integration.test.ts`. The `pegawai-import` browser journey in `verify-menara` uses the synthetic `tests/fixtures/pegawai-impor.xlsx` fixture.
+Regression tests are `tests/pegawai-import-fixture.test.ts` and `tests/pegawai-import.integration.test.ts`.
 
 ### Outbox concurrency verification
 
