@@ -293,7 +293,7 @@ This requires `nomor`, `tanggalSurat`, a signer, and the satker's `kotaPenetapan
   - the guarded status update works with `DIPROSES`;
   - replies are allowed while `DIPROSES`;
   - pegawai rows are re-snapshotted on lock.
-- **E2E, headless**: the requester flow and the petugas flow, including stepper states, as specs in `e2e/` (not written yet). Role and navigation change, so run `bun run test:e2e`.
+- **E2E, headless:** `e2e/layanan.spec.ts` covers the requester flow, the mitra import and the petugas flow, including stepper states. It runs in CI against the production image. Role and navigation change, so run `bun run test:e2e`.
 - **Manual (owner):** open a generated DOCX in Word and compare it with the sample letter.
 - **Checks:** `bun run check` and `bun run test:integration`.
 
