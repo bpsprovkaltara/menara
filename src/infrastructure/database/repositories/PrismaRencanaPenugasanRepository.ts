@@ -15,7 +15,7 @@ import {
   kunciTulisPegawai,
   recordPegawaiChange,
 } from "@/core/services/pegawai-change-log";
-import { ChangeAction, Prisma, StatusPengisian } from "@/generated/prisma/client";
+import { ChangeAction, Prisma, StatusPegawai, StatusPengisian } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 /** Bentuk baris `rencana_penugasan` yang dikembalikan Prisma. */
@@ -150,6 +150,17 @@ export class PrismaRencanaPenugasanRepository
         // Trigger ABK mengunci baris pegawai sebelum baris itu diubah di bawah;
         // tanpa lock tabel lebih dulu, urutannya deadlock dengan impor.
         await kunciTulisPegawai(tx);
+        // The use case checks before the lock; an import can change the pegawai
+        // while this transaction waits.
+        const pegawai = await tx.pegawai.findUniqueOrThrow({
+          where: { id: input.pegawaiId },
+          select: { unitKerjaId: true, status: true, deletedAt: true },
+        });
+        if (pegawai.deletedAt !== null || pegawai.status !== StatusPegawai.AKTIF) {
+          throw new ConflictError(
+            "Pegawai sudah dihapus atau tidak aktif lagi. Muat ulang rencana sebelum merealisasikan."
+          );
+        }
         // Compare-and-swap lebih dulu: UPDATE mengunci baris rencana, jadi
         // transaksi yang kalah menunggu lalu mendapat count === 0 sebelum
         // menyentuh penugasan. Kalau CAS ada di akhir, yang kalah bisa
@@ -192,17 +203,12 @@ export class PrismaRencanaPenugasanRepository
           });
           penugasanBaruId = baru.id;
 
-          if (input.satkerFormasi) {
-            const pegawaiRow = await tx.pegawai.findUniqueOrThrow({
+          if (input.satkerFormasi && pegawai.unitKerjaId !== input.satkerFormasi) {
+            const updated = await tx.pegawai.update({
               where: { id: input.pegawaiId },
+              data: { unitKerjaId: input.satkerFormasi },
             });
-            if (pegawaiRow.unitKerjaId !== input.satkerFormasi) {
-              const updated = await tx.pegawai.update({
-                where: { id: input.pegawaiId },
-                data: { unitKerjaId: input.satkerFormasi },
-              });
-              await recordPegawaiChange(tx, updated, ChangeAction.UPSERT, "crud-api");
-            }
+            await recordPegawaiChange(tx, updated, ChangeAction.UPSERT, "crud-api");
           }
         }
 

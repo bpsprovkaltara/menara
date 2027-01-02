@@ -344,6 +344,39 @@ describeRunIf(safeTestDatabaseUrl())("penyediaan otomatis akun PEGAWAI", () => {
     }
   }, 15_000);
 
+  it.each([
+    ["dihapus", { status: "NON_AKTIF", deletedAt: new Date("2026-01-01") }],
+    ["dinonaktifkan", { status: "PENSIUN" }],
+  ] as const)("realisasi penugasan ditolak bila pegawainya %s selagi menunggu impor", async (_, perubahan) => {
+    const pegawai = await pegawaiLama("AKTIF");
+    const tujuan = await db.unitKerja.create({ data: { code: "6598", name: "Satker Tujuan" } });
+    const jabatan = await db.jabatan.create({ data: { nama: "Jabatan Uji 162", rumpun: "Jabatan Uji", jenisJabatan: "FUNGSIONAL" } });
+    const formasi = await db.formasiJabatan.create({ data: { satkerId: tujuan.id, jabatanId: jabatan.id } });
+    const rencana = await db.rencanaPenugasan.create({
+      data: { tahun: 2026, jenis: "PROMOSI", pegawaiId: pegawai.id, formasiJabatanId: formasi.id, jumlah: 1 },
+    });
+    try {
+      expect(await selagiTransaksiLain(
+        (tx) => kunciTulisPegawai(tx),
+        () => new PrismaRencanaPenugasanRepository(db).realisasi({
+          id: rencana.id, pegawaiId: pegawai.id, formasiJabatanId: formasi.id, satkerFormasi: tujuan.id,
+          tanggalEfektif: new Date("2026-01-01"), realisasiPada: new Date("2026-01-02"),
+        }),
+        (tx) => tx.pegawai.update({ where: { id: pegawai.id }, data: perubahan }),
+      )).toMatchObject({ status: "rejected", reason: { code: "CONFLICT" } });
+      expect(await db.penugasanJabatan.count()).toBe(0);
+      expect(await db.pegawaiChangeLog.count()).toBe(0);
+      expect(await db.rencanaPenugasan.findUnique({ where: { id: rencana.id } })).toMatchObject({ realisasiPada: null });
+    } finally {
+      await db.rencanaPenugasan.deleteMany();
+      await db.penugasanJabatan.deleteMany();
+      await db.formasiJabatan.deleteMany();
+      await db.jabatan.delete({ where: { id: jabatan.id } });
+      await db.pegawai.deleteMany();
+      await db.unitKerja.delete({ where: { id: tujuan.id } });
+    }
+  });
+
   it("konflik dari SQL mentah maupun saat COMMIT menjadi konflik, galat lain tetap apa adanya", async () => {
     const jalankan = (kerja: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
       new PrismaPegawaiSyncStore(db).runInSerializableTransaction((tx) => kerja(tx as unknown as Prisma.TransactionClient));
