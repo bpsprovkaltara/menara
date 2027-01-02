@@ -8,6 +8,9 @@ export interface RiwayatTimBaris {
   /** Nama unit kerja Menara bila cocok, kalau tidak nama dari payload. */
   satker: string | null;
   periode: string | null;
+  /** Rentang periode kinerja; `null` bila tim tanpa periode atau baris belum disinkronkan ulang. */
+  periodeMulai: Date | null;
+  periodeSelesai: Date | null;
   isKetua: boolean;
   tanggalMulai: Date;
   tanggalSelesai: Date | null;

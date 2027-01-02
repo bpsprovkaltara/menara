@@ -8,9 +8,11 @@ import { z } from "zod";
 
 const waktu = z.string().refine((s) => !Number.isNaN(Date.parse(s)), "bukan waktu ISO");
 
-const unitKerjaKinara = z.object({ id: z.string(), name: z.string(), code: z.string() });
-const periodeKinara = z.object({ id: z.string(), name: z.string(), year: z.number().int() });
+/** `id` is Kinara's own UUID; only `menaraUnitKerjaId` may be matched against Menara's `unit_kerja`. */
+const unitKerjaKinara = z.object({ id: z.string(), name: z.string(), code: z.string(), menaraUnitKerjaId: z.string().nullable() });
+const periodeKinara = z.object({ id: z.string(), name: z.string(), year: z.number().int(), startDate: z.iso.date(), endDate: z.iso.date() });
 
+/** Full membership state; snapshot rows and every changes entry share this shape. */
 export const KinaraKeanggotaanSchema = z.object({
   id: z.string().min(1),
   timId: z.string().min(1),
@@ -22,11 +24,15 @@ export const KinaraKeanggotaanSchema = z.object({
   status: z.string(),
   catatan: z.string().nullable(),
   deletedAt: waktu.nullable(),
+  statusUpdatedAt: waktu.nullable(),
+  updatedAt: waktu,
   tim: z.object({
     id: z.string().min(1),
     name: z.string(),
+    kipappTimId: z.string().nullable(),
     unitKerja: unitKerjaKinara.nullable(),
     periode: periodeKinara.nullable(),
+    deletedAt: waktu.nullable(),
   }),
   pegawai: z.object({
     nip: z.string(),
@@ -41,24 +47,11 @@ export const KinaraSnapshotPageSchema = z.object({
   hasMore: z.boolean(),
 });
 
-/** Entri changes: `membership` memuat keadaan lengkap; `tim` hanya pada TIM_DIUBAH/TIM_DIHAPUS. */
-const KinaraChangeStateSchema = KinaraKeanggotaanSchema.omit({ tim: true, pegawai: true }).extend({
-  tim: z
-    .object({
-      id: z.string(),
-      name: z.string(),
-      unitKerja: unitKerjaKinara.nullable(),
-      periode: periodeKinara.nullable(),
-      deletedAt: waktu.nullable(),
-    })
-    .optional(),
-});
-
 export const KinaraChangeItemSchema = z.object({
   cursor: z.string().min(1),
   changeType: z.enum(["TAMBAH", "KELUAR", "UBAH_PERAN", "UBAH_STATUS", "TIM_DIUBAH", "TIM_DIHAPUS"]),
   occurredAt: waktu,
-  membership: KinaraChangeStateSchema,
+  membership: KinaraKeanggotaanSchema,
 });
 
 export const KinaraChangesPageSchema = z.object({

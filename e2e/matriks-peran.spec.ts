@@ -123,6 +123,7 @@ for (const email of ["superadmin@test.local", "admin@test.local"]) {
       const panel = page.getByTestId("riwayat-tim");
       await expect(panel.getByText("Tim Sintetis Satu")).toBeVisible();
       await expect(panel.getByText("Ketua", { exact: true })).toBeVisible();
+      await expect(panel.getByText("01 Jan 2026 – 31 Des 2026")).toBeVisible();
       await expect(panel.getByText("SESUAI")).toBeVisible();
       await expect(panel.getByText("KIPAPP")).toBeVisible();
       await expect(panel.getByText(CATATAN_SATU)).toBeVisible();

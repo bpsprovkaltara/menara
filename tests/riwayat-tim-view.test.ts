@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RiwayatTimView } from "../src/presentation/components/app/riwayat-tim-view";
 
 const baris = {
-  id: "k1", timNama: "Tim Sintetis", satker: "BPS Fiktif", periode: "Periode 2026", isKetua: true,
+  id: "k1", timNama: "Tim Sintetis", satker: "BPS Fiktif", periode: "Periode 2026", periodeMulai: null, periodeSelesai: null, isKetua: true,
   tanggalMulai: new Date("2026-01-15T00:00:00Z"), tanggalSelesai: null, status: "SESUAI", sumber: "KIPAPP", catatan: null,
 };
 const html = (p: Parameters<typeof RiwayatTimView>[0]) => renderToStaticMarkup(createElement(RiwayatTimView, p));
@@ -17,6 +17,14 @@ describe("RiwayatTimView", () => {
       expect(out).toContain(t);
     }
     expect(out).not.toContain("Catatan");
+  });
+
+  it("rentang periode tampil bila tanggalnya ada; tanpa tanggal hanya nama periode", () => {
+    const rentang = { periodeMulai: new Date("2026-01-01"), periodeSelesai: new Date("2026-06-30") };
+    const out = html({ keadaan: "ok", baris: [{ ...baris, ...rentang }], sinkronTerakhir: null });
+    expect(out).toContain("Periode 2026");
+    expect(out).toContain("01 Jan 2026 – 30 Jun 2026");
+    expect(html({ keadaan: "ok", baris: [baris], sinkronTerakhir: null })).not.toContain("–");
   });
 
   it("kolom catatan hanya muncul bila ada catatan; peran anggota", () => {

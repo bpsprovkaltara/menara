@@ -8,6 +8,7 @@ export async function tanamRiwayatTim(databaseUrl: string): Promise<void> {
   const dasar = {
     isKetua: false, tanggalMulai: new Date("2026-01-15T00:00:00Z"), status: "SESUAI", sumber: "KIPAPP",
     timId: "e2e-tim", putaranSinkron: "e2e", periodeNama: "Periode Sintetis", periodeTahun: 2026,
+    periodeMulai: new Date("2026-01-01"), periodeSelesai: new Date("2026-12-31"),
   };
   try {
     await prisma.kinaraTimKeanggotaan.createMany({ data: [

@@ -22,6 +22,8 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
   let store: PrismaKinaraTimSyncStore;
   const marker = `uji-ktc-${randomUUID()}`;
   const unit = randomUUID();
+  /** ID unit di Kinara: sengaja beda dari ID Menara, seperti di produksi. */
+  const unitKinara = randomUUID();
   const jabatan = randomUUID();
   const aktor = randomUUID();
   const pegawaiA = randomUUID();
@@ -40,21 +42,26 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     status: "SESUAI",
     catatan: null,
     deletedAt: null,
-    tim: { id: `${marker}-t1`, name: "Tim Sintetis", unitKerja: { id: unit, name: "Satker sintetis", code: "0000" }, periode: null },
+    statusUpdatedAt: "2026-02-02T03:04:05.000Z",
+    updatedAt: "2026-02-03T03:04:05.000Z",
+    tim: {
+      id: `${marker}-t1`, name: "Tim Sintetis", kipappTimId: "kipapp-t1", periode: null, deletedAt: null,
+      unitKerja: { id: unitKinara, name: "Satker sintetis", code: "0000", menaraUnitKerjaId: unit },
+    },
     pegawai: { nip: `${marker}-nip-x${n}`, menaraPegawaiId: null },
     ...over,
   });
-  /** Entri changes dari keadaan keanggotaan; `tim` hanya disertakan untuk TIM_*. */
+  /** Entri changes: keadaan lengkap, bentuknya sama dengan baris snapshot. */
   const ubah = (
     k: KinaraKeanggotaan,
     changeType: KinaraChangeItem["changeType"] = "UBAH_STATUS",
     over: Partial<KinaraChangeItem["membership"]> = {},
-  ): KinaraChangeItem => {
-    const { tim, ...m } = k;
-    delete (m as { pegawai?: unknown }).pegawai;
-    const timTim = changeType.startsWith("TIM_") ? { ...tim, deletedAt: changeType === "TIM_DIHAPUS" ? "2026-03-01T00:00:00.000Z" : null } : undefined;
-    return { cursor: `k-${randomUUID()}`, changeType, occurredAt: "2026-02-01T00:00:00.000Z", membership: { ...m, ...(timTim ? { tim: timTim } : {}), ...over } };
-  };
+  ): KinaraChangeItem => ({
+    cursor: `k-${randomUUID()}`,
+    changeType,
+    occurredAt: "2026-02-01T00:00:00.000Z",
+    membership: { ...k, tim: { ...k.tim, deletedAt: changeType === "TIM_DIHAPUS" ? "2026-03-01T00:00:00.000Z" : k.tim.deletedAt }, ...over },
+  });
 
   /** Klien tiruan: snapshot satu halaman; changes berhalaman, cursor `c<i>` = halaman ke-i. */
   function klien(snap: KinaraKeanggotaan[], halaman: KinaraChangeItem[][] = [[]], opsi: { gagalChangesDiHalaman?: number; tunggu?: number } = {}) {
@@ -113,7 +120,7 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     const m2Ubah = { ...m2, status: "TIDAK_SESUAI", catatan: "perlu SK" };
     // tim diubah: nama baru pada entri TIM_DIUBAH
     const entriTim = ubah({ ...m1, isKetua: true }, "TIM_DIUBAH");
-    entriTim.membership.tim = { ...entriTim.membership.tim!, name: "Tim Baru", periode: { id: "p", name: "P2027", year: 2027 } };
+    entriTim.membership.tim = { ...entriTim.membership.tim, name: "Tim Baru", periode: { id: "p", name: "P2027", year: 2027, startDate: "2027-01-01", endDate: "2027-06-30" } };
     const dua = klien([m1, m2], [
       [ubah({ ...m1, isKetua: true }, "UBAH_PERAN"), ubah(m2Ubah)],
       [ubah({ ...m2Ubah, tanggalSelesai: "2026-06-30T00:00:00.000Z" }, "KELUAR"), entriTim],
@@ -128,7 +135,7 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     expect(dua.snapshots()).toBe(1); // tidak memuat ulang
     expect(dua.panggilan).toEqual([{ cursor: null, snapshotCursor: `snap-${marker}` }, { cursor: "c1", snapshotCursor: null }]);
 
-    expect(await baru("m1")).toMatchObject({ isKetua: true, timNama: "Tim Baru", periodeNama: "P2027", periodeTahun: 2027, pegawaiId: pegawaiA, nip: nipA });
+    expect(await baru("m1")).toMatchObject({ isKetua: true, timNama: "Tim Baru", periodeNama: "P2027", periodeTahun: 2027, periodeMulai: d("2027-01-01"), periodeSelesai: d("2027-06-30"), pegawaiId: pegawaiA, nip: nipA });
     expect(await baru("m2")).toMatchObject({ status: "TIDAK_SESUAI", catatan: "perlu SK", tanggalSelesai: new Date("2026-06-30T00:00:00.000Z"), timNama: "Tim Sintetis" });
     expect(await store.baca()).toMatchObject({ status: "SUCCESS", cursor: "c2", cursorJenis: "CHANGES" });
 
@@ -155,7 +162,7 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
 
   it("baris yang pegawainya belum cocok dicocokkan lagi pada sinkronisasi changes", async () => {
     const m = baris(1, { pegawai: { nip: nipLambat, menaraPegawaiId: null } });
-    const { c } = klien([m], [[ubah(m, "UBAH_STATUS")]]);
+    const { c } = klien([m], [[]]); // tanpa entri baru: yang mencocokkan adalah penutup sinkronisasi
     await layanan(c).execute({ actorId: aktor });
     expect((await baru("m1")).pegawaiId).toBeNull();
     expect((await store.baca()).belumCocok).toBe(1);
@@ -169,27 +176,29 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     expect((await store.baca()).belumCocok).toBe(0);
   });
 
-  it("changes tanpa NIP: keanggotaan baru orang yang sudah dikenal meminjam NIP dan tautan pegawai, tanpa snapshot ulang", async () => {
-    const m1 = baris(1, { pegawai: { nip: nipA, menaraPegawaiId: null } });
-    const tambah = baris(2, { pegawaiId: m1.pegawaiId }); // orang sama, tim sama
-    const { c, snapshots } = klien([m1], [[ubah(tambah, "TAMBAH")]]);
+  it("keanggotaan baru lewat changes langsung lengkap dan tercocokkan, tanpa snapshot ulang", async () => {
+    const lewatNip = baris(2, { pegawai: { nip: nipA, menaraPegawaiId: null } });
+    const lewatId = baris(3, { pegawai: { nip: "tidak-dikenal", menaraPegawaiId: pegawaiA } });
+    const { c, snapshots } = klien([baris(1)], [[ubah(lewatNip, "TAMBAH"), ubah(lewatId, "TAMBAH"), ubah(baris(4), "TAMBAH")]]);
     await layanan(c).execute({ actorId: aktor });
-    await layanan(c).execute({ actorId: aktor });
-    expect(await baru("m2")).toMatchObject({ nip: nipA, pegawaiId: pegawaiA, timNama: "Tim Sintetis" });
+    expect((await layanan(c).execute({ actorId: aktor })).ok).toBe(true);
+    expect(await baru("m2")).toMatchObject({
+      nip: nipA, pegawaiId: pegawaiA, timNama: "Tim Sintetis", unitKerjaId: unit, kipappTimId: "kipapp-t1",
+      statusDiubahPada: new Date("2026-02-02T03:04:05.000Z"), diperbaruiDiSumber: new Date("2026-02-03T03:04:05.000Z"),
+    });
+    expect(await baru("m3")).toMatchObject({ nip: "tidak-dikenal", pegawaiId: pegawaiA });
+    expect(await baru("m4")).toMatchObject({ nip: `${marker}-nip-x4`, pegawaiId: null });
     expect(snapshots()).toBe(1);
   });
 
-  it("changes tanpa NIP: orang baru memicu snapshot otomatis yang melengkapi baris", async () => {
+  it("tautan unit hanya lewat menaraUnitKerjaId: ID Kinara yang kebetulan sama dengan ID Menara tidak ditautkan", async () => {
     const m1 = baris(1);
-    const orangBaru = baris(2, { pegawaiId: `${marker}-kp-baru`, pegawai: { nip: `${marker}-nip-baru`, menaraPegawaiId: null } });
-    const { c, snapshots } = klien([m1], [[ubah(orangBaru, "TAMBAH")]]);
+    const belumDipetakan = { ...m1.tim, unitKerja: { id: unit, name: "Satker Kinara", code: "9", menaraUnitKerjaId: null } };
+    const { c } = klien([], [[ubah(m1, "TIM_DIUBAH"), ubah(baris(2, { tim: belumDipetakan }), "TIM_DIUBAH")]]);
     await layanan(c).execute({ actorId: aktor });
-    // Kinara kini memuat orang baru juga di snapshot
-    const kedua = klien([m1, orangBaru], [[ubah(orangBaru, "TAMBAH")]]);
-    await layanan(kedua.c).execute({ actorId: aktor });
-    expect(kedua.snapshots()).toBe(1);
-    expect((await baru("m2")).nip).toBe(`${marker}-nip-baru`);
-    expect(snapshots()).toBe(1);
+    await layanan(c).execute({ actorId: aktor });
+    expect((await baru("m1")).unitKerjaId).toBe(unit);
+    expect(await baru("m2")).toMatchObject({ unitKerjaId: null, unitKerjaNama: "Satker Kinara" });
   });
 
   it("menerapkan halaman yang sama dua kali menghasilkan keadaan yang sama", async () => {
@@ -276,25 +285,17 @@ describeRunIf(databaseUrlUji)("Sinkronisasi changes tim Kinara (DB uji)", () => 
     expect(await store.baca()).toMatchObject({ cursor: `snap-${marker}`, cursorJenis: "SNAPSHOT", totalBaris: 1 });
   });
 
-  it("entri changes tanpa info hapus tidak menghidupkan lagi baris yang dihapus di sumber", async () => {
+  it("penanda hapus mengikuti keadaan di tiap entri: tetap selama timnya terhapus, hilang bila dipulihkan", async () => {
     const m1 = baris(1, { pegawai: { nip: nipA, menaraPegawaiId: null } });
-    const lama = klien([m1], [[ubah(m1, "TIM_DIHAPUS"), ubah(m1, "UBAH_STATUS", { status: "TIDAK_SESUAI" })]]);
-    await layanan(lama.c).execute({ actorId: aktor });
-    await layanan(lama.c).execute({ actorId: aktor });
-    expect(await baru("m1")).toMatchObject({ status: "TIDAK_SESUAI" });
-    expect((await baru("m1")).dihapusDiSumber).not.toBeNull();
-  });
-  it("tidakLengkap hanya menghitung baris aktif", async () => {
-    const m1 = baris(1, { pegawai: { nip: nipA, menaraPegawaiId: null } });
-    await layanan(klien([m1]).c).execute({ actorId: aktor });
+    const timHapus = { ...m1, tim: { ...m1.tim, deletedAt: "2026-03-01T00:00:00.000Z" } };
+    const { c } = klien([m1], [[ubah(m1, "TIM_DIHAPUS"), ubah(timHapus, "UBAH_STATUS", { status: "TIDAK_SESUAI" })], [], [ubah(m1, "TIM_DIUBAH")]]);
+    await layanan(c).execute({ actorId: aktor });
     const lease = (await store.ambilLease(60_000))!;
-    // m9 baru lewat changes (NIP kosong) dan dihapus di sumber; m8 aktif tak lengkap
-    const baru9 = ubah(baris(9), "TIM_DIHAPUS");
-    await store.tulisPerubahan(lease, { items: [baru9], nextCursor: "c1" }, 60_000);
-    expect((await store.selesaikanPerubahan(lease, { halaman: 1 }, aktor)).tidakLengkap).toBe(0);
-    const lease2 = (await store.ambilLease(60_000))!;
-    await store.tulisPerubahan(lease2, { items: [ubah(baris(8), "UBAH_STATUS")], nextCursor: "c2" }, 60_000);
-    expect((await store.selesaikanPerubahan(lease2, { halaman: 1 }, aktor)).tidakLengkap).toBe(1);
+    const hal = (cursor: string | null) => c.changes({ cursor });
+    await store.tulisPerubahan(lease, await hal(null), 60_000);
+    expect(await baru("m1")).toMatchObject({ status: "TIDAK_SESUAI", dihapusDiSumber: d("2026-03-01") });
+    await store.tulisPerubahan(lease, await hal("c2"), 60_000);
+    expect((await baru("m1")).dihapusDiSumber).toBeNull();
   });
   it("tanpa klien: ditolak tanpa menyentuh data", async () => {
     const r = await layanan(null).execute({ actorId: aktor });

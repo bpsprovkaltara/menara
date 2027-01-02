@@ -13,7 +13,7 @@ const fake = () => {
       panggilan.push(id);
       return [
         {
-          id: "k1", timNama: "Tim A", satker: "BPS X", periode: "2026", isKetua: false,
+          id: "k1", timNama: "Tim A", satker: "BPS X", periode: "2026", periodeMulai: null, periodeSelesai: null, isKetua: false,
           tanggalMulai: new Date("2026-01-01"), tanggalSelesai: null, status: "AKTIF", sumber: "KIPAPP",
           catatan: "rahasia",
         },

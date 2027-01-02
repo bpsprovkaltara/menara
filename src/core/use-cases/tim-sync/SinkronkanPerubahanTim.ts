@@ -12,7 +12,7 @@ import { MAKS_HALAMAN, UKURAN_HALAMAN, pesanGagal } from "@/core/use-cases/tim-s
 import { err, ok, type Result } from "@/shared-kernel/result";
 
 export type HasilSinkronPerubahan =
-  | { status: "BERHASIL"; ringkasan: RingkasanSinkron; tidakLengkap: number }
+  | { status: "BERHASIL"; ringkasan: RingkasanSinkron }
   | { status: "GAGAL"; pesan: string };
 
 export class SinkronkanPerubahanTim {
@@ -59,6 +59,6 @@ export class SinkronkanPerubahanTim {
       cursor = page.nextCursor;
       dariSnapshot = false;
     }
-    return { status: "BERHASIL", ...(await this.store.selesaikanPerubahan(lease, { halaman }, actorId)) };
+    return { status: "BERHASIL", ringkasan: await this.store.selesaikanPerubahan(lease, { halaman }, actorId) };
   }
 }

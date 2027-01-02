@@ -35,7 +35,7 @@ describeRunIf(databaseUrlUji)("Riwayat tim (DB uji)", () => {
     }
     await prisma.kinaraTimKeanggotaan.createMany({ data: [
       baris("lama", { tanggalMulai: d("2025-01-01"), tanggalSelesai: d("2025-12-31"), unitKerjaNama: "Nama payload" }),
-      baris("baru", { tanggalMulai: d("2026-03-01"), isKetua: true, unitKerjaId: unit, periodeNama: "Periode 2026", periodeTahun: 2026, catatan: "ada catatan" }),
+      baris("baru", { tanggalMulai: d("2026-03-01"), isKetua: true, unitKerjaId: unit, periodeNama: "Periode 2026", periodeTahun: 2026, periodeMulai: d("2026-01-01"), periodeSelesai: d("2026-12-31"), catatan: "ada catatan" }),
       baris("tengah", { tanggalMulai: d("2025-06-01"), periodeNama: "Semester I", periodeTahun: 2025 }),
       baris("dihapus", { tanggalMulai: d("2027-01-01"), dihapusDiSumber: d("2026-05-05") }),
       baris("milik-lain", { pegawaiId: lain, tanggalMulai: d("2028-01-01") }),
@@ -57,7 +57,8 @@ describeRunIf(databaseUrlUji)("Riwayat tim (DB uji)", () => {
 
   it("satker dari unit kerja, cadangan nama payload; periode dan catatan terbawa", async () => {
     const hasil = await new PrismaRiwayatTimQuery(prisma).daftar(pegawai);
-    expect(hasil[0]).toMatchObject({ satker: "Satker sintetis", periode: "Periode 2026", isKetua: true, catatan: "ada catatan" });
+    expect(hasil[0]).toMatchObject({ satker: "Satker sintetis", periode: "Periode 2026", periodeMulai: d("2026-01-01"), periodeSelesai: d("2026-12-31"), isKetua: true, catatan: "ada catatan" });
+    expect(hasil[1]).toMatchObject({ periodeMulai: null, periodeSelesai: null });
     expect(hasil[1].periode).toBe("Semester I 2025");
     expect(hasil[2].satker).toBe("Nama payload");
   });
