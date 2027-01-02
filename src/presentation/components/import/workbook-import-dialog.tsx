@@ -156,6 +156,7 @@ export function WorkbookImportDialog({
 }) {
   const router = useRouter();
   const xhrRef = useRef<XMLHttpRequest | null>(null);
+  const perluRefresh = useRef(false);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<DialogState>("idle");
@@ -185,6 +186,16 @@ export function WorkbookImportDialog({
     setDetails([]);
     setPreview(null);
     setResult(null);
+  };
+
+  const ubahOpen = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen) return;
+    reset();
+    if (perluRefresh.current) {
+      perluRefresh.current = false;
+      router.refresh();
+    }
   };
 
   const request = <T,>(endpoint: string, nextState: DialogState, onSuccess: (data: T) => void) => {
@@ -238,7 +249,9 @@ export function WorkbookImportDialog({
     request<ImportApplyResult>(applyEndpoint, "applying", (data) => {
       setResult(data);
       setState("success");
-      router.refresh();
+      // Refresh only on close: new data can unmount this dialog's parent
+      // (the /perencanaan empty state) before the success message is read.
+      perluRefresh.current = true;
     });
   };
 
@@ -247,10 +260,7 @@ export function WorkbookImportDialog({
   return (
     <FormDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) reset();
-      }}
+      onOpenChange={ubahOpen}
       title={title}
       description={description}
       trigger={
@@ -339,7 +349,7 @@ export function WorkbookImportDialog({
         </EventReveal>
 
         <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => ubahOpen(false)}>
             Tutup
           </Button>
           <Button type="button" variant="outline" loading={state === "previewing"} disabled={!file || busy} onClick={startPreview}>

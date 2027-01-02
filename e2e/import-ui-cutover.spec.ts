@@ -96,6 +96,9 @@ test("reference-only installation is filled exclusively through UI and preserves
   await evidence(page, info, "02-abk-preview");
   await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
   await expect(dialog.getByText("Import selesai diterapkan.")).toBeVisible();
+  // The message stays until the user closes the dialog; only then does the page load the data.
+  await dialog.getByRole("button", { name: "Tutup", exact: true }).first().click();
+  await expect(page.getByText("ABK belum diimpor", { exact: true })).toHaveCount(0);
   expect(await query("SELECT count(*)::int AS penugasan FROM penugasan_jabatan WHERE tgl_selesai IS NULL")).toEqual([{ penugasan: 2 }]);
   await page.goto("/perencanaan?tahun=2026");
   await expect(page.getByText("ABK belum diimpor", { exact: true })).toHaveCount(0);
