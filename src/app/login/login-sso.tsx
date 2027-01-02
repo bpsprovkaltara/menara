@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
+import { enterStep } from "@/presentation/components/landing/enter";
 import { listenForSso, openSsoTab } from "@/presentation/lib/sso-handshake";
 import { SSO_ERROR_MESSAGES } from "@/shared/config/accounts-sso";
 
@@ -59,14 +60,16 @@ export function LoginSso({ notice, next }: { notice?: string; next: string | nul
       <Button
         type="button"
         onClick={mulaiSso}
-        className="h-12 w-full bg-russet text-base font-semibold text-white hover:bg-terracotta"
+        style={enterStep(1)}
+        className="enter h-12 w-full bg-russet text-base font-semibold text-white hover:bg-terracotta"
       >
         Masuk dengan SSO BPS Kaltara
       </Button>
 
       <Link
         href={`/login?${new URLSearchParams({ local: "1", ...(next && { next }) })}`}
-        className="mt-4 self-center text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
+        style={enterStep(2)}
+        className="enter mt-4 self-center text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
       >
         Akses admin darurat
       </Link>

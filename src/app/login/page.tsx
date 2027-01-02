@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { enterStep } from "@/presentation/components/landing/enter";
 import { redirect } from "next/navigation";
 import { LoginRiver } from "@/presentation/components/landing/login-river";
 import {
@@ -48,24 +49,29 @@ export default async function LoginPage({
   return (
     <div className={`landing ${fraunces.variable} login grid min-h-dvh lg:grid-cols-[clamp(28rem,44vw,40rem)_minmax(0,1fr)]`}>
       <div className="flex flex-col px-5 sm:px-10">
-        <header className="flex h-24 items-center">
+        <header className="enter-fade flex h-24 items-center">
           <Link href="/" aria-label="Menara, ke halaman depan">
             <Image src="/logos/menara_lg.svg" alt="" width={107} height={36} className="h-9 w-auto" />
           </Link>
         </header>
 
         <main className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-10 lg:mx-0">
-          <h1 className="text-[clamp(2.5rem,3.6vw,3.25rem)] leading-[1.04]">Masuk ke Menara</h1>
+          {/* Judul lalu formulir naik bergiliran (CSS `.enter`), sehingga pindah dari halaman depan terasa bersambung. */}
+          <h1 className="enter text-[clamp(2.5rem,3.6vw,3.25rem)] leading-[1.04]" style={enterStep(0)}>
+            Masuk ke Menara
+          </h1>
 
           {showLocalForm ? (
-            <Suspense fallback={<div className="mt-9 h-60 animate-pulse rounded-lg bg-muted" />}>
-              <LoginForm notice={notice} />
-            </Suspense>
+            <div className="enter" style={enterStep(1)}>
+              <Suspense fallback={<div className="mt-9 h-60 animate-pulse rounded-lg bg-muted" />}>
+                <LoginForm notice={notice} />
+              </Suspense>
+            </div>
           ) : (
             <LoginSso notice={notice} next={safeNext} />
           )}
 
-          <p className="mt-8 mb-0 text-sm text-ink-soft">Butuh bantuan? Hubungi administrator sistem.</p>
+          <p className="enter-fade mt-8 mb-0 text-sm text-ink-soft">Butuh bantuan? Hubungi administrator sistem.</p>
         </main>
       </div>
 
@@ -77,7 +83,7 @@ export default async function LoginPage({
           </div>
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-espresso to-transparent lg:h-32" />
         </div>
-        <div className="px-5 pt-6 pb-10 sm:px-10 lg:pt-4 lg:pb-12">
+        <div className="enter px-5 pt-6 pb-10 sm:px-10 lg:pt-4 lg:pb-12" style={enterStep(2)}>
           <p className="m-0 hidden max-w-[18ch] font-(family-name:--font-headline) text-[clamp(2.25rem,3.9vw,4rem)] leading-[1.04] font-[360] tracking-[-0.03em] lg:block">
             Rencanakan orangnya sebelum kursinya kosong.
           </p>

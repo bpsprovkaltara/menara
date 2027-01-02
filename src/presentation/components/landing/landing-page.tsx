@@ -11,6 +11,7 @@ import map from "./peta.json";
 import { Coast, Edge } from "./edges";
 import { Plan } from "./plan";
 import Image from "next/image";
+import { enterStep, markLoaded } from "./enter";
 import { EASE, fade, group, inView, MotionRoot, nudge, opened, rise, Swap } from "./motion";
 
 const River = lazy(() => import("./river"));
@@ -356,7 +357,11 @@ function Scenery({ ready, night, settle }: { ready: boolean; night?: boolean; se
           src={`${still}-lebar.webp`}
           alt=""
           loading={night ? "lazy" : "eager"}
-          className="absolute inset-0 size-full object-cover portrait:object-[30%_50%]"
+          ref={markLoaded}
+          onLoad={(event) => {
+            event.currentTarget.dataset.loaded = "";
+          }}
+          className="still absolute inset-0 size-full object-cover portrait:object-[30%_50%]"
         />
       </picture>
       <Suspense>{ready && <River night={night} spill={night ? 0 : SPILL} />}</Suspense>
@@ -376,35 +381,34 @@ export function LandingPage() {
 
   return (
     <MotionRoot>
-      <m.header
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1, transition: { duration: 0.6, ease: EASE } }}
-        className="on-dusk absolute inset-x-0 top-0 z-20 flex h-24 items-center justify-between px-5 sm:px-10"
+      {/* Gerak pembuka memakai CSS (`.enter`), jadi teks sudah terlihat sejak HTML pertama, tanpa menunggu skrip. */}
+      <header
+        className="enter-fade on-dusk absolute inset-x-0 top-0 z-20 flex h-24 items-center justify-between px-5 sm:px-10"
       >
         <Image src="/logos/menara_lg_latar_gelap.svg" alt="Menara" width={107} height={36} className="h-9 w-auto" />
         <Button asChild variant="ghost" className="h-11 rounded-md px-5 text-base text-white hover:bg-white/15 hover:text-white">
           <Link href="/login">Masuk</Link>
         </Button>
-      </m.header>
+      </header>
       <main>
         <section className="on-dusk relative flex h-dvh min-h-[38rem] flex-col items-center px-5 pt-[17dvh] text-center text-white">
           <div className="absolute inset-x-0 top-0 h-[125%] overflow-clip bg-espresso">
             <Scenery ready={ready} settle />
           </div>
           {/* Judul naik lebih dulu, lalu keterangan dan tombolnya menyusul. */}
-          <m.div initial="hidden" animate="show" variants={group(0.16, 0.15)} className="recede relative flex flex-col items-center">
-            <m.h1 variants={rise} className="max-w-[17ch] text-[clamp(2.75rem,6.6vw,6.25rem)] leading-[1.03]">
+          <div className="recede relative flex flex-col items-center">
+            <h1 className="enter max-w-[17ch] text-[clamp(2.75rem,6.6vw,6.25rem)] leading-[1.03]" style={enterStep(0)}>
               Rencanakan orangnya sebelum kursinya kosong.
-            </m.h1>
-            <m.p variants={rise} className="mt-6 mb-0 max-w-[46ch] text-lg leading-relaxed text-white sm:text-xl">
+            </h1>
+            <p className="enter mt-6 mb-0 max-w-[46ch] text-lg leading-relaxed text-white sm:text-xl" style={enterStep(1)}>
               Menara, Manajemen Terencana Kaltara. Sistem kepegawaian BPS Provinsi Kalimantan Utara.
-            </m.p>
-            <m.div variants={rise} className="mt-8">
+            </p>
+            <div className="enter mt-8" style={enterStep(2)}>
               <Button asChild className={lamp}>
                 <Link href="/login">Masuk ke Menara</Link>
               </Button>
-            </m.div>
-          </m.div>
+            </div>
+          </div>
         </section>
 
         <Edge kind="tepian" />

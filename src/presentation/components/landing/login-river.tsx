@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense } from "react";
+import { markLoaded } from "./enter";
 import { useSmoothWebGL } from "./use-webgl";
 import { LoginDusk } from "./login-dusk";
 
@@ -16,7 +17,11 @@ export function LoginRiver() {
         <img
           src="/landing/sungai-senja-lebar.webp"
           alt=""
-          className="absolute inset-0 size-full object-cover lg:portrait:object-[30%_50%]"
+          ref={markLoaded}
+          onLoad={(event) => {
+            event.currentTarget.dataset.loaded = "";
+          }}
+          className="still absolute inset-0 size-full object-cover lg:portrait:object-[30%_50%]"
         />
       </picture>
       <Suspense>{ready && <River />}</Suspense>

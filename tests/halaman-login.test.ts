@@ -38,6 +38,11 @@ describe("halaman login saat SSO mati", () => {
     expect(html).toContain("Rencanakan orangnya sebelum kursinya kosong.");
   });
 
+  it("gerak masuknya CSS, jadi judul dan form sudah ada di HTML awal", () => {
+    expect(html).toMatch(/<h1 class="enter[^"]*" style="--step:0">/);
+    expect(html).toContain('class="enter" style="--step:1"');
+  });
+
   it("menampilkan form berlabel dengan password tersembunyi tanpa tombol SSO", () => {
     expect(html).toContain('for="email"');
     expect(html).toContain('for="password"');
@@ -96,6 +101,14 @@ describe("halaman login saat SSO aktif", () => {
       expect(html).toContain(SSO_ERROR_MESSAGES[kode]);
     },
   );
+
+  it("tombol SSO dan tautan darurat naik masuk lewat CSS setelah judul", async () => {
+    process.env.ACCOUNTS_SSO_ENABLED = "true";
+    const html = await renderPage(LoginPage, { searchParams: searchParamsOf({}) });
+    expect(html).toMatch(/<h1 class="enter[^"]*" style="--step:0">/);
+    expect(html).toMatch(/<button[^>]*style="--step:1"[^>]*>Masuk dengan SSO BPS Kaltara/);
+    expect(html).toMatch(/<a[^>]*style="--step:2"[^>]*>Akses admin darurat/);
+  });
 
   it("membuka formulir lokal saat ?local=1", async () => {
     process.env.ACCOUNTS_SSO_ENABLED = "true";
