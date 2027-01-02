@@ -11,6 +11,7 @@ export class PrismaRiwayatTimQuery implements IRiwayatTimQuery {
       select: {
         id: true, timNama: true, isKetua: true, tanggalMulai: true, tanggalSelesai: true,
         status: true, sumber: true, catatan: true, unitKerjaNama: true, periodeNama: true, periodeTahun: true,
+        periodeMulai: true, periodeSelesai: true,
         unitKerja: { select: { name: true } },
       },
     });
@@ -21,6 +22,8 @@ export class PrismaRiwayatTimQuery implements IRiwayatTimQuery {
       periode: r.periodeNama && r.periodeTahun && !r.periodeNama.includes(String(r.periodeTahun))
         ? `${r.periodeNama} ${r.periodeTahun}`
         : (r.periodeNama ?? (r.periodeTahun ? String(r.periodeTahun) : null)),
+      periodeMulai: r.periodeMulai,
+      periodeSelesai: r.periodeSelesai,
       isKetua: r.isKetua,
       tanggalMulai: r.tanggalMulai,
       tanggalSelesai: r.tanggalSelesai,

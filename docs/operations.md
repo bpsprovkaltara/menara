@@ -220,18 +220,18 @@ Only the sync service writes the team membership read copy (`kinara_tim_keanggot
 
 - **Cursor.** After snapshot completion, store `snapshotCursor` with `cursor_jenis = SNAPSHOT` and send it as `snapshotCursor`. After the first changes page, store `nextCursor` with kind `CHANGES` and send it as `cursor`. Kinara uses distinct formats. Commit each changes page and its cursor in one transaction. A failed page leaves the cursor in place for retry. Entries contain full state, so applying the same page twice yields the same result.
 - **Lease.** A lease and fencing token limit writes to one holder. An expired holder cannot write after takeover.
-- **NIP in changes.** Kinara's contract, `docs/sync-api-tim.md` and kinara-app #56/#57/#58, sends its `pegawaiId`. It omits NIP and `menaraPegawaiId`. Existing rows retain NIP and employee link. A new membership inherits both from another membership for that `kinara_pegawai_id`, and takes name, unit and period from the team. For an unknown employee or team, an incomplete row (`nip = ""` or `tim_nama = ""`) triggers a full snapshot to fill the gaps. Each sync retries unmatched links by NIP.
-- **Source deletion.** Changes mark memberships with `deletedAt` or deleted teams (`TIM_DIHAPUS`) as `dihapus_di_sumber`. The changes summary `dihapus` counts marked rows. A snapshot removes absent rows and counts them in its `dihapus` summary.
+- **Full state in changes.** Snapshot rows and every changes entry share one shape (Kinara `docs/sync-api-tim.md`): NIP, `menaraPegawaiId`, team, unit, period range and source timestamps. Each entry overwrites the whole row. Payloads without these fields fail validation and leave the cursor in place. Each changes sync also retries unmatched employee links by NIP, for employees added to Menara later.
+- **Unit link.** `unit_kerja_id` comes only from `tim.unitKerja.menaraUnitKerjaId`. `tim.unitKerja.id` is Kinara's own UUID and is never matched. Map units to Menara in Kinara before the first sync. Unmapped units stay unlinked and show Kinara's unit name. Later edits to a unit mapping, unit name or period dates in Kinara create no changes entry. Run a full snapshot to pick them up.
+- **Rows synced before this contract.** Migration `20270102090000_kinara_tim_kontrak_final` adds nullable columns and changes no data. If the copy already has rows, run one full snapshot after deployment to fill the new columns and correct unit links.
+- **Source deletion.** Each row sets or clears `dihapus_di_sumber` from the membership's `deletedAt`, or else the team's. The changes summary `dihapus` counts marked rows. A snapshot removes absent rows and counts them in its `dihapus` summary.
 - **Recovery.** Use "Muat ulang penuh (pemulihan)" (`POST /api/v1/sinkronisasi-tim?mode=snapshot`) to replace the read copy with a full snapshot and remove rows Kinara no longer sends. Use it after repeated changes failures, such as a rejected cursor following Kinara recovery.
 
 ### Kinara contract gaps
 
 <a id="kesenjangan-kontrak-kinara"></a>
 
-Kinara contract issues #81 and #82 describe these limits in `docs/sync-api-tim.md`.
-
-- Snapshots omit KIPAPP team ID, status-change and source-update timestamps, and period ranges. They supply name and year. Team history has no fields to display or sort the omitted values.
-- Changes omit NIP. Incomplete rows stay visible until a full snapshot fills them in.
+- Snapshots contain active memberships only. Kinara sets `deletedAt` when a membership ends, so Team history shows current teams only.
+- Creating a team manually in Kinara records no changes entry for its leader. Until a later change to that membership or team, the leader's Team history omits the team. Run a full snapshot to pick it up.
 - Development evidence comes from a fake Kinara server with sample payloads in `tests/fixtures/kinara/`. The operator verifies the first real `tim_matriks` sample import and Menara sync after deployment.
 
 ### Team history and KEPALA

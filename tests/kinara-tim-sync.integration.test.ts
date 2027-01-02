@@ -20,6 +20,8 @@ describeRunIf(databaseUrlUji)("Sinkronisasi tim Kinara (DB uji)", () => {
   let store: PrismaKinaraTimSyncStore;
   const marker = `uji-kts-${randomUUID()}`;
   const unit = randomUUID();
+  /** ID unit di Kinara: sengaja beda dari ID Menara, seperti di produksi. */
+  const unitKinara = randomUUID();
   const jabatan = randomUUID();
   const aktor = randomUUID();
   const pegawaiA = randomUUID();
@@ -39,11 +41,15 @@ describeRunIf(databaseUrlUji)("Sinkronisasi tim Kinara (DB uji)", () => {
     status: "SESUAI",
     catatan: null,
     deletedAt: null,
+    statusUpdatedAt: "2026-02-02T03:04:05.000Z",
+    updatedAt: "2026-02-03T03:04:05.000Z",
     tim: {
       id: `${marker}-t1`,
       name: "Tim Sintetis",
-      unitKerja: { id: unit, name: "Satker sintetis", code: "0000" },
-      periode: { id: randomUUID(), name: "Periode 2026", year: 2026 },
+      kipappTimId: "kipapp-t1",
+      unitKerja: { id: unitKinara, name: "Satker sintetis", code: "0000", menaraUnitKerjaId: unit },
+      periode: { id: randomUUID(), name: "Periode 2026", year: 2026, startDate: "2026-01-01", endDate: "2026-12-31" },
+      deletedAt: null,
     },
     pegawai: { nip: `${marker}-nip-x${n}`, menaraPegawaiId: null },
     ...over,
@@ -108,7 +114,7 @@ describeRunIf(databaseUrlUji)("Sinkronisasi tim Kinara (DB uji)", () => {
   it("memuat snapshot berhalaman: satu baris per keanggotaan, pencocokan pegawai dan unit, baris belum cocok tetap", async () => {
     const { c, panggilan } = klien([
       [baris(1, { pegawai: { nip: "tidak-dikenal", menaraPegawaiId: pegawaiA } }), baris(2, { pegawai: { nip: nipB, menaraPegawaiId: null } })],
-      [baris(3, { tim: { ...baris(3).tim, unitKerja: { id: randomUUID(), name: "Satker Kinara", code: "9" }, periode: null } })],
+      [baris(3, { tim: { ...baris(3).tim, unitKerja: { id: randomUUID(), name: "Satker Kinara", code: "9", menaraUnitKerjaId: randomUUID() }, periode: null } })],
     ]);
     const r = await layanan(c).execute({ actorId: aktor });
     expect(r.ok && r.value.status).toBe("BERHASIL");
@@ -127,6 +133,27 @@ describeRunIf(databaseUrlUji)("Sinkronisasi tim Kinara (DB uji)", () => {
     expect(keadaan.summary).toMatchObject({ halaman: 2, baris: 3, belumCocok: 1 });
     const audit = await prisma.auditLog.findMany({ where: { entity: "kinara_tim_sync", actorId: aktor } });
     expect(audit.length).toBe(1);
+  });
+
+  it("tautan unit hanya lewat menaraUnitKerjaId: ID Kinara yang kebetulan sama dengan ID Menara tidak ditautkan", async () => {
+    const b = baris(1);
+    const belumDipetakan = { ...b.tim, unitKerja: { id: unit, name: "Satker Kinara", code: "9", menaraUnitKerjaId: null } };
+    await layanan(klien([[b, baris(2, { tim: belumDipetakan })]]).c).execute({ actorId: aktor });
+    const rows = await semua();
+    expect(rows[0]!.unitKerjaId).toBe(unit);
+    expect(rows[1]).toMatchObject({ unitKerjaId: null, unitKerjaNama: "Satker Kinara" });
+  });
+
+  it("menyimpan field kontrak akhir; tim yang dihapus di sumber menandai barisnya", async () => {
+    const b = baris(2);
+    const tanpa = baris(3, { statusUpdatedAt: null, tim: { ...b.tim, kipappTimId: null, periode: null, deletedAt: "2026-03-01T00:00:00.000Z" } });
+    await layanan(klien([[b, tanpa]]).c).execute({ actorId: aktor });
+    const rows = await semua();
+    expect(rows[0]).toMatchObject({
+      kipappTimId: "kipapp-t1", statusDiubahPada: new Date("2026-02-02T03:04:05.000Z"), diperbaruiDiSumber: new Date("2026-02-03T03:04:05.000Z"),
+      periodeMulai: d("2026-01-01"), periodeSelesai: d("2026-12-31"), dihapusDiSumber: null,
+    });
+    expect(rows[1]).toMatchObject({ kipappTimId: null, statusDiubahPada: null, periodeMulai: null, periodeSelesai: null, dihapusDiSumber: d("2026-03-01") });
   });
 
   it("aman diulang: sinkronisasi kedua tidak menggandakan baris", async () => {

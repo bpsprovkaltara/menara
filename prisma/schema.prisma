@@ -1306,31 +1306,37 @@ model PesanWaTiket {
 
 /// Satu baris per keanggotaan Kinara, dikunci ID keanggotaan Kinara.
 model KinaraTimKeanggotaan {
-  id              String    @id
-  pegawaiId       String?   @map("pegawai_id")
-  /// Kosong ("") bila baris datang dari changes dan Kinara belum mengirim NIP-nya (changes tidak memuat NIP).
-  nip             String
-  /// ID pegawai di Kinara; satu-satunya kunci orang yang dibawa changes.
-  kinaraPegawaiId String?   @map("kinara_pegawai_id")
-  isKetua         Boolean   @map("is_ketua")
-  tanggalMulai    DateTime  @map("tanggal_mulai")
-  tanggalSelesai  DateTime? @map("tanggal_selesai")
+  id                 String    @id
+  pegawaiId          String?   @map("pegawai_id")
+  nip                String
+  /// ID pegawai di Kinara.
+  kinaraPegawaiId    String?   @map("kinara_pegawai_id")
+  isKetua            Boolean   @map("is_ketua")
+  tanggalMulai       DateTime  @map("tanggal_mulai")
+  tanggalSelesai     DateTime? @map("tanggal_selesai")
   /// Status lapangan (teks apa adanya dari Kinara).
-  status          String
+  status             String
+  /// Source-side status change time; null when Kinara has none.
+  statusDiubahPada   DateTime? @map("status_diubah_pada")
   /// "MANUAL" atau "KIPAPP".
-  sumber          String
-  catatan         String?
-  timId           String    @map("tim_id")
-  timNama         String    @map("tim_nama")
-  unitKerjaId     String?   @map("unit_kerja_id")
-  unitKerjaNama   String?   @map("unit_kerja_nama")
-  periodeNama     String?   @map("periode_nama")
-  periodeTahun    Int?      @map("periode_tahun")
+  sumber             String
+  catatan            String?
+  timId              String    @map("tim_id")
+  timNama            String    @map("tim_nama")
+  kipappTimId        String?   @map("kipapp_tim_id")
+  unitKerjaId        String?   @map("unit_kerja_id")
+  unitKerjaNama      String?   @map("unit_kerja_nama")
+  periodeNama        String?   @map("periode_nama")
+  periodeTahun       Int?      @map("periode_tahun")
+  periodeMulai       DateTime? @map("periode_mulai") @db.Date
+  periodeSelesai     DateTime? @map("periode_selesai") @db.Date
   /// Penanda dihapus di sumber; baris ini tidak ditampilkan.
-  dihapusDiSumber DateTime? @map("dihapus_di_sumber")
+  dihapusDiSumber    DateTime? @map("dihapus_di_sumber")
+  /// Last change time at the source (Kinara `updatedAt`).
+  diperbaruiDiSumber DateTime? @map("diperbarui_di_sumber")
   /// Penanda putaran snapshot yang terakhir menyentuh baris (penyapu baris yang sudah ditarik).
-  putaranSinkron  String    @map("putaran_sinkron")
-  disinkronPada   DateTime  @default(now()) @map("disinkron_pada")
+  putaranSinkron     String    @map("putaran_sinkron")
+  disinkronPada      DateTime  @default(now()) @map("disinkron_pada")
 
   pegawai   Pegawai?   @relation(fields: [pegawaiId], references: [id], onDelete: SetNull)
   unitKerja UnitKerja? @relation(fields: [unitKerjaId], references: [id], onDelete: SetNull)

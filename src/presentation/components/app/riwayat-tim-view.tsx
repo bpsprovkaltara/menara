@@ -55,7 +55,12 @@ function Isi({ baris, sinkronTerakhir }: { baris: RiwayatTimBaris[]; sinkronTera
               <p className="text-sm font-semibold text-content-primary">{b.timNama}</p>
               <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-4">
                 <Item label="Satker">{b.satker ?? "-"}</Item>
-                <Item label="Periode kinerja">{b.periode ?? "-"}</Item>
+                <Item label="Periode kinerja">
+                  {b.periode ?? "-"}
+                  {b.periodeMulai && b.periodeSelesai && (
+                    <span className="block text-xs text-content-secondary">{fmt(b.periodeMulai)} – {fmt(b.periodeSelesai)}</span>
+                  )}
+                </Item>
                 <Item label="Peran">{b.isKetua ? "Ketua" : "Anggota"}</Item>
                 <Item label="Mulai">{fmt(b.tanggalMulai)}</Item>
                 <Item label="Selesai">{b.tanggalSelesai ? fmt(b.tanggalSelesai) : "-"}</Item>

@@ -60,14 +60,13 @@ export interface IKinaraTimSyncStore {
   tulisPerubahan(lease: LeaseSinkron, halaman: { items: KinaraChangeItem[]; nextCursor: string }, ttlMs: number): Promise<number>;
   /**
    * Satu transaksi: periksa fencing, cocokkan ulang baris yang pegawainya belum cocok,
-   * simpan ringkasan, lepas lease, audit. `tidakLengkap` = baris tanpa NIP/nama tim
-   * (changes tidak memuatnya) yang hanya bisa dilengkapi snapshot.
+   * simpan ringkasan, lepas lease, audit.
    */
   selesaikanPerubahan(
     lease: LeaseSinkron,
     hasil: { halaman: number },
     actorId: string | null,
-  ): Promise<{ ringkasan: RingkasanSinkron; tidakLengkap: number }>;
+  ): Promise<RingkasanSinkron>;
   /** Catat kegagalan dan lepas lease bila token masih pemegang; cursor dan salinan tidak diubah. */
   catatGagal(lease: LeaseSinkron, pesan: string, actorId: string | null): Promise<void>;
   baca(): Promise<KeadaanSinkron>;
