@@ -202,6 +202,14 @@ Deploy R1 (Konsultasi) and R4 (attachments) with their migrations. Disable Suara
 
 **Attachment size.** Ticket attachments use PostgreSQL `bytea` and increase database and backup size. Monitor table growth and assess object storage if backup performance suffers. The ticket limit is three files of 5 MB each. `experimental.proxyClientMaxBodySize: "21mb"` carries multipart uploads for workbooks up to 20 MB. Match the reverse-proxy envelope while retaining per-route file validation. [ADR 0015](adr/0015-lampiran-tiket-bytea.md).
 
+Check the size on the schedule agreed with the operator and before changing the backup schedule. This query reads only sizes and the row count, never `isi` or `nama_tampil`:
+
+```bash
+docker compose exec -T db psql -U menara menara -c "SELECT pg_size_pretty(pg_total_relation_size('tiket_lampiran')) AS lampiran, pg_size_pretty(pg_database_size(current_database())) AS database, (SELECT count(*) FROM tiket_lampiran) AS berkas;"
+```
+
+Every full backup contains every attachment. The plain `pg_dump` in [Backup and restore](#backup-and-restore) writes `bytea` as hex, so attachments take about twice their stored size in `backup.sql`. Record the dump size and duration with each check, and confirm that the backup volume has room for all retained copies.
+
 **Direct access to `tiket`, `tiket_entri`, `tiket_bacaan` and `tiket_lampiran`.** These tables hold private consultations. SUPER_ADMIN, Kepala and Kabag Umum cannot read them in the app (contract §4). Only an operator may use break-glass database access during an incident.
 
 - Before access, record the reason, time, operator and tables. Keep title, content and NIP out of the record.
