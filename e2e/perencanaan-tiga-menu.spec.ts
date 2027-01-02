@@ -6,7 +6,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { berkasStatus } from "./langkah";
+import { berkasStatus, kueri } from "./langkah";
 
 const KELUARAN = path.resolve(process.env.POTRET_DIR ?? "potret-perencanaan");
 
@@ -93,5 +93,24 @@ test.describe("KEPALA", () => {
     await expect(sidebar.getByRole("link", { name: "Kondisi Formasi", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: /Buka papan penempatan|Buka katalog/ })).toHaveCount(0);
     await potret(page, "10-kepala-belum-ditempatkan");
+  });
+
+  test("Kondisi Formasi: kebutuhan satker sesuai tahun yang dipilih", async ({ page }) => {
+    const perTahun = await kueri<{ tahun: number; kebutuhan: number }>(
+      `SELECT k.tahun, sum(k.kebutuhan)::int AS kebutuhan FROM kebutuhan_pegawai k
+         JOIN formasi_jabatan f ON f.id = k.formasi_jabatan_id JOIN unit_kerja u ON u.id = f.satker_id
+       WHERE u.kode_bps = '6500' AND f.deleted_at IS NULL GROUP BY k.tahun ORDER BY k.tahun`,
+    );
+    expect(perTahun.length).toBeGreaterThan(1);
+
+    await page.goto("/kepala/abk");
+    const pilihan = page.getByRole("group", { name: "Tahun kebutuhan" });
+    for (const { tahun, kebutuhan } of perTahun) {
+      await pilihan.getByRole("link", { name: String(tahun), exact: true }).click();
+      await expect(page).toHaveURL((url) => url.searchParams.get("tahun") === String(tahun));
+      await expect(page.getByText(`Kondisi formasi · ${tahun}`)).toBeVisible();
+      const baris = page.getByRole("row", { name: /BPS Provinsi Kalimantan Utara/ });
+      await expect(baris.getByRole("cell").nth(1)).toHaveText(String(kebutuhan));
+    }
   });
 });

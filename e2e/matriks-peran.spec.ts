@@ -228,6 +228,25 @@ test.describe("sidebar bertingkat mengikuti peran dan sinkronisasi tautan konten
     await expect(page).toHaveURL(/\/kenaikan-pangkat\/usulan\?status=SIAP_USUL$/);
     await expect(sidebar.getByRole("link", { name: "Usulan KP", exact: true })).toHaveAttribute("aria-current", "page");
   });
+
+  test("sidebar diciutkan: ikon modul membuka menu sub-halaman", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Tutup sidebar" }).click();
+    await page.locator("aside").first().getByRole("button", { name: "Perencanaan" }).click();
+    await page.getByRole("menu").getByRole("menuitem", { name: "Formasi & Penempatan" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/perencanaan/peta-jabatan");
+  });
+
+  test("ponsel: modul di laci navigasi terbuka dan sub-halamannya menutup laci", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Buka menu" }).click();
+    const laci = page.getByRole("dialog", { name: "Navigasi" });
+    await laci.getByRole("button", { name: "Mutasi & Tugas Belajar" }).click();
+    await laci.getByRole("link", { name: "Profil per Pegawai" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/mutasi/pegawai");
+    await expect(laci).toBeHidden();
+  });
 });
 
 test.describe("KEPALA: anak Perencanaan terfilter sesuai peran", () => {
